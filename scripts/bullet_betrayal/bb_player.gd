@@ -621,6 +621,20 @@ func _is_current_area_clear_of_hazards(pos: Vector2) -> bool:
 			if is_active_icicle and absf(node.global_position.x - pos.x) < 38.0 and node.global_position.y <= pos.y + 18.0:
 				return false
 
+	# Active or imminent Stage 12 artillery mortar strikes
+	var strikes := tree.get_nodes_in_group("artillery_strikes")
+	for node in strikes:
+		if is_instance_valid(node) and node is Node2D and node.has_method("is_blast_threatening_at"):
+			if bool(node.call("is_blast_threatening_at", pos)):
+				return false
+
+	# Active Stage 12 horizontal artillery shells
+	var shells := tree.get_nodes_in_group("artillery_shells")
+	for node in shells:
+		if is_instance_valid(node) and node is Node2D:
+			if absf(node.global_position.x - pos.x) < 56.0 and absf(node.global_position.y - pos.y) < 32.0:
+				return false
+
 	# Living enemy soldiers and explosive rushers (safe threshold: 50px)
 	var enemies := tree.get_nodes_in_group("enemies")
 	for node in enemies:

@@ -426,11 +426,14 @@ jobs:
                   break
               page += 1
 
-          print(f"Found {len(matches)} prior artifact(s) named '{target_name}'.")
+          print(f"Found {len(matches)} prior artifact record(s) named '{target_name}'.")
           for art in matches:
               art_id = str(art["id"])
               art_name = art.get("name", "")
               branch = (art.get("workflow_run") or {}).get("head_branch", "")
+              if art.get("expired", False):
+                  print(f"SKIP EXPIRED: Artifact {art_id} is already expired.")
+                  continue
               if (
                   art_id == prod_id
                   or art_name != target_name
@@ -491,114 +494,167 @@ jobs:
               "X-GitHub-Api-Version": "2022-11-28",
           }
 
-          encoded_name = urllib.parse.quote(target_name, safe="")
-          active_web = []
-          for _ in range(10):
-              req = urllib.request.Request(
-                  f"https://api.github.com/repos/{repo}/actions/artifacts?per_page=100&name={encoded_name}",
-                  headers=headers,
-              )
-              with urllib.request.urlopen(req, timeout=30) as resp:
-                  data = json.loads(resp.read().decode("utf-8"))
-              active_web = [
-                  a for a in data.get("artifacts", [])
-                  if not a.get("expired", False) and a.get("name") == target_name
-              ]
-              if len(active_web) == 1 and (not uploaded_id or str(active_web[0]["id"]) == uploaded_id):
-                  break
-              time.sleep(3)
+          def fetch_json_with_retry(url, attempts=5):
+              last_exc = None
+              for attempt in range(attempts):
+                  try:
+                      req = urllib.request.Request(url, headers=headers)
+                      with urllib.request.urlopen(req, timeout=30) as resp:
+                          return json.loads(resp.read().decode("utf-8"))
+                  except (urllib.error.HTTPError, urllib.error.URLError) as exc:
+                      last_exc = exc
+                      if isinstance(exc, urllib.error.HTTPError) and exc.code not in (404, 422, 429, 500, 502, 503, 504):
+                          raise
+                      time.sleep(2 * (attempt + 1))
+              raise last_exc
 
-          if len(active_web) != 1:
-              print(f"::error::Expected 1 active '{target_name}' artifact, found {len(active_web)}.")
-              sys.exit(1)
-
-          art = active_web[0]
-          art_id = str(art["id"])
-          api_size = int(art["size_in_bytes"])
-
-          # Verify production AAB remains intact
-          req_aab = urllib.request.Request(
-              f"https://api.github.com/repos/{repo}/actions/artifacts?per_page=100&name=retro-rage-arcade-release-aab",
-              headers=headers,
-          )
-          with urllib.request.urlopen(req_aab, timeout=30) as resp:
-              aab_data = json.loads(resp.read().decode("utf-8"))
-          active_aabs = [a for a in aab_data.get("artifacts", []) if not a.get("expired", False)]
-          prod_intact = any(str(a["id"]) == prod_id for a in active_aabs)
-          assert prod_intact, f"Production AAB artifact {prod_id} missing!"
-
-          # Download exact ZIP served by GitHub Actions without forwarding Authorization cross-host
-          class _NoRedirect(urllib.request.HTTPRedirectHandler):
-              def redirect_request(self, req, fp, code, msg, hdrs, newurl):
-                  return None
-
-          opener = urllib.request.build_opener(_NoRedirect)
-          dl_api = f"https://api.github.com/repos/{repo}/actions/artifacts/{art_id}/zip"
-          dl_req = urllib.request.Request(dl_api, headers=headers)
-          signed_url = ""
           try:
-              opener.open(dl_req, timeout=30)
-              raise RuntimeError("Expected HTTP redirect for GitHub artifact ZIP download")
-          except urllib.error.HTTPError as exc:
-              if exc.code not in (301, 302, 303, 307, 308):
-                  raise
-              signed_url = exc.headers["Location"]
-
-          zip_path = pathlib.Path("/tmp") / f"{target_name}.zip"
-          blob_req = urllib.request.Request(signed_url, headers={"User-Agent": "retro-rage-arcade-web-ci"})
-          with urllib.request.urlopen(blob_req, timeout=120) as resp, open(zip_path, "wb") as out_f:
-              shutil.copyfileobj(resp, out_f)
-
-          zip_disk_size = zip_path.stat().st_size
-          zip_sha256 = hashlib.sha256(zip_path.read_bytes()).hexdigest()
-          assert zip_disk_size == api_size, f"Artifact ZIP size mismatch: disk={zip_disk_size} vs api={api_size}"
-
-          web_dir = pathlib.Path("build/web")
-          expected_files = sorted(p.name for p in web_dir.iterdir() if p.is_file())
-          member_entries = []
-          with zipfile.ZipFile(zip_path, "r") as zf:
-              bad = zf.testzip()
-              assert bad is None, f"Corrupt entry in downloaded artifact ZIP: {bad}"
-              names = sorted(info.filename for info in zf.infolist())
-              assert "index.html" in names, f"index.html missing from ZIP root: {names}"
-              for info in zf.infolist():
-                  assert "/" not in info.filename and "\\" not in info.filename, (
-                      f"ZIP entry not at root (extra enclosing folder): {info.filename}"
+              encoded_name = urllib.parse.quote(target_name, safe="")
+              active_web = []
+              for _ in range(10):
+                  data = fetch_json_with_retry(
+                      f"https://api.github.com/repos/{repo}/actions/artifacts?per_page=100&name={encoded_name}",
+                      attempts=3,
                   )
-                  src_sha = hashlib.sha256((web_dir / info.filename).read_bytes()).hexdigest()
-                  zip_sha = hashlib.sha256(zf.read(info.filename)).hexdigest()
-                  assert src_sha == zip_sha, f"Checksum mismatch for ZIP entry {info.filename}"
-                  member_entries.append(
-                      f"{info.filename} (raw={info.file_size}B, zip={info.compress_size}B)"
+                  active_web = [
+                      a for a in data.get("artifacts", [])
+                      if not a.get("expired", False) and a.get("name") == target_name
+                  ]
+                  if (
+                      len(active_web) == 1
+                      and (not uploaded_id or str(active_web[0]["id"]) == uploaded_id)
+                      and int(active_web[0].get("size_in_bytes", 0)) > 0
+                  ):
+                      break
+                  time.sleep(3)
+
+              if len(active_web) != 1:
+                  raise RuntimeError(
+                      f"Expected exactly 1 active '{target_name}' artifact, found {len(active_web)}: "
+                      f"{[a.get('id') for a in active_web]}"
                   )
-              assert names == expected_files, f"ZIP members mismatch build/web/: {names} != {expected_files}"
 
-          coin_res = [
-              l.strip() for l in pathlib.Path("/tmp/coin_hell_tests.log").read_text(encoding="utf-8").splitlines()
-              if "TEST RESULTS:" in l
-          ][-1]
-          bb_res = [
-              l.strip() for l in pathlib.Path("/tmp/bb_tests.log").read_text(encoding="utf-8").splitlines()
-              if "BULLET BETRAYAL RESULTS:" in l
-          ][-1]
-          pck_count = pathlib.Path("/tmp/web_packed_count.txt").read_text(encoding="utf-8").strip()
+              art = active_web[0]
+              art_id = str(art["id"])
+              api_size = int(art["size_in_bytes"])
 
-          summary_path = pathlib.Path(os.environ["GITHUB_STEP_SUMMARY"])
-          with summary_path.open("a", encoding="utf-8") as sf:
-              sf.write("\n### Downloadable ZIP Artifact Verified\n")
-              sf.write(f"- **Artifact Name / ZIP:** `{target_name}.zip` (ID `{art_id}`)\n")
-              sf.write(f"- **ZIP Size:** `{zip_disk_size:,}` bytes\n")
-              sf.write(f"- **ZIP SHA-256:** `{zip_sha256}`\n")
-              sf.write(f"- **Root Check:** `index.html` at ZIP root (zero enclosing folders), PCK entries=`{pck_count}`, Prod AAB intact=`{prod_intact}`\n")
+              # Verify production AAB remains intact
+              aab_data = fetch_json_with_retry(
+                  f"https://api.github.com/repos/{repo}/actions/artifacts?per_page=100&name=retro-rage-arcade-release-aab",
+                  attempts=3,
+              )
+              active_aabs = [a for a in aab_data.get("artifacts", []) if not a.get("expired", False)]
+              prod_intact = any(str(a["id"]) == prod_id for a in active_aabs)
+              if not prod_intact:
+                  raise AssertionError(
+                      f"Production AAB artifact {prod_id} missing! Active AABs={[a.get('id') for a in active_aabs]}"
+                  )
 
-          notice_msg = (
-              f"artifact_id={art_id}; zip={target_name}.zip; zip_bytes={zip_disk_size}; "
-              f"zip_sha256={zip_sha256}; coin_hell={coin_res}; bullet_betrayal={bb_res}; "
-              f"pck_entries={pck_count}; prod_aab_intact={prod_intact}; "
-              f"files=[{', '.join(member_entries)}]"
-          )
-          print(notice_msg)
-          print(f"::notice title=Web Deployable ZIP Verified::{notice_msg}")
+              # Download exact ZIP served by GitHub Actions with transient retry & zero cross-host auth leak
+              class _NoRedirect(urllib.request.HTTPRedirectHandler):
+                  def redirect_request(self, req, fp, code, msg, hdrs, newurl):
+                      return None
+
+              opener = urllib.request.build_opener(_NoRedirect)
+              dl_api = f"https://api.github.com/repos/{repo}/actions/artifacts/{art_id}/zip"
+              zip_path = pathlib.Path("/tmp") / f"{target_name}.zip"
+              last_dl_err = None
+              for attempt in range(5):
+                  try:
+                      dl_req = urllib.request.Request(dl_api, headers=headers)
+                      signed_url = ""
+                      try:
+                          opener.open(dl_req, timeout=30)
+                          raise RuntimeError("Expected HTTP redirect for GitHub artifact ZIP download")
+                      except urllib.error.HTTPError as exc:
+                          if exc.code in (301, 302, 303, 307, 308):
+                              signed_url = exc.headers.get("Location", "")
+                          else:
+                              raise
+                      if not signed_url:
+                          raise RuntimeError(f"Empty redirect Location downloading artifact {art_id}")
+
+                      blob_req = urllib.request.Request(signed_url, headers={"User-Agent": "retro-rage-arcade-web-ci"})
+                      with urllib.request.urlopen(blob_req, timeout=120) as resp, open(zip_path, "wb") as out_f:
+                          shutil.copyfileobj(resp, out_f)
+                      last_dl_err = None
+                      break
+                  except (urllib.error.HTTPError, urllib.error.URLError, RuntimeError, TimeoutError, OSError) as exc:
+                      last_dl_err = exc
+                      if isinstance(exc, urllib.error.HTTPError) and exc.code not in (404, 422, 429, 500, 502, 503, 504):
+                          raise
+                      time.sleep(2 * (attempt + 1))
+              if last_dl_err is not None:
+                  raise last_dl_err
+
+              zip_disk_size = zip_path.stat().st_size
+              zip_sha256 = hashlib.sha256(zip_path.read_bytes()).hexdigest()
+              if zip_disk_size <= 0 or zip_disk_size != api_size:
+                  raise AssertionError(
+                      f"Artifact ZIP size mismatch for {art_id}: disk={zip_disk_size} vs api={api_size}"
+                  )
+
+              web_dir = pathlib.Path("build/web")
+              expected_files = sorted(p.name for p in web_dir.iterdir() if p.is_file())
+              member_entries = []
+              with zipfile.ZipFile(zip_path, "r") as zf:
+                  bad = zf.testzip()
+                  if bad is not None:
+                      raise AssertionError(f"Corrupt entry in downloaded artifact ZIP: {bad}")
+                  names = sorted(info.filename for info in zf.infolist())
+                  if "index.html" not in names:
+                      raise AssertionError(f"index.html missing from ZIP root: {names}")
+                  for info in zf.infolist():
+                      if "/" in info.filename or "\\" in info.filename:
+                          raise AssertionError(
+                              f"ZIP entry not at root (extra enclosing folder): {info.filename}"
+                          )
+                      src_sha = hashlib.sha256((web_dir / info.filename).read_bytes()).hexdigest()
+                      zip_sha = hashlib.sha256(zf.read(info.filename)).hexdigest()
+                      if src_sha != zip_sha:
+                          raise AssertionError(f"Checksum mismatch for ZIP entry {info.filename}")
+                      member_entries.append(
+                          f"{info.filename} (raw={info.file_size}B, zip={info.compress_size}B)"
+                      )
+                  if names != expected_files:
+                      raise AssertionError(f"ZIP members mismatch build/web/: {names} != {expected_files}")
+
+              coin_res = [
+                  l.strip() for l in pathlib.Path("/tmp/coin_hell_tests.log").read_text(encoding="utf-8").splitlines()
+                  if "TEST RESULTS:" in l
+              ][-1]
+              bb_res = [
+                  l.strip() for l in pathlib.Path("/tmp/bb_tests.log").read_text(encoding="utf-8").splitlines()
+                  if "BULLET BETRAYAL RESULTS:" in l
+              ][-1]
+              pck_count = pathlib.Path("/tmp/web_packed_count.txt").read_text(encoding="utf-8").strip()
+
+              summary_path = pathlib.Path(os.environ["GITHUB_STEP_SUMMARY"])
+              with summary_path.open("a", encoding="utf-8") as sf:
+                  sf.write("\n### Downloadable ZIP Artifact Verified\n")
+                  sf.write(f"- **Artifact Name / ZIP:** `{target_name}.zip` (ID `{art_id}`)\n")
+                  sf.write(f"- **ZIP Size:** `{zip_disk_size:,}` bytes\n")
+                  sf.write(f"- **ZIP SHA-256:** `{zip_sha256}`\n")
+                  sf.write(f"- **Root Check:** `index.html` at ZIP root (zero enclosing folders), PCK entries=`{pck_count}`, Prod AAB intact=`{prod_intact}`\n")
+
+              notice_msg = (
+                  f"artifact_id={art_id}; zip={target_name}.zip; zip_bytes={zip_disk_size}; "
+                  f"zip_sha256={zip_sha256}; coin_hell={coin_res}; bullet_betrayal={bb_res}; "
+                  f"pck_entries={pck_count}; prod_aab_intact={prod_intact}; "
+                  f"files=[{', '.join(member_entries)}]"
+              )
+              print(notice_msg)
+              print(f"::notice title=Web Deployable ZIP Verified::{notice_msg}")
+          except Exception as exc:
+              err_msg = f"{type(exc).__name__}: {exc}"
+              if isinstance(exc, urllib.error.HTTPError):
+                  try:
+                      body_snip = exc.read().decode("utf-8", errors="replace")[:400]
+                  except Exception:
+                      body_snip = ""
+                  err_msg = f"HTTPError {exc.code} on {exc.geturl()}: {body_snip}"
+              print(f"::error title=Web ZIP Artifact Verification Failed::{err_msg}")
+              raise
           EOF
 
       - name: Publish Validated Web Export to web-deploy

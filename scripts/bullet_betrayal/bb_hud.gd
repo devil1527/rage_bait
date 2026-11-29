@@ -64,6 +64,7 @@ const STAGE_TITLES: Dictionary = {
 	9: "WORLD 2-4: WORM MINEFIELD",
 	10: "WORLD 2-5: THE GIANT WORM",
 	11: "WORLD 3-1: MOUNTAIN PASS",
+	12: "WORLD 3-2: CLIFFSIDE BATTERY",
 }
 
 @export var current_stage_id: int = 1:
@@ -156,6 +157,119 @@ func _ready() -> void:
 	death_overlay.visible = false
 	victory_overlay.visible = false
 	_update_sfx_btn_text()
+	apply_responsive_touch_layout()
+	if get_viewport() and not get_viewport().size_changed.is_connected(apply_responsive_touch_layout):
+		get_viewport().size_changed.connect(apply_responsive_touch_layout)
+
+func _query_web_viewport_metrics() -> Dictionary:
+	var vis_rect := get_viewport().get_visible_rect().size if get_viewport() else Vector2(960.0, 540.0)
+	var metrics := {
+		"css_width": vis_rect.x,
+		"css_height": vis_rect.y,
+		"dpr": 1.0,
+		"is_coarse": false,
+	}
+	if not OS.has_feature("web") or not ClassDB.class_exists("JavaScriptBridge"):
+		return metrics
+	var raw: Variant = JavaScriptBridge.eval(
+		"(function(){var m=window.__retroRageViewportMetrics||{};var w=m.cssWidth||window.innerWidth||0;var h=m.cssHeight||window.innerHeight||0;var c=Boolean(m.isMobileTouch||(window.matchMedia&&(window.matchMedia('(pointer: coarse)').matches||window.matchMedia('(any-pointer: coarse)').matches))||(navigator.maxTouchPoints&&navigator.maxTouchPoints>0));return JSON.stringify({css_width:w,css_height:h,dpr:window.devicePixelRatio||1,is_coarse:c});}())",
+		true
+	)
+	if typeof(raw) == TYPE_STRING and not String(raw).is_empty():
+		var json := JSON.new()
+		if json.parse(String(raw)) == OK and typeof(json.get_data()) == TYPE_DICTIONARY:
+			var parsed: Dictionary = json.get_data()
+			metrics["css_width"] = float(parsed.get("css_width", vis_rect.x))
+			metrics["css_height"] = float(parsed.get("css_height", vis_rect.y))
+			metrics["dpr"] = float(parsed.get("dpr", 1.0))
+			metrics["is_coarse"] = bool(parsed.get("is_coarse", false))
+	return metrics
+
+func apply_responsive_touch_layout(force_web: bool = false, metrics_override: Dictionary = {}) -> Dictionary:
+	var is_web := force_web or OS.has_feature("web")
+	var vis_size := get_viewport().get_visible_rect().size if get_viewport() else Vector2(960.0, 540.0)
+	if vis_size.x <= 0.0 or vis_size.y <= 0.0:
+		vis_size = Vector2(960.0, 540.0)
+
+	var btn_size := 104.0
+	var gap := 20.0
+	var left_edge := 20.0
+	var right_edge := 32.0
+	var bottom_edge := 20.0
+	var touch_pad := 16.0
+	var drag_pad := 40.0
+	var profile := "native"
+
+	if is_web:
+		var metrics: Dictionary = metrics_override if not metrics_override.is_empty() else _query_web_viewport_metrics()
+		var css_w := float(metrics.get("css_width", vis_size.x))
+		var css_h := float(metrics.get("css_height", vis_size.y))
+		var is_coarse := bool(metrics.get("is_coarse", false))
+		var is_mobile_web := is_coarse or css_h <= 540.0 or minf(css_w, css_h) <= 500.0
+		var target_btn := 140.0 if is_mobile_web else 120.0
+		gap = 22.0 if is_mobile_web else 20.0
+		left_edge = 22.0
+		right_edge = 22.0
+		bottom_edge = 16.0 if is_mobile_web else 18.0
+		touch_pad = 24.0 if is_mobile_web else 20.0
+		drag_pad = 52.0 if is_mobile_web else 46.0
+		profile = "web_mobile" if is_mobile_web else "web_desktop"
+
+		# Keep controls comfortably inside visible bounds with >=24% unobstructed center lane and below TopBar.
+		var max_cluster_w := vis_size.x * 0.38
+		var max_w_btn := (max_cluster_w - left_edge - gap) * 0.5
+		var max_h_btn := maxf(84.0, vis_size.y - 96.0)
+		btn_size = clampf(minf(target_btn, minf(max_w_btn, max_h_btn)), 88.0, 146.0)
+
+	if left_btn:
+		left_btn.offset_left = left_edge
+		left_btn.offset_right = left_edge + btn_size
+		left_btn.offset_top = -(bottom_edge + btn_size)
+		left_btn.offset_bottom = -bottom_edge
+		left_btn.pivot_offset = Vector2(btn_size * 0.5, btn_size * 0.5)
+		if "touch_margin" in left_btn:
+			left_btn.touch_margin = touch_pad
+		if "drag_margin" in left_btn:
+			left_btn.drag_margin = drag_pad
+	if right_btn:
+		right_btn.offset_left = left_edge + btn_size + gap
+		right_btn.offset_right = left_edge + btn_size * 2.0 + gap
+		right_btn.offset_top = -(bottom_edge + btn_size)
+		right_btn.offset_bottom = -bottom_edge
+		right_btn.pivot_offset = Vector2(btn_size * 0.5, btn_size * 0.5)
+		if "touch_margin" in right_btn:
+			right_btn.touch_margin = touch_pad
+		if "drag_margin" in right_btn:
+			right_btn.drag_margin = drag_pad
+	if shoot_btn:
+		shoot_btn.offset_left = -(right_edge + btn_size * 2.0 + gap)
+		shoot_btn.offset_right = -(right_edge + btn_size + gap)
+		shoot_btn.offset_top = -(bottom_edge + btn_size)
+		shoot_btn.offset_bottom = -bottom_edge
+		shoot_btn.pivot_offset = Vector2(btn_size * 0.5, btn_size * 0.5)
+		if "touch_margin" in shoot_btn:
+			shoot_btn.touch_margin = touch_pad
+		if "drag_margin" in shoot_btn:
+			shoot_btn.drag_margin = drag_pad
+	if jump_btn:
+		jump_btn.offset_left = -(right_edge + btn_size)
+		jump_btn.offset_right = -right_edge
+		jump_btn.offset_top = -(bottom_edge + btn_size)
+		jump_btn.offset_bottom = -bottom_edge
+		jump_btn.pivot_offset = Vector2(btn_size * 0.5, btn_size * 0.5)
+		if "touch_margin" in jump_btn:
+			jump_btn.touch_margin = touch_pad
+		if "drag_margin" in jump_btn:
+			jump_btn.drag_margin = drag_pad
+
+	return {
+		"profile": profile,
+		"button_size": btn_size,
+		"gap": gap,
+		"touch_margin": touch_pad,
+		"drag_margin": drag_pad,
+		"center_clearance": vis_size.x - ((left_edge + btn_size * 2.0 + gap) + (right_edge + btn_size * 2.0 + gap)),
+	}
 
 func connect_player(player: BulletBetrayalPlayer) -> void:
 	_player_ref = player
@@ -572,6 +686,11 @@ func _on_next_stage_pressed() -> void:
 			return
 		get_tree().paused = false
 		get_tree().change_scene_to_file("res://scenes/bullet_betrayal/bb_level_11.tscn")
+	elif current_stage_id == 11:
+		if get_tree().current_scene and (get_tree().current_scene.name == "BulletBetrayalTestRunner" or get_tree().current_scene.name == "TestRunner"):
+			return
+		get_tree().paused = false
+		get_tree().change_scene_to_file("res://scenes/bullet_betrayal/bb_level_12.tscn")
 	else:
 		if victory_message_modal:
 			if victory_modal_title:
