@@ -1,0 +1,883 @@
+[gd_scene load_steps=56 format=3 uid="uid://bblevel13cableway"]
+
+[ext_resource type="Script" path="res://scripts/bullet_betrayal/bb_level_13.gd" id="1_lev13"]
+[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_player.tscn" id="2_play"]
+[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_hud.tscn" id="3_hud"]
+[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_enemy_soldier.tscn" id="4_esol"]
+[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_explosive_rusher.tscn" id="5_rush"]
+[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_extraction_beacon.tscn" id="6_beac"]
+[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_ice_patch.tscn" id="7_ice"]
+[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_cable_car.tscn" id="8_ccar"]
+[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_cable_laser.tscn" id="9_clas"]
+[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_alpine_gale.tscn" id="10_gale"]
+[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_hanging_bar.tscn" id="11_hbar"]
+[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_icicle_trap.tscn" id="12_icic"]
+[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_ladder.tscn" id="13_lad"]
+[ext_resource type="Script" path="res://scripts/bullet_betrayal/bb_ambush_trigger.gd" id="14_amb"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_snow_peaks_far.png" id="15_pfar"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_snow_ridges_mid.png" id="16_pmid"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_snow_top.png" id="17_stop"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_mountain_slate.png" id="18_ssub"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_steel_deck.png" id="19_sdeck"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_cable_pylon.png" id="20_pylon"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_searchlight_tower.png" id="21_slight"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_snow_pine.png" id="22_pine"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_snow_rock.png" id="23_srok"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_snow_barricade.png" id="24_sbar"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_snow_sign.png" id="25_ssign"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_bunker.png" id="26_bunk"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_watchtower.png" id="27_towr"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_sandbag.png" id="28_sbag"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_crate.png" id="29_crate"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_barbed_wire.png" id="30_wire"]
+
+[sub_resource type="Gradient" id="Gradient_sky"]
+offsets = PackedFloat32Array(0, 0.28, 0.55, 0.78, 1)
+colors = PackedColorArray(0.04, 0.07, 0.15, 1, 0.09, 0.16, 0.28, 1, 0.19, 0.3, 0.45, 1, 0.34, 0.48, 0.64, 1, 0.46, 0.6, 0.74, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_sky"]
+gradient = SubResource("Gradient_sky")
+width = 16
+height = 256
+fill_to = Vector2(0, 1)
+
+[sub_resource type="Gradient" id="Gradient_halo"]
+offsets = PackedFloat32Array(0, 0.22, 0.34, 0.65, 1)
+colors = PackedColorArray(0.95, 0.98, 1, 0.85, 0.78, 0.9, 1, 0.65, 0.5, 0.74, 0.96, 0.3, 0.36, 0.62, 0.86, 0.08, 0.36, 0.62, 0.86, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_halo"]
+gradient = SubResource("Gradient_halo")
+width = 160
+height = 160
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wall"]
+size = Vector2(40, 600)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_g1"]
+size = Vector2(230, 100)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_p_relay1"]
+size = Vector2(90, 20)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_g2"]
+size = Vector2(240, 100)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_p_ltower"]
+size = Vector2(120, 20)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_p_uspan"]
+size = Vector2(150, 20)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_p_ldeck"]
+size = Vector2(208, 20)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_p_grelay"]
+size = Vector2(95, 20)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_p_mid"]
+size = Vector2(100, 20)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_p_egantry"]
+size = Vector2(90, 20)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_g4"]
+size = Vector2(490, 100)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_p_tgal"]
+size = Vector2(100, 18)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ambush_point"]
+size = Vector2(28, 130)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ambush_service"]
+size = Vector2(28, 170)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ambush_terminal"]
+size = Vector2(28, 76)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_banner"]
+bg_color = Color(0.05, 0.08, 0.16, 0.95)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.32, 0.82, 1, 0.95)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[node name="BulletBetrayalLevel13" type="Node2D"]
+script = ExtResource("1_lev13")
+
+[node name="SnowSkyCanvas" type="CanvasLayer" parent="."]
+layer = -20
+
+[node name="SkyGradient" type="TextureRect" parent="SnowSkyCanvas"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_sky")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="ParallaxBackground" type="ParallaxBackground" parent="."]
+layer = -10
+
+[node name="MoonLayer" type="ParallaxLayer" parent="ParallaxBackground"]
+motion_scale = Vector2(0.04, 1)
+
+[node name="WinterSunHalo" type="Sprite2D" parent="ParallaxBackground/MoonLayer"]
+position = Vector2(680, 186)
+texture = SubResource("GradientTexture2D_halo")
+
+[node name="FarPeaks" type="ParallaxLayer" parent="ParallaxBackground"]
+motion_scale = Vector2(0.18, 1)
+motion_mirroring = Vector2(1024, 0)
+
+[node name="PeakTile1" type="Sprite2D" parent="ParallaxBackground/FarPeaks"]
+position = Vector2(256, 268)
+texture = ExtResource("15_pfar")
+
+[node name="PeakTile2" type="Sprite2D" parent="ParallaxBackground/FarPeaks"]
+position = Vector2(768, 268)
+texture = ExtResource("15_pfar")
+
+[node name="PeaksBaseFill" type="ColorRect" parent="ParallaxBackground/FarPeaks"]
+offset_top = 346.0
+offset_right = 1024.0
+offset_bottom = 720.0
+mouse_filter = 2
+color = Color(0.22, 0.31, 0.45, 1)
+
+[node name="MidRidges" type="ParallaxLayer" parent="ParallaxBackground"]
+motion_scale = Vector2(0.42, 1)
+motion_mirroring = Vector2(1024, 0)
+
+[node name="RidgeTile1" type="Sprite2D" parent="ParallaxBackground/MidRidges"]
+position = Vector2(256, 330)
+texture = ExtResource("16_pmid")
+
+[node name="RidgeTile2" type="Sprite2D" parent="ParallaxBackground/MidRidges"]
+position = Vector2(768, 330)
+texture = ExtResource("16_pmid")
+
+[node name="RidgeBaseFill" type="ColorRect" parent="ParallaxBackground/MidRidges"]
+offset_top = 392.0
+offset_right = 1024.0
+offset_bottom = 740.0
+mouse_filter = 2
+color = Color(0.12, 0.18, 0.28, 1)
+
+[node name="SnowWeatherCanvas" type="CanvasLayer" parent="."]
+layer = -5
+
+[node name="SnowfallFar" type="CPUParticles2D" parent="SnowWeatherCanvas"]
+position = Vector2(800, -10)
+amount = 64
+lifetime = 9.0
+preprocess = 6.0
+emission_shape = 3
+emission_rect_extents = Vector2(900, 10)
+direction = Vector2(-0.34, 1)
+spread = 15.0
+gravity = Vector2(-12, 24)
+initial_velocity_min = 50.0
+initial_velocity_max = 80.0
+scale_amount_min = 1.5
+scale_amount_max = 2.6
+color = Color(0.86, 0.94, 1, 0.46)
+
+[node name="SnowfallNear" type="CPUParticles2D" parent="SnowWeatherCanvas"]
+position = Vector2(800, -10)
+amount = 36
+lifetime = 7.5
+preprocess = 5.0
+emission_shape = 3
+emission_rect_extents = Vector2(900, 10)
+direction = Vector2(-0.44, 1)
+spread = 18.0
+gravity = Vector2(-16, 32)
+initial_velocity_min = 66.0
+initial_velocity_max = 102.0
+scale_amount_min = 2.2
+scale_amount_max = 3.5
+color = Color(0.96, 0.99, 1, 0.58)
+
+[node name="BackdropSearchlights" type="Node2D" parent="."]
+z_index = -3
+
+[node name="Beam1" type="Polygon2D" parent="BackdropSearchlights"]
+position = Vector2(40, 372)
+color = Color(0.56, 0.88, 1, 0.12)
+polygon = PackedVector2Array(0, 0, -140, -240, 45, -240)
+
+[node name="Beam2" type="Polygon2D" parent="BackdropSearchlights"]
+position = Vector2(2460, 372)
+color = Color(0.56, 0.88, 1, 0.12)
+polygon = PackedVector2Array(0, 0, -90, -245, 95, -245)
+
+[node name="CableTracks" type="Node2D" parent="."]
+z_index = -2
+
+[node name="WestHaulCableMain" type="Line2D" parent="CableTracks"]
+points = PackedVector2Array(460, 323, 785, 323)
+width = 3.0
+default_color = Color(0.72, 0.84, 0.96, 0.92)
+
+[node name="WestHaulCableAux" type="Line2D" parent="CableTracks"]
+points = PackedVector2Array(460, 318, 785, 318)
+width = 1.5
+default_color = Color(0.32, 0.44, 0.58, 0.85)
+
+[node name="EastHaulCableMain" type="Line2D" parent="CableTracks"]
+points = PackedVector2Array(1935, 328, 2235, 328)
+width = 3.0
+default_color = Color(0.72, 0.84, 0.96, 0.92)
+
+[node name="EastHaulCableAux" type="Line2D" parent="CableTracks"]
+points = PackedVector2Array(1935, 323, 2235, 323)
+width = 1.5
+default_color = Color(0.32, 0.44, 0.58, 0.85)
+
+[node name="Laser1ArchArm" type="ColorRect" parent="CableTracks"]
+offset_left = 408.0
+offset_top = 204.0
+offset_right = 454.0
+offset_bottom = 216.0
+mouse_filter = 2
+color = Color(0.24, 0.3, 0.4, 1)
+
+[node name="Laser2ArchArm" type="ColorRect" parent="CableTracks"]
+offset_left = 1315.0
+offset_top = 200.0
+offset_right = 1465.0
+offset_bottom = 212.0
+mouse_filter = 2
+color = Color(0.24, 0.3, 0.4, 1)
+
+[node name="Laser3ArchArm" type="ColorRect" parent="CableTracks"]
+offset_left = 2262.0
+offset_top = 196.0
+offset_right = 2308.0
+offset_bottom = 208.0
+mouse_filter = 2
+color = Color(0.24, 0.3, 0.4, 1)
+
+[node name="Laser4ArchArm" type="ColorRect" parent="CableTracks"]
+offset_left = 2580.0
+offset_top = 212.0
+offset_right = 2660.0
+offset_bottom = 224.0
+mouse_filter = 2
+color = Color(0.24, 0.3, 0.4, 1)
+
+[node name="PylonPostWestA" type="ColorRect" parent="CableTracks"]
+offset_left = 454.0
+offset_top = 344.0
+offset_right = 466.0
+offset_bottom = 540.0
+mouse_filter = 2
+color = Color(0.16, 0.21, 0.3, 1)
+
+[node name="PylonPostWestB" type="ColorRect" parent="CableTracks"]
+offset_left = 779.0
+offset_top = 344.0
+offset_right = 791.0
+offset_bottom = 540.0
+mouse_filter = 2
+color = Color(0.16, 0.21, 0.3, 1)
+
+[node name="PylonPostEastA" type="ColorRect" parent="CableTracks"]
+offset_left = 1929.0
+offset_top = 349.0
+offset_right = 1941.0
+offset_bottom = 540.0
+mouse_filter = 2
+color = Color(0.16, 0.21, 0.3, 1)
+
+[node name="PylonPostEastB" type="ColorRect" parent="CableTracks"]
+offset_left = 2229.0
+offset_top = 349.0
+offset_right = 2241.0
+offset_bottom = 540.0
+mouse_filter = 2
+color = Color(0.16, 0.21, 0.3, 1)
+
+[node name="EnvironmentProps" type="Node2D" parent="."]
+
+[node name="SearchlightTower1" type="Sprite2D" parent="EnvironmentProps"]
+z_index = -1
+position = Vector2(44, 386)
+texture = ExtResource("21_slight")
+
+[node name="SnowBarricade1" type="Sprite2D" parent="EnvironmentProps"]
+position = Vector2(128, 397)
+texture = ExtResource("24_sbar")
+
+[node name="SnowSign1" type="Sprite2D" parent="EnvironmentProps"]
+position = Vector2(205, 394)
+texture = ExtResource("25_ssign")
+
+[node name="PylonHeadWestA" type="Sprite2D" parent="EnvironmentProps"]
+z_index = -1
+position = Vector2(460, 344)
+texture = ExtResource("20_pylon")
+
+[node name="PylonHeadWestB" type="Sprite2D" parent="EnvironmentProps"]
+z_index = -1
+position = Vector2(785, 344)
+texture = ExtResource("20_pylon")
+
+[node name="BunkerStation" type="Sprite2D" parent="EnvironmentProps"]
+z_index = -1
+modulate = Color(0.84, 0.92, 1, 1)
+position = Vector2(980, 374)
+texture = ExtResource("26_bunk")
+
+[node name="SandbagStation" type="Sprite2D" parent="EnvironmentProps"]
+position = Vector2(940, 383)
+texture = ExtResource("28_sbag")
+
+[node name="SnowRock1" type="Sprite2D" parent="EnvironmentProps"]
+position = Vector2(842, 385)
+texture = ExtResource("23_srok")
+
+[node name="CratesService" type="Sprite2D" parent="EnvironmentProps"]
+modulate = Color(0.86, 0.94, 1, 1)
+position = Vector2(1660, 390)
+texture = ExtResource("29_crate")
+
+[node name="SandbagService" type="Sprite2D" parent="EnvironmentProps"]
+position = Vector2(1612, 393)
+texture = ExtResource("28_sbag")
+
+[node name="PylonHeadEastA" type="Sprite2D" parent="EnvironmentProps"]
+z_index = -1
+position = Vector2(1935, 349)
+texture = ExtResource("20_pylon")
+
+[node name="PylonHeadEastB" type="Sprite2D" parent="EnvironmentProps"]
+z_index = -1
+position = Vector2(2235, 349)
+texture = ExtResource("20_pylon")
+
+[node name="SearchlightTower2" type="Sprite2D" parent="EnvironmentProps"]
+z_index = -1
+position = Vector2(2464, 386)
+texture = ExtResource("21_slight")
+
+[node name="BarbedWireTerminal" type="Sprite2D" parent="EnvironmentProps"]
+position = Vector2(2525, 401)
+texture = ExtResource("30_wire")
+
+[node name="SnowSign2" type="Sprite2D" parent="EnvironmentProps"]
+position = Vector2(2628, 394)
+texture = ExtResource("25_ssign")
+
+[node name="FrostBunkerGate" type="Sprite2D" parent="EnvironmentProps"]
+z_index = -1
+modulate = Color(0.84, 0.92, 1, 1)
+position = Vector2(2715, 389)
+texture = ExtResource("26_bunk")
+
+[node name="FrostWatchtowerGate" type="Sprite2D" parent="EnvironmentProps"]
+z_index = -1
+modulate = Color(0.86, 0.93, 1, 1)
+position = Vector2(2755, 378)
+texture = ExtResource("27_towr")
+
+[node name="SnowPineFinal" type="Sprite2D" parent="EnvironmentProps"]
+position = Vector2(2852, 382)
+texture = ExtResource("22_pine")
+
+[node name="Platforms" type="Node2D" parent="."]
+
+[node name="LeftWall" type="StaticBody2D" parent="Platforms"]
+position = Vector2(-20, 200)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/LeftWall"]
+shape = SubResource("RectangleShape2D_wall")
+
+[node name="RightWall" type="StaticBody2D" parent="Platforms"]
+position = Vector2(2880, 200)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/RightWall"]
+shape = SubResource("RectangleShape2D_wall")
+
+[node name="Ground1_BoardingDeck" type="StaticBody2D" parent="Platforms"]
+position = Vector2(115, 460)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Ground1_BoardingDeck"]
+shape = SubResource("RectangleShape2D_g1")
+
+[node name="SnowTop" type="Sprite2D" parent="Platforms/Ground1_BoardingDeck"]
+texture_repeat = 2
+position = Vector2(0, -34)
+texture = ExtResource("17_stop")
+region_enabled = true
+region_rect = Rect2(0, 0, 230, 32)
+
+[node name="SlateSub" type="Sprite2D" parent="Platforms/Ground1_BoardingDeck"]
+texture_repeat = 2
+position = Vector2(0, 62)
+texture = ExtResource("18_ssub")
+region_enabled = true
+region_rect = Rect2(0, 0, 230, 160)
+
+[node name="Platform_RelayStep1" type="StaticBody2D" parent="Platforms"]
+position = Vector2(360, 385)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Platform_RelayStep1"]
+shape = SubResource("RectangleShape2D_p_relay1")
+
+[node name="SteelDeck" type="Sprite2D" parent="Platforms/Platform_RelayStep1"]
+texture_repeat = 2
+texture = ExtResource("19_sdeck")
+region_enabled = true
+region_rect = Rect2(0, 0, 90, 20)
+
+[node name="Ground2_MidStation" type="StaticBody2D" parent="Platforms"]
+position = Vector2(935, 445)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Ground2_MidStation"]
+shape = SubResource("RectangleShape2D_g2")
+
+[node name="SnowTop" type="Sprite2D" parent="Platforms/Ground2_MidStation"]
+texture_repeat = 2
+position = Vector2(0, -34)
+texture = ExtResource("17_stop")
+region_enabled = true
+region_rect = Rect2(0, 0, 240, 32)
+
+[node name="SlateSub" type="Sprite2D" parent="Platforms/Ground2_MidStation"]
+texture_repeat = 2
+position = Vector2(0, 62)
+texture = ExtResource("18_ssub")
+region_enabled = true
+region_rect = Rect2(0, 0, 240, 160)
+
+[node name="Platform_LaserTower" type="StaticBody2D" parent="Platforms"]
+position = Vector2(1440, 355)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Platform_LaserTower"]
+shape = SubResource("RectangleShape2D_p_ltower")
+
+[node name="SteelDeck" type="Sprite2D" parent="Platforms/Platform_LaserTower"]
+texture_repeat = 2
+texture = ExtResource("19_sdeck")
+region_enabled = true
+region_rect = Rect2(0, 0, 120, 20)
+
+[node name="Platform_UpperCableSpan" type="StaticBody2D" parent="Platforms"]
+position = Vector2(1660, 325)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Platform_UpperCableSpan"]
+shape = SubResource("RectangleShape2D_p_uspan")
+
+[node name="SteelDeck" type="Sprite2D" parent="Platforms/Platform_UpperCableSpan"]
+texture_repeat = 2
+texture = ExtResource("19_sdeck")
+region_enabled = true
+region_rect = Rect2(0, 0, 150, 20)
+
+[node name="Platform_LowerServiceDeck" type="StaticBody2D" parent="Platforms"]
+position = Vector2(1664, 415)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Platform_LowerServiceDeck"]
+shape = SubResource("RectangleShape2D_p_ldeck")
+
+[node name="SteelDeck" type="Sprite2D" parent="Platforms/Platform_LowerServiceDeck"]
+texture_repeat = 2
+texture = ExtResource("19_sdeck")
+region_enabled = true
+region_rect = Rect2(0, 0, 208, 20)
+
+[node name="Platform_GondolaRelay" type="StaticBody2D" parent="Platforms"]
+position = Vector2(1872.5, 385)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Platform_GondolaRelay"]
+shape = SubResource("RectangleShape2D_p_grelay")
+
+[node name="SteelDeck" type="Sprite2D" parent="Platforms/Platform_GondolaRelay"]
+texture_repeat = 2
+texture = ExtResource("19_sdeck")
+region_enabled = true
+region_rect = Rect2(0, 0, 95, 20)
+
+[node name="Platform_MidTower" type="StaticBody2D" parent="Platforms"]
+position = Vector2(2315, 365)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Platform_MidTower"]
+shape = SubResource("RectangleShape2D_p_mid")
+
+[node name="SteelDeck" type="Sprite2D" parent="Platforms/Platform_MidTower"]
+texture_repeat = 2
+texture = ExtResource("19_sdeck")
+region_enabled = true
+region_rect = Rect2(0, 0, 100, 20)
+
+[node name="Platform_EastGantry" type="StaticBody2D" parent="Platforms"]
+position = Vector2(2555, 308)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Platform_EastGantry"]
+shape = SubResource("RectangleShape2D_p_egantry")
+
+[node name="SteelDeck" type="Sprite2D" parent="Platforms/Platform_EastGantry"]
+texture_repeat = 2
+texture = ExtResource("19_sdeck")
+region_enabled = true
+region_rect = Rect2(0, 0, 90, 20)
+
+[node name="Ground4_TerminalApron" type="StaticBody2D" parent="Platforms"]
+position = Vector2(2625, 460)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Ground4_TerminalApron"]
+shape = SubResource("RectangleShape2D_g4")
+
+[node name="SnowTop" type="Sprite2D" parent="Platforms/Ground4_TerminalApron"]
+texture_repeat = 2
+position = Vector2(0, -34)
+texture = ExtResource("17_stop")
+region_enabled = true
+region_rect = Rect2(0, 0, 490, 32)
+
+[node name="SlateSub" type="Sprite2D" parent="Platforms/Ground4_TerminalApron"]
+texture_repeat = 2
+position = Vector2(0, 62)
+texture = ExtResource("18_ssub")
+region_enabled = true
+region_rect = Rect2(0, 0, 490, 160)
+
+[node name="Platform_TerminalGallery" type="StaticBody2D" parent="Platforms"]
+position = Vector2(2725, 325)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Platform_TerminalGallery"]
+shape = SubResource("RectangleShape2D_p_tgal")
+
+[node name="SteelDeck" type="Sprite2D" parent="Platforms/Platform_TerminalGallery"]
+texture_repeat = 2
+texture = ExtResource("19_sdeck")
+region_enabled = true
+region_rect = Rect2(0, 0, 100, 18)
+
+[node name="IcePatches" type="Node2D" parent="."]
+
+[node name="IcePatch_BoardingLip" parent="IcePatches" instance=ExtResource("7_ice")]
+position = Vector2(185, 410)
+patch_width = 80.0
+
+[node name="IcePatch_Relay1" parent="IcePatches" instance=ExtResource("7_ice")]
+position = Vector2(360, 375)
+patch_width = 76.0
+
+[node name="IcePatch_StationLip" parent="IcePatches" instance=ExtResource("7_ice")]
+position = Vector2(1000, 395)
+patch_width = 90.0
+
+[node name="IcePatch_UpperSpan" parent="IcePatches" instance=ExtResource("7_ice")]
+position = Vector2(1660, 315)
+patch_width = 128.0
+
+[node name="IcePatch_LowerService" parent="IcePatches" instance=ExtResource("7_ice")]
+position = Vector2(1635, 405)
+patch_width = 110.0
+
+[node name="IcePatch_Relay2" parent="IcePatches" instance=ExtResource("7_ice")]
+position = Vector2(1872.5, 375)
+patch_width = 80.0
+
+[node name="IcePatch_EastGantry" parent="IcePatches" instance=ExtResource("7_ice")]
+position = Vector2(2555, 298)
+patch_width = 70.0
+
+[node name="IcePatch_TerminalYard" parent="IcePatches" instance=ExtResource("7_ice")]
+position = Vector2(2575, 410)
+patch_width = 140.0
+
+[node name="CableCars" type="Node2D" parent="."]
+
+[node name="CableCar1_WestGorge" parent="CableCars" instance=ExtResource("8_ccar")]
+position = Vector2(540, 395)
+travel_distance = 155.0
+move_speed = 80.0
+dwell_duration = 0.65
+deck_width = 110.0
+cable_drop_height = 72.0
+
+[node name="CableCar2_AbyssExpress" parent="CableCars" instance=ExtResource("8_ccar")]
+position = Vector2(2025, 400)
+travel_distance = 120.0
+move_speed = 90.0
+dwell_duration = 0.65
+deck_width = 100.0
+cable_drop_height = 72.0
+icy_surface = true
+
+[node name="HangingBars" type="Node2D" parent="."]
+
+[node name="HangingBar1_Span" parent="HangingBars" instance=ExtResource("11_hbar")]
+position = Vector2(1215, 296)
+bar_width = 160.0
+
+[node name="HangingBar2_EastCable" parent="HangingBars" instance=ExtResource("11_hbar")]
+position = Vector2(2425, 262)
+bar_width = 120.0
+
+[node name="CableLasers" type="Node2D" parent="."]
+
+[node name="Laser1_BoardingGate" parent="CableLasers" instance=ExtResource("9_clas")]
+position = Vector2(430, 222)
+cycle_duration = 3.2
+phase_offset = 0.0
+warning_duration = 0.95
+active_duration = 1.0
+beam_length = 175.0
+
+[node name="Laser2_ChasmGate" parent="CableLasers" instance=ExtResource("9_clas")]
+position = Vector2(1338, 218)
+cycle_duration = 3.1
+phase_offset = 1.1
+warning_duration = 0.95
+active_duration = 1.0
+beam_length = 152.0
+
+[node name="Laser3_MidPylon" parent="CableLasers" instance=ExtResource("9_clas")]
+position = Vector2(2284, 212)
+cycle_duration = 3.2
+phase_offset = 2.0
+warning_duration = 0.95
+active_duration = 1.0
+beam_length = 143.0
+
+[node name="Laser4_TerminalGate" parent="CableLasers" instance=ExtResource("9_clas")]
+position = Vector2(2600, 228)
+cycle_duration = 3.0
+phase_offset = 0.6
+warning_duration = 0.95
+active_duration = 1.0
+beam_length = 182.0
+
+[node name="AlpineGales" type="Node2D" parent="."]
+
+[node name="AlpineGale1_Gorge" parent="AlpineGales" instance=ExtResource("10_gale")]
+position = Vector2(1665, 310)
+cycle_duration = 3.3
+phase_offset = 0.4
+warning_duration = 0.85
+gust_duration = 1.3
+wind_direction = -1.0
+max_wind_speed = 65.0
+zone_size = Vector2(300, 220)
+
+[node name="Icicles" type="Node2D" parent="."]
+
+[node name="Icicle1_TowerEave" parent="Icicles" instance=ExtResource("12_icic")]
+position = Vector2(1412, 212)
+warning_duration = 0.65
+max_fall_distance = 136.0
+trigger_width = 64.0
+trigger_height = 148.0
+
+[node name="Icicle2_ApronEave" parent="Icicles" instance=ExtResource("12_icic")]
+position = Vector2(2635, 224)
+warning_duration = 0.6
+max_fall_distance = 186.0
+trigger_width = 58.0
+trigger_height = 188.0
+
+[node name="Ladder_ServiceClimb" parent="." instance=ExtResource("13_lad")]
+position = Vector2(1752, 358)
+scale = Vector2(1, 1.5)
+
+[node name="Ladder_TerminalTower" parent="." instance=ExtResource("13_lad")]
+position = Vector2(2788, 362)
+scale = Vector2(1, 1.56)
+
+[node name="SpawnPoint" type="Marker2D" parent="."]
+position = Vector2(80, 394)
+
+[node name="Player" parent="." instance=ExtResource("2_play")]
+position = Vector2(80, 394)
+
+[node name="Enemies" type="Node2D" parent="."]
+
+[node name="Enemy1_StationLookout" parent="Enemies" instance=ExtResource("4_esol")]
+position = Vector2(890, 378)
+patrol_distance = 22.0
+
+[node name="Enemy2_StationAmbush" parent="Enemies" instance=ExtResource("4_esol")]
+position = Vector2(990, 378)
+patrol_distance = 0.0
+is_ambush = true
+ambush_type = 1
+
+[node name="Enemy3_TowerSniper" parent="Enemies" instance=ExtResource("4_esol")]
+position = Vector2(1455, 328)
+patrol_distance = 12.0
+
+[node name="Enemy4_UpperSpanGuard" parent="Enemies" instance=ExtResource("4_esol")]
+position = Vector2(1660, 298)
+patrol_distance = 18.0
+
+[node name="Enemy5_ServiceAmbush" parent="Enemies" instance=ExtResource("4_esol")]
+position = Vector2(1655, 388)
+patrol_distance = 0.0
+is_ambush = true
+ambush_type = 4
+
+[node name="Enemy6_MidTowerGuard" parent="Enemies" instance=ExtResource("4_esol")]
+position = Vector2(2338, 338)
+patrol_distance = 10.0
+
+[node name="Enemy7_EastGantrySniper" parent="Enemies" instance=ExtResource("4_esol")]
+position = Vector2(2555, 281)
+patrol_distance = 10.0
+
+[node name="Enemy8_TerminalRusher" parent="Enemies" instance=ExtResource("5_rush")]
+position = Vector2(2460, 393)
+patrol_distance = 0.0
+is_ambush = true
+ambush_type = 6
+
+[node name="Enemy9_GalleryOfficer" parent="Enemies" instance=ExtResource("4_esol")]
+position = Vector2(2725, 299)
+patrol_distance = 14.0
+
+[node name="Enemy10_GateCommander" parent="Enemies" instance=ExtResource("4_esol")]
+position = Vector2(2742, 393)
+patrol_distance = 10.0
+
+[node name="Ambushes" type="Node2D" parent="."]
+
+[node name="AmbushTrigger_Station" type="Area2D" parent="Ambushes"]
+position = Vector2(910, 365)
+collision_layer = 0
+collision_mask = 1
+script = ExtResource("14_amb")
+target_enemies = [NodePath("../../Enemies/Enemy2_StationAmbush")]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Ambushes/AmbushTrigger_Station"]
+shape = SubResource("RectangleShape2D_ambush_point")
+
+[node name="AmbushTrigger_Service" type="Area2D" parent="Ambushes"]
+position = Vector2(1605, 340)
+collision_layer = 0
+collision_mask = 1
+script = ExtResource("14_amb")
+target_enemies = [NodePath("../../Enemies/Enemy5_ServiceAmbush")]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Ambushes/AmbushTrigger_Service"]
+shape = SubResource("RectangleShape2D_ambush_service")
+
+[node name="AmbushTrigger_Terminal" type="Area2D" parent="Ambushes"]
+position = Vector2(2655, 380)
+collision_layer = 0
+collision_mask = 1
+script = ExtResource("14_amb")
+target_enemies = [NodePath("../../Enemies/Enemy8_TerminalRusher")]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Ambushes/AmbushTrigger_Terminal"]
+shape = SubResource("RectangleShape2D_ambush_terminal")
+
+[node name="ExtractionBeacon" parent="." instance=ExtResource("6_beac")]
+position = Vector2(2840, 378)
+required_enemies = 10
+
+[node name="HUD" parent="." instance=ExtResource("3_hud")]
+current_stage_id = 13
+
+[node name="IntroBanner" type="Control" parent="HUD"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Panel" type="Panel" parent="HUD/IntroBanner"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -240.0
+offset_top = -65.0
+offset_right = 240.0
+offset_bottom = 65.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_banner")
+
+[node name="VBox" type="VBoxContainer" parent="HUD/IntroBanner/Panel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+alignment = 1
+
+[node name="WorldTitle" type="Label" parent="HUD/IntroBanner/Panel/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.38, 0.86, 1, 1)
+theme_override_font_sizes/font_size = 18
+text = "WORLD 3 — MOUNTAIN FORTRESS"
+horizontal_alignment = 1
+
+[node name="StageTitle" type="Label" parent="HUD/IntroBanner/Panel/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.98, 1, 1)
+theme_override_font_sizes/font_size = 14
+text = "STAGE 13: CABLEWAY SIEGE"
+horizontal_alignment = 1
+
+[node name="Briefing" type="Label" parent="HUD/IntroBanner/Panel/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.86, 0.93, 0.98, 0.9)
+theme_override_font_sizes/font_size = 11
+text = "Ride frozen gondolas, swing cable rails, time laser gates, and eliminate all 10 defenders."
+horizontal_alignment = 1

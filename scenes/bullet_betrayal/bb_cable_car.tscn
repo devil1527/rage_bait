@@ -1,0 +1,71 @@
+[gd_scene load_steps=6 format=3 uid="uid://bbcablecar001"]
+
+[ext_resource type="Script" path="res://scripts/bullet_betrayal/bb_cable_car.gd" id="1_car"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_steel_deck.png" id="2_sdeck"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_cable_car.png" id="3_ccar"]
+[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_ice_patch.tscn" id="4_ice"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_car"]
+size = Vector2(110, 20)
+
+[node name="CableCar" type="AnimatableBody2D"]
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("1_car")
+
+[node name="PulleyClamp" type="ColorRect" parent="."]
+z_index = -1
+offset_left = -10.0
+offset_top = -78.0
+offset_right = 10.0
+offset_bottom = -68.0
+mouse_filter = 2
+color = Color(0.28, 0.34, 0.44, 1)
+
+[node name="HangerRod" type="ColorRect" parent="."]
+z_index = -1
+offset_left = -2.0
+offset_top = -72.0
+offset_right = 2.0
+offset_bottom = -10.0
+mouse_filter = 2
+color = Color(0.22, 0.28, 0.38, 1)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_car")
+
+[node name="DeckSprite" type="Sprite2D" parent="."]
+texture_repeat = 2
+texture = ExtResource("2_sdeck")
+region_enabled = true
+region_rect = Rect2(0, 0, 110, 20)
+
+[node name="CarSprite" type="Sprite2D" parent="."]
+z_index = 1
+position = Vector2(0, -4)
+texture = ExtResource("3_ccar")
+
+[node name="LeftLED" type="ColorRect" parent="."]
+z_index = 2
+offset_left = -52.0
+offset_top = -4.0
+offset_right = -47.0
+offset_bottom = 2.0
+mouse_filter = 2
+color = Color(0.18, 0.96, 0.88, 0.9)
+
+[node name="RightLED" type="ColorRect" parent="."]
+z_index = 2
+offset_left = 47.0
+offset_top = -4.0
+offset_right = 52.0
+offset_bottom = 2.0
+mouse_filter = 2
+color = Color(0.18, 0.96, 0.88, 0.9)
+
+[node name="IcePatch" parent="." instance=ExtResource("4_ice")]
+visible = false
+position = Vector2(0, -10)
+monitoring = false
+monitorable = false
+patch_width = 96.0

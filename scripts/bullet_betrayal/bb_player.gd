@@ -41,6 +41,7 @@ var _overlapping_bars: Array[Node2D] = []
 var _bar_regrab_timer: float = 0.0
 var is_on_ice: bool = false
 var _overlapping_ice_patches: Array[Node2D] = []
+var external_wind_velocity: float = 0.0
 
 func _prune_invalid_ice_surfaces() -> void:
 	for i in range(_overlapping_ice_patches.size() - 1, -1, -1):
@@ -280,14 +281,16 @@ func _handle_input(delta: float) -> void:
 	var effective_accel := acceleration * 0.48 if on_ice_ground else acceleration
 	var effective_friction := friction * 0.24 if on_ice_ground else friction
 
+	var wind_x := external_wind_velocity
 	if move_input != 0.0:
-		velocity.x = move_toward(velocity.x, move_input * move_speed, effective_accel * delta)
+		velocity.x = move_toward(velocity.x, (move_input * move_speed) + wind_x, effective_accel * delta)
 		var new_facing := int(sign(move_input))
 		if new_facing != facing_direction and new_facing != 0:
 			facing_direction = new_facing
 			_update_facing()
 	else:
-		velocity.x = move_toward(velocity.x, 0.0, effective_friction * delta)
+		var idle_wind := wind_x * (1.0 if (on_ice_ground or not is_on_floor()) else 0.45)
+		velocity.x = move_toward(velocity.x, idle_wind, effective_friction * delta)
 
 	# Ladder vertical climbing
 	if is_on_ladder and _ladder_dismount_timer <= 0.0:
@@ -411,6 +414,7 @@ func die() -> void:
 		return
 	release_hanging_bar(false, 0.0)
 	clear_ice_surfaces()
+	external_wind_velocity = 0.0
 	is_alive = false
 	input_disabled = true
 	velocity = Vector2.ZERO
@@ -437,6 +441,7 @@ func die() -> void:
 func revive(safe_position: Vector2 = Vector2.ZERO) -> void:
 	release_hanging_bar(false, 0.0)
 	clear_ice_surfaces()
+	external_wind_velocity = 0.0
 	var target_pos: Vector2 = safe_position
 	if target_pos == Vector2.ZERO:
 		target_pos = get_safe_revive_position()
@@ -478,6 +483,7 @@ func apply_spawn_protection(duration: float = 1.5) -> void:
 func respawn(pos: Vector2) -> void:
 	release_hanging_bar(false, 0.0)
 	clear_ice_surfaces()
+	external_wind_velocity = 0.0
 	global_position = pos
 	is_alive = true
 	input_disabled = false
@@ -529,11 +535,15 @@ func _check_and_record_safe_anchor(delta: float) -> void:
 		_grounded_safety_timer = 0.0
 		return
 
-	# 3. Slide collision check: normal points upward (flat stable footing)
+	# 3. Slide collision check: normal points upward and floor is stationary (avoid moving cable cars)
 	var floor_is_flat := false
 	for i in range(get_slide_collision_count()):
 		var coll := get_slide_collision(i)
 		if coll.get_normal().y < -0.7:
+			var collider := coll.get_collider()
+			if collider is Node and (collider as Node).is_in_group("moving_platforms"):
+				_grounded_safety_timer = 0.0
+				return
 			floor_is_flat = true
 			break
 
@@ -633,6 +643,13 @@ func _is_current_area_clear_of_hazards(pos: Vector2) -> bool:
 	for node in shells:
 		if is_instance_valid(node) and node is Node2D:
 			if absf(node.global_position.x - pos.x) < 56.0 and absf(node.global_position.y - pos.y) < 32.0:
+				return false
+
+	# Active or charging Stage 13 cableway laser gates
+	var lasers := tree.get_nodes_in_group("cable_lasers")
+	for node in lasers:
+		if is_instance_valid(node) and node is Node2D and node.has_method("is_beam_threatening_at"):
+			if bool(node.call("is_beam_threatening_at", pos)):
 				return false
 
 	# Living enemy soldiers and explosive rushers (safe threshold: 50px)
