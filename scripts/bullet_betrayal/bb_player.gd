@@ -652,6 +652,20 @@ func _is_current_area_clear_of_hazards(pos: Vector2) -> bool:
 			if bool(node.call("is_beam_threatening_at", pos)):
 				return false
 
+	# Active or arming Stage 14 bunker crusher pistons
+	var crushers := tree.get_nodes_in_group("crusher_pistons")
+	for node in crushers:
+		if is_instance_valid(node) and node is Node2D and node.has_method("is_crusher_threatening_at"):
+			if bool(node.call("is_crusher_threatening_at", pos)):
+				return false
+
+	# Active or arming Stage 14 cryo-steam exhaust vents
+	var vents := tree.get_nodes_in_group("cryo_vents")
+	for node in vents:
+		if is_instance_valid(node) and node is Node2D and node.has_method("is_vent_threatening_at"):
+			if bool(node.call("is_vent_threatening_at", pos)):
+				return false
+
 	# Living enemy soldiers and explosive rushers (safe threshold: 50px)
 	var enemies := tree.get_nodes_in_group("enemies")
 	for node in enemies:
