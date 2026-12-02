@@ -23,7 +23,8 @@ const LEVEL_12_SCENE: String = "res://scenes/bullet_betrayal/bb_level_12.tscn"
 const LEVEL_13_SCENE: String = "res://scenes/bullet_betrayal/bb_level_13.tscn"
 const LEVEL_14_SCENE: String = "res://scenes/bullet_betrayal/bb_level_14.tscn"
 const LEVEL_15_SCENE: String = "res://scenes/bullet_betrayal/bb_level_15.tscn"
-const HIGHEST_IMPLEMENTED_STAGE: int = 15
+const LEVEL_16_SCENE: String = "res://scenes/bullet_betrayal/bb_level_16.tscn"
+const HIGHEST_IMPLEMENTED_STAGE: int = 16
 const ARCADE_MAIN_MENU: String = "res://scenes/ui/main_menu.tscn"
 
 @onready var back_button: Button = $MarginContainer/VBox/HeaderBar/BackButton
@@ -101,11 +102,11 @@ const STAGE_NAMES: Dictionary = {
 	13: "Cableway Siege",
 	14: "Bunker Breach",
 	15: "Summit Fortress",
-	16: "City Outskirts",
-	17: "Rooftop Snipers",
-	18: "Industrial Sector",
-	19: "Courtyard Assault",
-	20: "Final Stronghold"
+	16: "Ashen Gates",
+	17: "Demon's Pass",
+	18: "Blood Temple",
+	19: "Dragon's Wrath",
+	20: "The Last Inferno"
 }
 
 func _init() -> void:
@@ -141,7 +142,7 @@ func _init_styles() -> void:
 	_style_w3_avail_normal = _create_card_style(Color(0.09, 0.08, 0.15, 0.96), Color(1.0, 0.85, 0.20, 1.0), 2, Color(1.0, 0.8, 0.15, 0.45), 8)
 	_style_w3_avail_hover = _create_card_style(Color(0.13, 0.11, 0.22, 0.98), Color(1.0, 0.95, 0.40, 1.0), 3, Color(1.0, 0.88, 0.25, 0.7), 12)
 
-	# World 4: Urban Stronghold (Crimson Red)
+	# World 4: The Infernal Abyss (Crimson Red)
 	_style_w4_comp_normal = _create_card_style(Color(0.18, 0.05, 0.08, 0.96), Color(0.95, 0.45, 0.50, 1.0), 2, Color(0.9, 0.35, 0.4, 0.4), 8)
 	_style_w4_comp_hover = _create_card_style(Color(0.24, 0.07, 0.11, 0.98), Color(1.0, 0.60, 0.65, 1.0), 2, Color(1.0, 0.45, 0.5, 0.65), 12)
 	_style_w4_avail_normal = _create_card_style(Color(0.15, 0.05, 0.07, 0.96), Color(1.0, 0.85, 0.20, 1.0), 2, Color(1.0, 0.8, 0.15, 0.45), 8)
@@ -187,7 +188,7 @@ func _build_world_navigation_cards() -> void:
 		{"id": 1, "title": "W1: GREEN HILLS", "sub": "Stages 1–5", "col": Color(0.2, 0.95, 0.55)},
 		{"id": 2, "title": "W2: DESERT OUTPOST", "sub": "Stages 6–10", "col": Color(0.9, 0.75, 0.30)},
 		{"id": 3, "title": "W3: MOUNTAIN FORTRESS", "sub": "Stages 11–15", "col": Color(0.70, 0.65, 0.95)},
-		{"id": 4, "title": "W4: URBAN STRONGHOLD", "sub": "Stages 16–20", "col": Color(0.95, 0.45, 0.50)}
+		{"id": 4, "title": "W4: THE INFERNAL ABYSS", "sub": "Stages 16–20", "col": Color(0.95, 0.45, 0.50)}
 	]
 
 	for cfg in world_configs:
@@ -294,7 +295,7 @@ func _build_level_tiles() -> void:
 		1: "THE GREEN HILLS",
 		2: "DESERT OUTPOST",
 		3: "MOUNTAIN FORTRESS",
-		4: "URBAN STRONGHOLD"
+		4: "THE INFERNAL ABYSS"
 	}
 
 	for wid in range(1, 5):
@@ -582,6 +583,8 @@ func _on_level_tile_pressed(level_id: int) -> void:
 		get_tree().change_scene_to_file(LEVEL_14_SCENE)
 	elif level_id == 15:
 		get_tree().change_scene_to_file(LEVEL_15_SCENE)
+	elif level_id == 16:
+		get_tree().change_scene_to_file(LEVEL_16_SCENE)
 
 func _on_back_pressed() -> void:
 	AudioManager.play_sfx("click")

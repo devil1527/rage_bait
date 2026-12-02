@@ -62,6 +62,7 @@ func _generate_retro_sounds() -> void:
 	_sounds["victory"] = _synth_arpeggio([523.25, 659.25, 783.99, 1046.5, 1318.5], 0.10)
 	_sounds["dry_fire"] = _synth_tone(0.04, 820.0, 750.0, 0.25, "triangle")
 	_sounds["explosion"] = _synth_explosion()
+	_sounds["dragon_roar"] = _synth_dragon_roar()
 
 func play_sfx(sound_name: String) -> void:
 	if not SaveManager.sfx_enabled:
@@ -274,6 +275,36 @@ func _synth_explosion() -> AudioStreamWAV:
 		var rumble: float = 1.0 if phase < PI else -1.0
 		var val: float = (rumble * 0.45) + (noise * 0.55)
 		var env: float = (1.0 - t) * (1.0 - (t * 0.5)) * 0.7
+		var sample_8bit: int = int(clampf((val * env * 120.0) + 128.0, 0.0, 255.0))
+		data[i] = sample_8bit
+
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_8_BITS
+	stream.mix_rate = sample_rate
+	stream.stereo = false
+	stream.data = data
+	return stream
+
+func _synth_dragon_roar() -> AudioStreamWAV:
+	var sample_rate: int = 22050
+	var total_samples: int = int(0.68 * float(sample_rate))
+	var data := PackedByteArray()
+	data.resize(total_samples)
+
+	var phase: float = 0.0
+	for i: int in range(total_samples):
+		var t: float = float(i) / float(total_samples)
+		var freq: float = lerpf(118.0, 36.0, t * 0.85) + sin(t * 38.0) * 8.0
+		phase += (freq * TAU) / float(sample_rate)
+		if phase > TAU:
+			phase -= TAU
+
+		var growl: float = (phase / PI) - 1.0
+		var noise: float = randf_range(-0.55, 0.55)
+		var attack: float = minf(1.0, t * 9.0)
+		var decay: float = 1.0 - (t * t * 0.85)
+		var val: float = (growl * 0.55 + noise * 0.45)
+		var env: float = attack * decay * 0.60
 		var sample_8bit: int = int(clampf((val * env * 120.0) + 128.0, 0.0, 255.0))
 		data[i] = sample_8bit
 

@@ -98,6 +98,7 @@ func run_all_tests() -> void:
 	await test_level_13_cableway_siege()
 	await test_level_14_bunker_breach()
 	await test_level_15_summit_fortress()
+	await test_level_16_ashen_gates()
 	await test_all_5_levels_rewarded_revive_and_reset()
 
 func test_audio_manager_bullet_betrayal_sfx() -> void:
@@ -622,14 +623,14 @@ func test_pause_menu_and_confirmation_modals() -> void:
 	assert_eq(hud.victory_mission_btn.text, "☰ LEVEL SELECT", "Level Select button text matches Coin Hell ('☰ LEVEL SELECT')")
 	assert_true(hud.victory_arcade_btn == null, "Arcade Menu button omitted from Victory overlay (matches Coin Hell 3-button layout)")
 	
-	# Test Next Stage Button opens MessageModal for unreleased Stage 16 (when on last implemented Stage 15)
-	hud.current_stage_id = 15
+	# Test Next Stage Button opens MessageModal for unreleased Stage 17 (when on last implemented Stage 16)
+	hud.current_stage_id = 16
 	assert_true(hud.victory_message_modal != null, "Victory overlay has MessageModal")
 	assert_true(not hud.victory_message_modal.visible, "MessageModal starts hidden")
 	hud.victory_next_stage_btn.pressed.emit()
 	assert_true(hud.victory_message_modal.visible, "MessageModal opens when clicking Next Stage on last implemented stage")
-	assert_eq(hud.victory_modal_title.text, "STAGE 16 IN PROGRESS", "MessageModal title is 'STAGE 16 IN PROGRESS'")
-	assert_true(hud.victory_modal_label.text.contains("still being built"), "MessageModal explains Stage 16 is being built")
+	assert_eq(hud.victory_modal_title.text, "STAGE 17 IN PROGRESS", "MessageModal title is 'STAGE 17 IN PROGRESS'")
+	assert_true(hud.victory_modal_label.text.contains("still being built"), "MessageModal explains Stage 17 is being built")
 	
 	# Dismiss MessageModal
 	hud.victory_modal_ok_btn.pressed.emit()
@@ -1142,7 +1143,7 @@ func test_bullet_betrayal_menu_stars_reflection() -> void:
 	var state13_lbl: Label = vbox13.get_child(2)
 	assert_eq(state13_lbl.text, "LOCKED", "Stage 13 tile state is 'LOCKED'")
 
-	# Check Stage 14-15 card tiles: LOCKED (implemented higher stages) and Stage 16 card tile: PLANNED
+	# Check Stage 14-16 card tiles: LOCKED (implemented higher stages) and Stage 17 card tile: PLANNED
 	var btn_lvl14: Button = menu.get_level_button(14)
 	assert_true(btn_lvl14 != null, "LevelBtn_14 exists")
 	var vbox14 = btn_lvl14.get_child(0)
@@ -1157,7 +1158,12 @@ func test_bullet_betrayal_menu_stars_reflection() -> void:
 	assert_true(btn_lvl16 != null, "LevelBtn_16 exists")
 	var vbox16 = btn_lvl16.get_child(0)
 	var state16_lbl: Label = vbox16.get_child(2)
-	assert_eq(state16_lbl.text, "PLANNED", "Stage 16 tile state is 'PLANNED'")
+	assert_eq(state16_lbl.text, "LOCKED", "Stage 16 tile state is 'LOCKED'")
+	var btn_lvl17: Button = menu.get_level_button(17)
+	assert_true(btn_lvl17 != null, "LevelBtn_17 exists")
+	var vbox17 = btn_lvl17.get_child(0)
+	var state17_lbl: Label = vbox17.get_child(2)
+	assert_eq(state17_lbl.text, "PLANNED", "Stage 17 tile state is 'PLANNED'")
 
 	menu.queue_free()
 
@@ -2175,10 +2181,12 @@ func test_level_6_dune_patrol() -> void:
 	assert_true(btn_15 != null, "Stage 15 button exists in menu")
 	var btn_16: Button = menu.get_level_button(16)
 	assert_true(btn_16 != null, "Stage 16 button exists in menu")
+	var btn_17: Button = menu.get_level_button(17)
+	assert_true(btn_17 != null, "Stage 17 button exists in menu")
 
-	menu._on_level_tile_pressed(16)
-	assert_true(menu.message_modal.visible, "Stage 16 is guarded with in-progress modal")
-	assert_true("IN PROGRESS" in menu.modal_title.text, "Modal title indicates Stage 16 in progress")
+	menu._on_level_tile_pressed(17)
+	assert_true(menu.message_modal.visible, "Stage 17 is guarded with in-progress modal")
+	assert_true("IN PROGRESS" in menu.modal_title.text, "Modal title indicates Stage 17 in progress")
 	menu.queue_free()
 
 	level.queue_free()
@@ -2525,7 +2533,9 @@ func test_stage6_to_7_progression_and_stars() -> void:
 	var btn15: Button = menu_after.get_level_button(15)
 	assert_eq((btn15.get_child(0).get_child(2) as Label).text, "LOCKED", "Menu keeps implemented Stage 15 as LOCKED before Stage 14 clear")
 	var btn16: Button = menu_after.get_level_button(16)
-	assert_eq((btn16.get_child(0).get_child(2) as Label).text, "PLANNED", "Menu keeps unimplemented Stage 16 as PLANNED")
+	assert_eq((btn16.get_child(0).get_child(2) as Label).text, "LOCKED", "Menu keeps implemented Stage 16 as LOCKED before Stage 15 clear")
+	var btn17: Button = menu_after.get_level_button(17)
+	assert_eq((btn17.get_child(0).get_child(2) as Label).text, "PLANNED", "Menu keeps unimplemented Stage 17 as PLANNED")
 
 	# Verify HUD Next Stage on Stage 6 points to bb_level_7 scene constant
 	assert_true(ResourceLoader.exists("res://scenes/bullet_betrayal/bb_level_7.tscn"), "Next Stage target bb_level_7.tscn exists")
@@ -4144,7 +4154,7 @@ func test_level_10_giant_worm_survival() -> void:
 	hud.complete_and_record_stage(10, "GIANT WORM SURVIVAL CLEARED", 1)
 	assert_eq(SaveManager.get_bb_level_stars(10), 3, "Best stars on Stage 10 never decrease below 3")
 
-	# Menu reflects Stage 10 COMPLETED with 3 stars, Stage 11 AVAILABLE, Stage 12-15 LOCKED & Stage 16 PLANNED
+	# Menu reflects Stage 10 COMPLETED with 3 stars, Stage 11 AVAILABLE, Stage 12-16 LOCKED & Stage 17 PLANNED
 	var menu_after: BulletBetrayalMenu = load("res://scenes/bullet_betrayal/bullet_betrayal_menu.tscn").instantiate()
 	add_child(menu_after)
 	await get_tree().physics_frame
@@ -4155,6 +4165,7 @@ func test_level_10_giant_worm_survival() -> void:
 	var m14 := menu_after.get_level_button(14)
 	var m15 := menu_after.get_level_button(15)
 	var m16 := menu_after.get_level_button(16)
+	var m17 := menu_after.get_level_button(17)
 	assert_eq((m10.get_child(0).get_child(2) as Label).text, "COMPLETED", "Menu shows Stage 10 COMPLETED")
 	assert_eq((m10.get_child(0).get_node("StarsLabel") as Label).text, "★ ★ ★", "Menu shows 3-star Stage 10 rating")
 	assert_eq((m11.get_child(0).get_child(2) as Label).text, "AVAILABLE", "Menu shows implemented Stage 11 AVAILABLE after Stage 10 clear")
@@ -4162,7 +4173,8 @@ func test_level_10_giant_worm_survival() -> void:
 	assert_eq((m13.get_child(0).get_child(2) as Label).text, "LOCKED", "Menu shows implemented Stage 13 LOCKED before Stage 12 clear")
 	assert_eq((m14.get_child(0).get_child(2) as Label).text, "LOCKED", "Menu shows implemented Stage 14 LOCKED before Stage 13 clear")
 	assert_eq((m15.get_child(0).get_child(2) as Label).text, "LOCKED", "Menu shows implemented Stage 15 LOCKED before Stage 14 clear")
-	assert_eq((m16.get_child(0).get_child(2) as Label).text, "PLANNED", "Menu shows unimplemented Stage 16 as PLANNED")
+	assert_eq((m16.get_child(0).get_child(2) as Label).text, "LOCKED", "Menu shows implemented Stage 16 LOCKED before Stage 15 clear")
+	assert_eq((m17.get_child(0).get_child(2) as Label).text, "PLANNED", "Menu shows unimplemented Stage 17 as PLANNED")
 	menu_after.queue_free()
 
 	if AdManager:
@@ -4531,7 +4543,7 @@ func test_level_12_cliffside_battery() -> void:
 		if "active" in a_node:
 			a_node.active = false
 
-	# 2. Verify Stage 11 clear unlocks Stage 12 in menu while Stage 13-15 remain LOCKED and Stage 16 PLANNED
+	# 2. Verify Stage 11 clear unlocks Stage 12 in menu while Stage 13-16 remain LOCKED and Stage 17 PLANNED
 	SaveManager.bb_completed_levels = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
 	SaveManager.bb_highest_unlocked_level = 12
 	SaveManager.bb_stage_stars = {"11": 3}
@@ -4543,12 +4555,14 @@ func test_level_12_cliffside_battery() -> void:
 	var btn14 := menu_chk.get_level_button(14)
 	var btn15 := menu_chk.get_level_button(15)
 	var btn16 := menu_chk.get_level_button(16)
+	var btn17 := menu_chk.get_level_button(17)
 	assert_true(btn12 != null and "Cliffside Battery" in (btn12.get_child(0).get_child(1) as Label).text, "Menu displays Stage 12 Cliffside Battery")
 	assert_eq((btn12.get_child(0).get_child(2) as Label).text, "AVAILABLE", "Stage 11 clear makes Stage 12 AVAILABLE")
 	assert_eq((btn13.get_child(0).get_child(2) as Label).text, "LOCKED", "Implemented Stage 13 remains LOCKED before Stage 12 clear")
 	assert_eq((btn14.get_child(0).get_child(2) as Label).text, "LOCKED", "Implemented Stage 14 remains LOCKED before Stage 13 clear")
 	assert_eq((btn15.get_child(0).get_child(2) as Label).text, "LOCKED", "Implemented Stage 15 remains LOCKED before Stage 14 clear")
-	assert_eq((btn16.get_child(0).get_child(2) as Label).text, "PLANNED", "Stage 16 remains PLANNED")
+	assert_eq((btn16.get_child(0).get_child(2) as Label).text, "LOCKED", "Implemented Stage 16 remains LOCKED before Stage 15 clear")
+	assert_eq((btn17.get_child(0).get_child(2) as Label).text, "PLANNED", "Stage 17 remains PLANNED")
 	menu_chk.queue_free()
 	await get_tree().physics_frame
 
@@ -4860,7 +4874,7 @@ func test_level_13_cableway_siege() -> void:
 			hcol.disabled = true
 		en.process_mode = Node.PROCESS_MODE_DISABLED
 
-	# 2. Menu progression: Stage 12 clear makes Stage 13 AVAILABLE while Stage 14-15 are LOCKED & Stage 16 PLANNED
+	# 2. Menu progression: Stage 12 clear makes Stage 13 AVAILABLE while Stage 14-16 are LOCKED & Stage 17 PLANNED
 	SaveManager.bb_completed_levels = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 	SaveManager.bb_highest_unlocked_level = 13
 	SaveManager.bb_stage_stars = {"12": 3}
@@ -4871,11 +4885,13 @@ func test_level_13_cableway_siege() -> void:
 	var btn14 := menu_chk.get_level_button(14)
 	var btn15 := menu_chk.get_level_button(15)
 	var btn16 := menu_chk.get_level_button(16)
+	var btn17 := menu_chk.get_level_button(17)
 	assert_true(btn13 != null and "Cableway Siege" in (btn13.get_child(0).get_child(1) as Label).text, "Menu displays Stage 13 Cableway Siege")
 	assert_eq((btn13.get_child(0).get_child(2) as Label).text, "AVAILABLE", "Stage 12 clear makes Stage 13 AVAILABLE")
 	assert_eq((btn14.get_child(0).get_child(2) as Label).text, "LOCKED", "Implemented Stage 14 remains LOCKED before Stage 13 clear")
 	assert_eq((btn15.get_child(0).get_child(2) as Label).text, "LOCKED", "Implemented Stage 15 remains LOCKED before Stage 14 clear")
-	assert_eq((btn16.get_child(0).get_child(2) as Label).text, "PLANNED", "Stage 16 remains PLANNED")
+	assert_eq((btn16.get_child(0).get_child(2) as Label).text, "LOCKED", "Implemented Stage 16 remains LOCKED before Stage 15 clear")
+	assert_eq((btn17.get_child(0).get_child(2) as Label).text, "PLANNED", "Stage 17 remains PLANNED")
 	menu_chk.queue_free()
 	await get_tree().physics_frame
 
@@ -5244,7 +5260,7 @@ func test_level_14_bunker_breach() -> void:
 			hcol.disabled = true
 		en.process_mode = Node.PROCESS_MODE_DISABLED
 
-	# 2. Menu progression: Stage 13 clear makes Stage 14 AVAILABLE while Stage 15 is LOCKED & Stage 16 PLANNED
+	# 2. Menu progression: Stage 13 clear makes Stage 14 AVAILABLE while Stage 15-16 are LOCKED & Stage 17 PLANNED
 	SaveManager.bb_completed_levels = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
 	SaveManager.bb_highest_unlocked_level = 14
 	SaveManager.bb_stage_stars = {"13": 3}
@@ -5254,10 +5270,12 @@ func test_level_14_bunker_breach() -> void:
 	var btn14 := menu_chk.get_level_button(14)
 	var btn15 := menu_chk.get_level_button(15)
 	var btn16 := menu_chk.get_level_button(16)
+	var btn17 := menu_chk.get_level_button(17)
 	assert_true(btn14 != null and "Bunker Breach" in (btn14.get_child(0).get_child(1) as Label).text, "Menu displays Stage 14 Bunker Breach")
 	assert_eq((btn14.get_child(0).get_child(2) as Label).text, "AVAILABLE", "Stage 13 clear makes Stage 14 AVAILABLE")
 	assert_eq((btn15.get_child(0).get_child(2) as Label).text, "LOCKED", "Implemented Stage 15 remains LOCKED before Stage 14 clear")
-	assert_eq((btn16.get_child(0).get_child(2) as Label).text, "PLANNED", "Stage 16 remains PLANNED")
+	assert_eq((btn16.get_child(0).get_child(2) as Label).text, "LOCKED", "Implemented Stage 16 remains LOCKED before Stage 15 clear")
+	assert_eq((btn17.get_child(0).get_child(2) as Label).text, "PLANNED", "Stage 17 remains PLANNED")
 	menu_chk.queue_free()
 	await get_tree().physics_frame
 
@@ -5615,7 +5633,7 @@ func test_level_15_summit_fortress() -> void:
 			hcol.disabled = true
 		en.process_mode = Node.PROCESS_MODE_DISABLED
 
-	# 2. Menu progression: Stage 14 clear makes Stage 15 AVAILABLE while Stage 16 remains PLANNED
+	# 2. Menu progression: Stage 14 clear makes Stage 15 AVAILABLE while Stage 16 is LOCKED & Stage 17 remains PLANNED
 	SaveManager.bb_completed_levels = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
 	SaveManager.bb_highest_unlocked_level = 15
 	SaveManager.bb_stage_stars = {"14": 3}
@@ -5624,9 +5642,11 @@ func test_level_15_summit_fortress() -> void:
 	await get_tree().physics_frame
 	var btn15 := menu_chk.get_level_button(15)
 	var btn16 := menu_chk.get_level_button(16)
+	var btn17 := menu_chk.get_level_button(17)
 	assert_true(btn15 != null and "Summit Fortress" in (btn15.get_child(0).get_child(1) as Label).text, "Menu displays Stage 15 Summit Fortress")
 	assert_eq((btn15.get_child(0).get_child(2) as Label).text, "AVAILABLE", "Stage 14 clear makes Stage 15 AVAILABLE")
-	assert_eq((btn16.get_child(0).get_child(2) as Label).text, "PLANNED", "Unimplemented Stage 16 remains PLANNED")
+	assert_eq((btn16.get_child(0).get_child(2) as Label).text, "LOCKED", "Implemented Stage 16 remains LOCKED before Stage 15 clear")
+	assert_eq((btn17.get_child(0).get_child(2) as Label).text, "PLANNED", "Unimplemented Stage 17 remains PLANNED")
 	menu_chk.queue_free()
 	await get_tree().physics_frame
 
@@ -5993,3 +6013,411 @@ func test_level_15_summit_fortress() -> void:
 	assert_eq(SaveManager.highest_unlocked_level, orig_ch_highest, "Coin Hell highest unlocked untouched after Stage 15 tests")
 	assert_eq(SaveManager.completed_levels.size(), orig_ch_completed.size(), "Coin Hell completed levels untouched after Stage 15 tests")
 	assert_true(true, "World 3 Stage 15 Summit Fortress fully verified")
+
+func test_level_16_ashen_gates() -> void:
+	print("\n--- TEST: World 4 Stage 16 Ashen Gates ---")
+	var orig_bb_highest: int = SaveManager.bb_highest_unlocked_level
+	var orig_bb_completed: Array = SaveManager.bb_completed_levels.duplicate()
+	var orig_bb_stars: Dictionary = SaveManager.bb_stage_stars.duplicate()
+	var orig_revives: int = GameManager.revives_used_this_run if GameManager else 0
+	var orig_ch_highest: int = SaveManager.highest_unlocked_level
+	var orig_ch_completed: Array = SaveManager.completed_levels.duplicate()
+
+	if AdManager:
+		AdManager.enable_mock_mode(true)
+
+	# 1. Stage 16 instantiation, World 4 identity, audio & mandatory rules
+	var lvl16_scene: PackedScene = load("res://scenes/bullet_betrayal/bb_level_16.tscn")
+	assert_true(lvl16_scene != null, "bb_level_16.tscn loads successfully")
+	var level: BulletBetrayalLevel16 = lvl16_scene.instantiate()
+	add_child(level)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+
+	assert_eq(level.hud.current_stage_id, 16, "Stage 16 HUD stage_id is 16")
+	assert_eq(level.hud.stage_label.text, "WORLD 4-1: ASHEN GATES", "HUD shows exact title WORLD 4-1: ASHEN GATES")
+	assert_true(AudioManager and AudioManager._sounds.has("dragon_roar"), "AudioManager synthesized distant dragon_roar SFX")
+	assert_eq(level.player.current_ammo, 10, "Player starts Stage 16 with 10 bullets")
+	assert_eq(level.player.max_health, 1, "Player starts Stage 16 with 1-life rule")
+	assert_eq(level.enemies_container.get_child_count(), 10, "Stage 16 has exactly 10 enemies")
+	assert_eq(get_tree().get_nodes_in_group("ammo_pickups").size(), 0, "Stage 16 has 0 ammo pickups")
+	assert_eq(get_tree().get_nodes_in_group("crumbling_ledges").size(), 3, "Stage 16 places 3 crumbling obsidian ledges")
+	assert_eq(get_tree().get_nodes_in_group("magma_geysers").size(), 3, "Stage 16 places 3 magma geyser vents")
+	assert_eq(get_tree().get_nodes_in_group("scorch_runes").size(), 3, "Stage 16 places 3 hellfire scorch runes")
+	assert_eq(get_tree().get_nodes_in_group("cable_lasers").size(), 3, "Stage 16 places 3 infernal energy gates")
+	assert_eq(get_tree().get_nodes_in_group("artillery_strikes").size(), 3, "Stage 16 places 3 pyroclast strike zones")
+	assert_eq(get_tree().get_nodes_in_group("artillery_cannons").size(), 1, "Stage 16 places 1 exit sentinel cannon")
+	assert_eq(get_tree().get_nodes_in_group("crusher_pistons").size(), 1, "Stage 16 places 1 obsidian gatehouse crusher")
+	assert_eq(get_tree().get_nodes_in_group("hanging_bars").size(), 2, "Stage 16 places 2 hanging chain rails")
+	assert_true(level.dragon_eyes != null and level.dragon_eyes.visible, "Obsidian Abyss dragon eyes foreshadowing exists obscured in smoke")
+	assert_true(not level.extraction_beacon.is_unlocked, "Stage 16 extraction beacon starts locked at 0/10")
+
+	# Verify initial autonomous patrol stability before isolating hazards & enemies for traversal tests
+	for _i in range(90):
+		await get_tree().physics_frame
+	assert_eq(level._enemies_eliminated, 0, "No Stage 16 enemy dies spontaneously during initial idle patrol")
+
+	for l_node in level.crumbling_ledges_container.get_children():
+		l_node.active = false
+		l_node.reset()
+	for g_node in level.geysers_container.get_children():
+		g_node.active = false
+		g_node.reset()
+	for r_node in level.runes_container.get_children():
+		r_node.active = false
+		r_node.reset()
+	for c_node in level.lasers_container.get_children():
+		c_node.active = false
+		c_node.reset()
+	for cr_node in level.crushers_container.get_children():
+		cr_node.active = false
+		cr_node.reset()
+	for a_node in level.artillery_container.get_children():
+		if "active" in a_node:
+			a_node.active = false
+		if a_node.has_method("reset"):
+			a_node.reset()
+	if level.ambushes_container:
+		for amb in level.ambushes_container.get_children():
+			if amb is Area2D:
+				amb.monitoring = false
+
+	var saved_enemy_states: Array = []
+	for en in level.enemies_container.get_children():
+		var hcol = en.get("hurtbox_col")
+		saved_enemy_states.append({
+			"node": en,
+			"layer": en.collision_layer,
+			"mask": en.collision_mask,
+			"proc": en.process_mode,
+			"hurtbox_disabled": (hcol.disabled if hcol else false)
+		})
+		en.collision_layer = 0
+		en.collision_mask = 0
+		if hcol:
+			hcol.disabled = true
+		en.process_mode = Node.PROCESS_MODE_DISABLED
+
+	# 2. World 4 menu integration: "THE INFERNAL ABYSS" & Stage 16 "Ashen Gates" AVAILABLE after Stage 15 clear
+	SaveManager.bb_completed_levels = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+	SaveManager.bb_highest_unlocked_level = 16
+	SaveManager.bb_stage_stars = {"15": 3}
+	var menu_chk: BulletBetrayalMenu = load("res://scenes/bullet_betrayal/bullet_betrayal_menu.tscn").instantiate()
+	add_child(menu_chk)
+	await get_tree().physics_frame
+	var w4_card = menu_chk.world_card_buttons.get(4)
+	var w4_sec = menu_chk.worlds_container.get_node_or_null("WorldSection_4")
+	var w4_title := w4_sec.get_node("WorldHeader_4/TitleLabel") as Label if w4_sec else null
+	assert_true(w4_title != null and "THE INFERNAL ABYSS" in w4_title.text, "World 4 section header reads THE INFERNAL ABYSS")
+	assert_true(w4_card != null and "THE INFERNAL ABYSS" in (w4_card.get_node("VBox/Title") as Label).text, "World 4 nav tab reads W4: THE INFERNAL ABYSS")
+	var btn16 := menu_chk.get_level_button(16)
+	var btn17 := menu_chk.get_level_button(17)
+	assert_true(btn16 != null and "Ashen Gates" in (btn16.get_child(0).get_child(1) as Label).text, "Menu displays Stage 16 Ashen Gates")
+	assert_eq((btn16.get_child(0).get_child(2) as Label).text, "AVAILABLE", "Stage 15 clear makes Stage 16 AVAILABLE")
+	assert_eq((btn17.get_child(0).get_child(2) as Label).text, "PLANNED", "Unimplemented Stage 17 Demon's Pass remains PLANNED")
+	menu_chk.queue_free()
+	await get_tree().physics_frame
+
+	# 3. Validate all 11 mandatory Stage 16 jumps, HangingChain1 hang-shot, HangingChain2 hop & Ladder
+	var player: BulletBetrayalPlayer = level.player
+	var hud: BulletBetrayalHUD = level.hud
+	player.is_invulnerable = true
+
+	var j1: Dictionary = await _simulate_jump_run(player, hud, Vector2(90.0, 394.0), 190.0, 34, 10)
+	assert_true(j1["landed"] and j1["pos"].x >= 290.0 and j1["pos"].x <= 380.0 and absf(j1["pos"].y - 379.0) < 4.0, "Jump 1 crosses magma onto CrumbleLedge1_Entry (pos=%s)" % str(j1["pos"]))
+
+	var j2: Dictionary = await _simulate_jump_run(player, hud, Vector2(300.0, 379.0), 372.0, 36, 10)
+	assert_true(j2["landed"] and j2["pos"].x >= 465.0 and j2["pos"].x <= 605.0 and absf(j2["pos"].y - 349.0) < 4.0, "Jump 2 climbs onto Platform_GateSill (pos=%s)" % str(j2["pos"]))
+
+	var j3: Dictionary = await _simulate_jump_run(player, hud, Vector2(520.0, 349.0), 596.0, 34, 10)
+	assert_true(j3["landed"] and j3["pos"].x >= 685.0 and j3["pos"].x <= 900.0 and absf(j3["pos"].y - 384.0) < 4.0, "Jump 3 reaches Ground2_ObsidianCourt (pos=%s)" % str(j3["pos"]))
+
+	var j4: Dictionary = await _simulate_jump_run(player, hud, Vector2(810.0, 384.0), 892.0, 36, 10)
+	assert_true(j4["landed"] and j4["pos"].x >= 985.0 and j4["pos"].x <= 1095.0 and absf(j4["pos"].y - 359.0) < 4.0, "Jump 4 lands cleanly on Platform_GeyserRock1 (pos=%s)" % str(j4["pos"]))
+
+	var j5: Dictionary = await _simulate_jump_run(player, hud, Vector2(1010.0, 359.0), 1086.0, 34, 10)
+	assert_true(j5["landed"] and j5["pos"].x >= 1175.0 and j5["pos"].x <= 1265.0 and absf(j5["pos"].y - 329.0) < 4.0, "Jump 5 reaches CrumbleLedge2_Gorge (pos=%s)" % str(j5["pos"]))
+
+	# HangingChain1_AbyssSpan grab + horizontal hang-shot + Hop onto Platform_IronPerch (1500..1635, top=305 => y=289)
+	player.reset_touch_inputs()
+	player.clear_ice_surfaces()
+	player.respawn(Vector2(1215.0, 329.0))
+	player.is_invulnerable = true
+	for _i in range(3):
+		await get_tree().physics_frame
+	hud.right_btn.touch_down.emit()
+	for _i in range(25):
+		await get_tree().physics_frame
+		if player.global_position.x >= 1255.0:
+			break
+	hud.jump_btn.touch_down.emit()
+	for _i in range(42):
+		await get_tree().physics_frame
+		if player.is_hanging:
+			break
+	assert_true(player.is_hanging and player.global_position.x >= 1285.0, "Player grabs HangingChain1_AbyssSpan over MagmaGeyser2 (hang=%s, pos=%s)" % [str(player.is_hanging), str(player.global_position)])
+	hud.jump_btn.touch_up.emit()
+	for _i in range(25):
+		await get_tree().physics_frame
+		if player.global_position.x >= 1345.0:
+			break
+	hud.right_btn.touch_up.emit()
+	var ammo_before_hang_shot: int = player.current_ammo
+	hud.shoot_btn.touch_down.emit()
+	await get_tree().physics_frame
+	hud.shoot_btn.touch_up.emit()
+	assert_eq(player.current_ammo, ammo_before_hang_shot - 1, "Player fires horizontally while hanging on HangingChain1_AbyssSpan")
+	hud.right_btn.touch_down.emit()
+	for _i in range(35):
+		await get_tree().physics_frame
+		if player.global_position.x >= 1405.0 or not player.is_hanging:
+			break
+	hud.jump_btn.touch_down.emit()
+	for _i in range(18):
+		await get_tree().physics_frame
+	hud.jump_btn.touch_up.emit()
+	for _i in range(38):
+		await get_tree().physics_frame
+		if player.is_on_floor():
+			break
+	hud.right_btn.touch_up.emit()
+	assert_true(player.is_on_floor() and player.global_position.x >= 1500.0 and player.global_position.x <= 1635.0 and absf(player.global_position.y - 289.0) < 4.0, "Hop from HangingChain1 lands cleanly on Platform_IronPerch (pos=%s)" % str(player.global_position))
+
+	var j6: Dictionary = await _simulate_jump_run(player, hud, Vector2(1535.0, 289.0), 1626.0, 34, 10)
+	assert_true(j6["landed"] and j6["pos"].x >= 1720.0 and j6["pos"].x <= 1835.0 and absf(j6["pos"].y - 324.0) < 4.0, "Jump 6 reaches Platform_BastionStep1 (pos=%s)" % str(j6["pos"]))
+
+	var j7: Dictionary = await _simulate_jump_run(player, hud, Vector2(1740.0, 324.0), 1826.0, 34, 10)
+	assert_true(j7["landed"] and j7["pos"].x >= 1915.0 and j7["pos"].x <= 2000.0 and absf(j7["pos"].y - 284.0) < 4.0, "Jump 7 reaches CrumbleLedge3_Ascent (pos=%s)" % str(j7["pos"]))
+
+	var j8: Dictionary = await _simulate_jump_run(player, hud, Vector2(1925.0, 284.0), 1992.0, 34, 10)
+	assert_true(j8["landed"] and j8["pos"].x >= 2080.0 and j8["pos"].x <= 2225.0 and absf(j8["pos"].y - 239.0) < 4.0, "Jump 8 climbs onto Platform_ParapetHigh (pos=%s)" % str(j8["pos"]))
+
+	var j9: Dictionary = await _simulate_jump_run(player, hud, Vector2(2135.0, 239.0), 2216.0, 36, 10)
+	assert_true(j9["landed"] and j9["pos"].x >= 2305.0 and j9["pos"].x <= 2425.0 and absf(j9["pos"].y - 289.0) < 4.0, "Jump 9 reaches Platform_AshenGatehouse (pos=%s)" % str(j9["pos"]))
+
+	var j10: Dictionary = await _simulate_jump_run(player, hud, Vector2(2330.0, 289.0), 2416.0, 30, 10)
+	assert_true(j10["landed"] and j10["pos"].x >= 2365.0 and j10["pos"].x <= 2890.0 and absf(j10["pos"].y - 394.0) < 4.0, "Jump 10 enters Ground3_AbyssArena cleanly (pos=%s)" % str(j10["pos"]))
+
+	var j11: Dictionary = await _simulate_jump_run(player, hud, Vector2(2420.0, 319.0), 2498.0, 34, 10)
+	assert_true(j11["landed"] and j11["pos"].x >= 2575.0 and j11["pos"].x <= 2680.0 and absf(j11["pos"].y - 259.0) < 4.0, "Jump 11 reaches high Platform_AltarCenter (pos=%s)" % str(j11["pos"]))
+
+	# HangingChain2_Sanctum (2565..2670, bar y=322 => hang_y=340) -> Hop onto Platform_EastBastion (2705..2805, top=315 => y=299)
+	player.reset_touch_inputs()
+	player.respawn(Vector2(2535.0, 394.0))
+	player.is_invulnerable = true
+	for _i in range(3):
+		await get_tree().physics_frame
+	hud.right_btn.touch_down.emit()
+	for _i in range(10):
+		await get_tree().physics_frame
+		if player.global_position.x >= 2548.0:
+			break
+	hud.jump_btn.touch_down.emit()
+	for _i in range(42):
+		await get_tree().physics_frame
+		if player.is_hanging:
+			break
+	assert_true(player.is_hanging and player.global_position.x >= 2560.0, "Player grabs HangingChain2_Sanctum cleanly below AltarCenter (pos=%s)" % str(player.global_position))
+	hud.jump_btn.touch_up.emit()
+	for _i in range(30):
+		await get_tree().physics_frame
+		if player.global_position.x >= 2655.0 or not player.is_hanging:
+			break
+	hud.jump_btn.touch_down.emit()
+	for _i in range(18):
+		await get_tree().physics_frame
+	hud.jump_btn.touch_up.emit()
+	for _i in range(36):
+		await get_tree().physics_frame
+		if player.is_on_floor():
+			break
+	hud.right_btn.touch_up.emit()
+	assert_true(player.is_on_floor() and player.global_position.x >= 2705.0 and player.global_position.x <= 2805.0 and absf(player.global_position.y - 299.0) < 4.0, "Hop from HangingChain2 reaches Platform_EastBastion (pos=%s)" % str(player.global_position))
+
+	# 4. Validate CrumblingLedge, ScorchRune & MagmaGeyser mechanics, bullet pass-through & safe-revive exclusions
+	var crumble1: BulletBetrayalCrumblingLedge = level.crumbling_ledges_container.get_node("CrumbleLedge1_Entry")
+	crumble1.reset()
+	crumble1.active = true
+	player.respawn(Vector2(crumble1.global_position.x, 379.0))
+	player.is_invulnerable = false
+	for _i in range(16):
+		await get_tree().physics_frame
+	assert_eq(crumble1.state, BulletBetrayalCrumblingLedge.State.SHAKING, "Landing atop CrumbleLedge1 triggers SHAKING state")
+	assert_true(not player.is_position_safe_for_revive(Vector2(crumble1.global_position.x, 379.0)), "Safe revive strictly rejects unstable CrumblingLedge surface")
+	assert_true(player._safe_anchors.is_empty() or absf(player._safe_anchors.back().x - crumble1.global_position.x) > 30.0, "Player never stores a safe revive anchor atop CrumblingLedge")
+	crumble1._physics_process(0.60)
+	assert_eq(crumble1.state, BulletBetrayalCrumblingLedge.State.COLLAPSED, "CrumbleLedge1 collapses after shake warning")
+	assert_true(crumble1.collision_shape.disabled, "Collapsed CrumbleLedge disables solid collision immediately")
+	crumble1._physics_process(3.1)
+	assert_eq(crumble1.state, BulletBetrayalCrumblingLedge.State.INTACT, "CrumbleLedge regenerates cleanly after cooldown")
+	assert_true(not crumble1.collision_shape.disabled, "Regenerated CrumbleLedge restores collision")
+	crumble1.active = false
+	crumble1.reset()
+
+	var rune1: BulletBetrayalScorchRune = level.runes_container.get_node("ScorchRune1_GateSill")
+	rune1.reset()
+	rune1.active = true
+	player.respawn(Vector2(rune1.global_position.x, 349.0))
+	player.is_invulnerable = false
+	for _i in range(3):
+		await get_tree().physics_frame
+	assert_eq(rune1.state, BulletBetrayalScorchRune.State.WARNING, "ScorchRune1 enters crimson WARNING telegraph upon player approach")
+	assert_true(player.is_alive, "Player survives during ScorchRune1 WARNING phase")
+	assert_true(not player.is_position_safe_for_revive(Vector2(rune1.global_position.x, 349.0)), "Safe revive rejects position atop arming/erupting ScorchRune1")
+	rune1._physics_process(0.45)
+	assert_eq(rune1.state, BulletBetrayalScorchRune.State.ACTIVE, "ScorchRune1 erupts into ACTIVE hellfire column")
+	var rb_bullet: BulletBetrayalBullet = load("res://scenes/bullet_betrayal/bb_bullet.tscn").instantiate()
+	level.add_child(rb_bullet)
+	rb_bullet.setup(Vector2.RIGHT, Vector2(rune1.global_position.x - 16.0, 345.0))
+	for _i in range(5):
+		await get_tree().physics_frame
+	assert_true(is_instance_valid(rb_bullet) and rb_bullet.global_position.x > rune1.global_position.x, "Player bullet passes cleanly through active ScorchRune flame")
+	if is_instance_valid(rb_bullet):
+		rb_bullet.queue_free()
+	assert_true(not player.is_alive, "Active ScorchRune deals instant 1-hit player death")
+	rune1.active = false
+	rune1.reset()
+
+	var geyser1: BulletBetrayalMagmaGeyser = level.geysers_container.get_node("MagmaGeyser1_Gorge")
+	geyser1.phase_offset = 0.0
+	geyser1.reset()
+	geyser1.active = true
+	player.respawn(Vector2(geyser1.global_position.x, 359.0))
+	player.is_invulnerable = false
+	geyser1._physics_process(1.30) # dormant=1.25 -> WARNING
+	assert_eq(geyser1.state, BulletBetrayalMagmaGeyser.State.WARNING, "MagmaGeyser1 enters WARNING telegraph")
+	assert_true(player.is_alive, "Player stays alive during MagmaGeyser1 WARNING telegraph")
+	assert_true(not player.is_position_safe_for_revive(Vector2(geyser1.global_position.x, 359.0)), "Safe revive rejects position inside warning/erupting MagmaGeyser1")
+	geyser1._physics_process(0.90) # -> ERUPTING
+	assert_eq(geyser1.state, BulletBetrayalMagmaGeyser.State.ERUPTING, "MagmaGeyser1 transitions to ERUPTING magma plume")
+	for _i in range(2):
+		await get_tree().physics_frame
+	assert_true(not player.is_alive, "Erupting MagmaGeyser1 deals instant 1-hit player death")
+	geyser1.active = false
+	geyser1.reset()
+
+	# 5. Restore enemies at spawn, test InfernalGunner 2-shot burst + 1-hit kill, Sanctum dragon omen, Revive (2★ vs 3★), & 10/10 beacon
+	if level.ambushes_container:
+		for amb in level.ambushes_container.get_children():
+			if amb is Area2D:
+				amb.monitoring = true
+				if amb.has_method("reset"):
+					amb.reset()
+	player.respawn(Vector2(70.0, 394.0))
+	player.is_invulnerable = true
+	for st in saved_enemy_states:
+		var en: Node = st["node"]
+		en.collision_layer = st["layer"]
+		en.collision_mask = st["mask"]
+		var hcol = en.get("hurtbox_col")
+		if hcol:
+			hcol.disabled = st["hurtbox_disabled"]
+		en.process_mode = st["proc"]
+	for _i in range(30):
+		await get_tree().physics_frame
+	assert_eq(level._enemies_eliminated, 0, "No Stage 16 enemy dies spontaneously before combat")
+
+	var gunner5: BulletBetrayalInfernalGunner = level.enemies_container.get_node("Enemy5_ParapetTwin")
+	var parent_count_before_burst: int = level.enemies_container.get_child_count()
+	gunner5._shoot_timer = 0.01
+	gunner5._aim_and_fire(player, 0.05)
+	assert_true(gunner5._pending_second_shot and level.enemies_container.get_child_count() == parent_count_before_burst + 1, "InfernalGunner fires shot 1 and queues staggered shot 2")
+	gunner5._aim_and_fire(player, 0.30)
+	assert_true(not gunner5._pending_second_shot and level.enemies_container.get_child_count() == parent_count_before_burst + 2, "InfernalGunner fires distinct 2-round staggered volley")
+	gunner5.take_hit(1)
+	assert_true(gunner5.is_dead, "InfernalGunner is eliminated cleanly by 1 single player bullet")
+	assert_eq(level._enemies_eliminated, 1, "InfernalGunner kill increments counter to 1/10")
+
+	var amb_sanctum := level.ambushes_container.get_node("AmbushTrigger_AshenSanctum")
+	var stalker9: BulletBetrayalExplosiveRusher = level.enemies_container.get_node("Enemy9_AbyssStalker")
+	player.reset_touch_inputs()
+	player.respawn(Vector2(2610.0, 394.0))
+	player.is_invulnerable = true
+	player.velocity = Vector2.ZERO
+	player.facing_direction = 1
+	await get_tree().physics_frame
+	hud.right_btn.touch_down.emit()
+	for _i in range(25):
+		await get_tree().physics_frame
+		if amb_sanctum._triggered and stalker9.has_ambushed:
+			break
+	hud.right_btn.touch_up.emit()
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	assert_true(level._sanctum_awakened, "Entering Ashen Sanctum triggers distant dragon roar & omen foreshadowing")
+	assert_true(stalker9.has_ambushed and stalker9.global_position.x < 2645.0 and absf(stalker9.global_position.y - 393.0) < 2.0, "AbyssStalker emerges behind player inside Ground3_AbyssArena (pos=%s)" % str(stalker9.global_position))
+	stalker9.take_hit(1)
+	assert_true(stalker9.is_dead and not stalker9._has_detonated, "1 hit eliminates Enemy9_AbyssStalker cleanly without detonation")
+	assert_eq(level._enemies_eliminated, 2, "AbyssStalker kill increments counter to 2/10")
+
+	var remaining_enemies: Array[BulletBetrayalEnemySoldier] = []
+	for c in level.enemies_container.get_children():
+		if c is BulletBetrayalEnemySoldier and not c.is_dead:
+			remaining_enemies.append(c)
+	assert_eq(remaining_enemies.size(), 8, "8 remaining Stage 16 enemies stay alive")
+	for i in range(4):
+		remaining_enemies[i].take_hit(1)
+	assert_eq(level._enemies_eliminated, 6, "6/10 Stage 16 enemies eliminated cleanly")
+
+	# Verify CrumbleLedge state resets cleanly across rewarded revive + safe permanent spawn restore
+	crumble1.trigger_collapse()
+	player.record_safe_position(Vector2(70.0, 394.0))
+	player.die()
+	await get_tree().physics_frame
+	if GameManager:
+		GameManager.revives_used_this_run = 0
+	hud.revives_used_in_run = 0
+	hud._on_revive_reward_granted(GameManager.current_run_id if GameManager else -1)
+	await get_tree().physics_frame
+	assert_true(player.is_alive and player.current_ammo == 10, "Rewarded revive restores 1 life & 10 bullets in Stage 16")
+	assert_eq(level._enemies_eliminated, 6, "Enemy kill count (6/10) preserved across revive")
+	assert_eq(crumble1.state, BulletBetrayalCrumblingLedge.State.INTACT, "Crumbling ledges reset cleanly to INTACT upon rewarded revive")
+	assert_true(player.is_position_safe_for_revive(player.global_position), "Revived position passes all Stage 16 permanent safety checks")
+	assert_true(not level.extraction_beacon.is_unlocked, "Extraction beacon stays locked at 6/10")
+
+	for i in range(4, 8):
+		remaining_enemies[i].take_hit(1)
+	assert_eq(level._enemies_eliminated, 10, "All 10/10 Stage 16 enemies eliminated")
+	assert_true(level.extraction_beacon.is_unlocked, "Extraction beacon unlocks strictly at 10/10 kills")
+
+	if GameManager:
+		GameManager.revives_used_this_run = 1
+	hud.revives_used_in_run = 1
+	hud.complete_and_record_stage(16, "ASHEN GATES BREACHED", player.current_ammo)
+	assert_eq(SaveManager.get_bb_level_stars(16), 2, "Revived Stage 16 clear strictly records 2 stars (not 3)")
+	assert_true(SaveManager.bb_highest_unlocked_level >= 17, "Clearing Stage 16 unlocks progression toward Stage 17")
+
+	if GameManager:
+		GameManager.revives_used_this_run = 0
+	hud.revives_used_in_run = 0
+	hud.complete_and_record_stage(16, "ASHEN GATES BREACHED", 4)
+	assert_eq(SaveManager.get_bb_level_stars(16), 3, "Clean Stage 16 clear upgrades best stars to 3")
+
+	if GameManager:
+		GameManager.revives_used_this_run = 1
+	hud.revives_used_in_run = 1
+	hud.complete_and_record_stage(16, "ASHEN GATES BREACHED", 4)
+	assert_eq(SaveManager.get_bb_level_stars(16), 3, "Revived Stage 16 re-clear preserves best 3 stars")
+
+	level.queue_free()
+	await get_tree().physics_frame
+
+	# 6. Non-regression check across Stage 15 & Coin Hell
+	var s15_inst := (load("res://scenes/bullet_betrayal/bb_level_15.tscn") as PackedScene).instantiate()
+	add_child(s15_inst)
+	await get_tree().physics_frame
+	assert_eq(s15_inst.get_node("Enemies").get_child_count(), 10, "Stage 15 Summit Fortress remains intact with 10 enemies")
+	s15_inst.queue_free()
+	await get_tree().physics_frame
+
+	if AdManager:
+		AdManager.disable_mock_mode()
+	SaveManager.bb_highest_unlocked_level = orig_bb_highest
+	SaveManager.bb_completed_levels = orig_bb_completed
+	SaveManager.bb_stage_stars = orig_bb_stars
+	if GameManager:
+		GameManager.revives_used_this_run = orig_revives
+	SaveManager.save_data()
+	assert_eq(SaveManager.highest_unlocked_level, orig_ch_highest, "Coin Hell highest unlocked untouched after Stage 16 tests")
+	assert_eq(SaveManager.completed_levels.size(), orig_ch_completed.size(), "Coin Hell completed levels untouched after Stage 16 tests")
+	assert_true(true, "World 4 Stage 16 Ashen Gates fully verified")

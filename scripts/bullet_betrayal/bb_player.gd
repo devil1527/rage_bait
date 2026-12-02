@@ -541,7 +541,7 @@ func _check_and_record_safe_anchor(delta: float) -> void:
 		var coll := get_slide_collision(i)
 		if coll.get_normal().y < -0.7:
 			var collider := coll.get_collider()
-			if collider is Node and (collider as Node).is_in_group("moving_platforms"):
+			if collider is Node and ((collider as Node).is_in_group("moving_platforms") or (collider as Node).is_in_group("unstable_platforms")):
 				_grounded_safety_timer = 0.0
 				return
 			floor_is_flat = true
@@ -666,6 +666,20 @@ func _is_current_area_clear_of_hazards(pos: Vector2) -> bool:
 			if bool(node.call("is_vent_threatening_at", pos)):
 				return false
 
+	# Active or warning Stage 16 magma geysers
+	var geysers := tree.get_nodes_in_group("magma_geysers")
+	for node in geysers:
+		if is_instance_valid(node) and node is Node2D and node.has_method("is_geyser_threatening_at"):
+			if bool(node.call("is_geyser_threatening_at", pos)):
+				return false
+
+	# Active or arming Stage 16 scorch runes
+	var runes := tree.get_nodes_in_group("scorch_runes")
+	for node in runes:
+		if is_instance_valid(node) and node is Node2D and node.has_method("is_rune_threatening_at"):
+			if bool(node.call("is_rune_threatening_at", pos)):
+				return false
+
 	# Living enemy soldiers and explosive rushers (safe threshold: 50px)
 	var enemies := tree.get_nodes_in_group("enemies")
 	for node in enemies:
@@ -712,6 +726,9 @@ func is_position_safe_for_revive(pos: Vector2) -> bool:
 	var ray := PhysicsRayQueryParameters2D.create(pos, pos + Vector2(0, 40), 2)
 	var ground_hit: Dictionary = space.intersect_ray(ray)
 	if ground_hit.is_empty():
+		return false
+	var ground_collider: Variant = ground_hit.get("collider")
+	if ground_collider is Node and (ground_collider as Node).is_in_group("unstable_platforms"):
 		return false
 	var ground_y: float = ground_hit.get("position", Vector2.ZERO).y
 	if ground_y - pos.y < 10.0 or ground_y - pos.y > 28.0:
