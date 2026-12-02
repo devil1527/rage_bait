@@ -1,0 +1,1060 @@
+[gd_scene load_steps=68 format=3 uid="uid://bblevel15summit"]
+
+[ext_resource type="Script" path="res://scripts/bullet_betrayal/bb_level_15.gd" id="1_lev15"]
+[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_player.tscn" id="2_play"]
+[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_hud.tscn" id="3_hud"]
+[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_enemy_soldier.tscn" id="4_esol"]
+[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_explosive_rusher.tscn" id="5_rush"]
+[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_extraction_beacon.tscn" id="6_beac"]
+[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_ice_patch.tscn" id="7_ice"]
+[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_cable_car.tscn" id="8_ccar"]
+[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_cable_laser.tscn" id="9_clas"]
+[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_alpine_gale.tscn" id="10_gale"]
+[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_artillery_cannon.tscn" id="11_acan"]
+[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_artillery_strike.tscn" id="12_astr"]
+[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_crusher_piston.tscn" id="13_crsh"]
+[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_cryo_vent.tscn" id="14_cryo"]
+[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_hanging_bar.tscn" id="15_hbar"]
+[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_icicle_trap.tscn" id="16_icic"]
+[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_ladder.tscn" id="17_lad"]
+[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_summit_core.tscn" id="18_core"]
+[ext_resource type="Script" path="res://scripts/bullet_betrayal/bb_ambush_trigger.gd" id="19_amb"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_snow_peaks_far.png" id="20_pfar"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_snow_ridges_mid.png" id="21_pmid"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_snow_top.png" id="22_stop"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_mountain_slate.png" id="23_ssub"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_steel_deck.png" id="24_sdeck"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_bunker_bulkhead.png" id="25_bulk"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_cable_pylon.png" id="26_pylon"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_citadel_banner.png" id="27_ban"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_searchlight_tower.png" id="28_slight"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_snow_pine.png" id="29_pine"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_snow_rock.png" id="30_srok"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_snow_barricade.png" id="31_sbar"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_snow_sign.png" id="32_ssign"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_bunker.png" id="33_bunk"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_watchtower.png" id="34_towr"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_sandbag.png" id="35_sbag"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_crate.png" id="36_crate"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_barbed_wire.png" id="37_wire"]
+
+[sub_resource type="Gradient" id="Gradient_sky"]
+offsets = PackedFloat32Array(0, 0.25, 0.52, 0.78, 1)
+colors = PackedColorArray(0.03, 0.05, 0.12, 1, 0.08, 0.13, 0.24, 1, 0.16, 0.25, 0.4, 1, 0.3, 0.42, 0.58, 1, 0.44, 0.56, 0.7, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_sky"]
+gradient = SubResource("Gradient_sky")
+width = 16
+height = 256
+fill_to = Vector2(0, 1)
+
+[sub_resource type="Gradient" id="Gradient_halo"]
+offsets = PackedFloat32Array(0, 0.22, 0.34, 0.65, 1)
+colors = PackedColorArray(0.95, 0.98, 1, 0.85, 0.78, 0.9, 1, 0.65, 0.5, 0.74, 0.96, 0.3, 0.36, 0.62, 0.86, 0.08, 0.36, 0.62, 0.86, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_halo"]
+gradient = SubResource("Gradient_halo")
+width = 160
+height = 160
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wall"]
+size = Vector2(40, 600)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_g1"]
+size = Vector2(175, 100)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_p_s1"]
+size = Vector2(90, 20)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_p_s2"]
+size = Vector2(100, 20)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_g2"]
+size = Vector2(170, 100)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_p_pil"]
+size = Vector2(103, 20)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_p_cpch"]
+size = Vector2(120, 20)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_p_asc1"]
+size = Vector2(95, 20)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_p_asc2"]
+size = Vector2(90, 20)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_p_asc3"]
+size = Vector2(100, 20)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_p_gateh"]
+size = Vector2(115, 20)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_g4"]
+size = Vector2(540, 100)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_p_wbal"]
+size = Vector2(100, 20)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_p_dais"]
+size = Vector2(104, 20)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_p_ecmd"]
+size = Vector2(100, 18)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ambush_gate"]
+size = Vector2(28, 130)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ambush_ghouse"]
+size = Vector2(28, 130)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ambush_ph2"]
+size = Vector2(28, 110)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_banner"]
+bg_color = Color(0.05, 0.08, 0.16, 0.95)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.32, 0.82, 1, 0.95)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[node name="BulletBetrayalLevel15" type="Node2D"]
+script = ExtResource("1_lev15")
+
+[node name="SnowSkyCanvas" type="CanvasLayer" parent="."]
+layer = -20
+
+[node name="SkyGradient" type="TextureRect" parent="SnowSkyCanvas"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_sky")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="ParallaxBackground" type="ParallaxBackground" parent="."]
+layer = -10
+
+[node name="MoonLayer" type="ParallaxLayer" parent="ParallaxBackground"]
+motion_scale = Vector2(0.04, 1)
+
+[node name="WinterSunHalo" type="Sprite2D" parent="ParallaxBackground/MoonLayer"]
+position = Vector2(680, 178)
+texture = SubResource("GradientTexture2D_halo")
+
+[node name="FarPeaks" type="ParallaxLayer" parent="ParallaxBackground"]
+motion_scale = Vector2(0.18, 1)
+motion_mirroring = Vector2(1024, 0)
+
+[node name="PeakTile1" type="Sprite2D" parent="ParallaxBackground/FarPeaks"]
+position = Vector2(256, 268)
+texture = ExtResource("20_pfar")
+
+[node name="PeakTile2" type="Sprite2D" parent="ParallaxBackground/FarPeaks"]
+position = Vector2(768, 268)
+texture = ExtResource("20_pfar")
+
+[node name="PeaksBaseFill" type="ColorRect" parent="ParallaxBackground/FarPeaks"]
+offset_top = 346.0
+offset_right = 1024.0
+offset_bottom = 720.0
+mouse_filter = 2
+color = Color(0.22, 0.31, 0.45, 1)
+
+[node name="MidRidges" type="ParallaxLayer" parent="ParallaxBackground"]
+motion_scale = Vector2(0.42, 1)
+motion_mirroring = Vector2(1024, 0)
+
+[node name="RidgeTile1" type="Sprite2D" parent="ParallaxBackground/MidRidges"]
+position = Vector2(256, 330)
+texture = ExtResource("21_pmid")
+
+[node name="RidgeTile2" type="Sprite2D" parent="ParallaxBackground/MidRidges"]
+position = Vector2(768, 330)
+texture = ExtResource("21_pmid")
+
+[node name="RidgeBaseFill" type="ColorRect" parent="ParallaxBackground/MidRidges"]
+offset_top = 392.0
+offset_right = 1024.0
+offset_bottom = 740.0
+mouse_filter = 2
+color = Color(0.12, 0.18, 0.28, 1)
+
+[node name="SnowWeatherCanvas" type="CanvasLayer" parent="."]
+layer = -5
+
+[node name="SnowfallFar" type="CPUParticles2D" parent="SnowWeatherCanvas"]
+position = Vector2(800, -10)
+amount = 72
+lifetime = 8.5
+preprocess = 6.0
+emission_shape = 3
+emission_rect_extents = Vector2(900, 10)
+direction = Vector2(-0.42, 1)
+spread = 16.0
+gravity = Vector2(-18, 26)
+initial_velocity_min = 60.0
+initial_velocity_max = 95.0
+scale_amount_min = 1.6
+scale_amount_max = 2.8
+color = Color(0.88, 0.95, 1, 0.48)
+
+[node name="SnowfallNear" type="CPUParticles2D" parent="SnowWeatherCanvas"]
+position = Vector2(800, -10)
+amount = 42
+lifetime = 7.0
+preprocess = 5.0
+emission_shape = 3
+emission_rect_extents = Vector2(900, 10)
+direction = Vector2(-0.52, 1)
+spread = 18.0
+gravity = Vector2(-22, 34)
+initial_velocity_min = 78.0
+initial_velocity_max = 115.0
+scale_amount_min = 2.2
+scale_amount_max = 3.5
+color = Color(0.96, 0.99, 1, 0.6)
+
+[node name="CitadelStructures" type="Node2D" parent="."]
+z_index = -3
+
+[node name="CitadelBackdropWall" type="Sprite2D" parent="CitadelStructures"]
+modulate = Color(0.55, 0.65, 0.8, 0.88)
+texture_repeat = 2
+position = Vector2(2620, 315)
+texture = ExtResource("25_bulk")
+region_enabled = true
+region_rect = Rect2(0, 0, 580, 380)
+
+[node name="CitadelRoofArch" type="ColorRect" parent="CitadelStructures"]
+offset_left = 2325.0
+offset_top = 80.0
+offset_right = 2915.0
+offset_bottom = 148.0
+mouse_filter = 2
+color = Color(0.14, 0.18, 0.28, 0.96)
+
+[node name="CitadelRoofTrim" type="Sprite2D" parent="CitadelStructures"]
+texture_repeat = 2
+position = Vector2(2620, 156)
+texture = ExtResource("24_sdeck")
+region_enabled = true
+region_rect = Rect2(0, 0, 590, 18)
+
+[node name="EastCitadelWall" type="ColorRect" parent="CitadelStructures"]
+offset_left = 2868.0
+offset_top = 80.0
+offset_right = 2925.0
+offset_bottom = 530.0
+mouse_filter = 2
+color = Color(0.12, 0.16, 0.25, 1)
+
+[node name="SummitCoreMast" type="ColorRect" parent="CitadelStructures"]
+offset_left = 2604.0
+offset_top = 148.0
+offset_right = 2616.0
+offset_bottom = 185.0
+mouse_filter = 2
+color = Color(0.2, 0.27, 0.38, 1)
+
+[node name="CableTracks" type="Node2D" parent="."]
+z_index = -2
+
+[node name="WestShuttleMain" type="Line2D" parent="CableTracks"]
+points = PackedVector2Array(865, 308, 1145, 308)
+width = 3.0
+default_color = Color(0.72, 0.84, 0.96, 0.92)
+
+[node name="WestShuttleAux" type="Line2D" parent="CableTracks"]
+points = PackedVector2Array(865, 303, 1145, 303)
+width = 1.5
+default_color = Color(0.32, 0.44, 0.58, 0.85)
+
+[node name="PylonPostA" type="ColorRect" parent="CableTracks"]
+offset_left = 859.0
+offset_top = 329.0
+offset_right = 871.0
+offset_bottom = 530.0
+mouse_filter = 2
+color = Color(0.16, 0.21, 0.3, 1)
+
+[node name="PylonPostB" type="ColorRect" parent="CableTracks"]
+offset_left = 1139.0
+offset_top = 329.0
+offset_right = 1151.0
+offset_bottom = 530.0
+mouse_filter = 2
+color = Color(0.16, 0.21, 0.3, 1)
+
+[node name="Pylon1_ShuttleW" type="Sprite2D" parent="CableTracks"]
+position = Vector2(865, 326)
+texture = ExtResource("26_pylon")
+
+[node name="Pylon2_ShuttleE" type="Sprite2D" parent="CableTracks"]
+position = Vector2(1145, 326)
+texture = ExtResource("26_pylon")
+
+[node name="CryoVent1Pedestal" type="ColorRect" parent="CableTracks"]
+offset_left = 1350.0
+offset_top = 412.0
+offset_right = 1370.0
+offset_bottom = 535.0
+mouse_filter = 2
+color = Color(0.15, 0.2, 0.29, 0.96)
+
+[node name="Laser1Arch" type="ColorRect" parent="CableTracks"]
+offset_left = 922.0
+offset_top = 178.0
+offset_right = 968.0
+offset_bottom = 190.0
+mouse_filter = 2
+color = Color(0.24, 0.3, 0.4, 1)
+
+[node name="Icicle1Gantry" type="ColorRect" parent="CableTracks"]
+offset_left = 428.0
+offset_top = 186.0
+offset_right = 476.0
+offset_bottom = 196.0
+mouse_filter = 2
+color = Color(0.24, 0.3, 0.4, 1)
+
+[node name="Ascent2Beam" type="ColorRect" parent="CableTracks"]
+offset_left = 1742.0
+offset_top = 168.0
+offset_right = 1794.0
+offset_bottom = 180.0
+mouse_filter = 2
+color = Color(0.24, 0.3, 0.4, 1)
+
+[node name="Icicle2Gantry" type="ColorRect" parent="CableTracks"]
+offset_left = 2050.0
+offset_top = 100.0
+offset_right = 2100.0
+offset_bottom = 112.0
+mouse_filter = 2
+color = Color(0.24, 0.3, 0.4, 1)
+
+[node name="Crusher1Gantry" type="ColorRect" parent="CableTracks"]
+offset_left = 2255.0
+offset_top = 144.0
+offset_right = 2315.0
+offset_bottom = 160.0
+mouse_filter = 2
+color = Color(0.24, 0.3, 0.4, 1)
+
+[node name="Cannon2Shelf" type="ColorRect" parent="CableTracks"]
+offset_left = 2838.0
+offset_top = 304.0
+offset_right = 2875.0
+offset_bottom = 314.0
+mouse_filter = 2
+color = Color(0.22, 0.28, 0.38, 1)
+
+[node name="BackdropSearchlights" type="Node2D" parent="."]
+z_index = -2
+
+[node name="Beam1" type="Polygon2D" parent="BackdropSearchlights"]
+position = Vector2(36, 372)
+color = Color(0.56, 0.88, 1, 0.12)
+polygon = PackedVector2Array(0, 0, -140, -240, 45, -240)
+
+[node name="Beam2" type="Polygon2D" parent="BackdropSearchlights"]
+position = Vector2(2462, 372)
+color = Color(0.56, 0.88, 1, 0.12)
+polygon = PackedVector2Array(0, 0, -90, -210, 95, -210)
+
+[node name="EnvironmentProps" type="Node2D" parent="."]
+
+[node name="SnowPineEntry" type="Sprite2D" parent="EnvironmentProps"]
+position = Vector2(18, 372)
+texture = ExtResource("29_pine")
+
+[node name="SearchlightEntry" type="Sprite2D" parent="EnvironmentProps"]
+z_index = -1
+position = Vector2(36, 386)
+texture = ExtResource("28_slight")
+
+[node name="SnowBarricadeEntry" type="Sprite2D" parent="EnvironmentProps"]
+position = Vector2(98, 398)
+texture = ExtResource("31_sbar")
+
+[node name="SnowSignWind" type="Sprite2D" parent="EnvironmentProps"]
+position = Vector2(155, 394)
+texture = ExtResource("32_ssign")
+
+[node name="BarbedWireStep2" type="Sprite2D" parent="EnvironmentProps"]
+position = Vector2(455, 346)
+texture = ExtResource("37_wire")
+
+[node name="FrostBunkerGate" type="Sprite2D" parent="EnvironmentProps"]
+z_index = -1
+modulate = Color(0.84, 0.92, 1, 1)
+position = Vector2(760, 374)
+texture = ExtResource("33_bunk")
+
+[node name="CrateGate" type="Sprite2D" parent="EnvironmentProps"]
+z_index = -1
+position = Vector2(726, 383)
+texture = ExtResource("36_crate")
+
+[node name="SandbagPillar" type="Sprite2D" parent="EnvironmentProps"]
+position = Vector2(1218, 346)
+texture = ExtResource("35_sbag")
+
+[node name="SnowRockAscent3" type="Sprite2D" parent="EnvironmentProps"]
+position = Vector2(2075, 241)
+texture = ExtResource("30_srok")
+
+[node name="CrateGatehouse" type="Sprite2D" parent="EnvironmentProps"]
+z_index = -1
+position = Vector2(2338, 293)
+texture = ExtResource("36_crate")
+
+[node name="CitadelBanner1" type="Sprite2D" parent="EnvironmentProps"]
+z_index = -1
+position = Vector2(2420, 194)
+texture = ExtResource("27_ban")
+
+[node name="CitadelBanner2" type="Sprite2D" parent="EnvironmentProps"]
+z_index = -1
+position = Vector2(2770, 194)
+texture = ExtResource("27_ban")
+
+[node name="SearchlightCitadel" type="Sprite2D" parent="EnvironmentProps"]
+z_index = -1
+position = Vector2(2462, 386)
+texture = ExtResource("28_slight")
+
+[node name="CrateCitadelFloor" type="Sprite2D" parent="EnvironmentProps"]
+position = Vector2(2565, 398)
+texture = ExtResource("36_crate")
+
+[node name="FrostWatchtowerCitadel" type="Sprite2D" parent="EnvironmentProps"]
+z_index = -1
+modulate = Color(0.86, 0.93, 1, 1)
+position = Vector2(2770, 378)
+texture = ExtResource("34_towr")
+
+[node name="Platforms" type="Node2D" parent="."]
+
+[node name="LeftWall" type="StaticBody2D" parent="Platforms"]
+position = Vector2(-20, 200)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/LeftWall"]
+shape = SubResource("RectangleShape2D_wall")
+
+[node name="RightWall" type="StaticBody2D" parent="Platforms"]
+position = Vector2(2890, 200)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/RightWall"]
+shape = SubResource("RectangleShape2D_wall")
+
+[node name="Ground1_SummitStart" type="StaticBody2D" parent="Platforms"]
+position = Vector2(87.5, 460)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Ground1_SummitStart"]
+shape = SubResource("RectangleShape2D_g1")
+
+[node name="SnowTop" type="Sprite2D" parent="Platforms/Ground1_SummitStart"]
+texture_repeat = 2
+position = Vector2(0, -34)
+texture = ExtResource("22_stop")
+region_enabled = true
+region_rect = Rect2(0, 0, 175, 32)
+
+[node name="SlateSub" type="Sprite2D" parent="Platforms/Ground1_SummitStart"]
+texture_repeat = 2
+position = Vector2(0, 62)
+texture = ExtResource("23_ssub")
+region_enabled = true
+region_rect = Rect2(0, 0, 175, 160)
+
+[node name="Platform_SpireStep1" type="StaticBody2D" parent="Platforms"]
+position = Vector2(310, 395)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Platform_SpireStep1"]
+shape = SubResource("RectangleShape2D_p_s1")
+
+[node name="SteelDeck" type="Sprite2D" parent="Platforms/Platform_SpireStep1"]
+texture_repeat = 2
+texture = ExtResource("24_sdeck")
+region_enabled = true
+region_rect = Rect2(0, 0, 90, 20)
+
+[node name="Platform_SpireStep2" type="StaticBody2D" parent="Platforms"]
+position = Vector2(485, 365)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Platform_SpireStep2"]
+shape = SubResource("RectangleShape2D_p_s2")
+
+[node name="SteelDeck" type="Sprite2D" parent="Platforms/Platform_SpireStep2"]
+texture_repeat = 2
+texture = ExtResource("24_sdeck")
+region_enabled = true
+region_rect = Rect2(0, 0, 100, 20)
+
+[node name="Ground2_GateBastion" type="StaticBody2D" parent="Platforms"]
+position = Vector2(720, 445)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Ground2_GateBastion"]
+shape = SubResource("RectangleShape2D_g2")
+
+[node name="SnowTop" type="Sprite2D" parent="Platforms/Ground2_GateBastion"]
+texture_repeat = 2
+position = Vector2(0, -34)
+texture = ExtResource("22_stop")
+region_enabled = true
+region_rect = Rect2(0, 0, 170, 32)
+
+[node name="SlateSub" type="Sprite2D" parent="Platforms/Ground2_GateBastion"]
+texture_repeat = 2
+position = Vector2(0, 62)
+texture = ExtResource("23_ssub")
+region_enabled = true
+region_rect = Rect2(0, 0, 170, 160)
+
+[node name="Platform_BastionPillar" type="StaticBody2D" parent="Platforms"]
+position = Vector2(1246.5, 365)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Platform_BastionPillar"]
+shape = SubResource("RectangleShape2D_p_pil")
+
+[node name="SteelDeck" type="Sprite2D" parent="Platforms/Platform_BastionPillar"]
+texture_repeat = 2
+texture = ExtResource("24_sdeck")
+region_enabled = true
+region_rect = Rect2(0, 0, 103, 20)
+
+[node name="Platform_CannonPerch" type="StaticBody2D" parent="Platforms"]
+position = Vector2(1540, 305)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Platform_CannonPerch"]
+shape = SubResource("RectangleShape2D_p_cpch")
+
+[node name="SteelDeck" type="Sprite2D" parent="Platforms/Platform_CannonPerch"]
+texture_repeat = 2
+texture = ExtResource("24_sdeck")
+region_enabled = true
+region_rect = Rect2(0, 0, 120, 20)
+
+[node name="Platform_Ascent1" type="StaticBody2D" parent="Platforms"]
+position = Vector2(1767.5, 350)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Platform_Ascent1"]
+shape = SubResource("RectangleShape2D_p_asc1")
+
+[node name="SteelDeck" type="Sprite2D" parent="Platforms/Platform_Ascent1"]
+texture_repeat = 2
+texture = ExtResource("24_sdeck")
+region_enabled = true
+region_rect = Rect2(0, 0, 95, 20)
+
+[node name="Platform_Ascent2" type="StaticBody2D" parent="Platforms"]
+position = Vector2(1937, 305)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Platform_Ascent2"]
+shape = SubResource("RectangleShape2D_p_asc2")
+
+[node name="SteelDeck" type="Sprite2D" parent="Platforms/Platform_Ascent2"]
+texture_repeat = 2
+texture = ExtResource("24_sdeck")
+region_enabled = true
+region_rect = Rect2(0, 0, 90, 20)
+
+[node name="Platform_Ascent3" type="StaticBody2D" parent="Platforms"]
+position = Vector2(2105, 260)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Platform_Ascent3"]
+shape = SubResource("RectangleShape2D_p_asc3")
+
+[node name="SteelDeck" type="Sprite2D" parent="Platforms/Platform_Ascent3"]
+texture_repeat = 2
+texture = ExtResource("24_sdeck")
+region_enabled = true
+region_rect = Rect2(0, 0, 100, 20)
+
+[node name="Platform_SummitGatehouse" type="StaticBody2D" parent="Platforms"]
+position = Vector2(2317.5, 315)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Platform_SummitGatehouse"]
+shape = SubResource("RectangleShape2D_p_gateh")
+
+[node name="SteelDeck" type="Sprite2D" parent="Platforms/Platform_SummitGatehouse"]
+texture_repeat = 2
+texture = ExtResource("24_sdeck")
+region_enabled = true
+region_rect = Rect2(0, 0, 115, 20)
+
+[node name="Ground4_CitadelFloor" type="StaticBody2D" parent="Platforms"]
+position = Vector2(2600, 460)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Ground4_CitadelFloor"]
+shape = SubResource("RectangleShape2D_g4")
+
+[node name="SnowTop" type="Sprite2D" parent="Platforms/Ground4_CitadelFloor"]
+texture_repeat = 2
+position = Vector2(0, -34)
+texture = ExtResource("22_stop")
+region_enabled = true
+region_rect = Rect2(0, 0, 540, 32)
+
+[node name="SlateSub" type="Sprite2D" parent="Platforms/Ground4_CitadelFloor"]
+texture_repeat = 2
+position = Vector2(0, 62)
+texture = ExtResource("23_ssub")
+region_enabled = true
+region_rect = Rect2(0, 0, 540, 160)
+
+[node name="Platform_WestBalcony" type="StaticBody2D" parent="Platforms"]
+position = Vector2(2445, 345)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Platform_WestBalcony"]
+shape = SubResource("RectangleShape2D_p_wbal")
+
+[node name="SteelDeck" type="Sprite2D" parent="Platforms/Platform_WestBalcony"]
+texture_repeat = 2
+texture = ExtResource("24_sdeck")
+region_enabled = true
+region_rect = Rect2(0, 0, 100, 20)
+
+[node name="Platform_CentralDais" type="StaticBody2D" parent="Platforms"]
+position = Vector2(2610, 278)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Platform_CentralDais"]
+shape = SubResource("RectangleShape2D_p_dais")
+
+[node name="SteelDeck" type="Sprite2D" parent="Platforms/Platform_CentralDais"]
+texture_repeat = 2
+texture = ExtResource("24_sdeck")
+region_enabled = true
+region_rect = Rect2(0, 0, 104, 20)
+
+[node name="Platform_EastCommand" type="StaticBody2D" parent="Platforms"]
+position = Vector2(2745, 324)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Platform_EastCommand"]
+shape = SubResource("RectangleShape2D_p_ecmd")
+
+[node name="SteelDeck" type="Sprite2D" parent="Platforms/Platform_EastCommand"]
+texture_repeat = 2
+texture = ExtResource("24_sdeck")
+region_enabled = true
+region_rect = Rect2(0, 0, 100, 18)
+
+[node name="IcePatches" type="Node2D" parent="."]
+
+[node name="IcePatch_Start" parent="IcePatches" instance=ExtResource("7_ice")]
+position = Vector2(137.5, 410)
+patch_width = 65.0
+
+[node name="IcePatch_Spire1" parent="IcePatches" instance=ExtResource("7_ice")]
+position = Vector2(310, 385)
+patch_width = 80.0
+
+[node name="IcePatch_GateBastion" parent="IcePatches" instance=ExtResource("7_ice")]
+position = Vector2(690, 395)
+patch_width = 90.0
+
+[node name="IcePatch_BastionPillar" parent="IcePatches" instance=ExtResource("7_ice")]
+position = Vector2(1245, 355)
+patch_width = 80.0
+
+[node name="IcePatch_Ascent1" parent="IcePatches" instance=ExtResource("7_ice")]
+position = Vector2(1767.5, 340)
+patch_width = 85.0
+
+[node name="IcePatch_Ascent2" parent="IcePatches" instance=ExtResource("7_ice")]
+position = Vector2(1937, 295)
+patch_width = 80.0
+
+[node name="IcePatch_Gatehouse" parent="IcePatches" instance=ExtResource("7_ice")]
+position = Vector2(2301.5, 305)
+patch_width = 67.0
+
+[node name="IcePatch_CentralDais" parent="IcePatches" instance=ExtResource("7_ice")]
+position = Vector2(2608, 268)
+patch_width = 80.0
+
+[node name="IcePatch_CitadelFloor" parent="IcePatches" instance=ExtResource("7_ice")]
+position = Vector2(2505, 410)
+patch_width = 150.0
+
+[node name="CableCars" type="Node2D" parent="."]
+
+[node name="CableCar1_SummitShuttle" parent="CableCars" instance=ExtResource("8_ccar")]
+position = Vector2(947, 390)
+travel_distance = 115.0
+move_speed = 92.0
+dwell_duration = 0.55
+deck_width = 104.0
+cable_drop_height = 82.0
+icy_surface = true
+
+[node name="CableLasers" type="Node2D" parent="."]
+
+[node name="Laser1_GondolaSweep" parent="CableLasers" instance=ExtResource("9_clas")]
+position = Vector2(945, 195)
+cycle_duration = 3.1
+phase_offset = 0.0
+warning_duration = 0.95
+active_duration = 0.95
+beam_length = 175.0
+
+[node name="Laser2_AscentGate" parent="CableLasers" instance=ExtResource("9_clas")]
+position = Vector2(1768, 185)
+cycle_duration = 2.9
+phase_offset = 0.9
+warning_duration = 0.95
+active_duration = 0.95
+beam_length = 153.0
+
+[node name="Laser3_CitadelEast" parent="CableLasers" instance=ExtResource("9_clas")]
+position = Vector2(2718, 168)
+cycle_duration = 3.0
+phase_offset = 0.5
+warning_duration = 0.95
+active_duration = 0.95
+beam_length = 145.0
+active = false
+
+[node name="AlpineGales" type="Node2D" parent="."]
+
+[node name="AlpineGale1_SummitPass" parent="AlpineGales" instance=ExtResource("10_gale")]
+position = Vector2(340, 290)
+cycle_duration = 3.2
+phase_offset = 0.2
+warning_duration = 0.85
+gust_duration = 1.2
+wind_direction = -1.0
+max_wind_speed = 65.0
+zone_size = Vector2(420, 250)
+
+[node name="ArtilleryHazards" type="Node2D" parent="."]
+
+[node name="ArtilleryCannon1_Spire" parent="ArtilleryHazards" instance=ExtResource("11_acan")]
+position = Vector2(1580, 295)
+fire_direction = -1
+cycle_duration = 3.3
+phase_offset = 0.4
+charge_duration = 0.95
+shell_speed = 205.0
+max_shell_distance = 420.0
+
+[node name="ArtilleryStrike1_Razor" parent="ArtilleryHazards" instance=ExtResource("12_astr")]
+position = Vector2(1937, 295)
+cycle_duration = 3.2
+phase_offset = 1.1
+warning_duration = 1.0
+active_blast_duration = 0.28
+blast_radius = 40.0
+shell_drop_height = 175.0
+
+[node name="ArtilleryStrike_CitadelWest" parent="ArtilleryHazards" instance=ExtResource("12_astr")]
+position = Vector2(2435, 410)
+cycle_duration = 3.4
+phase_offset = 0.0
+warning_duration = 1.0
+active_blast_duration = 0.28
+blast_radius = 42.0
+shell_drop_height = 195.0
+
+[node name="ArtilleryStrike_CitadelEast" parent="ArtilleryHazards" instance=ExtResource("12_astr")]
+position = Vector2(2665, 410)
+cycle_duration = 3.4
+phase_offset = 1.6
+warning_duration = 1.0
+active_blast_duration = 0.28
+blast_radius = 42.0
+shell_drop_height = 195.0
+active = false
+
+[node name="ArtilleryCannon2_Citadel" parent="ArtilleryHazards" instance=ExtResource("11_acan")]
+position = Vector2(2855, 304)
+fire_direction = -1
+cycle_duration = 3.2
+phase_offset = 1.0
+charge_duration = 0.95
+shell_speed = 185.0
+max_shell_distance = 520.0
+active = false
+
+[node name="CrusherPistons" type="Node2D" parent="."]
+
+[node name="Crusher1_GatehousePress" parent="CrusherPistons" instance=ExtResource("13_crsh")]
+position = Vector2(2285, 165)
+travel_distance = 126.0
+piston_width = 56.0
+warning_duration = 0.7
+hold_duration = 0.6
+phase_offset = 0.3
+
+[node name="CryoVents" type="Node2D" parent="."]
+
+[node name="CryoVent1_ChasmUp" parent="CryoVents" instance=ExtResource("14_cryo")]
+position = Vector2(1360, 415)
+dormant_duration = 1.3
+phase_offset = 0.6
+blast_direction = Vector2(0, -1)
+blast_length = 132.0
+blast_width = 22.0
+
+[node name="CryoVent2_CitadelCore" parent="CryoVents" instance=ExtResource("14_cryo")]
+position = Vector2(2595, 410)
+phase_offset = 1.1
+blast_direction = Vector2(0, -1)
+blast_length = 105.0
+blast_width = 22.0
+
+[node name="Icicles" type="Node2D" parent="."]
+
+[node name="Icicle1_SpireEave" parent="Icicles" instance=ExtResource("16_icic")]
+position = Vector2(452, 196)
+warning_duration = 0.55
+max_fall_distance = 156.0
+trigger_width = 62.0
+trigger_height = 160.0
+
+[node name="Icicle2_RazorDrop" parent="Icicles" instance=ExtResource("16_icic")]
+position = Vector2(2075, 112)
+warning_duration = 0.5
+max_fall_distance = 135.0
+trigger_width = 62.0
+trigger_height = 140.0
+
+[node name="HangingBars" type="Node2D" parent="."]
+
+[node name="HangingBar1_SkyRail" parent="HangingBars" instance=ExtResource("15_hbar")]
+position = Vector2(1360, 258)
+bar_width = 125.0
+
+[node name="HangingBar2_CitadelSpan" parent="HangingBars" instance=ExtResource("15_hbar")]
+position = Vector2(2605, 320)
+bar_width = 110.0
+
+[node name="Ladder_CitadelEast" parent="." instance=ExtResource("17_lad")]
+position = Vector2(2807, 362)
+scale = Vector2(1, 1.5)
+
+[node name="SummitCore" parent="." instance=ExtResource("18_core")]
+position = Vector2(2610, 178)
+mortar_west_path = NodePath("../ArtilleryHazards/ArtilleryStrike_CitadelWest")
+mortar_east_path = NodePath("../ArtilleryHazards/ArtilleryStrike_CitadelEast")
+cannon_citadel_path = NodePath("../ArtilleryHazards/ArtilleryCannon2_Citadel")
+laser_east_path = NodePath("../CableLasers/Laser3_CitadelEast")
+cryo_core_path = NodePath("../CryoVents/CryoVent2_CitadelCore")
+commander_path = NodePath("../Enemies/Enemy10_SummitCommander")
+
+[node name="SpawnPoint" type="Marker2D" parent="."]
+position = Vector2(65, 394)
+
+[node name="Player" parent="." instance=ExtResource("2_play")]
+position = Vector2(65, 394)
+
+[node name="Enemies" type="Node2D" parent="."]
+
+[node name="Enemy1_RidgeSpotter" parent="Enemies" instance=ExtResource("4_esol")]
+position = Vector2(490, 338)
+patrol_distance = 14.0
+
+[node name="Enemy2_GateRusher" parent="Enemies" instance=ExtResource("5_rush")]
+position = Vector2(755, 378)
+patrol_distance = 0.0
+is_ambush = true
+ambush_type = 4
+
+[node name="Enemy3_PillarGunner" parent="Enemies" instance=ExtResource("4_esol")]
+position = Vector2(1255, 338)
+patrol_distance = 12.0
+
+[node name="Enemy4_CannonSpotter" parent="Enemies" instance=ExtResource("4_esol")]
+position = Vector2(1520, 278)
+patrol_distance = 10.0
+
+[node name="Enemy5_SpireSniper" parent="Enemies" instance=ExtResource("4_esol")]
+position = Vector2(2105, 233)
+patrol_distance = 14.0
+
+[node name="Enemy6_GateRusher" parent="Enemies" instance=ExtResource("5_rush")]
+position = Vector2(2340, 288)
+patrol_distance = 0.0
+is_ambush = true
+ambush_type = 4
+
+[node name="Enemy7_BalconySniper" parent="Enemies" instance=ExtResource("4_esol")]
+position = Vector2(2445, 318)
+patrol_distance = 12.0
+
+[node name="Enemy8_CitadelBreaker" parent="Enemies" instance=ExtResource("4_esol")]
+position = Vector2(2535, 393)
+patrol_distance = 22.0
+
+[node name="Enemy9_SummitRusher" parent="Enemies" instance=ExtResource("5_rush")]
+position = Vector2(2460, 393)
+patrol_distance = 0.0
+is_ambush = true
+ambush_type = 6
+
+[node name="Enemy10_SummitCommander" parent="Enemies" instance=ExtResource("4_esol")]
+position = Vector2(2745, 298)
+patrol_distance = 12.0
+shoot_interval = 1.8
+detection_range = 400.0
+
+[node name="Ambushes" type="Node2D" parent="."]
+
+[node name="AmbushTrigger_Gate" type="Area2D" parent="Ambushes"]
+position = Vector2(660, 365)
+collision_layer = 0
+collision_mask = 1
+script = ExtResource("19_amb")
+target_enemies = [NodePath("../../Enemies/Enemy2_GateRusher")]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Ambushes/AmbushTrigger_Gate"]
+shape = SubResource("RectangleShape2D_ambush_gate")
+
+[node name="AmbushTrigger_Gatehouse" type="Area2D" parent="Ambushes"]
+position = Vector2(2285, 280)
+collision_layer = 0
+collision_mask = 1
+script = ExtResource("19_amb")
+target_enemies = [NodePath("../../Enemies/Enemy6_GateRusher")]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Ambushes/AmbushTrigger_Gatehouse"]
+shape = SubResource("RectangleShape2D_ambush_ghouse")
+
+[node name="AmbushTrigger_CitadelPhase2" type="Area2D" parent="Ambushes"]
+position = Vector2(2645, 380)
+collision_layer = 0
+collision_mask = 1
+script = ExtResource("19_amb")
+target_enemies = [NodePath("../../Enemies/Enemy9_SummitRusher")]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Ambushes/AmbushTrigger_CitadelPhase2"]
+shape = SubResource("RectangleShape2D_ambush_ph2")
+
+[node name="ExtractionBeacon" parent="." instance=ExtResource("6_beac")]
+position = Vector2(2846, 378)
+required_enemies = 10
+
+[node name="HUD" parent="." instance=ExtResource("3_hud")]
+current_stage_id = 15
+
+[node name="AlertBanner" type="Label" parent="HUD"]
+visible = false
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 48.0
+offset_bottom = 74.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.72, 0.22, 1)
+theme_override_font_sizes/font_size = 13
+text = "CITADEL PHASE II"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="IntroBanner" type="Control" parent="HUD"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Panel" type="Panel" parent="HUD/IntroBanner"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -245.0
+offset_top = -65.0
+offset_right = 245.0
+offset_bottom = 65.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_banner")
+
+[node name="VBox" type="VBoxContainer" parent="HUD/IntroBanner/Panel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+alignment = 1
+
+[node name="WorldTitle" type="Label" parent="HUD/IntroBanner/Panel/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.38, 0.86, 1, 1)
+theme_override_font_sizes/font_size = 18
+text = "WORLD 3 — MOUNTAIN FORTRESS"
+horizontal_alignment = 1
+
+[node name="StageTitle" type="Label" parent="HUD/IntroBanner/Panel/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.98, 1, 1)
+theme_override_font_sizes/font_size = 14
+text = "STAGE 15: SUMMIT FORTRESS"
+horizontal_alignment = 1
+
+[node name="Briefing" type="Label" parent="HUD/IntroBanner/Panel/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.86, 0.93, 0.98, 0.9)
+theme_override_font_sizes/font_size = 11
+text = "Conquer wind, ice spires, razor ascents, and the Summit Core to clear World 3."
+horizontal_alignment = 1
