@@ -1,0 +1,86 @@
+[gd_scene load_steps=6 format=3 uid="uid://bbblastdoor001"]
+
+[ext_resource type="Script" path="res://scripts/bullet_betrayal/bb_blast_door.gd" id="1_door"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_blast_door_frame.png" id="2_frame"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_blast_door_shutter.png" id="3_shutter"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_doorcol"]
+size = Vector2(24, 4)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_impact"]
+size = Vector2(30, 4)
+
+[node name="BlastDoor" type="StaticBody2D"]
+z_index = 2
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("1_door")
+
+[node name="WarnBeam" type="ColorRect" parent="."]
+visible = false
+offset_left = -12.0
+offset_top = -100.0
+offset_right = 12.0
+mouse_filter = 2
+color = Color(1, 0.36, 0.08, 0.24)
+
+[node name="ShutterSprite" type="Sprite2D" parent="."]
+visible = false
+texture_repeat = 2
+position = Vector2(0, -96)
+texture = ExtResource("3_shutter")
+region_enabled = true
+region_rect = Rect2(0, 56, 24, 8)
+
+[node name="ShieldFlash" type="ColorRect" parent="."]
+visible = false
+z_index = 1
+offset_left = -14.0
+offset_top = -100.0
+offset_right = 14.0
+mouse_filter = 2
+color = Color(1, 0.78, 0.36, 0.65)
+
+[node name="HoodSprite" type="Sprite2D" parent="."]
+z_index = 1
+position = Vector2(0, -114)
+texture = ExtResource("2_frame")
+
+[node name="StatusLED" type="ColorRect" parent="."]
+z_index = 2
+offset_left = -7.0
+offset_top = -123.0
+offset_right = 7.0
+offset_bottom = -115.0
+mouse_filter = 2
+color = Color(0.24, 0.92, 0.42, 0.95)
+
+[node name="DoorCollision" type="CollisionShape2D" parent="."]
+position = Vector2(0, -98)
+shape = SubResource("RectangleShape2D_doorcol")
+disabled = true
+
+[node name="ImpactSensor" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 384
+monitoring = false
+
+[node name="ImpactCollision" type="CollisionShape2D" parent="ImpactSensor"]
+position = Vector2(0, -98)
+shape = SubResource("RectangleShape2D_impact")
+
+[node name="SparkParticles" type="CPUParticles2D" parent="."]
+position = Vector2(-12, -18)
+emitting = false
+amount = 14
+lifetime = 0.26
+one_shot = true
+explosiveness = 0.92
+direction = Vector2(-1, -0.25)
+spread = 58.0
+gravity = Vector2(0, 220)
+initial_velocity_min = 65.0
+initial_velocity_max = 145.0
+scale_amount_min = 1.4
+scale_amount_max = 2.6
+color = Color(1, 0.78, 0.28, 0.95)

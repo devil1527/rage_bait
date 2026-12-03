@@ -1,0 +1,89 @@
+[gd_scene load_steps=5 format=3 uid="uid://bbchainhoist01"]
+
+[ext_resource type="Script" path="res://scripts/bullet_betrayal/bb_chain_hoist.gd" id="1_hoist"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_chain_crucible.png" id="2_crucible"]
+[ext_resource type="Texture2D" path="res://assets/sprites/chain_link.png" id="3_chain"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hoist"]
+size = Vector2(128, 20)
+
+[node name="ChainHoist" type="AnimatableBody2D"]
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("1_hoist")
+
+[node name="GuideBeam" type="ColorRect" parent="."]
+z_index = -2
+offset_left = -60.0
+offset_top = -99.0
+offset_right = 60.0
+offset_bottom = -95.0
+mouse_filter = 2
+color = Color(0.24, 0.17, 0.2, 0.9)
+
+[node name="LeftChain" type="TextureRect" parent="."]
+z_index = -1
+texture_repeat = 2
+offset_left = -58.0
+offset_top = -94.0
+offset_right = -50.0
+offset_bottom = -8.0
+mouse_filter = 2
+texture = ExtResource("3_chain")
+stretch_mode = 1
+
+[node name="RightChain" type="TextureRect" parent="."]
+z_index = -1
+texture_repeat = 2
+offset_left = 50.0
+offset_top = -94.0
+offset_right = 58.0
+offset_bottom = -8.0
+mouse_filter = 2
+texture = ExtResource("3_chain")
+stretch_mode = 1
+
+[node name="LeftClevis" type="ColorRect" parent="."]
+z_index = -1
+offset_left = -59.0
+offset_top = -98.0
+offset_right = -49.0
+offset_bottom = -92.0
+mouse_filter = 2
+color = Color(0.45, 0.3, 0.26, 1)
+
+[node name="RightClevis" type="ColorRect" parent="."]
+z_index = -1
+offset_left = 49.0
+offset_top = -98.0
+offset_right = 59.0
+offset_bottom = -92.0
+mouse_filter = 2
+color = Color(0.45, 0.3, 0.26, 1)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_hoist")
+
+[node name="DeckSprite" type="Sprite2D" parent="."]
+texture_repeat = 2
+texture = ExtResource("2_crucible")
+region_enabled = true
+region_rect = Rect2(0, 0, 128, 20)
+
+[node name="LeftLED" type="ColorRect" parent="."]
+z_index = 2
+offset_left = -62.0
+offset_top = -2.0
+offset_right = -57.0
+offset_bottom = 3.0
+mouse_filter = 2
+color = Color(0.98, 0.36, 0.12, 0.9)
+
+[node name="RightLED" type="ColorRect" parent="."]
+z_index = 2
+offset_left = 57.0
+offset_top = -2.0
+offset_right = 62.0
+offset_bottom = 3.0
+mouse_filter = 2
+color = Color(0.98, 0.36, 0.12, 0.9)

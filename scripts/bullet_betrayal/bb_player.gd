@@ -682,11 +682,14 @@ func _is_current_area_clear_of_hazards(pos: Vector2) -> bool:
 			if bool(node.call("is_rune_threatening_at", pos)):
 				return false
 
-	# World 4 Stage 16 dragon-lair hazards and in-flight dragon fireballs
+	# World 4 Stage 16 & 17 hazards (boiling pools, teeth, claw strikes, furnace vents, blast doors, chain hoists)
 	var lair_threat_groups := [
 		["boiling_pools", "is_pool_threatening_at"],
 		["dragon_teeth", "is_teeth_threatening_at"],
 		["dragon_claw_strikes", "is_claw_threatening_at"],
+		["furnace_vents", "is_vent_threatening_at"],
+		["blast_doors", "is_door_threshold_at"],
+		["chain_hoists", "is_hoist_occupying_at"],
 	]
 	for spec in lair_threat_groups:
 		for node in tree.get_nodes_in_group(spec[0]):
