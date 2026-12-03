@@ -1,0 +1,59 @@
+[gd_scene load_steps=3 format=3 uid="uid://bbboilinglava01"]
+
+[ext_resource type="Script" path="res://scripts/bullet_betrayal/bb_boiling_lava_pool.gd" id="1_lava"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_pool"]
+size = Vector2(121, 48)
+
+[node name="BulletBetrayalBoilingLava" type="Node2D"]
+z_index = 1
+script = ExtResource("1_lava")
+
+[node name="Visuals" type="Node2D" parent="."]
+
+[node name="LavaBody" type="ColorRect" parent="Visuals"]
+offset_left = -62.5
+offset_right = 62.5
+offset_bottom = 48.0
+mouse_filter = 2
+color = Color(0.68, 0.12, 0.04, 0.94)
+
+[node name="LavaCrest" type="ColorRect" parent="Visuals"]
+offset_left = -62.5
+offset_top = -2.0
+offset_right = 62.5
+offset_bottom = 5.0
+mouse_filter = 2
+color = Color(1, 0.48, 0.1, 0.95)
+
+[node name="TideMarker" type="ColorRect" parent="Visuals"]
+visible = false
+offset_left = -60.5
+offset_top = -24.0
+offset_right = 60.5
+offset_bottom = -22.0
+mouse_filter = 2
+color = Color(1, 0.62, 0.18, 0.7)
+
+[node name="BubbleParticles" type="CPUParticles2D" parent="Visuals"]
+emitting = false
+amount = 16
+lifetime = 0.55
+emission_shape = 3
+emission_rect_extents = Vector2(54, 4)
+direction = Vector2(0, -1)
+spread = 18.0
+gravity = Vector2(0, 85)
+initial_velocity_min = 32.0
+initial_velocity_max = 68.0
+scale_amount_min = 1.8
+scale_amount_max = 3.6
+color = Color(1, 0.72, 0.18, 0.92)
+
+[node name="HazardArea" type="Area2D" parent="." groups=["hazards"]]
+position = Vector2(0, 24)
+collision_layer = 4
+collision_mask = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="HazardArea"]
+shape = SubResource("RectangleShape2D_pool")

@@ -1,0 +1,55 @@
+[gd_scene load_steps=5 format=3 uid="uid://bbdragonclaw01"]
+
+[ext_resource type="Script" path="res://scripts/bullet_betrayal/bb_dragon_claw_strike.gd" id="1_claw"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_claw_shadow.png" id="2_shdw"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_dragon_claw.png" id="3_clw"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_clw"]
+size = Vector2(84, 46)
+
+[node name="BulletBetrayalDragonClawStrike" type="Area2D"]
+z_index = 2
+collision_layer = 4
+collision_mask = 1
+script = ExtResource("1_claw")
+
+[node name="WarningBand" type="ColorRect" parent="."]
+visible = false
+offset_left = -45.0
+offset_top = -125.0
+offset_right = 45.0
+mouse_filter = 2
+color = Color(0.95, 0.22, 0.08, 0.14)
+
+[node name="FloorShadow" type="Sprite2D" parent="."]
+visible = false
+position = Vector2(0, -3)
+texture = ExtResource("2_shdw")
+
+[node name="ClawSprite" type="Sprite2D" parent="."]
+visible = false
+position = Vector2(36, -124)
+texture = ExtResource("3_clw")
+
+[node name="ImpactParticles" type="CPUParticles2D" parent="."]
+position = Vector2(0, -4)
+emitting = false
+one_shot = true
+explosiveness = 0.85
+amount = 18
+lifetime = 0.45
+emission_shape = 3
+emission_rect_extents = Vector2(36, 4)
+direction = Vector2(0, -1)
+spread = 52.0
+gravity = Vector2(0, 320)
+initial_velocity_min = 60.0
+initial_velocity_max = 135.0
+scale_amount_min = 2.0
+scale_amount_max = 3.8
+color = Color(1, 0.56, 0.16, 0.95)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -23)
+shape = SubResource("RectangleShape2D_clw")
+disabled = true

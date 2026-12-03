@@ -63,6 +63,8 @@ func _generate_retro_sounds() -> void:
 	_sounds["dry_fire"] = _synth_tone(0.04, 820.0, 750.0, 0.25, "triangle")
 	_sounds["explosion"] = _synth_explosion()
 	_sounds["dragon_roar"] = _synth_dragon_roar()
+	_sounds["fire_breath"] = _synth_fire_breath()
+	_sounds["claw_slash"] = _synth_claw_slash()
 
 func play_sfx(sound_name: String) -> void:
 	if not SaveManager.sfx_enabled:
@@ -305,6 +307,65 @@ func _synth_dragon_roar() -> AudioStreamWAV:
 		var decay: float = 1.0 - (t * t * 0.85)
 		var val: float = (growl * 0.55 + noise * 0.45)
 		var env: float = attack * decay * 0.60
+		var sample_8bit: int = int(clampf((val * env * 120.0) + 128.0, 0.0, 255.0))
+		data[i] = sample_8bit
+
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_8_BITS
+	stream.mix_rate = sample_rate
+	stream.stereo = false
+	stream.data = data
+	return stream
+
+func _synth_fire_breath() -> AudioStreamWAV:
+	var sample_rate: int = 22050
+	var total_samples: int = int(0.52 * float(sample_rate))
+	var data := PackedByteArray()
+	data.resize(total_samples)
+
+	var phase: float = 0.0
+	var smooth_noise: float = 0.0
+	for i: int in range(total_samples):
+		var t: float = float(i) / float(total_samples)
+		var freq: float = lerpf(165.0, 95.0, t)
+		phase += (freq * TAU) / float(sample_rate)
+		if phase > TAU:
+			phase -= TAU
+
+		smooth_noise = lerpf(smooth_noise, randf_range(-0.85, 0.85), 0.32)
+		var roar_body: float = (phase / PI) - 1.0
+		var crackle: float = 0.25 if randf() > 0.94 else 0.0
+		var attack: float = minf(1.0, t * 14.0)
+		var release: float = minf(1.0, (1.0 - t) * 5.0)
+		var val: float = clampf(smooth_noise * 0.68 + roar_body * 0.22 + crackle, -1.0, 1.0)
+		var sample_8bit: int = int(clampf((val * attack * release * 0.52 * 120.0) + 128.0, 0.0, 255.0))
+		data[i] = sample_8bit
+
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_8_BITS
+	stream.mix_rate = sample_rate
+	stream.stereo = false
+	stream.data = data
+	return stream
+
+func _synth_claw_slash() -> AudioStreamWAV:
+	var sample_rate: int = 22050
+	var total_samples: int = int(0.24 * float(sample_rate))
+	var data := PackedByteArray()
+	data.resize(total_samples)
+
+	var phase: float = 0.0
+	for i: int in range(total_samples):
+		var t: float = float(i) / float(total_samples)
+		var freq: float = lerpf(420.0, 52.0, sqrt(t))
+		phase += (freq * TAU) / float(sample_rate)
+		if phase > TAU:
+			phase -= TAU
+
+		var rend: float = (phase / PI) - 1.0
+		var noise: float = randf_range(-0.65, 0.65)
+		var env: float = (1.0 - t * 0.85) * 0.62
+		var val: float = rend * 0.45 + noise * 0.55
 		var sample_8bit: int = int(clampf((val * env * 120.0) + 128.0, 0.0, 255.0))
 		data[i] = sample_8bit
 

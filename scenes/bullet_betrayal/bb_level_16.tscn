@@ -1,37 +1,30 @@
-[gd_scene load_steps=64 format=3 uid="uid://bblevel16ashen"]
+[gd_scene load_steps=55 format=3 uid="uid://bblevel16ashen"]
 
 [ext_resource type="Script" path="res://scripts/bullet_betrayal/bb_level_16.gd" id="1_lev16"]
 [ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_player.tscn" id="2_play"]
 [ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_hud.tscn" id="3_hud"]
-[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_enemy_soldier.tscn" id="4_esol"]
-[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_infernal_gunner.tscn" id="5_igun"]
-[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_explosive_rusher.tscn" id="6_rush"]
-[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_extraction_beacon.tscn" id="7_beac"]
-[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_crumbling_ledge.tscn" id="8_crbl"]
-[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_magma_geyser.tscn" id="9_mgys"]
-[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_scorch_rune.tscn" id="10_srune"]
-[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_cable_laser.tscn" id="11_clas"]
-[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_artillery_cannon.tscn" id="12_acan"]
-[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_artillery_strike.tscn" id="13_astr"]
-[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_crusher_piston.tscn" id="14_crsh"]
-[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_hanging_bar.tscn" id="15_hbar"]
-[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_ladder.tscn" id="16_lad"]
-[ext_resource type="Script" path="res://scripts/bullet_betrayal/bb_ambush_trigger.gd" id="17_amb"]
-[ext_resource type="Texture2D" path="res://assets/sprites/bb_volcano_peaks_far.png" id="18_vfar"]
-[ext_resource type="Texture2D" path="res://assets/sprites/bb_abyss_ridges_mid.png" id="19_vmid"]
-[ext_resource type="Texture2D" path="res://assets/sprites/bb_basalt_top.png" id="20_btop"]
-[ext_resource type="Texture2D" path="res://assets/sprites/bb_obsidian_subsurface.png" id="21_osub"]
-[ext_resource type="Texture2D" path="res://assets/sprites/obsidian_platform.png" id="22_opdk"]
-[ext_resource type="Texture2D" path="res://assets/sprites/bb_bunker_bulkhead.png" id="23_bulk"]
-[ext_resource type="Texture2D" path="res://assets/sprites/bb_claw_scar_wall.png" id="24_claw"]
-[ext_resource type="Texture2D" path="res://assets/sprites/bb_dragon_eyes_bg.png" id="25_deyes"]
-[ext_resource type="Texture2D" path="res://assets/sprites/bb_citadel_banner.png" id="26_ban"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ruined_pillar.png" id="27_pil"]
-[ext_resource type="Texture2D" path="res://assets/sprites/platform_ruins.png" id="28_pruin"]
-[ext_resource type="Texture2D" path="res://assets/sprites/bb_blast_scorch.png" id="29_scorch"]
-[ext_resource type="Texture2D" path="res://assets/sprites/bb_barbed_wire.png" id="30_wire"]
-[ext_resource type="Texture2D" path="res://assets/sprites/infernal_exit_locked.png" id="31_iexit"]
-[ext_resource type="Texture2D" path="res://assets/sprites/bb_crate.png" id="32_crate"]
+[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_fire_drake.tscn" id="4_drk"]
+[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_boiling_lava_pool.tscn" id="5_pool"]
+[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_dragon_teeth.tscn" id="6_teeth"]
+[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_roar_slab.tscn" id="7_rslb"]
+[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_dragon_claw_strike.tscn" id="8_claw"]
+[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_extraction_beacon.tscn" id="9_beac"]
+[ext_resource type="Script" path="res://scripts/bullet_betrayal/bb_ambush_trigger.gd" id="10_amb"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_volcano_peaks_far.png" id="11_vfar"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_abyss_ridges_mid.png" id="12_vmid"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_basalt_top.png" id="13_btop"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_obsidian_subsurface.png" id="14_osub"]
+[ext_resource type="Texture2D" path="res://assets/sprites/obsidian_platform.png" id="15_opdk"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_claw_scar_wall.png" id="16_cwall"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_dragon_eyes_bg.png" id="17_deyes"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_roar_silhouette_bg.png" id="18_rsil"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_dragon_skull_prop.png" id="19_skull"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_dragon_egg_nest.png" id="20_nest"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_dragon_ribs_bg.png" id="21_ribs"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_blast_scorch.png" id="22_scorch"]
+[ext_resource type="Texture2D" path="res://assets/sprites/infernal_exit_locked.png" id="23_iexit"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_roar_slab.png" id="24_rslabtex"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ruined_pillar.png" id="25_pil"]
 
 [sub_resource type="Gradient" id="Gradient_sky"]
 offsets = PackedFloat32Array(0, 0.28, 0.58, 0.84, 1)
@@ -55,54 +48,6 @@ fill = 1
 fill_from = Vector2(0.5, 0.5)
 fill_to = Vector2(1, 0.5)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_wall"]
-size = Vector2(40, 620)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_g1"]
-size = Vector2(200, 100)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_gsill"]
-size = Vector2(140, 20)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_g2"]
-size = Vector2(215, 100)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_pgys1"]
-size = Vector2(110, 20)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_pprch"]
-size = Vector2(135, 20)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_pbst1"]
-size = Vector2(115, 20)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_ppar"]
-size = Vector2(145, 20)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_pghouse"]
-size = Vector2(120, 20)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_g3"]
-size = Vector2(525, 100)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_pwruin"]
-size = Vector2(100, 20)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_paltar"]
-size = Vector2(105, 20)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_peast"]
-size = Vector2(100, 18)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_amb_court"]
-size = Vector2(28, 120)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_amb_ghouse"]
-size = Vector2(28, 120)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_amb_sanctum"]
-size = Vector2(28, 110)
-
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_banner"]
 bg_color = Color(0.08, 0.02, 0.04, 0.96)
 border_width_left = 2
@@ -114,6 +59,78 @@ corner_radius_top_left = 8
 corner_radius_top_right = 8
 corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wall"]
+size = Vector2(40, 620)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_entry"]
+size = Vector2(220, 100)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_stone1"]
+size = Vector2(52, 20)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_terr1"]
+size = Vector2(260, 120)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_stone2"]
+size = Vector2(60, 20)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_nestexit"]
+size = Vector2(150, 160)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_maw1"]
+size = Vector2(315, 140)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_palate"]
+size = Vector2(150, 20)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_choke"]
+size = Vector2(170, 20)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_roarth"]
+size = Vector2(140, 160)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_roarspur"]
+size = Vector2(75, 180)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_roarsanc"]
+size = Vector2(130, 160)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_denw"]
+size = Vector2(220, 100)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_stepw"]
+size = Vector2(105, 18)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_midspur"]
+size = Vector2(90, 18)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_upperjaw"]
+size = Vector2(190, 20)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_stone3"]
+size = Vector2(60, 20)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_midstep"]
+size = Vector2(70, 20)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_altar"]
+size = Vector2(135, 150)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_dene"]
+size = Vector2(280, 100)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_amb_choke"]
+size = Vector2(32, 120)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_roar_w"]
+size = Vector2(28, 130)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_roar_s"]
+size = Vector2(28, 130)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_amb_den"]
+size = Vector2(36, 320)
 
 [node name="BulletBetrayalLevel16" type="Node2D"]
 script = ExtResource("1_lev16")
@@ -149,11 +166,11 @@ motion_mirroring = Vector2(1024, 0)
 
 [node name="PeakTile1" type="Sprite2D" parent="ParallaxBackground/FarVolcanoes"]
 position = Vector2(256, 286)
-texture = ExtResource("18_vfar")
+texture = ExtResource("11_vfar")
 
 [node name="PeakTile2" type="Sprite2D" parent="ParallaxBackground/FarVolcanoes"]
 position = Vector2(768, 286)
-texture = ExtResource("18_vfar")
+texture = ExtResource("11_vfar")
 
 [node name="PeaksBaseFill" type="ColorRect" parent="ParallaxBackground/FarVolcanoes"]
 offset_top = 380.0
@@ -168,11 +185,11 @@ motion_mirroring = Vector2(1024, 0)
 
 [node name="RidgeTile1" type="Sprite2D" parent="ParallaxBackground/MidAbyssRidges"]
 position = Vector2(256, 355)
-texture = ExtResource("19_vmid")
+texture = ExtResource("12_vmid")
 
 [node name="RidgeTile2" type="Sprite2D" parent="ParallaxBackground/MidAbyssRidges"]
 position = Vector2(768, 355)
-texture = ExtResource("19_vmid")
+texture = ExtResource("12_vmid")
 
 [node name="RidgeBaseFill" type="ColorRect" parent="ParallaxBackground/MidAbyssRidges"]
 offset_top = 425.0
@@ -186,7 +203,7 @@ layer = -5
 
 [node name="AshDriftFar" type="CPUParticles2D" parent="AbyssWeatherCanvas"]
 position = Vector2(800, -10)
-amount = 80
+amount = 70
 lifetime = 8.0
 preprocess = 6.0
 emission_shape = 3
@@ -194,15 +211,15 @@ emission_rect_extents = Vector2(920, 10)
 direction = Vector2(-0.35, 1)
 spread = 20.0
 gravity = Vector2(-12, 22)
-initial_velocity_min = 42.0
-initial_velocity_max = 75.0
+initial_velocity_min = 40.0
+initial_velocity_max = 72.0
 scale_amount_min = 1.6
-scale_amount_max = 3.2
+scale_amount_max = 3.0
 color = Color(0.45, 0.36, 0.38, 0.42)
 
 [node name="EmbersNear" type="CPUParticles2D" parent="AbyssWeatherCanvas"]
 position = Vector2(800, 560)
-amount = 54
+amount = 48
 lifetime = 5.5
 preprocess = 4.0
 emission_shape = 3
@@ -210,8 +227,8 @@ emission_rect_extents = Vector2(920, 12)
 direction = Vector2(-0.15, -1)
 spread = 22.0
 gravity = Vector2(-8, -18)
-initial_velocity_min = 48.0
-initial_velocity_max = 95.0
+initial_velocity_min = 46.0
+initial_velocity_max = 92.0
 scale_amount_min = 1.5
 scale_amount_max = 3.0
 color = Color(1, 0.44, 0.12, 0.72)
@@ -221,16 +238,16 @@ z_index = -1
 
 [node name="LavaSurfaceGlow" type="ColorRect" parent="MoltenPitFloor"]
 offset_left = -40.0
-offset_top = 446.0
-offset_right = 2960.0
-offset_bottom = 490.0
+offset_top = 448.0
+offset_right = 3880.0
+offset_bottom = 492.0
 mouse_filter = 2
 color = Color(0.95, 0.24, 0.06, 0.28)
 
 [node name="LavaBed" type="ColorRect" parent="MoltenPitFloor"]
 offset_left = -40.0
 offset_top = 488.0
-offset_right = 2960.0
+offset_right = 3880.0
 offset_bottom = 580.0
 mouse_filter = 2
 color = Color(0.68, 0.11, 0.04, 0.96)
@@ -238,78 +255,113 @@ color = Color(0.68, 0.11, 0.04, 0.96)
 [node name="LavaCrust" type="ColorRect" parent="MoltenPitFloor"]
 offset_left = -40.0
 offset_top = 486.0
-offset_right = 2960.0
+offset_right = 3880.0
 offset_bottom = 495.0
 mouse_filter = 2
 color = Color(1, 0.42, 0.08, 0.92)
 
-[node name="SanctumStructures" type="Node2D" parent="."]
+[node name="LairArchitecture" type="Node2D" parent="."]
 z_index = -3
 
-[node name="SanctumObsidianWall" type="Sprite2D" parent="SanctumStructures"]
-modulate = Color(0.24, 0.14, 0.17, 0.94)
-texture_repeat = 2
-position = Vector2(2635, 315)
-texture = ExtResource("23_bulk")
-region_enabled = true
-region_rect = Rect2(0, 0, 580, 380)
-
-[node name="SanctumRoofArch" type="ColorRect" parent="SanctumStructures"]
-offset_left = 2345.0
-offset_top = 80.0
-offset_right = 2925.0
-offset_bottom = 148.0
+[node name="MawCavernBacking" type="ColorRect" parent="LairArchitecture"]
+offset_left = 975.0
+offset_top = 152.0
+offset_right = 1735.0
+offset_bottom = 248.0
 mouse_filter = 2
-color = Color(0.08, 0.03, 0.05, 0.96)
+color = Color(0.08, 0.03, 0.05, 0.72)
 
-[node name="SanctumRoofTrim" type="Sprite2D" parent="SanctumStructures"]
-texture_repeat = 2
-position = Vector2(2635, 156)
-texture = ExtResource("22_opdk")
-region_enabled = true
-region_rect = Rect2(0, 0, 580, 18)
-
-[node name="EastSanctumWall" type="ColorRect" parent="SanctumStructures"]
-offset_left = 2888.0
-offset_top = 80.0
-offset_right = 2945.0
-offset_bottom = 540.0
+[node name="MawUpperJawRidge" type="ColorRect" parent="LairArchitecture"]
+offset_left = 1545.0
+offset_top = 230.0
+offset_right = 1715.0
+offset_bottom = 248.0
 mouse_filter = 2
-color = Color(0.07, 0.03, 0.05, 1)
+color = Color(0.16, 0.09, 0.11, 0.96)
 
-[node name="BannerSanctumWest" type="Sprite2D" parent="SanctumStructures"]
-modulate = Color(0.85, 0.34, 0.3, 0.9)
-position = Vector2(2462, 186)
-texture = ExtResource("26_ban")
+[node name="MawRib1" type="Sprite2D" parent="LairArchitecture"]
+modulate = Color(0.8, 0.65, 0.65, 0.78)
+position = Vector2(1070, 295)
+scale = Vector2(1.25, 1.55)
+texture = ExtResource("21_ribs")
 
-[node name="BannerSanctumEast" type="Sprite2D" parent="SanctumStructures"]
-modulate = Color(0.85, 0.34, 0.3, 0.9)
-position = Vector2(2788, 186)
-texture = ExtResource("26_ban")
+[node name="MawRib2" type="Sprite2D" parent="LairArchitecture"]
+modulate = Color(0.8, 0.65, 0.65, 0.78)
+position = Vector2(1265, 295)
+scale = Vector2(1.25, 1.55)
+texture = ExtResource("21_ribs")
+
+[node name="MawRib3" type="Sprite2D" parent="LairArchitecture"]
+modulate = Color(0.8, 0.65, 0.65, 0.85)
+position = Vector2(1640, 286)
+scale = Vector2(1.15, 1.35)
+texture = ExtResource("21_ribs")
+
+[node name="RoarRibWest" type="Sprite2D" parent="LairArchitecture"]
+modulate = Color(0.75, 0.56, 0.56, 0.7)
+position = Vector2(2110, 315)
+scale = Vector2(1.3, 1.45)
+texture = ExtResource("21_ribs")
+
+[node name="RoarRibEast" type="Sprite2D" parent="LairArchitecture"]
+modulate = Color(0.75, 0.56, 0.56, 0.7)
+position = Vector2(2565, 315)
+scale = Vector2(1.3, 1.45)
+texture = ExtResource("21_ribs")
+
+[node name="DenCavernWall" type="ColorRect" parent="LairArchitecture"]
+offset_left = 2880.0
+offset_top = 42.0
+offset_right = 3855.0
+offset_bottom = 520.0
+mouse_filter = 2
+color = Color(0.08, 0.03, 0.05, 0.90)
+
+[node name="DenUpperRoofBar" type="ColorRect" parent="LairArchitecture"]
+offset_left = 3155.0
+offset_top = 96.0
+offset_right = 3375.0
+offset_bottom = 134.0
+mouse_filter = 2
+color = Color(0.15, 0.07, 0.09, 0.96)
+
+[node name="DenRib1" type="Sprite2D" parent="LairArchitecture"]
+modulate = Color(0.82, 0.58, 0.56, 0.82)
+position = Vector2(3015, 285)
+scale = Vector2(1.3, 1.75)
+texture = ExtResource("21_ribs")
+
+[node name="DenRib2" type="Sprite2D" parent="LairArchitecture"]
+modulate = Color(0.82, 0.58, 0.56, 0.82)
+position = Vector2(3615, 280)
+scale = Vector2(1.35, 1.8)
+texture = ExtResource("21_ribs")
 
 [node name="AbyssForeshadow" type="Node2D" parent="."]
 z_index = -2
 
-[node name="ClawWall_Spawn" type="Sprite2D" parent="AbyssForeshadow"]
-position = Vector2(160, 378)
-texture = ExtResource("24_claw")
+[node name="ClawWall_Entry" type="Sprite2D" parent="AbyssForeshadow"]
+position = Vector2(175, 378)
+texture = ExtResource("16_cwall")
 
-[node name="ClawWall_Gatehouse" type="Sprite2D" parent="AbyssForeshadow"]
-position = Vector2(2365, 273)
-texture = ExtResource("24_claw")
+[node name="RoarSilhouette" type="Sprite2D" parent="AbyssForeshadow"]
+modulate = Color(1, 1, 1, 0.16)
+position = Vector2(2340, 178)
+scale = Vector2(1.4, 1.4)
+texture = ExtResource("18_rsil")
 
 [node name="DragonEyes" type="Sprite2D" parent="AbyssForeshadow"]
-modulate = Color(1, 1, 1, 0.28)
-position = Vector2(2628, 184)
-scale = Vector2(1.3, 1.3)
-texture = ExtResource("25_deyes")
+modulate = Color(1, 1, 1, 0.24)
+position = Vector2(3485, 165)
+scale = Vector2(1.35, 1.35)
+texture = ExtResource("17_deyes")
 
 [node name="SanctumSmokeVeil" type="CPUParticles2D" parent="AbyssForeshadow"]
-position = Vector2(2628, 198)
-amount = 22
+position = Vector2(3485, 180)
+amount = 20
 lifetime = 2.6
 emission_shape = 3
-emission_rect_extents = Vector2(68, 16)
+emission_rect_extents = Vector2(72, 16)
 direction = Vector2(-0.2, -1)
 spread = 30.0
 gravity = Vector2(0, -10)
@@ -322,81 +374,45 @@ color = Color(0.14, 0.05, 0.08, 0.48)
 [node name="EnvironmentProps" type="Node2D" parent="."]
 z_index = -1
 
-[node name="PillarSpawn" type="Sprite2D" parent="EnvironmentProps"]
-modulate = Color(0.75, 0.55, 0.55, 0.88)
-position = Vector2(26, 378)
-texture = ExtResource("27_pil")
+[node name="PillarEntry" type="Sprite2D" parent="EnvironmentProps"]
+modulate = Color(0.75, 0.55, 0.55, 0.85)
+position = Vector2(24, 378)
+texture = ExtResource("25_pil")
 
-[node name="ScorchSpawn" type="Sprite2D" parent="EnvironmentProps"]
-position = Vector2(115, 406)
-texture = ExtResource("29_scorch")
+[node name="SkullEntryBluff" type="Sprite2D" parent="EnvironmentProps"]
+position = Vector2(138, 386)
+texture = ExtResource("19_skull")
 
-[node name="RuinsSillW" type="Sprite2D" parent="EnvironmentProps"]
-position = Vector2(495, 349)
-texture = ExtResource("28_pruin")
+[node name="NestEggs_Zone1" type="Sprite2D" parent="EnvironmentProps"]
+position = Vector2(405, 374)
+texture = ExtResource("20_nest")
 
-[node name="PillarCourt" type="Sprite2D" parent="EnvironmentProps"]
-modulate = Color(0.72, 0.5, 0.52, 0.85)
-position = Vector2(842, 368)
-texture = ExtResource("27_pil")
+[node name="ScorchTerrace" type="Sprite2D" parent="EnvironmentProps"]
+position = Vector2(545, 386)
+texture = ExtResource("22_scorch")
 
-[node name="Laser1Frame" type="ColorRect" parent="EnvironmentProps"]
-offset_left = 718.0
-offset_top = 212.0
-offset_right = 762.0
-offset_bottom = 225.0
-mouse_filter = 2
-color = Color(0.16, 0.08, 0.1, 1)
+[node name="SkullNestExit" type="Sprite2D" parent="EnvironmentProps"]
+position = Vector2(895, 321)
+flip_h = true
+texture = ExtResource("19_skull")
 
-[node name="Chain1Support" type="ColorRect" parent="EnvironmentProps"]
-offset_left = 1286.0
-offset_top = 248.0
-offset_right = 1424.0
-offset_bottom = 258.0
-mouse_filter = 2
-color = Color(0.16, 0.08, 0.1, 0.92)
+[node name="SkullJawExit" type="Sprite2D" parent="EnvironmentProps"]
+position = Vector2(1830, 326)
+texture = ExtResource("19_skull")
 
-[node name="Laser2Arch" type="ColorRect" parent="EnvironmentProps"]
-offset_left = 1736.0
-offset_top = 166.0
-offset_right = 1784.0
-offset_bottom = 178.0
-mouse_filter = 2
-color = Color(0.16, 0.08, 0.1, 1)
+[node name="NestEggs_DenAltar" type="Sprite2D" parent="EnvironmentProps"]
+position = Vector2(3425, 339)
+texture = ExtResource("20_nest")
 
-[node name="Crusher1Gantry" type="ColorRect" parent="EnvironmentProps"]
-offset_left = 2310.0
-offset_top = 144.0
-offset_right = 2370.0
-offset_bottom = 158.0
-mouse_filter = 2
-color = Color(0.18, 0.09, 0.11, 1)
-
-[node name="BarbedParapet" type="Sprite2D" parent="EnvironmentProps"]
-position = Vector2(2106, 246)
-texture = ExtResource("30_wire")
-
-[node name="CrateArena" type="Sprite2D" parent="EnvironmentProps"]
-modulate = Color(0.68, 0.5, 0.48, 1)
-position = Vector2(2582, 394)
-texture = ExtResource("32_crate")
-
-[node name="ScorchSanctum" type="Sprite2D" parent="EnvironmentProps"]
-position = Vector2(2642, 406)
-texture = ExtResource("29_scorch")
-
-[node name="CannonExitBracket" type="ColorRect" parent="EnvironmentProps"]
-offset_left = 2835.0
-offset_top = 304.0
-offset_right = 2890.0
-offset_bottom = 314.0
-mouse_filter = 2
-color = Color(0.18, 0.09, 0.11, 1)
+[node name="SkullSanctum" type="Sprite2D" parent="EnvironmentProps"]
+position = Vector2(3690, 386)
+flip_h = true
+texture = ExtResource("19_skull")
 
 [node name="InfernalGateArch" type="Sprite2D" parent="EnvironmentProps"]
-position = Vector2(2845, 383)
+position = Vector2(3750, 383)
 scale = Vector2(1.4, 1.15)
-texture = ExtResource("31_iexit")
+texture = ExtResource("23_iexit")
 
 [node name="Platforms" type="Node2D" parent="."]
 
@@ -409,461 +425,603 @@ collision_mask = 0
 shape = SubResource("RectangleShape2D_wall")
 
 [node name="RightWall" type="StaticBody2D" parent="Platforms"]
-position = Vector2(2910, 200)
+position = Vector2(3860, 200)
 collision_layer = 2
 collision_mask = 0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/RightWall"]
 shape = SubResource("RectangleShape2D_wall")
 
-[node name="Ground1_AshApproach" type="StaticBody2D" parent="Platforms"]
-position = Vector2(100, 460)
+[node name="NestGround_Entry" type="StaticBody2D" parent="Platforms"]
+position = Vector2(110, 460)
 collision_layer = 2
 collision_mask = 0
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Ground1_AshApproach"]
-shape = SubResource("RectangleShape2D_g1")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/NestGround_Entry"]
+shape = SubResource("RectangleShape2D_entry")
 
-[node name="BasaltTop" type="Sprite2D" parent="Platforms/Ground1_AshApproach"]
+[node name="BasaltTop" type="Sprite2D" parent="Platforms/NestGround_Entry"]
 texture_repeat = 2
 position = Vector2(0, -34)
-texture = ExtResource("20_btop")
+texture = ExtResource("13_btop")
 region_enabled = true
-region_rect = Rect2(0, 0, 200, 32)
+region_rect = Rect2(0, 0, 220, 32)
 
-[node name="ObsidianSub" type="Sprite2D" parent="Platforms/Ground1_AshApproach"]
+[node name="ObsidianSub" type="Sprite2D" parent="Platforms/NestGround_Entry"]
 texture_repeat = 2
 position = Vector2(0, 46)
-texture = ExtResource("21_osub")
+texture = ExtResource("14_osub")
 region_enabled = true
-region_rect = Rect2(0, 0, 200, 128)
+region_rect = Rect2(0, 0, 220, 128)
 
-[node name="Platform_GateSill" type="StaticBody2D" parent="Platforms"]
-position = Vector2(535, 375)
+[node name="NestStone_Pool1Mid" type="StaticBody2D" parent="Platforms" groups=["unstable_platforms"]]
+position = Vector2(284, 424)
 collision_layer = 2
 collision_mask = 0
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Platform_GateSill"]
-shape = SubResource("RectangleShape2D_gsill")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/NestStone_Pool1Mid"]
+shape = SubResource("RectangleShape2D_stone1")
 
-[node name="ObsidianDeck" type="Sprite2D" parent="Platforms/Platform_GateSill"]
+[node name="ObsidianDeck" type="Sprite2D" parent="Platforms/NestStone_Pool1Mid"]
 texture_repeat = 2
-texture = ExtResource("22_opdk")
+texture = ExtResource("15_opdk")
 region_enabled = true
-region_rect = Rect2(0, 0, 140, 20)
+region_rect = Rect2(0, 0, 52, 20)
 
-[node name="Ground2_ObsidianCourt" type="StaticBody2D" parent="Platforms"]
-position = Vector2(792.5, 450)
+[node name="NestTerrace_BroodLedge" type="StaticBody2D" parent="Platforms"]
+position = Vector2(475, 450)
 collision_layer = 2
 collision_mask = 0
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Ground2_ObsidianCourt"]
-shape = SubResource("RectangleShape2D_g2")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/NestTerrace_BroodLedge"]
+shape = SubResource("RectangleShape2D_terr1")
 
-[node name="BasaltTop" type="Sprite2D" parent="Platforms/Ground2_ObsidianCourt"]
+[node name="BasaltTop" type="Sprite2D" parent="Platforms/NestTerrace_BroodLedge"]
+texture_repeat = 2
+position = Vector2(0, -44)
+texture = ExtResource("13_btop")
+region_enabled = true
+region_rect = Rect2(0, 0, 260, 32)
+
+[node name="ObsidianSub" type="Sprite2D" parent="Platforms/NestTerrace_BroodLedge"]
+texture_repeat = 2
+position = Vector2(0, 36)
+texture = ExtResource("14_osub")
+region_enabled = true
+region_rect = Rect2(0, 0, 260, 128)
+
+[node name="NestStone_Pool2Mid" type="StaticBody2D" parent="Platforms" groups=["unstable_platforms"]]
+position = Vector2(690, 402)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/NestStone_Pool2Mid"]
+shape = SubResource("RectangleShape2D_stone2")
+
+[node name="ObsidianDeck" type="Sprite2D" parent="Platforms/NestStone_Pool2Mid"]
+texture_repeat = 2
+texture = ExtResource("15_opdk")
+region_enabled = true
+region_rect = Rect2(0, 0, 60, 20)
+
+[node name="NestExit_BoneBluff" type="StaticBody2D" parent="Platforms"]
+position = Vector2(850, 425)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/NestExit_BoneBluff"]
+shape = SubResource("RectangleShape2D_nestexit")
+
+[node name="BasaltTop" type="Sprite2D" parent="Platforms/NestExit_BoneBluff"]
+texture_repeat = 2
+position = Vector2(0, -64)
+texture = ExtResource("13_btop")
+region_enabled = true
+region_rect = Rect2(0, 0, 150, 32)
+
+[node name="ObsidianSub" type="Sprite2D" parent="Platforms/NestExit_BoneBluff"]
+texture_repeat = 2
+position = Vector2(0, 16)
+texture = ExtResource("14_osub")
+region_enabled = true
+region_rect = Rect2(0, 0, 150, 128)
+
+[node name="MawBridge_LowerJaw1" type="StaticBody2D" parent="Platforms"]
+position = Vector2(1137.5, 435)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/MawBridge_LowerJaw1"]
+shape = SubResource("RectangleShape2D_maw1")
+
+[node name="BasaltTop" type="Sprite2D" parent="Platforms/MawBridge_LowerJaw1"]
+texture_repeat = 2
+position = Vector2(0, -54)
+texture = ExtResource("13_btop")
+region_enabled = true
+region_rect = Rect2(0, 0, 315, 32)
+
+[node name="ObsidianSub" type="Sprite2D" parent="Platforms/MawBridge_LowerJaw1"]
+texture_repeat = 2
+position = Vector2(0, 26)
+texture = ExtResource("14_osub")
+region_enabled = true
+region_rect = Rect2(0, 0, 315, 128)
+
+[node name="MawStep_Palate" type="StaticBody2D" parent="Platforms"]
+position = Vector2(1430, 350)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/MawStep_Palate"]
+shape = SubResource("RectangleShape2D_palate")
+
+[node name="ObsidianDeck" type="Sprite2D" parent="Platforms/MawStep_Palate"]
+texture_repeat = 2
+texture = ExtResource("15_opdk")
+region_enabled = true
+region_rect = Rect2(0, 0, 150, 20)
+
+[node name="MawBridge_ChokeSpan" type="StaticBody2D" parent="Platforms"]
+position = Vector2(1650, 365)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/MawBridge_ChokeSpan"]
+shape = SubResource("RectangleShape2D_choke")
+
+[node name="ObsidianDeck" type="Sprite2D" parent="Platforms/MawBridge_ChokeSpan"]
+texture_repeat = 2
+texture = ExtResource("15_opdk")
+region_enabled = true
+region_rect = Rect2(0, 0, 170, 20)
+
+[node name="RoarThreshold_BoneShelf" type="StaticBody2D" parent="Platforms"]
+position = Vector2(1865, 430)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/RoarThreshold_BoneShelf"]
+shape = SubResource("RectangleShape2D_roarth")
+
+[node name="BasaltTop" type="Sprite2D" parent="Platforms/RoarThreshold_BoneShelf"]
+texture_repeat = 2
+position = Vector2(0, -64)
+texture = ExtResource("13_btop")
+region_enabled = true
+region_rect = Rect2(0, 0, 140, 32)
+
+[node name="ObsidianSub" type="Sprite2D" parent="Platforms/RoarThreshold_BoneShelf"]
+texture_repeat = 2
+position = Vector2(0, 16)
+texture = ExtResource("14_osub")
+region_enabled = true
+region_rect = Rect2(0, 0, 140, 128)
+
+[node name="RoarSpur_Anchor" type="StaticBody2D" parent="Platforms"]
+position = Vector2(2337.5, 405)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/RoarSpur_Anchor"]
+shape = SubResource("RectangleShape2D_roarspur")
+
+[node name="BasaltTop" type="Sprite2D" parent="Platforms/RoarSpur_Anchor"]
+texture_repeat = 2
+position = Vector2(0, -74)
+texture = ExtResource("13_btop")
+region_enabled = true
+region_rect = Rect2(0, 0, 75, 32)
+
+[node name="ObsidianSub" type="Sprite2D" parent="Platforms/RoarSpur_Anchor"]
+texture_repeat = 2
+position = Vector2(0, 6)
+texture = ExtResource("14_osub")
+region_enabled = true
+region_rect = Rect2(0, 0, 75, 128)
+
+[node name="RoarSanctuary_Ledge" type="StaticBody2D" parent="Platforms"]
+position = Vector2(2810, 420)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/RoarSanctuary_Ledge"]
+shape = SubResource("RectangleShape2D_roarsanc")
+
+[node name="BasaltTop" type="Sprite2D" parent="Platforms/RoarSanctuary_Ledge"]
+texture_repeat = 2
+position = Vector2(0, -64)
+texture = ExtResource("13_btop")
+region_enabled = true
+region_rect = Rect2(0, 0, 130, 32)
+
+[node name="ObsidianSub" type="Sprite2D" parent="Platforms/RoarSanctuary_Ledge"]
+texture_repeat = 2
+position = Vector2(0, 16)
+texture = ExtResource("14_osub")
+region_enabled = true
+region_rect = Rect2(0, 0, 130, 128)
+
+[node name="DenFloor_West" type="StaticBody2D" parent="Platforms"]
+position = Vector2(2995, 460)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/DenFloor_West"]
+shape = SubResource("RectangleShape2D_denw")
+
+[node name="BasaltTop" type="Sprite2D" parent="Platforms/DenFloor_West"]
 texture_repeat = 2
 position = Vector2(0, -34)
-texture = ExtResource("20_btop")
+texture = ExtResource("13_btop")
 region_enabled = true
-region_rect = Rect2(0, 0, 215, 32)
+region_rect = Rect2(0, 0, 220, 32)
 
-[node name="ObsidianSub" type="Sprite2D" parent="Platforms/Ground2_ObsidianCourt"]
+[node name="ObsidianSub" type="Sprite2D" parent="Platforms/DenFloor_West"]
 texture_repeat = 2
 position = Vector2(0, 46)
-texture = ExtResource("21_osub")
+texture = ExtResource("14_osub")
 region_enabled = true
-region_rect = Rect2(0, 0, 215, 128)
+region_rect = Rect2(0, 0, 220, 128)
 
-[node name="Platform_GeyserRock1" type="StaticBody2D" parent="Platforms"]
-position = Vector2(1040, 385)
+[node name="DenStepW" type="StaticBody2D" parent="Platforms"]
+position = Vector2(2987.5, 364)
 collision_layer = 2
 collision_mask = 0
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Platform_GeyserRock1"]
-shape = SubResource("RectangleShape2D_pgys1")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/DenStepW"]
+shape = SubResource("RectangleShape2D_stepw")
 
-[node name="ObsidianDeck" type="Sprite2D" parent="Platforms/Platform_GeyserRock1"]
+[node name="ObsidianDeck" type="Sprite2D" parent="Platforms/DenStepW"]
 texture_repeat = 2
-texture = ExtResource("22_opdk")
+texture = ExtResource("24_rslabtex")
 region_enabled = true
-region_rect = Rect2(0, 0, 110, 20)
+region_rect = Rect2(0, 0, 105, 18)
 
-[node name="Platform_IronPerch" type="StaticBody2D" parent="Platforms"]
-position = Vector2(1567.5, 315)
+[node name="DenMidSpur" type="StaticBody2D" parent="Platforms"]
+position = Vector2(3110, 301)
 collision_layer = 2
 collision_mask = 0
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Platform_IronPerch"]
-shape = SubResource("RectangleShape2D_pprch")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/DenMidSpur"]
+shape = SubResource("RectangleShape2D_midspur")
 
-[node name="ObsidianDeck" type="Sprite2D" parent="Platforms/Platform_IronPerch"]
+[node name="ObsidianDeck" type="Sprite2D" parent="Platforms/DenMidSpur"]
 texture_repeat = 2
-texture = ExtResource("22_opdk")
+texture = ExtResource("24_rslabtex")
 region_enabled = true
-region_rect = Rect2(0, 0, 135, 20)
+region_rect = Rect2(0, 0, 90, 18)
 
-[node name="Platform_BastionStep1" type="StaticBody2D" parent="Platforms"]
-position = Vector2(1777.5, 350)
+[node name="DenUpperJawBridge" type="StaticBody2D" parent="Platforms"]
+position = Vector2(3270, 248)
 collision_layer = 2
 collision_mask = 0
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Platform_BastionStep1"]
-shape = SubResource("RectangleShape2D_pbst1")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/DenUpperJawBridge"]
+shape = SubResource("RectangleShape2D_upperjaw")
 
-[node name="ObsidianDeck" type="Sprite2D" parent="Platforms/Platform_BastionStep1"]
+[node name="ObsidianDeck" type="Sprite2D" parent="Platforms/DenUpperJawBridge"]
 texture_repeat = 2
-texture = ExtResource("22_opdk")
+texture = ExtResource("15_opdk")
 region_enabled = true
-region_rect = Rect2(0, 0, 115, 20)
+region_rect = Rect2(0, 0, 190, 20)
 
-[node name="Platform_ParapetHigh" type="StaticBody2D" parent="Platforms"]
-position = Vector2(2152.5, 265)
+[node name="Pool3Stone" type="StaticBody2D" parent="Platforms" groups=["unstable_platforms"]]
+position = Vector2(3195, 412)
 collision_layer = 2
 collision_mask = 0
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Platform_ParapetHigh"]
-shape = SubResource("RectangleShape2D_ppar")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Pool3Stone"]
+shape = SubResource("RectangleShape2D_stone3")
 
-[node name="ObsidianDeck" type="Sprite2D" parent="Platforms/Platform_ParapetHigh"]
+[node name="ObsidianDeck" type="Sprite2D" parent="Platforms/Pool3Stone"]
 texture_repeat = 2
-texture = ExtResource("22_opdk")
+texture = ExtResource("15_opdk")
 region_enabled = true
-region_rect = Rect2(0, 0, 145, 20)
+region_rect = Rect2(0, 0, 60, 20)
 
-[node name="Platform_AshenGatehouse" type="StaticBody2D" parent="Platforms"]
-position = Vector2(2365, 315)
+[node name="DenMidStep" type="StaticBody2D" parent="Platforms"]
+position = Vector2(3320, 400)
 collision_layer = 2
 collision_mask = 0
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Platform_AshenGatehouse"]
-shape = SubResource("RectangleShape2D_pghouse")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/DenMidStep"]
+shape = SubResource("RectangleShape2D_midstep")
 
-[node name="ObsidianDeck" type="Sprite2D" parent="Platforms/Platform_AshenGatehouse"]
+[node name="ObsidianDeck" type="Sprite2D" parent="Platforms/DenMidStep"]
 texture_repeat = 2
-texture = ExtResource("22_opdk")
+texture = ExtResource("15_opdk")
 region_enabled = true
-region_rect = Rect2(0, 0, 120, 20)
+region_rect = Rect2(0, 0, 70, 20)
 
-[node name="Ground3_AbyssArena" type="StaticBody2D" parent="Platforms"]
-position = Vector2(2627.5, 460)
+[node name="DenAltar_Central" type="StaticBody2D" parent="Platforms"]
+position = Vector2(3462.5, 430)
 collision_layer = 2
 collision_mask = 0
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Ground3_AbyssArena"]
-shape = SubResource("RectangleShape2D_g3")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/DenAltar_Central"]
+shape = SubResource("RectangleShape2D_altar")
 
-[node name="BasaltTop" type="Sprite2D" parent="Platforms/Ground3_AbyssArena"]
+[node name="BasaltTop" type="Sprite2D" parent="Platforms/DenAltar_Central"]
+texture_repeat = 2
+position = Vector2(0, -59)
+texture = ExtResource("13_btop")
+region_enabled = true
+region_rect = Rect2(0, 0, 135, 32)
+
+[node name="ObsidianSub" type="Sprite2D" parent="Platforms/DenAltar_Central"]
+texture_repeat = 2
+position = Vector2(0, 11)
+texture = ExtResource("14_osub")
+region_enabled = true
+region_rect = Rect2(0, 0, 135, 118)
+
+[node name="DenFloor_East" type="StaticBody2D" parent="Platforms"]
+position = Vector2(3700, 460)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/DenFloor_East"]
+shape = SubResource("RectangleShape2D_dene")
+
+[node name="BasaltTop" type="Sprite2D" parent="Platforms/DenFloor_East"]
 texture_repeat = 2
 position = Vector2(0, -34)
-texture = ExtResource("20_btop")
+texture = ExtResource("13_btop")
 region_enabled = true
-region_rect = Rect2(0, 0, 525, 32)
+region_rect = Rect2(0, 0, 280, 32)
 
-[node name="ObsidianSub" type="Sprite2D" parent="Platforms/Ground3_AbyssArena"]
+[node name="ObsidianSub" type="Sprite2D" parent="Platforms/DenFloor_East"]
 texture_repeat = 2
 position = Vector2(0, 46)
-texture = ExtResource("21_osub")
+texture = ExtResource("14_osub")
 region_enabled = true
-region_rect = Rect2(0, 0, 525, 128)
+region_rect = Rect2(0, 0, 280, 128)
 
-[node name="Platform_WestRuin" type="StaticBody2D" parent="Platforms"]
-position = Vector2(2455, 345)
-collision_layer = 2
-collision_mask = 0
+[node name="RoarSlabs" type="Node2D" parent="."]
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Platform_WestRuin"]
-shape = SubResource("RectangleShape2D_pwruin")
+[node name="RoarSlab_1" parent="RoarSlabs" instance=ExtResource("7_rslb")]
+position = Vector2(2042.5, 355)
+slab_width = 95.0
 
-[node name="ObsidianDeck" type="Sprite2D" parent="Platforms/Platform_WestRuin"]
-texture_repeat = 2
-texture = ExtResource("22_opdk")
-region_enabled = true
-region_rect = Rect2(0, 0, 100, 20)
+[node name="RoarSlab_2" parent="RoarSlabs" instance=ExtResource("7_rslb")]
+position = Vector2(2197.5, 345)
+slab_width = 95.0
 
-[node name="Platform_AltarCenter" type="StaticBody2D" parent="Platforms"]
-position = Vector2(2627.5, 285)
-collision_layer = 2
-collision_mask = 0
+[node name="RoarSlab_3" parent="RoarSlabs" instance=ExtResource("7_rslb")]
+position = Vector2(2482.5, 345)
+slab_width = 95.0
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Platform_AltarCenter"]
-shape = SubResource("RectangleShape2D_paltar")
+[node name="RoarSlab_4" parent="RoarSlabs" instance=ExtResource("7_rslb")]
+position = Vector2(2637.5, 340)
+slab_width = 95.0
 
-[node name="ObsidianDeck" type="Sprite2D" parent="Platforms/Platform_AltarCenter"]
-texture_repeat = 2
-texture = ExtResource("22_opdk")
-region_enabled = true
-region_rect = Rect2(0, 0, 105, 20)
+[node name="BoilingPools" type="Node2D" parent="."]
 
-[node name="Platform_EastBastion" type="StaticBody2D" parent="Platforms"]
-position = Vector2(2755, 324)
-collision_layer = 2
-collision_mask = 0
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Platform_EastBastion"]
-shape = SubResource("RectangleShape2D_peast")
-
-[node name="ObsidianDeck" type="Sprite2D" parent="Platforms/Platform_EastBastion"]
-texture_repeat = 2
-texture = ExtResource("22_opdk")
-region_enabled = true
-region_rect = Rect2(0, 0, 100, 18)
-
-[node name="CrumblingLedges" type="Node2D" parent="."]
-
-[node name="CrumbleLedge1_Entry" parent="CrumblingLedges" instance=ExtResource("8_crbl")]
-position = Vector2(335, 405)
-platform_width = 90.0
-collapse_delay = 0.55
-regen_delay = 3.0
-
-[node name="CrumbleLedge2_Gorge" parent="CrumblingLedges" instance=ExtResource("8_crbl")]
-position = Vector2(1220, 355)
-platform_width = 90.0
-collapse_delay = 0.55
-regen_delay = 3.0
-
-[node name="CrumbleLedge3_Ascent" parent="CrumblingLedges" instance=ExtResource("8_crbl")]
-position = Vector2(1957.5, 310)
-platform_width = 85.0
-collapse_delay = 0.52
-regen_delay = 3.0
-
-[node name="MagmaGeysers" type="Node2D" parent="."]
-
-[node name="MagmaGeyser1_Gorge" parent="MagmaGeysers" instance=ExtResource("9_mgys")]
-position = Vector2(1040, 375)
-phase_offset = 0.2
-blast_length = 115.0
-blast_width = 22.0
-
-[node name="MagmaGeyser2_ChasmUp" parent="MagmaGeysers" instance=ExtResource("9_mgys")]
-position = Vector2(1355, 438)
-dormant_duration = 1.25
-phase_offset = 0.8
-blast_length = 122.0
-blast_width = 24.0
-
-[node name="MagmaGeyser3_Altar" parent="MagmaGeysers" instance=ExtResource("9_mgys")]
-position = Vector2(2615, 410)
-phase_offset = 1.2
-blast_length = 74.0
-blast_width = 22.0
-
-[node name="ScorchRunes" type="Node2D" parent="."]
-
-[node name="ScorchRune1_GateSill" parent="ScorchRunes" instance=ExtResource("10_srune")]
-position = Vector2(542, 365)
-
-[node name="ScorchRune2_Parapet" parent="ScorchRunes" instance=ExtResource("10_srune")]
-position = Vector2(2135, 255)
-
-[node name="ScorchRune3_ArenaFloor" parent="ScorchRunes" instance=ExtResource("10_srune")]
-position = Vector2(2505, 410)
-
-[node name="CableLasers" type="Node2D" parent="."]
-
-[node name="InfernalGate1_Threshold" parent="CableLasers" instance=ExtResource("11_clas")]
-position = Vector2(740, 225)
-cycle_duration = 3.2
-phase_offset = 0.4
-warning_duration = 0.95
-active_duration = 1.0
-beam_length = 175.0
-
-[node name="InfernalGate2_Bastion" parent="CableLasers" instance=ExtResource("11_clas")]
-position = Vector2(1760, 178)
-cycle_duration = 3.0
-phase_offset = 1.1
-warning_duration = 0.9
-active_duration = 0.95
-beam_length = 162.0
-
-[node name="InfernalGate3_SanctumEast" parent="CableLasers" instance=ExtResource("11_clas")]
-position = Vector2(2730, 168)
-cycle_duration = 3.1
-phase_offset = 0.6
-warning_duration = 0.95
-active_duration = 0.95
-beam_length = 147.0
-
-[node name="ArtilleryHazards" type="Node2D" parent="."]
-
-[node name="Pyroclast1_Bastion" parent="ArtilleryHazards" instance=ExtResource("13_astr")]
-position = Vector2(1760, 340)
-cycle_duration = 3.4
+[node name="BoilingPool_1_Basin" parent="BoilingPools" instance=ExtResource("5_pool")]
+position = Vector2(282.5, 428)
+pool_width = 125.0
+pool_depth = 72.0
+surge_height = 24.0
 phase_offset = 0.0
-warning_duration = 1.05
-active_blast_duration = 0.28
-blast_radius = 40.0
-shell_drop_height = 170.0
 
-[node name="Pyroclast2_ArenaWest" parent="ArtilleryHazards" instance=ExtResource("13_astr")]
-position = Vector2(2455, 410)
-cycle_duration = 3.5
+[node name="BoilingPool_2_Trough" parent="BoilingPools" instance=ExtResource("5_pool")]
+position = Vector2(690, 406)
+pool_width = 170.0
+pool_depth = 92.0
+surge_height = 24.0
+phase_offset = 1.8
+
+[node name="BoilingPool_3_Cauldron" parent="BoilingPools" instance=ExtResource("5_pool")]
+position = Vector2(3195, 416)
+pool_width = 180.0
+pool_depth = 82.0
+surge_height = 24.0
 phase_offset = 0.9
-warning_duration = 1.05
-active_blast_duration = 0.28
-blast_radius = 40.0
-shell_drop_height = 195.0
 
-[node name="Pyroclast3_ArenaEast" parent="ArtilleryHazards" instance=ExtResource("13_astr")]
-position = Vector2(2690, 410)
-cycle_duration = 3.5
-phase_offset = 2.4
-warning_duration = 1.05
-active_blast_duration = 0.28
-blast_radius = 40.0
-shell_drop_height = 195.0
+[node name="DragonTeeth" type="Node2D" parent="."]
 
-[node name="ArtilleryCannon_AshenExit" parent="ArtilleryHazards" instance=ExtResource("12_acan")]
-position = Vector2(2852, 304)
-fire_direction = -1
-cycle_duration = 3.4
-phase_offset = 1.2
-charge_duration = 0.95
-shell_speed = 185.0
-max_shell_distance = 520.0
+[node name="Teeth_Wave1" parent="DragonTeeth" instance=ExtResource("6_teeth")]
+position = Vector2(1055, 365)
+orientation = 0
+tooth_length = 44.0
+retracted_duration = 1.25
+warning_duration = 0.68
+extended_duration = 0.85
+retract_duration = 0.32
+phase_offset = 0.0
 
-[node name="CrusherPistons" type="Node2D" parent="."]
+[node name="Teeth_Wave2" parent="DragonTeeth" instance=ExtResource("6_teeth")]
+position = Vector2(1140, 365)
+orientation = 0
+tooth_length = 44.0
+retracted_duration = 1.25
+warning_duration = 0.68
+extended_duration = 0.85
+retract_duration = 0.32
+phase_offset = 0.55
 
-[node name="Crusher1_ObsidianGate" parent="CrusherPistons" instance=ExtResource("14_crsh")]
-position = Vector2(2340, 158)
-travel_distance = 133.0
-piston_width = 56.0
-warning_duration = 0.72
-hold_duration = 0.6
-phase_offset = 0.4
+[node name="Teeth_Wave3" parent="DragonTeeth" instance=ExtResource("6_teeth")]
+position = Vector2(1225, 365)
+orientation = 0
+tooth_length = 44.0
+retracted_duration = 1.25
+warning_duration = 0.68
+extended_duration = 0.85
+retract_duration = 0.32
+phase_offset = 1.1
 
-[node name="HangingBars" type="Node2D" parent="."]
+[node name="Teeth_JawChoke1" parent="DragonTeeth" instance=ExtResource("6_teeth")]
+position = Vector2(1610, 248)
+orientation = 1
+tooth_length = 92.0
+retracted_duration = 1.4
+warning_duration = 0.7
+extended_duration = 0.9
+retract_duration = 0.35
+phase_offset = 0.0
 
-[node name="HangingChain1_AbyssSpan" parent="HangingBars" instance=ExtResource("15_hbar")]
-position = Vector2(1355, 262)
-bar_width = 130.0
-accent_color = Color(0.98, 0.36, 0.14, 1)
+[node name="Teeth_JawChoke2" parent="DragonTeeth" instance=ExtResource("6_teeth")]
+position = Vector2(1665, 248)
+orientation = 1
+tooth_length = 92.0
+retracted_duration = 1.4
+warning_duration = 0.7
+extended_duration = 0.9
+retract_duration = 0.35
+phase_offset = 0.0
 
-[node name="HangingChain2_Sanctum" parent="HangingBars" instance=ExtResource("15_hbar")]
-position = Vector2(2617.5, 322)
-bar_width = 105.0
-accent_color = Color(0.98, 0.36, 0.14, 1)
+[node name="Teeth_DenJaw1" parent="DragonTeeth" instance=ExtResource("6_teeth")]
+position = Vector2(3220, 134)
+orientation = 1
+tooth_length = 92.0
+retracted_duration = 1.4
+warning_duration = 0.7
+extended_duration = 0.9
+retract_duration = 0.35
+phase_offset = 0.0
 
-[node name="Ladder_SanctumEast" parent="." instance=ExtResource("16_lad")]
-position = Vector2(2790, 362)
-scale = Vector2(1, 1.5)
+[node name="Teeth_DenJaw2" parent="DragonTeeth" instance=ExtResource("6_teeth")]
+position = Vector2(3310, 134)
+orientation = 1
+tooth_length = 92.0
+retracted_duration = 1.4
+warning_duration = 0.7
+extended_duration = 0.9
+retract_duration = 0.35
+phase_offset = 1.4
+
+[node name="DragonClawStrikes" type="Node2D" parent="."]
+
+[node name="DragonClaw1_WestSlash" parent="DragonClawStrikes" instance=ExtResource("8_claw")]
+position = Vector2(2990, 410)
+strike_width = 90.0
+phase_offset = 0.2
+
+[node name="DragonClaw2_EastSlash" parent="DragonClawStrikes" instance=ExtResource("8_claw")]
+position = Vector2(3620, 410)
+strike_width = 90.0
+phase_offset = 1.6
 
 [node name="SpawnPoint" type="Marker2D" parent="."]
-position = Vector2(70, 394)
+position = Vector2(75, 394)
 
 [node name="Player" parent="." instance=ExtResource("2_play")]
-position = Vector2(70, 394)
+position = Vector2(75, 394)
+revive_min_x = 50.0
+revive_max_x = 3780.0
 
 [node name="Enemies" type="Node2D" parent="."]
 
-[node name="Enemy1_GateWatcher" parent="Enemies" instance=ExtResource("4_esol")]
-modulate = Color(0.92, 0.72, 0.74, 1)
-position = Vector2(580, 348)
-patrol_distance = 12.0
-shoot_interval = 1.65
-detection_range = 360.0
+[node name="FireDrake1_NestWatcher" parent="Enemies" instance=ExtResource("4_drk")]
+position = Vector2(495, 376)
+patrol_distance = 45.0
+detection_range = 320.0
+breath_range = 115.0
 
-[node name="Enemy2_AshRusher" parent="Enemies" instance=ExtResource("6_rush")]
-modulate = Color(0.9, 0.72, 0.72, 1)
-position = Vector2(855, 383)
-patrol_distance = 0.0
-is_ambush = true
-ambush_type = 4
-rush_speed = 158.0
+[node name="FireDrake2_ClutchPerch" parent="Enemies" instance=ExtResource("4_drk")]
+position = Vector2(865, 331)
+patrol_distance = 18.0
+detection_range = 310.0
+breath_range = 120.0
+breath_angle_deg = 22.0
 
-[node name="Enemy3_GorgeGunner" parent="Enemies" instance=ExtResource("4_esol")]
-modulate = Color(0.92, 0.72, 0.74, 1)
-position = Vector2(1565, 288)
-patrol_distance = 14.0
-shoot_interval = 1.6
-detection_range = 390.0
-
-[node name="Enemy4_BastionGuard" parent="Enemies" instance=ExtResource("4_esol")]
-modulate = Color(0.92, 0.72, 0.74, 1)
-position = Vector2(1800, 323)
-patrol_distance = 10.0
-shoot_interval = 1.55
-detection_range = 370.0
-
-[node name="Enemy5_ParapetTwin" parent="Enemies" instance=ExtResource("5_igun")]
-position = Vector2(2185, 238)
-patrol_distance = 12.0
-shoot_interval = 1.7
-detection_range = 390.0
-
-[node name="Enemy6_GatehouseRusher" parent="Enemies" instance=ExtResource("6_rush")]
-modulate = Color(0.9, 0.72, 0.72, 1)
-position = Vector2(2398, 288)
-patrol_distance = 0.0
-is_ambush = true
-ambush_type = 4
-rush_speed = 160.0
-
-[node name="Enemy7_WestSniper" parent="Enemies" instance=ExtResource("4_esol")]
-modulate = Color(0.92, 0.72, 0.74, 1)
-position = Vector2(2455, 318)
-patrol_distance = 12.0
-shoot_interval = 1.55
-detection_range = 400.0
-
-[node name="Enemy8_AbyssTrooper" parent="Enemies" instance=ExtResource("4_esol")]
-modulate = Color(0.92, 0.72, 0.74, 1)
-position = Vector2(2555, 393)
+[node name="FireDrake3_PalateSentry" parent="Enemies" instance=ExtResource("4_drk")]
+position = Vector2(1445, 326)
 patrol_distance = 22.0
-shoot_interval = 1.6
-detection_range = 360.0
+detection_range = 320.0
+breath_range = 115.0
 
-[node name="Enemy9_AbyssStalker" parent="Enemies" instance=ExtResource("6_rush")]
-modulate = Color(0.9, 0.72, 0.72, 1)
-position = Vector2(2465, 393)
+[node name="FireDrake4_JawAmbush" parent="Enemies" instance=ExtResource("4_drk")]
+position = Vector2(1705, 341)
 patrol_distance = 0.0
+detection_range = 280.0
 is_ambush = true
-ambush_type = 6
-rush_speed = 165.0
+ambush_type = 4
+breath_range = 110.0
 
-[node name="Enemy10_AshenWarden" parent="Enemies" instance=ExtResource("5_igun")]
-position = Vector2(2765, 298)
-patrol_distance = 12.0
-shoot_interval = 1.48
-detection_range = 410.0
-burst_delay = 0.24
+[node name="FireDrake5_RoarScout" parent="Enemies" instance=ExtResource("4_drk")]
+position = Vector2(1875, 336)
+patrol_distance = 25.0
+detection_range = 310.0
+breath_range = 115.0
+
+[node name="FireDrake6_SpineDrifter" parent="Enemies" instance=ExtResource("4_drk")]
+position = Vector2(2345, 301)
+patrol_distance = 14.0
+detection_range = 320.0
+breath_range = 115.0
+
+[node name="FireDrake7_SanctumWatcher" parent="Enemies" instance=ExtResource("4_drk")]
+position = Vector2(2825, 326)
+patrol_distance = 24.0
+detection_range = 310.0
+breath_range = 115.0
+
+[node name="FireDrake8_DenStalker" parent="Enemies" instance=ExtResource("4_drk")]
+position = Vector2(3015, 396)
+patrol_distance = 48.0
+detection_range = 330.0
+breath_range = 120.0
+
+[node name="FireDrake9_LairCinder" parent="Enemies" instance=ExtResource("4_drk")]
+position = Vector2(3450, 341)
+patrol_distance = 0.0
+detection_range = 290.0
+is_ambush = true
+ambush_type = 4
+breath_range = 115.0
+
+[node name="FireDrake10_AbyssMatriarch" parent="Enemies" instance=ExtResource("4_drk")]
+position = Vector2(3665, 396)
+patrol_distance = 35.0
+detection_range = 350.0
+windup_duration = 0.52
+breath_duration = 0.82
+cooldown_duration = 1.2
+breath_range = 135.0
+is_alpha_matriarch = true
 
 [node name="Ambushes" type="Node2D" parent="."]
 
-[node name="AmbushTrigger_GateCourt" type="Area2D" parent="Ambushes"]
-position = Vector2(705, 370)
+[node name="AmbushTrigger_JawChoke" type="Area2D" parent="Ambushes"]
+position = Vector2(1575, 330)
 collision_layer = 0
 collision_mask = 1
-script = ExtResource("17_amb")
-target_enemies = [NodePath("../../Enemies/Enemy2_AshRusher")]
+script = ExtResource("10_amb")
+target_enemies = [NodePath("../../Enemies/FireDrake4_JawAmbush")]
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Ambushes/AmbushTrigger_GateCourt"]
-shape = SubResource("RectangleShape2D_amb_court")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Ambushes/AmbushTrigger_JawChoke"]
+shape = SubResource("RectangleShape2D_amb_choke")
 
-[node name="AmbushTrigger_Gatehouse" type="Area2D" parent="Ambushes"]
-position = Vector2(2330, 280)
+[node name="RoarTrigger_West" type="Area2D" parent="Ambushes"]
+position = Vector2(1895, 325)
 collision_layer = 0
 collision_mask = 1
-script = ExtResource("17_amb")
-target_enemies = [NodePath("../../Enemies/Enemy6_GatehouseRusher")]
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Ambushes/AmbushTrigger_Gatehouse"]
-shape = SubResource("RectangleShape2D_amb_ghouse")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Ambushes/RoarTrigger_West"]
+shape = SubResource("RectangleShape2D_roar_w")
 
-[node name="AmbushTrigger_AshenSanctum" type="Area2D" parent="Ambushes"]
-position = Vector2(2645, 380)
+[node name="RoarTrigger_Spur" type="Area2D" parent="Ambushes"]
+position = Vector2(2345, 290)
 collision_layer = 0
 collision_mask = 1
-script = ExtResource("17_amb")
-target_enemies = [NodePath("../../Enemies/Enemy9_AbyssStalker")]
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Ambushes/AmbushTrigger_AshenSanctum"]
-shape = SubResource("RectangleShape2D_amb_sanctum")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Ambushes/RoarTrigger_Spur"]
+shape = SubResource("RectangleShape2D_roar_s")
 
-[node name="ExtractionBeacon" parent="." instance=ExtResource("7_beac")]
-position = Vector2(2845, 378)
+[node name="AmbushTrigger_DenAltar" type="Area2D" parent="Ambushes"]
+position = Vector2(3290, 280)
+collision_layer = 0
+collision_mask = 1
+script = ExtResource("10_amb")
+target_enemies = [NodePath("../../Enemies/FireDrake9_LairCinder")]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Ambushes/AmbushTrigger_DenAltar"]
+shape = SubResource("RectangleShape2D_amb_den")
+
+[node name="ExtractionBeacon" parent="." instance=ExtResource("9_beac")]
+position = Vector2(3750, 378)
 required_enemies = 10
 
 [node name="HUD" parent="." instance=ExtResource("3_hud")]
@@ -879,7 +1037,7 @@ grow_horizontal = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(1, 0.36, 0.2, 1)
 theme_override_font_sizes/font_size = 13
-text = "ASHEN SANCTUM"
+text = "DRAGON'S DEN"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -935,7 +1093,7 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(1, 0.94, 0.9, 1)
 theme_override_font_sizes/font_size = 14
-text = "STAGE 16: ASHEN GATES"
+text = "STAGE 16: ASHEN GATES — DRAGON INFESTATION"
 horizontal_alignment = 1
 
 [node name="Briefing" type="Label" parent="HUD/IntroBanner/Panel/VBox"]
@@ -943,5 +1101,5 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.95, 0.78, 0.72, 0.92)
 theme_override_font_sizes/font_size = 11
-text = "Cross collapsing obsidian bridges, magma vents, and scorch runes to breach the Abyss."
+text = "Face Fire Drakes, boiling lava basins, jaws of stone, and roar-shattered bridges."
 horizontal_alignment = 1

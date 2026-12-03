@@ -21,6 +21,8 @@ const BULLET_SCENE: PackedScene = preload("res://scenes/bullet_betrayal/bb_bulle
 @export var initial_ammo: int = 10
 @export var max_ammo: int = 30
 @export var fire_cooldown: float = 0.20
+@export var revive_min_x: float = 50.0
+@export var revive_max_x: float = 2860.0
 
 # State variables
 var current_health: int = 1
@@ -680,6 +682,19 @@ func _is_current_area_clear_of_hazards(pos: Vector2) -> bool:
 			if bool(node.call("is_rune_threatening_at", pos)):
 				return false
 
+	# World 4 Stage 16 dragon-lair hazards and Fire Drake breath streams
+	var lair_threat_groups := [
+		["boiling_pools", "is_pool_threatening_at"],
+		["dragon_teeth", "is_teeth_threatening_at"],
+		["dragon_claw_strikes", "is_claw_threatening_at"],
+		["fire_drakes", "is_breath_threatening_at"],
+	]
+	for spec in lair_threat_groups:
+		for node in tree.get_nodes_in_group(spec[0]):
+			if is_instance_valid(node) and node is Node2D and node.has_method(spec[1]):
+				if bool(node.call(spec[1], pos)):
+					return false
+
 	# Living enemy soldiers and explosive rushers (safe threshold: 50px)
 	var enemies := tree.get_nodes_in_group("enemies")
 	for node in enemies:
@@ -708,10 +723,10 @@ func _is_current_area_clear_of_hazards(pos: Vector2) -> bool:
 	return true
 
 func is_position_safe_for_revive(pos: Vector2) -> bool:
-	# Safeguard 1: Vertical and horizontal bounds check
+	# Safeguard 1: Vertical and horizontal bounds check (stage-scoped revive_min_x / revive_max_x)
 	if pos.y > 430.0 or pos.y < 50.0:
 		return false
-	if pos.x < 50.0 or pos.x > 2860.0:
+	if pos.x < revive_min_x or pos.x > revive_max_x:
 		return false
 
 	var space := get_world_2d().direct_space_state if get_world_2d() else null

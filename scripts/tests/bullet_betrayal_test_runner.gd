@@ -6015,7 +6015,7 @@ func test_level_15_summit_fortress() -> void:
 	assert_true(true, "World 3 Stage 15 Summit Fortress fully verified")
 
 func test_level_16_ashen_gates() -> void:
-	print("\n--- TEST: World 4 Stage 16 Ashen Gates ---")
+	print("\n--- TEST: World 4 Stage 16 Ashen Gates (Dragon Infestation) ---")
 	var orig_bb_highest: int = SaveManager.bb_highest_unlocked_level
 	var orig_bb_completed: Array = SaveManager.bb_completed_levels.duplicate()
 	var orig_bb_stars: Dictionary = SaveManager.bb_stage_stars.duplicate()
@@ -6026,7 +6026,7 @@ func test_level_16_ashen_gates() -> void:
 	if AdManager:
 		AdManager.enable_mock_mode(true)
 
-	# 1. Stage 16 instantiation, World 4 identity, audio & mandatory rules
+	# 1. Stage 16 instantiation, Dragon Infestation entity counts, audio & global rules
 	var lvl16_scene: PackedScene = load("res://scenes/bullet_betrayal/bb_level_16.tscn")
 	assert_true(lvl16_scene != null, "bb_level_16.tscn loads successfully")
 	var level: BulletBetrayalLevel16 = lvl16_scene.instantiate()
@@ -6035,48 +6035,42 @@ func test_level_16_ashen_gates() -> void:
 	await get_tree().physics_frame
 
 	assert_eq(level.hud.current_stage_id, 16, "Stage 16 HUD stage_id is 16")
-	assert_eq(level.hud.stage_label.text, "WORLD 4-1: ASHEN GATES", "HUD shows exact title WORLD 4-1: ASHEN GATES")
-	assert_true(AudioManager and AudioManager._sounds.has("dragon_roar"), "AudioManager synthesized distant dragon_roar SFX")
-	assert_eq(level.player.current_ammo, 10, "Player starts Stage 16 with 10 bullets")
+	assert_eq(level.hud.stage_label.text, "WORLD 4-1: ASHEN GATES", "HUD displays WORLD 4-1: ASHEN GATES")
+	assert_true(AudioManager and AudioManager._sounds.has("dragon_roar") and AudioManager._sounds.has("fire_breath") and AudioManager._sounds.has("claw_slash"), "AudioManager provides dragon_roar, fire_breath, and claw_slash SFX")
+	assert_eq(level.player.current_ammo, 10, "Player starts Stage 16 with exactly 10 bullets")
 	assert_eq(level.player.max_health, 1, "Player starts Stage 16 with 1-life rule")
+	assert_eq(level.player.revive_max_x, 3780.0, "Stage 16 sets stage-scoped revive_max_x = 3780.0")
 	assert_eq(level.enemies_container.get_child_count(), 10, "Stage 16 has exactly 10 enemies")
+	var drake_count := 0
+	for enemy in level.enemies_container.get_children():
+		if enemy is BulletBetrayalFireDrake:
+			drake_count += 1
+			assert_eq(enemy.max_health, 1, "%s keeps strictly 1-hit bullet kill" % enemy.name)
+	assert_eq(drake_count, 10, "All 10 Stage 16 enemies are BulletBetrayalFireDrake variants")
 	assert_eq(get_tree().get_nodes_in_group("ammo_pickups").size(), 0, "Stage 16 has 0 ammo pickups")
-	assert_eq(get_tree().get_nodes_in_group("crumbling_ledges").size(), 3, "Stage 16 places 3 crumbling obsidian ledges")
-	assert_eq(get_tree().get_nodes_in_group("magma_geysers").size(), 3, "Stage 16 places 3 magma geyser vents")
-	assert_eq(get_tree().get_nodes_in_group("scorch_runes").size(), 3, "Stage 16 places 3 hellfire scorch runes")
-	assert_eq(get_tree().get_nodes_in_group("cable_lasers").size(), 3, "Stage 16 places 3 infernal energy gates")
-	assert_eq(get_tree().get_nodes_in_group("artillery_strikes").size(), 3, "Stage 16 places 3 pyroclast strike zones")
-	assert_eq(get_tree().get_nodes_in_group("artillery_cannons").size(), 1, "Stage 16 places 1 exit sentinel cannon")
-	assert_eq(get_tree().get_nodes_in_group("crusher_pistons").size(), 1, "Stage 16 places 1 obsidian gatehouse crusher")
-	assert_eq(get_tree().get_nodes_in_group("hanging_bars").size(), 2, "Stage 16 places 2 hanging chain rails")
-	assert_true(level.dragon_eyes != null and level.dragon_eyes.visible, "Obsidian Abyss dragon eyes foreshadowing exists obscured in smoke")
-	assert_true(not level.extraction_beacon.is_unlocked, "Stage 16 extraction beacon starts locked at 0/10")
+	assert_eq(get_tree().get_nodes_in_group("boiling_pools").size(), 3, "Stage 16 places 3 boiling lava basins")
+	assert_eq(get_tree().get_nodes_in_group("dragon_teeth").size(), 7, "Stage 16 places 7 floor/ceiling dragon teeth")
+	assert_eq(get_tree().get_nodes_in_group("roar_slabs").size(), 4, "Stage 16 places 4 roar-collapsing ground slabs")
+	assert_eq(get_tree().get_nodes_in_group("dragon_claw_strikes").size(), 2, "Stage 16 places 2 giant dragon claw strikes")
+	assert_true(not level.extraction_beacon.is_unlocked, "Extraction beacon starts locked at 0/10")
 
-	# Verify initial autonomous patrol stability before isolating hazards & enemies for traversal tests
 	for _i in range(90):
 		await get_tree().physics_frame
-	assert_eq(level._enemies_eliminated, 0, "No Stage 16 enemy dies spontaneously during initial idle patrol")
+	assert_eq(level._enemies_eliminated, 0, "No Fire Drake dies spontaneously during initial patrol grace")
 
-	for l_node in level.crumbling_ledges_container.get_children():
-		l_node.active = false
-		l_node.reset()
-	for g_node in level.geysers_container.get_children():
-		g_node.active = false
-		g_node.reset()
-	for r_node in level.runes_container.get_children():
+	# Pause active hazards & drakes cleanly while validating all 22 physical jumps (J1a..J22)
+	for p_node in level.boiling_pools_container.get_children():
+		p_node.active = false
+		p_node.reset()
+	for t_node in level.dragon_teeth_container.get_children():
+		t_node.active = false
+		t_node.reset()
+	for r_node in level.roar_slabs_container.get_children():
 		r_node.active = false
 		r_node.reset()
-	for c_node in level.lasers_container.get_children():
+	for c_node in level.claw_strikes_container.get_children():
 		c_node.active = false
 		c_node.reset()
-	for cr_node in level.crushers_container.get_children():
-		cr_node.active = false
-		cr_node.reset()
-	for a_node in level.artillery_container.get_children():
-		if "active" in a_node:
-			a_node.active = false
-		if a_node.has_method("reset"):
-			a_node.reset()
 	if level.ambushes_container:
 		for amb in level.ambushes_container.get_children():
 			if amb is Area2D:
@@ -6098,213 +6092,208 @@ func test_level_16_ashen_gates() -> void:
 			hcol.disabled = true
 		en.process_mode = Node.PROCESS_MODE_DISABLED
 
-	# 2. World 4 menu integration: "THE INFERNAL ABYSS" & Stage 16 "Ashen Gates" AVAILABLE after Stage 15 clear
+	# 2. Verify World 4 Menu integration after Stage 15 clear
 	SaveManager.bb_completed_levels = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
 	SaveManager.bb_highest_unlocked_level = 16
 	SaveManager.bb_stage_stars = {"15": 3}
 	var menu_chk: BulletBetrayalMenu = load("res://scenes/bullet_betrayal/bullet_betrayal_menu.tscn").instantiate()
 	add_child(menu_chk)
 	await get_tree().physics_frame
-	var w4_card = menu_chk.world_card_buttons.get(4)
-	var w4_sec = menu_chk.worlds_container.get_node_or_null("WorldSection_4")
-	var w4_title := w4_sec.get_node("WorldHeader_4/TitleLabel") as Label if w4_sec else null
-	assert_true(w4_title != null and "THE INFERNAL ABYSS" in w4_title.text, "World 4 section header reads THE INFERNAL ABYSS")
-	assert_true(w4_card != null and "THE INFERNAL ABYSS" in (w4_card.get_node("VBox/Title") as Label).text, "World 4 nav tab reads W4: THE INFERNAL ABYSS")
 	var btn16 := menu_chk.get_level_button(16)
 	var btn17 := menu_chk.get_level_button(17)
 	assert_true(btn16 != null and "Ashen Gates" in (btn16.get_child(0).get_child(1) as Label).text, "Menu displays Stage 16 Ashen Gates")
 	assert_eq((btn16.get_child(0).get_child(2) as Label).text, "AVAILABLE", "Stage 15 clear makes Stage 16 AVAILABLE")
-	assert_eq((btn17.get_child(0).get_child(2) as Label).text, "PLANNED", "Unimplemented Stage 17 Demon's Pass remains PLANNED")
+	assert_eq((btn17.get_child(0).get_child(2) as Label).text, "PLANNED", "Unimplemented Stage 17 Demon's Pass stays PLANNED")
 	menu_chk.queue_free()
 	await get_tree().physics_frame
 
-	# 3. Validate all 11 mandatory Stage 16 jumps, HangingChain1 hang-shot, HangingChain2 hop & Ladder
+	# 3. Verify all 22 mandatory & alternate Stage 16 jump trajectories (J1a..J22) using live Godot collisions
 	var player: BulletBetrayalPlayer = level.player
 	var hud: BulletBetrayalHUD = level.hud
 	player.is_invulnerable = true
 
-	var j1: Dictionary = await _simulate_jump_run(player, hud, Vector2(90.0, 394.0), 190.0, 34, 10)
-	assert_true(j1["landed"] and j1["pos"].x >= 290.0 and j1["pos"].x <= 380.0 and absf(j1["pos"].y - 379.0) < 4.0, "Jump 1 crosses magma onto CrumbleLedge1_Entry (pos=%s)" % str(j1["pos"]))
+	var j1a: Dictionary = await _simulate_jump_run(player, hud, Vector2(170.0, 394.0), 210.0, 15, 0)
+	assert_true(j1a["landed"] and j1a["pos"].x >= 258.0 and j1a["pos"].x <= 310.0 and absf(j1a["pos"].y - 398.0) < 4.0, "J1a hops onto NestStone_Pool1Mid (pos=%s)" % str(j1a["pos"]))
 
-	var j2: Dictionary = await _simulate_jump_run(player, hud, Vector2(300.0, 379.0), 372.0, 36, 10)
-	assert_true(j2["landed"] and j2["pos"].x >= 465.0 and j2["pos"].x <= 605.0 and absf(j2["pos"].y - 349.0) < 4.0, "Jump 2 climbs onto Platform_GateSill (pos=%s)" % str(j2["pos"]))
+	var j1b: Dictionary = await _simulate_jump_run(player, hud, Vector2(170.0, 394.0), 216.0, 36, 0)
+	assert_true(j1b["landed"] and j1b["pos"].x >= 345.0 and j1b["pos"].x <= 605.0 and absf(j1b["pos"].y - 374.0) < 4.0, "J1b direct clear skips Pool1 onto NestTerrace_BroodLedge (pos=%s)" % str(j1b["pos"]))
 
-	var j3: Dictionary = await _simulate_jump_run(player, hud, Vector2(520.0, 349.0), 596.0, 34, 10)
-	assert_true(j3["landed"] and j3["pos"].x >= 685.0 and j3["pos"].x <= 900.0 and absf(j3["pos"].y - 384.0) < 4.0, "Jump 3 reaches Ground2_ObsidianCourt (pos=%s)" % str(j3["pos"]))
+	var j1c: Dictionary = await _simulate_jump_run(player, hud, Vector2(266.0, 398.0), 304.0, 28, 0)
+	assert_true(j1c["landed"] and j1c["pos"].x >= 345.0 and j1c["pos"].x <= 605.0 and absf(j1c["pos"].y - 374.0) < 4.0, "J1c crosses from Pool1Mid onto NestTerrace_BroodLedge (pos=%s)" % str(j1c["pos"]))
 
-	var j4: Dictionary = await _simulate_jump_run(player, hud, Vector2(810.0, 384.0), 892.0, 36, 10)
-	assert_true(j4["landed"] and j4["pos"].x >= 985.0 and j4["pos"].x <= 1095.0 and absf(j4["pos"].y - 359.0) < 4.0, "Jump 4 lands cleanly on Platform_GeyserRock1 (pos=%s)" % str(j4["pos"]))
+	var j2: Dictionary = await _simulate_jump_run(player, hud, Vector2(545.0, 374.0), 595.0, 22, 0)
+	assert_true(j2["landed"] and j2["pos"].x >= 660.0 and j2["pos"].x <= 720.0 and absf(j2["pos"].y - 376.0) < 4.0, "J2 hops cleanly onto NestStone_Pool2Mid (pos=%s)" % str(j2["pos"]))
 
-	var j5: Dictionary = await _simulate_jump_run(player, hud, Vector2(1010.0, 359.0), 1086.0, 34, 10)
-	assert_true(j5["landed"] and j5["pos"].x >= 1175.0 and j5["pos"].x <= 1265.0 and absf(j5["pos"].y - 329.0) < 4.0, "Jump 5 reaches CrumbleLedge2_Gorge (pos=%s)" % str(j5["pos"]))
+	var j3: Dictionary = await _simulate_jump_run(player, hud, Vector2(668.0, 376.0), 710.0, 32, 0)
+	assert_true(j3["landed"] and j3["pos"].x >= 775.0 and j3["pos"].x <= 925.0 and absf(j3["pos"].y - 329.0) < 4.0, "J3 climbs onto NestExit_BoneBluff (pos=%s)" % str(j3["pos"]))
 
-	# HangingChain1_AbyssSpan grab + horizontal hang-shot + Hop onto Platform_IronPerch (1500..1635, top=305 => y=289)
-	player.reset_touch_inputs()
-	player.clear_ice_surfaces()
-	player.respawn(Vector2(1215.0, 329.0))
-	player.is_invulnerable = true
-	for _i in range(3):
+	var j4: Dictionary = await _simulate_jump_run(player, hud, Vector2(865.0, 329.0), 915.0, 30, 0)
+	assert_true(j4["landed"] and j4["pos"].x >= 980.0 and j4["pos"].x <= 1295.0 and absf(j4["pos"].y - 349.0) < 4.0, "J4 enters Teeth Corridor MawBridge1 without ceiling bump (pos=%s)" % str(j4["pos"]))
+
+	var j5: Dictionary = await _simulate_jump_run(player, hud, Vector2(1235.0, 349.0), 1285.0, 32, 0)
+	assert_true(j5["landed"] and j5["pos"].x >= 1355.0 and j5["pos"].x <= 1505.0 and absf(j5["pos"].y - 324.0) < 4.0, "J5 climbs onto MawStep_Palate (pos=%s)" % str(j5["pos"]))
+
+	var j6: Dictionary = await _simulate_jump_run(player, hud, Vector2(1445.0, 324.0), 1495.0, 30, 0)
+	assert_true(j6["landed"] and j6["pos"].x >= 1565.0 and j6["pos"].x <= 1735.0 and absf(j6["pos"].y - 339.0) < 4.0, "J6 reaches MawBridge_ChokeSpan (pos=%s)" % str(j6["pos"]))
+
+	var j7: Dictionary = await _simulate_jump_run(player, hud, Vector2(1675.0, 339.0), 1725.0, 30, 0)
+	assert_true(j7["landed"] and j7["pos"].x >= 1795.0 and j7["pos"].x <= 1935.0 and absf(j7["pos"].y - 334.0) < 4.0, "J7 enters Zone 3 RoarThreshold_BoneShelf (pos=%s)" % str(j7["pos"]))
+
+	var j8: Dictionary = await _simulate_jump_run(player, hud, Vector2(1875.0, 334.0), 1925.0, 26, 0)
+	assert_true(j8["landed"] and j8["pos"].x >= 1995.0 and j8["pos"].x <= 2090.0 and absf(j8["pos"].y - 329.0) < 4.0, "J8 lands centered on RoarSlab_1 (pos=%s)" % str(j8["pos"]))
+
+	var j9: Dictionary = await _simulate_jump_run(player, hud, Vector2(2030.0, 329.0), 2080.0, 26, 0)
+	assert_true(j9["landed"] and j9["pos"].x >= 2150.0 and j9["pos"].x <= 2245.0 and absf(j9["pos"].y - 319.0) < 4.0, "J9 crosses cleanly onto RoarSlab_2 (pos=%s)" % str(j9["pos"]))
+
+	var j10: Dictionary = await _simulate_jump_run(player, hud, Vector2(2185.0, 319.0), 2235.0, 26, 0)
+	assert_true(j10["landed"] and j10["pos"].x >= 2300.0 and j10["pos"].x <= 2375.0 and absf(j10["pos"].y - 299.0) < 4.0, "J10 reaches solid RoarSpur_Anchor (pos=%s)" % str(j10["pos"]))
+
+	var j11: Dictionary = await _simulate_jump_run(player, hud, Vector2(2320.0, 299.0), 2365.0, 26, 0)
+	assert_true(j11["landed"] and j11["pos"].x >= 2435.0 and j11["pos"].x <= 2530.0 and absf(j11["pos"].y - 319.0) < 4.0, "J11 lands cleanly on RoarSlab_3 (pos=%s)" % str(j11["pos"]))
+
+	var j12: Dictionary = await _simulate_jump_run(player, hud, Vector2(2470.0, 319.0), 2520.0, 26, 0)
+	assert_true(j12["landed"] and j12["pos"].x >= 2590.0 and j12["pos"].x <= 2685.0 and absf(j12["pos"].y - 314.0) < 4.0, "J12 crosses onto RoarSlab_4 (pos=%s)" % str(j12["pos"]))
+
+	var j13: Dictionary = await _simulate_jump_run(player, hud, Vector2(2625.0, 314.0), 2675.0, 28, 0)
+	assert_true(j13["landed"] and j13["pos"].x >= 2745.0 and j13["pos"].x <= 2875.0 and absf(j13["pos"].y - 324.0) < 4.0, "J13 reaches solid RoarSanctuary_Ledge (pos=%s)" % str(j13["pos"]))
+
+	var j14: Dictionary = await _simulate_jump_run(player, hud, Vector2(2815.0, 324.0), 2865.0, 12, 0)
+	assert_true(j14["landed"] and j14["pos"].x >= 2885.0 and j14["pos"].x <= 3105.0 and absf(j14["pos"].y - 394.0) < 4.0, "J14 short-hop lands cleanly on open DenFloor_West apron (pos=%s)" % str(j14["pos"]))
+
+	var j14_high: Dictionary = await _simulate_jump_run(player, hud, Vector2(2815.0, 324.0), 2865.0, 26, 0)
+	assert_true(j14_high["landed"] and j14_high["pos"].x >= 2935.0 and j14_high["pos"].x <= 3040.0 and absf(j14_high["pos"].y - 339.0) < 4.0, "J14 full jump cleanly reaches DenStepW bypass (pos=%s)" % str(j14_high["pos"]))
+
+	var j15: Dictionary = await _simulate_jump_run(player, hud, Vector2(2885.0, 394.0), 2920.0, 18, 0)
+	assert_true(j15["landed"] and j15["pos"].x >= 2935.0 and j15["pos"].x <= 3040.0 and absf(j15["pos"].y - 339.0) < 4.0, "J15 Zone 4 high-route hops onto DenStepW (pos=%s)" % str(j15["pos"]))
+
+	var j16: Dictionary = await _simulate_jump_run(player, hud, Vector2(2965.0, 339.0), 3025.0, 22, 0)
+	assert_true(j16["landed"] and j16["pos"].x >= 3065.0 and j16["pos"].x <= 3155.0 and absf(j16["pos"].y - 276.0) < 4.0, "J16 climbs cleanly onto DenMidSpur y=292 (pos=%s)" % str(j16["pos"]))
+
+	var j17: Dictionary = await _simulate_jump_run(player, hud, Vector2(3095.0, 276.0), 3145.0, 30, 0)
+	assert_true(j17["landed"] and j17["pos"].x >= 3175.0 and j17["pos"].x <= 3365.0 and absf(j17["pos"].y - 222.0) < 4.0, "J17 climbs onto DenUpperJawBridge y=238 (pos=%s)" % str(j17["pos"]))
+
+	var j18: Dictionary = await _simulate_jump_run(player, hud, Vector2(3315.0, 222.0), 3355.0, 28, 0)
+	assert_true(j18["landed"] and j18["pos"].x >= 3395.0 and j18["pos"].x <= 3530.0 and absf(j18["pos"].y - 339.0) < 4.0, "J18 descends safely from UpperJaw onto DenAltar_Central (pos=%s)" % str(j18["pos"]))
+
+	var j19: Dictionary = await _simulate_jump_run(player, hud, Vector2(3045.0, 394.0), 3095.0, 24, 0)
+	assert_true(j19["landed"] and j19["pos"].x >= 3165.0 and j19["pos"].x <= 3225.0 and absf(j19["pos"].y - 386.0) < 4.0, "J19 Zone 4 low-route crosses without headroom clip onto Pool3Stone (pos=%s)" % str(j19["pos"]))
+
+	var j20: Dictionary = await _simulate_jump_run(player, hud, Vector2(3172.0, 386.0), 3215.0, 26, 0)
+	assert_true(j20["landed"] and j20["pos"].x >= 3285.0 and j20["pos"].x <= 3355.0 and absf(j20["pos"].y - 374.0) < 4.0, "J20 crosses Pool3 cleanly beneath 258 bottom onto DenMidStep (pos=%s)" % str(j20["pos"]))
+
+	var j21: Dictionary = await _simulate_jump_run(player, hud, Vector2(3295.0, 374.0), 3345.0, 28, 0)
+	assert_true(j21["landed"] and j21["pos"].x >= 3395.0 and j21["pos"].x <= 3530.0 and absf(j21["pos"].y - 339.0) < 4.0, "J21 reaches converged DenAltar_Central (pos=%s)" % str(j21["pos"]))
+
+	var j22: Dictionary = await _simulate_jump_run(player, hud, Vector2(3470.0, 339.0), 3520.0, 28, 0)
+	assert_true(j22["landed"] and j22["pos"].x >= 3560.0 and j22["pos"].x <= 3840.0 and absf(j22["pos"].y - 394.0) < 4.0, "J22 leaps onto DenFloor_East extraction arena (pos=%s)" % str(j22["pos"]))
+
+	# 4. Verify Boiling Lava Pools (unified 24px surge), Dragon Teeth, Twin Roar Slabs & Claw Strikes
+	var pool1: BulletBetrayalBoilingLava = level.boiling_pools_container.get_node("BoilingPool_1_Basin")
+	pool1.phase_offset = 0.0
+	pool1.reset()
+	pool1.active = true
+	player.respawn(Vector2(284.0, 398.0))
+	player.is_invulnerable = false
+	for _i in range(4):
 		await get_tree().physics_frame
-	hud.right_btn.touch_down.emit()
-	for _i in range(25):
-		await get_tree().physics_frame
-		if player.global_position.x >= 1255.0:
-			break
-	hud.jump_btn.touch_down.emit()
-	for _i in range(42):
-		await get_tree().physics_frame
-		if player.is_hanging:
-			break
-	assert_true(player.is_hanging and player.global_position.x >= 1285.0, "Player grabs HangingChain1_AbyssSpan over MagmaGeyser2 (hang=%s, pos=%s)" % [str(player.is_hanging), str(player.global_position)])
-	hud.jump_btn.touch_up.emit()
-	for _i in range(25):
-		await get_tree().physics_frame
-		if player.global_position.x >= 1345.0:
-			break
-	hud.right_btn.touch_up.emit()
-	var ammo_before_hang_shot: int = player.current_ammo
-	hud.shoot_btn.touch_down.emit()
+	assert_eq(pool1.state, BulletBetrayalBoilingLava.State.SIMMERING, "Pool 1 starts in SIMMERING phase")
+	assert_true(player.is_alive and pool1.current_surface_y > 414.0, "Player survives dry on Pool1Stone during SIMMERING (surf=%.1f)" % pool1.current_surface_y)
+	assert_true(not player.is_position_safe_for_revive(Vector2(284.0, 398.0)), "Safe revive strictly rejects unstable Pool1Stone surface")
+	pool1._physics_process(1.85) # simmer=1.60 -> SWELL_WARNING
+	assert_eq(pool1.state, BulletBetrayalBoilingLava.State.SWELL_WARNING, "Pool 1 enters SWELL_WARNING telegraph")
+	assert_true(player.is_alive and pool1.current_surface_y > 414.0, "Player survives SWELL_WARNING above stone (surf=%.1f)" % pool1.current_surface_y)
+	pool1._physics_process(0.95) # warning=0.90 -> OVERFLOW
 	await get_tree().physics_frame
-	hud.shoot_btn.touch_up.emit()
-	assert_eq(player.current_ammo, ammo_before_hang_shot - 1, "Player fires horizontally while hanging on HangingChain1_AbyssSpan")
-	hud.right_btn.touch_down.emit()
-	for _i in range(35):
-		await get_tree().physics_frame
-		if player.global_position.x >= 1405.0 or not player.is_hanging:
-			break
-	hud.jump_btn.touch_down.emit()
-	for _i in range(18):
-		await get_tree().physics_frame
-	hud.jump_btn.touch_up.emit()
-	for _i in range(38):
-		await get_tree().physics_frame
-		if player.is_on_floor():
-			break
-	hud.right_btn.touch_up.emit()
-	assert_true(player.is_on_floor() and player.global_position.x >= 1500.0 and player.global_position.x <= 1635.0 and absf(player.global_position.y - 289.0) < 4.0, "Hop from HangingChain1 lands cleanly on Platform_IronPerch (pos=%s)" % str(player.global_position))
+	assert_eq(pool1.state, BulletBetrayalBoilingLava.State.OVERFLOW, "Pool 1 enters OVERFLOW phase")
+	assert_true(pool1.current_surface_y < 414.0 and not player.is_alive, "Overflow (%.1f < 414) submerges Pool1Stone and kills stationary player" % pool1.current_surface_y)
+	pool1.active = false
+	pool1.reset()
 
-	var j6: Dictionary = await _simulate_jump_run(player, hud, Vector2(1535.0, 289.0), 1626.0, 34, 10)
-	assert_true(j6["landed"] and j6["pos"].x >= 1720.0 and j6["pos"].x <= 1835.0 and absf(j6["pos"].y - 324.0) < 4.0, "Jump 6 reaches Platform_BastionStep1 (pos=%s)" % str(j6["pos"]))
-
-	var j7: Dictionary = await _simulate_jump_run(player, hud, Vector2(1740.0, 324.0), 1826.0, 34, 10)
-	assert_true(j7["landed"] and j7["pos"].x >= 1915.0 and j7["pos"].x <= 2000.0 and absf(j7["pos"].y - 284.0) < 4.0, "Jump 7 reaches CrumbleLedge3_Ascent (pos=%s)" % str(j7["pos"]))
-
-	var j8: Dictionary = await _simulate_jump_run(player, hud, Vector2(1925.0, 284.0), 1992.0, 34, 10)
-	assert_true(j8["landed"] and j8["pos"].x >= 2080.0 and j8["pos"].x <= 2225.0 and absf(j8["pos"].y - 239.0) < 4.0, "Jump 8 climbs onto Platform_ParapetHigh (pos=%s)" % str(j8["pos"]))
-
-	var j9: Dictionary = await _simulate_jump_run(player, hud, Vector2(2135.0, 239.0), 2216.0, 36, 10)
-	assert_true(j9["landed"] and j9["pos"].x >= 2305.0 and j9["pos"].x <= 2425.0 and absf(j9["pos"].y - 289.0) < 4.0, "Jump 9 reaches Platform_AshenGatehouse (pos=%s)" % str(j9["pos"]))
-
-	var j10: Dictionary = await _simulate_jump_run(player, hud, Vector2(2330.0, 289.0), 2416.0, 30, 10)
-	assert_true(j10["landed"] and j10["pos"].x >= 2365.0 and j10["pos"].x <= 2890.0 and absf(j10["pos"].y - 394.0) < 4.0, "Jump 10 enters Ground3_AbyssArena cleanly (pos=%s)" % str(j10["pos"]))
-
-	var j11: Dictionary = await _simulate_jump_run(player, hud, Vector2(2420.0, 319.0), 2498.0, 34, 10)
-	assert_true(j11["landed"] and j11["pos"].x >= 2575.0 and j11["pos"].x <= 2680.0 and absf(j11["pos"].y - 259.0) < 4.0, "Jump 11 reaches high Platform_AltarCenter (pos=%s)" % str(j11["pos"]))
-
-	# HangingChain2_Sanctum (2565..2670, bar y=322 => hang_y=340) -> Hop onto Platform_EastBastion (2705..2805, top=315 => y=299)
-	player.reset_touch_inputs()
-	player.respawn(Vector2(2535.0, 394.0))
-	player.is_invulnerable = true
-	for _i in range(3):
-		await get_tree().physics_frame
-	hud.right_btn.touch_down.emit()
-	for _i in range(10):
-		await get_tree().physics_frame
-		if player.global_position.x >= 2548.0:
-			break
-	hud.jump_btn.touch_down.emit()
-	for _i in range(42):
-		await get_tree().physics_frame
-		if player.is_hanging:
-			break
-	assert_true(player.is_hanging and player.global_position.x >= 2560.0, "Player grabs HangingChain2_Sanctum cleanly below AltarCenter (pos=%s)" % str(player.global_position))
-	hud.jump_btn.touch_up.emit()
-	for _i in range(30):
-		await get_tree().physics_frame
-		if player.global_position.x >= 2655.0 or not player.is_hanging:
-			break
-	hud.jump_btn.touch_down.emit()
-	for _i in range(18):
-		await get_tree().physics_frame
-	hud.jump_btn.touch_up.emit()
-	for _i in range(36):
-		await get_tree().physics_frame
-		if player.is_on_floor():
-			break
-	hud.right_btn.touch_up.emit()
-	assert_true(player.is_on_floor() and player.global_position.x >= 2705.0 and player.global_position.x <= 2805.0 and absf(player.global_position.y - 299.0) < 4.0, "Hop from HangingChain2 reaches Platform_EastBastion (pos=%s)" % str(player.global_position))
-
-	# 4. Validate CrumblingLedge, ScorchRune & MagmaGeyser mechanics, bullet pass-through & safe-revive exclusions
-	var crumble1: BulletBetrayalCrumblingLedge = level.crumbling_ledges_container.get_node("CrumbleLedge1_Entry")
-	crumble1.reset()
-	crumble1.active = true
-	player.respawn(Vector2(crumble1.global_position.x, 379.0))
+	var jaw1: BulletBetrayalDragonTeeth = level.dragon_teeth_container.get_node("Teeth_JawChoke1")
+	jaw1.phase_offset = 0.0
+	jaw1.reset()
+	jaw1.active = true
+	player.respawn(Vector2(1610.0, 339.0))
 	player.is_invulnerable = false
-	for _i in range(16):
-		await get_tree().physics_frame
-	assert_eq(crumble1.state, BulletBetrayalCrumblingLedge.State.SHAKING, "Landing atop CrumbleLedge1 triggers SHAKING state")
-	assert_true(not player.is_position_safe_for_revive(Vector2(crumble1.global_position.x, 379.0)), "Safe revive strictly rejects unstable CrumblingLedge surface")
-	assert_true(player._safe_anchors.is_empty() or absf(player._safe_anchors.back().x - crumble1.global_position.x) > 30.0, "Player never stores a safe revive anchor atop CrumblingLedge")
-	crumble1._physics_process(0.60)
-	assert_eq(crumble1.state, BulletBetrayalCrumblingLedge.State.COLLAPSED, "CrumbleLedge1 collapses after shake warning")
-	assert_true(crumble1.collision_shape.disabled, "Collapsed CrumbleLedge disables solid collision immediately")
-	crumble1._physics_process(3.1)
-	assert_eq(crumble1.state, BulletBetrayalCrumblingLedge.State.INTACT, "CrumbleLedge regenerates cleanly after cooldown")
-	assert_true(not crumble1.collision_shape.disabled, "Regenerated CrumbleLedge restores collision")
-	crumble1.active = false
-	crumble1.reset()
-
-	var rune1: BulletBetrayalScorchRune = level.runes_container.get_node("ScorchRune1_GateSill")
-	rune1.reset()
-	rune1.active = true
-	player.respawn(Vector2(rune1.global_position.x, 349.0))
-	player.is_invulnerable = false
-	for _i in range(3):
-		await get_tree().physics_frame
-	assert_eq(rune1.state, BulletBetrayalScorchRune.State.WARNING, "ScorchRune1 enters crimson WARNING telegraph upon player approach")
-	assert_true(player.is_alive, "Player survives during ScorchRune1 WARNING phase")
-	assert_true(not player.is_position_safe_for_revive(Vector2(rune1.global_position.x, 349.0)), "Safe revive rejects position atop arming/erupting ScorchRune1")
-	rune1._physics_process(0.45)
-	assert_eq(rune1.state, BulletBetrayalScorchRune.State.ACTIVE, "ScorchRune1 erupts into ACTIVE hellfire column")
-	var rb_bullet: BulletBetrayalBullet = load("res://scenes/bullet_betrayal/bb_bullet.tscn").instantiate()
-	level.add_child(rb_bullet)
-	rb_bullet.setup(Vector2.RIGHT, Vector2(rune1.global_position.x - 16.0, 345.0))
-	for _i in range(5):
-		await get_tree().physics_frame
-	assert_true(is_instance_valid(rb_bullet) and rb_bullet.global_position.x > rune1.global_position.x, "Player bullet passes cleanly through active ScorchRune flame")
-	if is_instance_valid(rb_bullet):
-		rb_bullet.queue_free()
-	assert_true(not player.is_alive, "Active ScorchRune deals instant 1-hit player death")
-	rune1.active = false
-	rune1.reset()
-
-	var geyser1: BulletBetrayalMagmaGeyser = level.geysers_container.get_node("MagmaGeyser1_Gorge")
-	geyser1.phase_offset = 0.0
-	geyser1.reset()
-	geyser1.active = true
-	player.respawn(Vector2(geyser1.global_position.x, 359.0))
-	player.is_invulnerable = false
-	geyser1._physics_process(1.30) # dormant=1.25 -> WARNING
-	assert_eq(geyser1.state, BulletBetrayalMagmaGeyser.State.WARNING, "MagmaGeyser1 enters WARNING telegraph")
-	assert_true(player.is_alive, "Player stays alive during MagmaGeyser1 WARNING telegraph")
-	assert_true(not player.is_position_safe_for_revive(Vector2(geyser1.global_position.x, 359.0)), "Safe revive rejects position inside warning/erupting MagmaGeyser1")
-	geyser1._physics_process(0.90) # -> ERUPTING
-	assert_eq(geyser1.state, BulletBetrayalMagmaGeyser.State.ERUPTING, "MagmaGeyser1 transitions to ERUPTING magma plume")
 	for _i in range(2):
 		await get_tree().physics_frame
-	assert_true(not player.is_alive, "Erupting MagmaGeyser1 deals instant 1-hit player death")
-	geyser1.active = false
-	geyser1.reset()
+	jaw1._physics_process(1.45) # retracted=1.40 -> RUMBLE_WARNING
+	assert_eq(jaw1.state, BulletBetrayalDragonTeeth.State.RUMBLE_WARNING, "Teeth_JawChoke1 enters RUMBLE_WARNING telegraph")
+	assert_true(player.is_alive, "Player survives RUMBLE_WARNING before jaw snap")
+	assert_true(not player.is_position_safe_for_revive(Vector2(1610.0, 339.0)), "Safe revive rejects Teeth_JawChoke1 bite lane while arming")
+	jaw1._physics_process(0.85) # -> EXTENDED
+	await get_tree().physics_frame
+	assert_eq(jaw1.state, BulletBetrayalDragonTeeth.State.EXTENDED, "Teeth_JawChoke1 snaps to EXTENDED blocking jaw")
+	assert_true(not player.is_alive, "Extended ceiling dragon teeth deal instant 1-hit death")
+	jaw1.active = false
+	jaw1.reset()
 
-	# 5. Restore enemies at spawn, test InfernalGunner 2-shot burst + 1-hit kill, Sanctum dragon omen, Revive (2★ vs 3★), & 10/10 beacon
+	# Twin Roar Pulses: verify Wave 1 (Slabs 1-2) and Wave 2 (Slabs 3-4) fire independently & reform
+	if level.ambushes_container:
+		for amb in level.ambushes_container.get_children():
+			if amb is Area2D:
+				amb.monitoring = true
+	for r_node in level.roar_slabs_container.get_children():
+		r_node.active = true
+		r_node.reset()
+	var slab1: BulletBetrayalRoarSlab = level.roar_slabs_container.get_node("RoarSlab_1")
+	var slab2: BulletBetrayalRoarSlab = level.roar_slabs_container.get_node("RoarSlab_2")
+	var slab3: BulletBetrayalRoarSlab = level.roar_slabs_container.get_node("RoarSlab_3")
+	var slab4: BulletBetrayalRoarSlab = level.roar_slabs_container.get_node("RoarSlab_4")
+	player.respawn(Vector2(1895.0, 334.0))
+	player.is_invulnerable = true
+	for _i in range(4):
+		await get_tree().physics_frame
+	assert_eq(level._roar_pulse_count, 1, "RoarTrigger_West fires Wave 1 Roar Pulse")
+	assert_eq(slab1.state, BulletBetrayalRoarSlab.State.CRACKING, "RoarSlab_1 cracks immediately after Pulse 1")
+	assert_eq(slab3.state, BulletBetrayalRoarSlab.State.INTACT, "RoarSlab_3 remains INTACT until Pulse 2")
+	assert_true(not player.is_position_safe_for_revive(Vector2(2042.5, 329.0)), "Safe revive strictly rejects unstable RoarSlab surface")
+	slab1._physics_process(0.95) # CRACKING -> SHAKING
+	assert_eq(slab1.state, BulletBetrayalRoarSlab.State.SHAKING, "RoarSlab_1 enters SHAKING warning before collapsing")
+	slab1._physics_process(0.85) # SHAKING -> COLLAPSED
+	slab2._physics_process(1.95) # CRACKING -> SHAKING
+	slab2._physics_process(0.90) # SHAKING -> COLLAPSED
+	assert_eq(slab1.state, BulletBetrayalRoarSlab.State.COLLAPSED, "RoarSlab_1 collapses after 1.70s deadline")
+	assert_eq(slab2.state, BulletBetrayalRoarSlab.State.COLLAPSED, "RoarSlab_2 collapses after 2.75s deadline")
+	assert_true(slab1.collision_shape.disabled and slab2.collision_shape.disabled, "Collapsed roar slabs disable solid collision")
+	slab1._physics_process(2.90)
+	assert_eq(slab1.state, BulletBetrayalRoarSlab.State.INTACT, "RoarSlab_1 reforms cleanly after regen_delay (no softlock)")
+	player.respawn(Vector2(2345.0, 299.0))
+	for _i in range(4):
+		await get_tree().physics_frame
+	assert_eq(level._roar_pulse_count, 2, "RoarTrigger_Spur independently fires Wave 2 Roar Pulse")
+	assert_eq(slab3.state, BulletBetrayalRoarSlab.State.CRACKING, "RoarSlab_3 cracks after Pulse 2")
+	assert_eq(slab4.state, BulletBetrayalRoarSlab.State.CRACKING, "RoarSlab_4 cracks after Pulse 2")
+	for r_node in level.roar_slabs_container.get_children():
+		r_node.active = false
+		r_node.reset()
+
+	var claw1: BulletBetrayalDragonClawStrike = level.claw_strikes_container.get_node("DragonClaw1_WestSlash")
+	claw1.phase_offset = 0.0
+	claw1.reset()
+	claw1.active = true
+	player.respawn(Vector2(2990.0, 394.0))
+	player.is_invulnerable = false
+	for _i in range(2):
+		await get_tree().physics_frame
+	claw1._physics_process(1.85) # dormant=1.75 -> SHADOW_WARNING
+	assert_eq(claw1.state, BulletBetrayalDragonClawStrike.State.SHADOW_WARNING, "DragonClaw1 enters SHADOW_WARNING telegraph")
+	assert_true(player.is_alive, "Player survives DragonClaw1 SHADOW_WARNING phase")
+	assert_true(not player.is_position_safe_for_revive(Vector2(2990.0, 394.0)), "Safe revive rejects position inside claw shadow footprint")
+	claw1._physics_process(1.12) # warning=1.05 -> SLASHING
+	await get_tree().physics_frame
+	assert_true(claw1.state == BulletBetrayalDragonClawStrike.State.SLASHING or claw1.state == BulletBetrayalDragonClawStrike.State.EMBEDDED, "DragonClaw1 slashes down across marked floor strip")
+	assert_true(not player.is_alive, "Giant claw strike deals instant 1-hit player death")
+	claw1.active = false
+	claw1.reset()
+
+	# 5. Restore Fire Drakes: test WINDUP facing lock, BREATHING completion out-of-range, 1-bullet kill while breathing & extinguish
 	if level.ambushes_container:
 		for amb in level.ambushes_container.get_children():
 			if amb is Area2D:
 				amb.monitoring = true
 				if amb.has_method("reset"):
 					amb.reset()
-	player.respawn(Vector2(70.0, 394.0))
-	player.is_invulnerable = true
 	for st in saved_enemy_states:
 		var en: Node = st["node"]
 		en.collision_layer = st["layer"]
@@ -6313,55 +6302,82 @@ func test_level_16_ashen_gates() -> void:
 		if hcol:
 			hcol.disabled = st["hurtbox_disabled"]
 		en.process_mode = st["proc"]
-	for _i in range(30):
+
+	var drake1: BulletBetrayalFireDrake = level.enemies_container.get_node("FireDrake1_NestWatcher")
+	drake1.patrol_distance = 0.0
+	drake1._cooldown_timer = 0.0
+	player.respawn(Vector2(385.0, 374.0))
+	player.is_invulnerable = false
+	for _i in range(4):
 		await get_tree().physics_frame
-	assert_eq(level._enemies_eliminated, 0, "No Stage 16 enemy dies spontaneously before combat")
+	assert_eq(drake1.breath_state, BulletBetrayalFireDrake.BreathState.WINDUP, "FireDrake1 enters WINDUP when player enters detection range")
+	assert_eq(drake1.facing_direction, -1, "FireDrake1 locks facing LEFT toward player")
+	assert_eq(get_tree().get_nodes_in_group("enemy_bullets").size(), 0, "Zero enemy bullets spawned by FireDrake1")
 
-	var gunner5: BulletBetrayalInfernalGunner = level.enemies_container.get_node("Enemy5_ParapetTwin")
-	var parent_count_before_burst: int = level.enemies_container.get_child_count()
-	gunner5._shoot_timer = 0.01
-	gunner5._aim_and_fire(player, 0.05)
-	assert_true(gunner5._pending_second_shot and level.enemies_container.get_child_count() == parent_count_before_burst + 1, "InfernalGunner fires shot 1 and queues staggered shot 2")
-	gunner5._aim_and_fire(player, 0.30)
-	assert_true(not gunner5._pending_second_shot and level.enemies_container.get_child_count() == parent_count_before_burst + 2, "InfernalGunner fires distinct 2-round staggered volley")
-	gunner5.take_hit(1)
-	assert_true(gunner5.is_dead, "InfernalGunner is eliminated cleanly by 1 single player bullet")
-	assert_eq(level._enemies_eliminated, 1, "InfernalGunner kill increments counter to 1/10")
+	# Move player BEHIND drake mid-windup and verify facing does NOT whip around; finish breath cleanly out of range
+	player.global_position = Vector2(580.0, 374.0)
+	drake1._physics_process(0.68) # completes windup -> BREATHING
+	assert_eq(drake1.breath_state, BulletBetrayalFireDrake.BreathState.BREATHING, "FireDrake1 enters BREATHING state even with player moved behind/away")
+	assert_eq(drake1.facing_direction, -1, "FireDrake1 facing stays strictly locked during WINDUP & BREATHING")
 
-	var amb_sanctum := level.ambushes_container.get_node("AmbushTrigger_AshenSanctum")
-	var stalker9: BulletBetrayalExplosiveRusher = level.enemies_container.get_node("Enemy9_AbyssStalker")
-	player.reset_touch_inputs()
-	player.respawn(Vector2(2610.0, 394.0))
+	# Place player directly inside active left flame cone -> instant 1-hit kill
+	player.global_position = Vector2(445.0, 374.0)
+	for _i in range(2):
+		await get_tree().physics_frame
+	assert_true(not player.is_alive, "FireDrake1 active fire breath kills non-invulnerable player on contact")
+
+	# Reset drake1 to BREATHING via cooldown/windup and verify 1 player bullet kills & extinguishes flame
+	drake1._enter_breathing()
+	assert_true(not drake1.breath_col.disabled, "BreathArea hitbox enabled while BREATHING")
+	player.respawn(Vector2(360.0, 374.0))
 	player.is_invulnerable = true
-	player.velocity = Vector2.ZERO
 	player.facing_direction = 1
+	player._update_facing()
+	player.current_ammo = 10
+	hud.shoot_btn.touch_down.emit()
 	await get_tree().physics_frame
-	hud.right_btn.touch_down.emit()
-	for _i in range(25):
+	hud.shoot_btn.touch_up.emit()
+	for _i in range(18):
 		await get_tree().physics_frame
-		if amb_sanctum._triggered and stalker9.has_ambushed:
+		if drake1.is_dead:
 			break
+	await get_tree().physics_frame
+	assert_true(drake1.is_dead, "Single horizontal bullet passes cleanly through fire stream and kills FireDrake1")
+	assert_true(drake1.breath_col.disabled and not drake1.breath_pivot.visible, "Dead FireDrake1 extinguishes fire breath immediately")
+	assert_eq(level._enemies_eliminated, 1, "FireDrake1 kill increments counter to 1/10")
+
+	# Awaken Zone 2 & Zone 4 concealed ambush drakes and test Safe Revive across all 4 zones + star rules
+	player.respawn(Vector2(1545.0, 339.0))
+	hud.right_btn.touch_down.emit()
+	for _i in range(20):
+		await get_tree().physics_frame
 	hud.right_btn.touch_up.emit()
-	await get_tree().physics_frame
-	await get_tree().physics_frame
-	assert_true(level._sanctum_awakened, "Entering Ashen Sanctum triggers distant dragon roar & omen foreshadowing")
-	assert_true(stalker9.has_ambushed and stalker9.global_position.x < 2645.0 and absf(stalker9.global_position.y - 393.0) < 2.0, "AbyssStalker emerges behind player inside Ground3_AbyssArena (pos=%s)" % str(stalker9.global_position))
-	stalker9.take_hit(1)
-	assert_true(stalker9.is_dead and not stalker9._has_detonated, "1 hit eliminates Enemy9_AbyssStalker cleanly without detonation")
-	assert_eq(level._enemies_eliminated, 2, "AbyssStalker kill increments counter to 2/10")
+	var drake4: BulletBetrayalFireDrake = level.enemies_container.get_node("FireDrake4_JawAmbush")
+	assert_true(drake4.has_ambushed and not drake4.is_dormant, "AmbushTrigger_JawChoke awakens FireDrake4_JawAmbush cleanly")
 
-	var remaining_enemies: Array[BulletBetrayalEnemySoldier] = []
-	for c in level.enemies_container.get_children():
-		if c is BulletBetrayalEnemySoldier and not c.is_dead:
-			remaining_enemies.append(c)
-	assert_eq(remaining_enemies.size(), 8, "8 remaining Stage 16 enemies stay alive")
-	for i in range(4):
-		remaining_enemies[i].take_hit(1)
-	assert_eq(level._enemies_eliminated, 6, "6/10 Stage 16 enemies eliminated cleanly")
+	player.respawn(Vector2(3260.0, 374.0))
+	hud.right_btn.touch_down.emit()
+	for _i in range(22):
+		await get_tree().physics_frame
+	hud.right_btn.touch_up.emit()
+	var drake9: BulletBetrayalFireDrake = level.enemies_container.get_node("FireDrake9_LairCinder")
+	assert_true(drake9.has_ambushed and not drake9.is_dormant, "Corridor-tall AmbushTrigger_DenAltar awakens FireDrake9 regardless of lane")
 
-	# Verify CrumbleLedge state resets cleanly across rewarded revive + safe permanent spawn restore
-	crumble1.trigger_collapse()
-	player.record_safe_position(Vector2(70.0, 394.0))
+	# Verify Safe Revive anchors succeed in ALL 4 ZONES including past x=2860 in Zone 4!
+	assert_true(player.is_position_safe_for_revive(Vector2(410.0, 374.0)), "Safe revive succeeds on Zone 1 NestTerrace_BroodLedge")
+	assert_true(player.is_position_safe_for_revive(Vector2(1010.0, 349.0)), "Safe revive succeeds on Zone 2 MawBridge_LowerJaw1")
+	assert_true(player.is_position_safe_for_revive(Vector2(2770.0, 324.0)), "Safe revive succeeds on Zone 3 RoarSanctuary_Ledge")
+	assert_true(player.is_position_safe_for_revive(Vector2(3740.0, 394.0)), "Safe revive succeeds past 2860px on Zone 4 DenFloor_East")
+
+	# Execute rewarded revive with partial kills (3/10), awake ambush drakes & active traps
+	var drake2: BulletBetrayalFireDrake = level.enemies_container.get_node("FireDrake2_ClutchPerch")
+	drake2.take_hit(1)
+	drake4.take_hit(1)
+	assert_eq(level._enemies_eliminated, 3, "3/10 Fire Drakes defeated before death")
+	slab1.active = true
+	slab1.trigger_roar_wave(1.70, 0.78)
+	player._safe_anchors.clear()
+	player.record_safe_position(Vector2(3740.0, 394.0))
 	player.die()
 	await get_tree().physics_frame
 	if GameManager:
@@ -6369,44 +6385,47 @@ func test_level_16_ashen_gates() -> void:
 	hud.revives_used_in_run = 0
 	hud._on_revive_reward_granted(GameManager.current_run_id if GameManager else -1)
 	await get_tree().physics_frame
-	assert_true(player.is_alive and player.current_ammo == 10, "Rewarded revive restores 1 life & 10 bullets in Stage 16")
-	assert_eq(level._enemies_eliminated, 6, "Enemy kill count (6/10) preserved across revive")
-	assert_eq(crumble1.state, BulletBetrayalCrumblingLedge.State.INTACT, "Crumbling ledges reset cleanly to INTACT upon rewarded revive")
-	assert_true(player.is_position_safe_for_revive(player.global_position), "Revived position passes all Stage 16 permanent safety checks")
-	assert_true(not level.extraction_beacon.is_unlocked, "Extraction beacon stays locked at 6/10")
+	assert_true(player.is_alive and player.current_ammo == 10, "Rewarded revive restores 1 life & 10 bullets")
+	assert_true(absf(player.global_position.x - 3740.0) < 2.0, "Revive restores player cleanly at Zone 4 safe anchor past 2860px")
+	assert_eq(level._enemies_eliminated, 3, "Kill count (3/10) preserved across revive")
+	assert_true(drake9.has_ambushed and not drake9.is_dormant, "Living awakened ambush FireDrake9 stays active across revive")
+	assert_eq(slab1.state, BulletBetrayalRoarSlab.State.INTACT, "Roar slabs reset cleanly to INTACT on revive")
+	assert_true(not level.extraction_beacon.is_unlocked, "Extraction beacon remains locked at 3/10")
 
-	for i in range(4, 8):
-		remaining_enemies[i].take_hit(1)
-	assert_eq(level._enemies_eliminated, 10, "All 10/10 Stage 16 enemies eliminated")
+	for en in level.enemies_container.get_children():
+		if en is BulletBetrayalFireDrake and not en.is_dead:
+			en.take_hit(1)
+	assert_eq(level._enemies_eliminated, 10, "All 10/10 Fire Drakes eliminated")
 	assert_true(level.extraction_beacon.is_unlocked, "Extraction beacon unlocks strictly at 10/10 kills")
 
 	if GameManager:
 		GameManager.revives_used_this_run = 1
 	hud.revives_used_in_run = 1
-	hud.complete_and_record_stage(16, "ASHEN GATES BREACHED", player.current_ammo)
-	assert_eq(SaveManager.get_bb_level_stars(16), 2, "Revived Stage 16 clear strictly records 2 stars (not 3)")
-	assert_true(SaveManager.bb_highest_unlocked_level >= 17, "Clearing Stage 16 unlocks progression toward Stage 17")
+	hud.complete_and_record_stage(16, "ASHEN GATES CLEARED", player.current_ammo)
+	assert_eq(SaveManager.get_bb_level_stars(16), 2, "Revived Stage 16 clear strictly records 2 stars")
+	assert_true(SaveManager.bb_highest_unlocked_level >= 17, "Clearing Stage 16 unlocks Stage 17 slot")
 
 	if GameManager:
 		GameManager.revives_used_this_run = 0
 	hud.revives_used_in_run = 0
-	hud.complete_and_record_stage(16, "ASHEN GATES BREACHED", 4)
+	hud.complete_and_record_stage(16, "ASHEN GATES CLEARED", 5)
 	assert_eq(SaveManager.get_bb_level_stars(16), 3, "Clean Stage 16 clear upgrades best stars to 3")
 
 	if GameManager:
 		GameManager.revives_used_this_run = 1
 	hud.revives_used_in_run = 1
-	hud.complete_and_record_stage(16, "ASHEN GATES BREACHED", 4)
+	hud.complete_and_record_stage(16, "ASHEN GATES CLEARED", 5)
 	assert_eq(SaveManager.get_bb_level_stars(16), 3, "Revived Stage 16 re-clear preserves best 3 stars")
 
 	level.queue_free()
 	await get_tree().physics_frame
 
-	# 6. Non-regression check across Stage 15 & Coin Hell
+	# 6. Stages 1-15 default revive boundary & Coin Hell non-regression
 	var s15_inst := (load("res://scenes/bullet_betrayal/bb_level_15.tscn") as PackedScene).instantiate()
 	add_child(s15_inst)
 	await get_tree().physics_frame
 	assert_eq(s15_inst.get_node("Enemies").get_child_count(), 10, "Stage 15 Summit Fortress remains intact with 10 enemies")
+	assert_eq(s15_inst.get_node("Player").revive_max_x, 2860.0, "Stages 1-15 retain default 2860.0 revive_max_x")
 	s15_inst.queue_free()
 	await get_tree().physics_frame
 
@@ -6420,4 +6439,4 @@ func test_level_16_ashen_gates() -> void:
 	SaveManager.save_data()
 	assert_eq(SaveManager.highest_unlocked_level, orig_ch_highest, "Coin Hell highest unlocked untouched after Stage 16 tests")
 	assert_eq(SaveManager.completed_levels.size(), orig_ch_completed.size(), "Coin Hell completed levels untouched after Stage 16 tests")
-	assert_true(true, "World 4 Stage 16 Ashen Gates fully verified")
+	assert_true(true, "World 4 Stage 16 Ashen Gates (Dragon Infestation) fully verified")

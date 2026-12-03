@@ -1,0 +1,60 @@
+[gd_scene load_steps=5 format=3 uid="uid://bbdragonteeth01"]
+
+[ext_resource type="Script" path="res://scripts/bullet_betrayal/bb_dragon_teeth.gd" id="1_teeth"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_dragon_tooth_up.png" id="2_tup"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_jaw_socket.png" id="3_sock"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_fang"]
+size = Vector2(16, 40)
+
+[node name="BulletBetrayalDragonTeeth" type="Area2D"]
+z_index = 1
+collision_layer = 4
+collision_mask = 1
+script = ExtResource("1_teeth")
+
+[node name="FangClip" type="Control" parent="."]
+clip_contents = true
+layout_mode = 3
+anchors_preset = 0
+offset_left = -14.0
+offset_top = -48.0
+offset_right = 14.0
+mouse_filter = 2
+
+[node name="FangSprite" type="Sprite2D" parent="FangClip"]
+position = Vector2(14, 24)
+texture = ExtResource("2_tup")
+
+[node name="SocketSprite" type="Sprite2D" parent="."]
+position = Vector2(0, 3)
+texture = ExtResource("3_sock")
+
+[node name="WarningGlow" type="ColorRect" parent="."]
+visible = false
+offset_left = -13.0
+offset_top = -5.0
+offset_right = 13.0
+offset_bottom = 1.0
+mouse_filter = 2
+color = Color(1, 0.34, 0.12, 0.78)
+
+[node name="GritParticles" type="CPUParticles2D" parent="."]
+emitting = false
+amount = 10
+lifetime = 0.45
+emission_shape = 3
+emission_rect_extents = Vector2(10, 2)
+direction = Vector2(0, -1)
+spread = 28.0
+gravity = Vector2(0, 260)
+initial_velocity_min = 38.0
+initial_velocity_max = 75.0
+scale_amount_min = 1.5
+scale_amount_max = 2.8
+color = Color(0.88, 0.56, 0.36, 0.9)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -20)
+shape = SubResource("RectangleShape2D_fang")
+disabled = true
