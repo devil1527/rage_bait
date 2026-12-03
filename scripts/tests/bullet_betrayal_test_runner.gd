@@ -6036,7 +6036,11 @@ func test_level_16_ashen_gates() -> void:
 
 	assert_eq(level.hud.current_stage_id, 16, "Stage 16 HUD stage_id is 16")
 	assert_eq(level.hud.stage_label.text, "WORLD 4-1: ASHEN GATES", "HUD displays WORLD 4-1: ASHEN GATES")
-	assert_true(AudioManager and AudioManager._sounds.has("dragon_roar") and AudioManager._sounds.has("fire_breath") and AudioManager._sounds.has("claw_slash"), "AudioManager provides dragon_roar, fire_breath, and claw_slash SFX")
+	assert_true(AudioManager and AudioManager._sounds.has("shoot") and AudioManager._sounds.has("fireball") and AudioManager._sounds.has("dragon_roar"), "AudioManager provides shoot, fireball, and dragon_roar SFX")
+	assert_true(not AudioManager._sounds.has("fire_breath"), "Continuous fire_breath SFX removed cleanly")
+	assert_eq(AudioManager._sounds["dragon_roar"].loop_mode, AudioStreamWAV.LOOP_DISABLED, "dragon_roar SFX does not loop")
+	assert_eq(AudioManager._sounds["fireball"].loop_mode, AudioStreamWAV.LOOP_DISABLED, "fireball SFX does not loop")
+	assert_eq(AudioManager._sounds["shoot"].loop_mode, AudioStreamWAV.LOOP_DISABLED, "shoot SFX does not loop")
 	assert_eq(level.player.current_ammo, 10, "Player starts Stage 16 with exactly 10 bullets")
 	assert_eq(level.player.max_health, 1, "Player starts Stage 16 with 1-life rule")
 	assert_eq(level.player.revive_max_x, 3780.0, "Stage 16 sets stage-scoped revive_max_x = 3780.0")
@@ -6287,7 +6291,7 @@ func test_level_16_ashen_gates() -> void:
 	claw1.active = false
 	claw1.reset()
 
-	# 5. Restore Fire Drakes: test WINDUP facing lock, BREATHING completion out-of-range, 1-bullet kill while breathing & extinguish
+	# 5. Restore Fire Drakes: verify projectile fireball attack, left/right direction, collision, cooldown, non-friendly-fire, & strict 3-sound palette
 	if level.ambushes_container:
 		for amb in level.ambushes_container.get_children():
 			if amb is Area2D:
@@ -6303,6 +6307,43 @@ func test_level_16_ashen_gates() -> void:
 			hcol.disabled = st["hurtbox_disabled"]
 		en.process_mode = st["proc"]
 
+	var sfx_log: Array[String] = []
+	var sfx_cb := func(snd_name: String) -> void:
+		sfx_log.append(snd_name)
+	AudioManager.sfx_played.connect(sfx_cb)
+	SaveManager.sfx_enabled = true
+	AudioManager.stop_all_sfx()
+
+	# Activate all hazards briefly and fire Zone 4 omen: verify ZERO unwanted warning/claw/breath/explosion/roar chatter leaks!
+	for p_node in level.boiling_pools_container.get_children():
+		p_node.active = true
+	for t_node in level.dragon_teeth_container.get_children():
+		t_node.active = true
+	for c_node in level.claw_strikes_container.get_children():
+		c_node.active = true
+	level._trigger_den_omen()
+	for _i in range(45):
+		await get_tree().physics_frame
+	var unwanted_trap_sounds := sfx_log.filter(func(x): return x != "shoot" and x != "fireball" and x != "dragon_roar")
+	assert_eq(unwanted_trap_sounds.size(), 0, "Stage 16 emits zero unwanted warning/trap/voice SFX (%s)" % str(sfx_log))
+	assert_true(not ("dragon_roar" in sfx_log), "Zone 4 Den Altar omen does not play out-of-sequence dragon_roar")
+	for p_node in level.boiling_pools_container.get_children():
+		p_node.active = false
+		p_node.reset()
+	for t_node in level.dragon_teeth_container.get_children():
+		t_node.active = false
+		t_node.reset()
+	for c_node in level.claw_strikes_container.get_children():
+		c_node.active = false
+		c_node.reset()
+	sfx_log.clear()
+
+	# Fire Drake 1 (Left & Right) isolation: pause drakes 2..10 briefly so unit assertions don't collide with other drakes
+	for en in level.enemies_container.get_children():
+		if en.name != "FireDrake1_NestWatcher":
+			en.process_mode = Node.PROCESS_MODE_DISABLED
+
+	# Fire Drake 1 (Left-facing): WINDUP facing lock -> launches single traveling Fireball + 1 fireball SFX -> COOLDOWN
 	var drake1: BulletBetrayalFireDrake = level.enemies_container.get_node("FireDrake1_NestWatcher")
 	drake1.patrol_distance = 0.0
 	drake1._cooldown_timer = 0.0
@@ -6310,30 +6351,73 @@ func test_level_16_ashen_gates() -> void:
 	player.is_invulnerable = false
 	for _i in range(4):
 		await get_tree().physics_frame
-	assert_eq(drake1.breath_state, BulletBetrayalFireDrake.BreathState.WINDUP, "FireDrake1 enters WINDUP when player enters detection range")
+	assert_eq(drake1.attack_state, BulletBetrayalFireDrake.AttackState.WINDUP, "FireDrake1 enters WINDUP when player enters detection range")
 	assert_eq(drake1.facing_direction, -1, "FireDrake1 locks facing LEFT toward player")
-	assert_eq(get_tree().get_nodes_in_group("enemy_bullets").size(), 0, "Zero enemy bullets spawned by FireDrake1")
+	assert_eq(sfx_log.size(), 0, "FireDrake1 windup emits zero warning voice SFX")
+	assert_eq(get_tree().get_nodes_in_group("enemy_bullets").size(), 0, "Zero ordinary enemy bullets spawned by FireDrake1")
 
-	# Move player BEHIND drake mid-windup and verify facing does NOT whip around; finish breath cleanly out of range
+	# Move player BEHIND drake mid-windup: facing stays LEFT, completes into fireball launch!
 	player.global_position = Vector2(580.0, 374.0)
-	drake1._physics_process(0.68) # completes windup -> BREATHING
-	assert_eq(drake1.breath_state, BulletBetrayalFireDrake.BreathState.BREATHING, "FireDrake1 enters BREATHING state even with player moved behind/away")
-	assert_eq(drake1.facing_direction, -1, "FireDrake1 facing stays strictly locked during WINDUP & BREATHING")
-
-	# Place player directly inside active left flame cone -> instant 1-hit kill
-	player.global_position = Vector2(445.0, 374.0)
-	for _i in range(2):
+	drake1._physics_process(0.60) # completes windup -> launches 1 fireball -> COOLDOWN
+	assert_eq(drake1.attack_state, BulletBetrayalFireDrake.AttackState.COOLDOWN, "FireDrake1 transitions WINDUP -> launch -> COOLDOWN")
+	assert_eq(drake1.facing_direction, -1, "FireDrake1 facing stays locked LEFT across windup & launch")
+	assert_eq(sfx_log.size(), 1, "Single fireball launch plays strictly 1 SFX event")
+	assert_eq(sfx_log[0], "fireball", "Dragon attack plays crisp 'fireball' SFX once")
+	var fireballs := get_tree().get_nodes_in_group("dragon_fireballs")
+	assert_eq(fireballs.size(), 1, "Exactly 1 fireball projectile spawned per attack cycle (no continuous beam/spam)")
+	var fb1 := fireballs[0] as BulletBetrayalDragonFireball
+	assert_true(fb1 != null and fb1.direction.x < -0.9, "Left-facing FireDrake1 fireball travels LEFT")
+	assert_true(fb1.sprite != null and fb1.sprite.texture != null and fb1.sprite.texture.get_width() > 14, "Dragon fireball sprite is visibly larger than player bullet (24x16 vs 14x6)")
+	var x_start := fb1.global_position.x
+	for _i in range(10):
 		await get_tree().physics_frame
-	assert_true(not player.is_alive, "FireDrake1 active fire breath kills non-invulnerable player on contact")
+	assert_true(is_instance_valid(fb1) and fb1.global_position.x < x_start - 25.0, "Fireball visibly travels leftward across the level")
+	assert_true(not drake1._can_start_windup(), "FireDrake1 enforces cooldown & min_refire_clearance against fireball spam")
 
-	# Reset drake1 to BREATHING via cooldown/windup and verify 1 player bullet kills & extinguishes flame
-	drake1._enter_breathing()
-	assert_true(not drake1.breath_col.disabled, "BreathArea hitbox enabled while BREATHING")
+	# Verify fireball does NOT harm fellow dragons when passing through another Fire Drake
+	var drake2: BulletBetrayalFireDrake = level.enemies_container.get_node("FireDrake2_ClutchPerch")
+	fb1.global_position = drake2.global_position + Vector2(20.0, 0.0)
+	for _i in range(6):
+		await get_tree().physics_frame
+	assert_true(not drake2.is_dead and is_instance_valid(fb1), "Dragon fireball passes harmlessly past fellow dragons")
+
+	# Verify left-moving fireball kills non-invulnerable player in 1 hit & cleans itself up
+	player.is_invulnerable = false
+	player.global_position = fb1.global_position + Vector2(-14.0, 0.0)
+	for _i in range(4):
+		await get_tree().physics_frame
+	assert_true(not player.is_alive, "Dragon fireball kills player in 1 hit on impact")
+	assert_true(not AudioManager.is_sfx_playing("fireball") and not AudioManager.is_sfx_playing("dragon_roar"), "Player death immediately stops active stage audio")
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	await get_tree().process_frame
+	assert_eq(get_tree().get_nodes_in_group("dragon_fireballs").size(), 0, "Impacted fireball cleans itself up cleanly")
+
+	# Right-facing Fire Drake attack test + direct player-bullet kill & solid wall cleanup
+	sfx_log.clear()
+	player.respawn(Vector2(570.0, 374.0))
+	player.is_invulnerable = false
+	drake1.attack_state = BulletBetrayalFireDrake.AttackState.IDLE
+	drake1._cooldown_timer = 0.0
+	drake1._active_fireball = null
+	for _i in range(4):
+		await get_tree().physics_frame
+	assert_eq(drake1.facing_direction, 1, "FireDrake1 turns RIGHT when player approaches from east")
+	drake1._physics_process(0.60)
+	var right_fbs := get_tree().get_nodes_in_group("dragon_fireballs")
+	assert_eq(right_fbs.size(), 1, "Right-facing FireDrake1 spawns single fireball")
+	var fb_right := right_fbs[0] as BulletBetrayalDragonFireball
+	assert_true(fb_right != null and fb_right.direction.x > 0.9, "Right-facing fireball travels RIGHT")
+	assert_eq(sfx_log, ["fireball"], "Right-facing launch also emits single 'fireball' SFX")
+
+	# Shoot FireDrake1 from the left while a fireball is active -> bullet ignores fireball & kills dragon in 1 hit!
 	player.respawn(Vector2(360.0, 374.0))
 	player.is_invulnerable = true
 	player.facing_direction = 1
 	player._update_facing()
 	player.current_ammo = 10
+	fb_right.global_position = Vector2(440.0, 374.0)
+	sfx_log.clear()
 	hud.shoot_btn.touch_down.emit()
 	await get_tree().physics_frame
 	hud.shoot_btn.touch_up.emit()
@@ -6342,11 +6426,64 @@ func test_level_16_ashen_gates() -> void:
 		if drake1.is_dead:
 			break
 	await get_tree().physics_frame
-	assert_true(drake1.is_dead, "Single horizontal bullet passes cleanly through fire stream and kills FireDrake1")
-	assert_true(drake1.breath_col.disabled and not drake1.breath_pivot.visible, "Dead FireDrake1 extinguishes fire breath immediately")
+	assert_true(drake1.is_dead, "Single player bullet passes past projectiles and kills FireDrake1 in 1 hit")
 	assert_eq(level._enemies_eliminated, 1, "FireDrake1 kill increments counter to 1/10")
+	assert_eq(sfx_log, ["shoot"], "Shooting drake emits strictly 'shoot' SFX (no enemy_kill/warning voice)")
 
-	# Awaken Zone 2 & Zone 4 concealed ambush drakes and test Safe Revive across all 4 zones + star rules
+	# Restore drakes 2..10 & verify sequential multi-dragon fireball audio remains controlled
+	for st in saved_enemy_states:
+		var en_rest: Node = st["node"]
+		if is_instance_valid(en_rest) and en_rest != drake1:
+			en_rest.process_mode = st["proc"]
+	level._reset_hazards_safely()
+
+	sfx_log.clear()
+	var drake3: BulletBetrayalFireDrake = level.enemies_container.get_node("FireDrake3_PalateSentry")
+	var drake5: BulletBetrayalFireDrake = level.enemies_container.get_node("FireDrake5_RoarScout")
+	drake2._launch_fireball()
+	drake3._launch_fireball()
+	drake5._launch_fireball()
+	assert_eq(sfx_log, ["fireball", "fireball", "fireball"], "Sequential dragon attacks emit one clean fireball sound per projectile")
+	level._reset_hazards_safely()
+
+	# Out-of-bounds & solid terrain impact cleanup tests
+	var fb_oob := (load("res://scenes/bullet_betrayal/bb_dragon_fireball.tscn") as PackedScene).instantiate() as BulletBetrayalDragonFireball
+	level.enemies_container.add_child(fb_oob)
+	fb_oob.setup(Vector2.RIGHT, Vector2(3875.0, 300.0), 300.0, null)
+	for _i in range(3):
+		await get_tree().physics_frame
+	await get_tree().process_frame
+	assert_true(not is_instance_valid(fb_oob), "Fireball leaving level bounds cleans up immediately")
+
+	var fb_wall := (load("res://scenes/bullet_betrayal/bb_dragon_fireball.tscn") as PackedScene).instantiate() as BulletBetrayalDragonFireball
+	level.enemies_container.add_child(fb_wall)
+	fb_wall.setup(Vector2.RIGHT, Vector2(3378.0, 385.0), 320.0, null)
+	for _i in range(10):
+		await get_tree().physics_frame
+	await get_tree().process_frame
+	assert_true(not is_instance_valid(fb_wall), "Fireball impacting solid terrain frees cleanly")
+
+	# Twin Roar sequences audio test + slot 5 non-preemption under sequential fireball & shoot SFX
+	sfx_log.clear()
+	for r_node in level.roar_slabs_container.get_children():
+		r_node.active = true
+		r_node.reset()
+	assert_true(level.trigger_roar_pulse(1), "Pulse 1 triggers first roar sequence")
+	assert_eq(sfx_log, ["dragon_roar"], "Pulse 1 plays strictly 1 dragon_roar SFX")
+	assert_true(AudioManager._sfx_players[5].playing and AudioManager._sfx_players[5].stream == AudioManager._sounds["dragon_roar"], "dragon_roar plays on dedicated slot 5")
+	level.trigger_roar_pulse(1) # re-entry while cracked must NOT double-play roar
+	AudioManager.play_sfx("fireball")
+	AudioManager.play_sfx("shoot")
+	assert_true(AudioManager._sfx_players[5].playing and AudioManager._sfx_players[5].stream == AudioManager._sounds["dragon_roar"], "Fireball and gunshot SFX on slots 0..4 never interrupt dragon_roar on slot 5")
+	assert_eq(sfx_log.count("dragon_roar"), 1, "Re-entering active roar wave emits zero duplicate dragon_roar SFX")
+	assert_true(level.trigger_roar_pulse(2), "Pulse 2 triggers second roar sequence")
+	assert_eq(sfx_log.count("dragon_roar"), 2, "Second roar sequence plays second prominent dragon_roar SFX")
+	for r_node in level.roar_slabs_container.get_children():
+		r_node.active = false
+		r_node.reset()
+
+	# Awaken Zone 2 & Zone 4 concealed ambush drakes silently (with cooldown buffer so neither fires prematurely during walk)
+	sfx_log.clear()
 	player.respawn(Vector2(1545.0, 339.0))
 	hud.right_btn.touch_down.emit()
 	for _i in range(20):
@@ -6355,6 +6492,11 @@ func test_level_16_ashen_gates() -> void:
 	var drake4: BulletBetrayalFireDrake = level.enemies_container.get_node("FireDrake4_JawAmbush")
 	assert_true(drake4.has_ambushed and not drake4.is_dormant, "AmbushTrigger_JawChoke awakens FireDrake4_JawAmbush cleanly")
 
+	# Reset Zone 4 patrols & clear fireballs before walking DenAltar trigger so drake8 doesn't shoot during ambush check
+	level.enemies_container.get_node("FireDrake8_DenStalker").reset()
+	level.enemies_container.get_node("FireDrake10_AbyssMatriarch").reset()
+	level._reset_hazards_safely()
+	sfx_log.clear()
 	player.respawn(Vector2(3260.0, 374.0))
 	hud.right_btn.touch_down.emit()
 	for _i in range(22):
@@ -6362,22 +6504,36 @@ func test_level_16_ashen_gates() -> void:
 	hud.right_btn.touch_up.emit()
 	var drake9: BulletBetrayalFireDrake = level.enemies_container.get_node("FireDrake9_LairCinder")
 	assert_true(drake9.has_ambushed and not drake9.is_dormant, "Corridor-tall AmbushTrigger_DenAltar awakens FireDrake9 regardless of lane")
+	var ambush_non_fireball := sfx_log.filter(func(x): return x != "fireball")
+	assert_eq(ambush_non_fireball.size(), 0, "Concealed dragon awakenings emit zero unwanted warning/voice SFX (%s)" % str(sfx_log))
 
-	# Verify Safe Revive anchors succeed in ALL 4 ZONES including past x=2860 in Zone 4!
+	# Verify Safe Revive anchors succeed across all 4 zones AND reject in-flight fireball proximity
+	level.enemies_container.get_node("FireDrake7_SanctumWatcher").reset()
+	level.enemies_container.get_node("FireDrake10_AbyssMatriarch").reset()
+	level._reset_hazards_safely()
+	await get_tree().physics_frame
+	var fb_block := (load("res://scenes/bullet_betrayal/bb_dragon_fireball.tscn") as PackedScene).instantiate() as BulletBetrayalDragonFireball
+	level.enemies_container.add_child(fb_block)
+	fb_block.setup(Vector2.LEFT, Vector2(3765.0, 394.0), 0.0, null)
+	assert_true(not player.is_position_safe_for_revive(Vector2(3765.0, 394.0)), "Safe revive rejects anchor directly inside active fireball path")
+	fb_block.cleanup_immediately()
+	await get_tree().physics_frame
+	await get_tree().process_frame
 	assert_true(player.is_position_safe_for_revive(Vector2(410.0, 374.0)), "Safe revive succeeds on Zone 1 NestTerrace_BroodLedge")
 	assert_true(player.is_position_safe_for_revive(Vector2(1010.0, 349.0)), "Safe revive succeeds on Zone 2 MawBridge_LowerJaw1")
 	assert_true(player.is_position_safe_for_revive(Vector2(2770.0, 324.0)), "Safe revive succeeds on Zone 3 RoarSanctuary_Ledge")
-	assert_true(player.is_position_safe_for_revive(Vector2(3740.0, 394.0)), "Safe revive succeeds past 2860px on Zone 4 DenFloor_East")
+	assert_true(player.is_position_safe_for_revive(Vector2(3765.0, 394.0)), "Safe revive succeeds past 2860px on Zone 4 DenFloor_East")
 
+	AudioManager.sfx_played.disconnect(sfx_cb)
 	# Execute rewarded revive with partial kills (3/10), awake ambush drakes & active traps
-	var drake2: BulletBetrayalFireDrake = level.enemies_container.get_node("FireDrake2_ClutchPerch")
-	drake2.take_hit(1)
+	var drake2_rem: BulletBetrayalFireDrake = level.enemies_container.get_node("FireDrake2_ClutchPerch")
+	drake2_rem.take_hit(1)
 	drake4.take_hit(1)
 	assert_eq(level._enemies_eliminated, 3, "3/10 Fire Drakes defeated before death")
 	slab1.active = true
 	slab1.trigger_roar_wave(1.70, 0.78)
 	player._safe_anchors.clear()
-	player.record_safe_position(Vector2(3740.0, 394.0))
+	player.record_safe_position(Vector2(3765.0, 394.0))
 	player.die()
 	await get_tree().physics_frame
 	if GameManager:
@@ -6386,7 +6542,7 @@ func test_level_16_ashen_gates() -> void:
 	hud._on_revive_reward_granted(GameManager.current_run_id if GameManager else -1)
 	await get_tree().physics_frame
 	assert_true(player.is_alive and player.current_ammo == 10, "Rewarded revive restores 1 life & 10 bullets")
-	assert_true(absf(player.global_position.x - 3740.0) < 2.0, "Revive restores player cleanly at Zone 4 safe anchor past 2860px")
+	assert_true(absf(player.global_position.x - 3765.0) < 2.0, "Revive restores player cleanly at Zone 4 safe anchor past 2860px")
 	assert_eq(level._enemies_eliminated, 3, "Kill count (3/10) preserved across revive")
 	assert_true(drake9.has_ambushed and not drake9.is_dormant, "Living awakened ambush FireDrake9 stays active across revive")
 	assert_eq(slab1.state, BulletBetrayalRoarSlab.State.INTACT, "Roar slabs reset cleanly to INTACT on revive")
@@ -6419,6 +6575,7 @@ func test_level_16_ashen_gates() -> void:
 
 	level.queue_free()
 	await get_tree().physics_frame
+	assert_true(AudioManager._stage_sfx_allowlist.is_empty(), "Exiting Stage 16 restores unrestricted SFX palette for all other stages")
 
 	# 6. Stages 1-15 default revive boundary & Coin Hell non-regression
 	var s15_inst := (load("res://scenes/bullet_betrayal/bb_level_15.tscn") as PackedScene).instantiate()

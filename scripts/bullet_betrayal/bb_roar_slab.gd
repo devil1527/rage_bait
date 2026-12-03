@@ -112,8 +112,6 @@ func _enter_shaking() -> void:
 	if debris_particles:
 		debris_particles.restart()
 		debris_particles.emitting = true
-	if AudioManager:
-		AudioManager.play_sfx("warning")
 	slab_shaking.emit()
 
 func _collapse_now() -> void:
@@ -125,8 +123,6 @@ func _collapse_now() -> void:
 		cracks_glow.visible = false
 	if ghost_outline:
 		ghost_outline.visible = true
-	if AudioManager:
-		AudioManager.play_sfx("land")
 	slab_collapsed.emit()
 
 func _physics_process(delta: float) -> void:

@@ -917,20 +917,25 @@ revive_max_x = 3780.0
 position = Vector2(495, 376)
 patrol_distance = 45.0
 detection_range = 320.0
-breath_range = 115.0
+windup_duration = 0.55
+cooldown_duration = 1.65
+fireball_speed = 250.0
 
 [node name="FireDrake2_ClutchPerch" parent="Enemies" instance=ExtResource("4_drk")]
 position = Vector2(865, 331)
 patrol_distance = 18.0
 detection_range = 310.0
-breath_range = 120.0
-breath_angle_deg = 22.0
+windup_duration = 0.55
+cooldown_duration = 1.75
+fireball_speed = 255.0
 
 [node name="FireDrake3_PalateSentry" parent="Enemies" instance=ExtResource("4_drk")]
 position = Vector2(1445, 326)
 patrol_distance = 22.0
 detection_range = 320.0
-breath_range = 115.0
+windup_duration = 0.55
+cooldown_duration = 1.65
+fireball_speed = 255.0
 
 [node name="FireDrake4_JawAmbush" parent="Enemies" instance=ExtResource("4_drk")]
 position = Vector2(1705, 341)
@@ -938,31 +943,41 @@ patrol_distance = 0.0
 detection_range = 280.0
 is_ambush = true
 ambush_type = 4
-breath_range = 110.0
+windup_duration = 0.52
+cooldown_duration = 1.75
+fireball_speed = 255.0
 
 [node name="FireDrake5_RoarScout" parent="Enemies" instance=ExtResource("4_drk")]
 position = Vector2(1875, 336)
 patrol_distance = 25.0
 detection_range = 310.0
-breath_range = 115.0
+windup_duration = 0.55
+cooldown_duration = 1.75
+fireball_speed = 250.0
 
 [node name="FireDrake6_SpineDrifter" parent="Enemies" instance=ExtResource("4_drk")]
 position = Vector2(2345, 301)
 patrol_distance = 14.0
 detection_range = 320.0
-breath_range = 115.0
+windup_duration = 0.55
+cooldown_duration = 1.70
+fireball_speed = 260.0
 
 [node name="FireDrake7_SanctumWatcher" parent="Enemies" instance=ExtResource("4_drk")]
 position = Vector2(2825, 326)
 patrol_distance = 24.0
 detection_range = 310.0
-breath_range = 115.0
+windup_duration = 0.55
+cooldown_duration = 1.70
+fireball_speed = 255.0
 
 [node name="FireDrake8_DenStalker" parent="Enemies" instance=ExtResource("4_drk")]
 position = Vector2(3015, 396)
 patrol_distance = 48.0
 detection_range = 330.0
-breath_range = 120.0
+windup_duration = 0.55
+cooldown_duration = 1.65
+fireball_speed = 260.0
 
 [node name="FireDrake9_LairCinder" parent="Enemies" instance=ExtResource("4_drk")]
 position = Vector2(3450, 341)
@@ -970,16 +985,17 @@ patrol_distance = 0.0
 detection_range = 290.0
 is_ambush = true
 ambush_type = 4
-breath_range = 115.0
+windup_duration = 0.52
+cooldown_duration = 1.70
+fireball_speed = 260.0
 
 [node name="FireDrake10_AbyssMatriarch" parent="Enemies" instance=ExtResource("4_drk")]
 position = Vector2(3665, 396)
 patrol_distance = 35.0
 detection_range = 350.0
-windup_duration = 0.52
-breath_duration = 0.82
-cooldown_duration = 1.2
-breath_range = 135.0
+windup_duration = 0.48
+cooldown_duration = 1.45
+fireball_speed = 275.0
 is_alpha_matriarch = true
 
 [node name="Ambushes" type="Node2D" parent="."]

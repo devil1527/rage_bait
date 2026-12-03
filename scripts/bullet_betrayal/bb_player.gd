@@ -682,18 +682,21 @@ func _is_current_area_clear_of_hazards(pos: Vector2) -> bool:
 			if bool(node.call("is_rune_threatening_at", pos)):
 				return false
 
-	# World 4 Stage 16 dragon-lair hazards and Fire Drake breath streams
+	# World 4 Stage 16 dragon-lair hazards and in-flight dragon fireballs
 	var lair_threat_groups := [
 		["boiling_pools", "is_pool_threatening_at"],
 		["dragon_teeth", "is_teeth_threatening_at"],
 		["dragon_claw_strikes", "is_claw_threatening_at"],
-		["fire_drakes", "is_breath_threatening_at"],
 	]
 	for spec in lair_threat_groups:
 		for node in tree.get_nodes_in_group(spec[0]):
 			if is_instance_valid(node) and node is Node2D and node.has_method(spec[1]):
 				if bool(node.call(spec[1], pos)):
 					return false
+	for fb in tree.get_nodes_in_group("dragon_fireballs"):
+		if is_instance_valid(fb) and fb is Node2D:
+			if absf(fb.global_position.x - pos.x) < 42.0 and absf(fb.global_position.y - pos.y) < 28.0:
+				return false
 
 	# Living enemy soldiers and explosive rushers (safe threshold: 50px)
 	var enemies := tree.get_nodes_in_group("enemies")

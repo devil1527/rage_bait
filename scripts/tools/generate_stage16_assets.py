@@ -359,6 +359,33 @@ def create_dragon_claw_assets() -> None:
 	sh.save(SPRITES_DIR / "bb_claw_shadow.png")
 
 
+def create_dragon_fireball() -> None:
+	# 24x16 bright orange/red fiery dragon fireball projectile pointing RIGHT (+X)
+	img = Image.new("RGBA", (24, 16), (0, 0, 0, 0))
+	d = ImageDraw.Draw(img)
+
+	# Outer blazing crimson-red comet envelope & trailing flame tongues
+	d.polygon([
+		(1, 7), (4, 4), (7, 5), (10, 2), (16, 2), (21, 5), (23, 7), (23, 8),
+		(21, 10), (16, 13), (10, 13), (7, 10), (4, 11), (1, 8)
+	], fill=(224, 42, 16, 240))
+	# Trailing detached hot ember flecks
+	d.rectangle([0, 4, 2, 5], fill=(242, 74, 22, 195))
+	d.rectangle([0, 10, 2, 11], fill=(242, 74, 22, 195))
+	d.point((3, 2), fill=(255, 132, 34, 200))
+	d.point((3, 13), fill=(255, 132, 34, 200))
+
+	# Molten bright-orange inner fireball body (12x8 core)
+	d.ellipse([9, 3, 22, 12], fill=(255, 128, 22, 255))
+	d.polygon([(5, 7), (11, 5), (12, 10), (5, 8)], fill=(255, 152, 38, 240))
+
+	# Incandescent gold & white-hot core highlight toward nose
+	d.ellipse([13, 5, 21, 10], fill=(255, 222, 92, 255))
+	d.rectangle([16, 6, 19, 9], fill=(255, 252, 218, 255))
+
+	img.save(SPRITES_DIR / "bb_dragon_fireball.png")
+
+
 def create_roar_and_lair_props() -> None:
 	# 48x22 fractured vertebra/basalt Roar Slab tile
 	slab = Image.new("RGBA", (48, 22), (0, 0, 0, 0))
@@ -462,6 +489,7 @@ def main() -> None:
 	create_fire_breath_stream()
 	create_dragon_teeth_assets()
 	create_dragon_claw_assets()
+	create_dragon_fireball()
 	create_roar_and_lair_props()
 	print("Generated Stage 16 Dragon Infestation sprites successfully.")
 

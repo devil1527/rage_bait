@@ -30,6 +30,8 @@ const ENEMY_BULLET_SCENE: PackedScene = preload("res://scenes/bullet_betrayal/bb
 @export var gravity: float = 1100.0
 @export var is_ambush: bool = false
 @export var ambush_type: AmbushType = AmbushType.NONE
+@export var play_ambush_sfx: bool = true
+@export var play_hit_sfx: bool = true
 
 var current_health: int = 1
 var facing_direction: int = -1 # -1 = Left, 1 = Right
@@ -272,7 +274,8 @@ func trigger_ambush(active_player: Node2D = null) -> void:
 	# Visual pop-up and alert telegraph ONCE
 	if alert_icon:
 		alert_icon.visible = true
-	AudioManager.play_sfx("warning")
+	if play_ambush_sfx:
+		AudioManager.play_sfx("warning")
 	
 	# Reaction window: 0.8s buffer before the enemy fires its first bullet
 	_shoot_timer = 0.8
@@ -303,8 +306,9 @@ func take_hit(damage: int = 1) -> void:
 			collision_shape.set_deferred("disabled", true)
 		if hurtbox_col:
 			hurtbox_col.set_deferred("disabled", true)
-			
-		AudioManager.play_sfx("enemy_kill")
+
+		if play_hit_sfx:
+			AudioManager.play_sfx("enemy_kill")
 		eliminated.emit()
 
 		# Defeat animation: red flash, squish, and fade out
@@ -316,7 +320,8 @@ func take_hit(damage: int = 1) -> void:
 		tween.tween_callback(queue_free)
 	else:
 		# Partial damage feedback: enemy took a hit but survived
-		AudioManager.play_sfx("enemy_hit")
+		if play_hit_sfx:
+			AudioManager.play_sfx("enemy_hit")
 		if sprite:
 			var hit_tween := create_tween()
 			hit_tween.tween_property(sprite, "modulate", Color(2.5, 0.3, 0.3, 1.0), 0.05)

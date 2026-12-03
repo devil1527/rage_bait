@@ -15,6 +15,7 @@ const ARCADE_SCENE: String = "res://scenes/ui/main_menu.tscn"
 const TOTAL_REQUIRED_ENEMIES: int = 10
 const STAGE_REVIVE_MIN_X: float = 50.0
 const STAGE_REVIVE_MAX_X: float = 3780.0
+const STAGE_SFX_PALETTE: PackedStringArray = ["shoot", "fireball", "dragon_roar"]
 
 @onready var player: BulletBetrayalPlayer = $Player
 @onready var hud: BulletBetrayalHUD = $HUD
@@ -47,9 +48,15 @@ func _ready() -> void:
 		GameManager.revives_used_this_run = 0
 		GameManager.current_run_id += 1
 
+	if AudioManager:
+		AudioManager.stop_all_sfx()
+		AudioManager.set_stage_sfx_allowlist(STAGE_SFX_PALETTE, get_instance_id())
+
 	if player:
 		player.revive_min_x = STAGE_REVIVE_MIN_X
 		player.revive_max_x = STAGE_REVIVE_MAX_X
+		if not player.player_died.is_connected(_on_player_died):
+			player.player_died.connect(_on_player_died)
 
 	if hud and player:
 		hud.current_stage_id = 16
@@ -87,13 +94,13 @@ func _connect_lair_triggers() -> void:
 	if not ambushes_container:
 		return
 	var roar_trig_west := ambushes_container.get_node_or_null("RoarTrigger_West")
-	if roar_trig_west and roar_trig_west is Area2D:
+	if roar_trig_west and roar_trig_west is Area2D and not roar_trig_west.body_entered.is_connected(_on_roar_pulse_west_entered):
 		roar_trig_west.body_entered.connect(_on_roar_pulse_west_entered)
 	var roar_trig_spur := ambushes_container.get_node_or_null("RoarTrigger_Spur")
-	if roar_trig_spur and roar_trig_spur is Area2D:
+	if roar_trig_spur and roar_trig_spur is Area2D and not roar_trig_spur.body_entered.is_connected(_on_roar_pulse_spur_entered):
 		roar_trig_spur.body_entered.connect(_on_roar_pulse_spur_entered)
 	var den_trig := ambushes_container.get_node_or_null("AmbushTrigger_DenAltar")
-	if den_trig and den_trig is Area2D:
+	if den_trig and den_trig is Area2D and not den_trig.body_entered.is_connected(_on_den_altar_entered):
 		den_trig.body_entered.connect(_on_den_altar_entered)
 
 func _update_camera_framing() -> void:
@@ -121,6 +128,14 @@ func _update_camera_framing() -> void:
 func _exit_tree() -> void:
 	if GameManager:
 		GameManager.is_gameplay_active = false
+	if AudioManager:
+		AudioManager.stop_all_sfx()
+		AudioManager.clear_stage_sfx_allowlist(get_instance_id())
+
+func _on_player_died() -> void:
+	_tremor_time = 0.0
+	if AudioManager:
+		AudioManager.stop_all_sfx()
 
 func _setup_enemy_signals() -> void:
 	if not enemies_container:
@@ -209,8 +224,6 @@ func _on_den_altar_entered(body: Node2D) -> void:
 
 func _trigger_den_omen() -> void:
 	_tremor_time = 0.52
-	if AudioManager:
-		AudioManager.play_sfx("dragon_roar")
 	_show_alert_banner("⚠ ENTERING THE DRAGON'S DEN ⚠", Color(1.0, 0.34, 0.18, 1.0), 2.0)
 
 func _process(delta: float) -> void:
@@ -264,6 +277,14 @@ func _on_extraction_reached() -> void:
 			AudioManager.play_sfx("complete")
 
 func _reset_hazards_safely() -> void:
+	var tree := get_tree()
+	if tree:
+		for fb in tree.get_nodes_in_group("dragon_fireballs"):
+			if fb and is_instance_valid(fb):
+				if fb.has_method("cleanup_immediately"):
+					fb.call("cleanup_immediately")
+				else:
+					fb.queue_free()
 	for container in [boiling_pools_container, dragon_teeth_container, roar_slabs_container, claw_strikes_container]:
 		if not container:
 			continue
@@ -275,10 +296,10 @@ func _reset_hazards_safely() -> void:
 			if enemy and is_instance_valid(enemy) and "is_dead" in enemy and not enemy.is_dead:
 				if enemy.has_method("extinguish_and_cool_down"):
 					enemy.call("extinguish_and_cool_down")
-				elif enemy.has_method("_extinguish_fire_breath"):
-					enemy.call("_extinguish_fire_breath")
 
 func _on_player_revived() -> void:
+	if AudioManager:
+		AudioManager.stop_all_sfx()
 	_reset_hazards_safely()
 	if player:
 		player.revive_min_x = STAGE_REVIVE_MIN_X
@@ -296,6 +317,8 @@ func _on_player_revived() -> void:
 		hud.update_targets(_enemies_eliminated, TOTAL_REQUIRED_ENEMIES)
 
 func restart_level() -> void:
+	if AudioManager:
+		AudioManager.stop_all_sfx()
 	if hud:
 		hud.reset_touch_controls()
 	get_tree().paused = false
@@ -304,6 +327,9 @@ func restart_level() -> void:
 func return_to_menu() -> void:
 	if GameManager:
 		GameManager.is_gameplay_active = false
+	if AudioManager:
+		AudioManager.stop_all_sfx()
+		AudioManager.clear_stage_sfx_allowlist(get_instance_id())
 	if hud:
 		hud.reset_touch_controls()
 	get_tree().paused = false
@@ -312,6 +338,9 @@ func return_to_menu() -> void:
 func _on_arcade_requested() -> void:
 	if GameManager:
 		GameManager.is_gameplay_active = false
+	if AudioManager:
+		AudioManager.stop_all_sfx()
+		AudioManager.clear_stage_sfx_allowlist(get_instance_id())
 	if hud:
 		hud.reset_touch_controls()
 	get_tree().paused = false

@@ -1,17 +1,13 @@
-[gd_scene load_steps=7 format=3 uid="uid://bbfiredrake01"]
+[gd_scene load_steps=6 format=3 uid="uid://bbfiredrake01"]
 
 [ext_resource type="Script" path="res://scripts/bullet_betrayal/bb_fire_drake.gd" id="1_drk"]
 [ext_resource type="Texture2D" path="res://assets/sprites/bb_drake_idle.png" id="2_tex"]
-[ext_resource type="Texture2D" path="res://assets/sprites/bb_fire_breath_stream.png" id="3_fire"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
 size = Vector2(24, 24)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_hurt"]
 size = Vector2(28, 26)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_breath"]
-size = Vector2(109, 14)
 
 [node name="BulletBetrayalFireDrake" type="CharacterBody2D"]
 z_index = 1
@@ -36,71 +32,39 @@ shape = SubResource("RectangleShape2D_hurt")
 [node name="MuzzlePos" type="Marker2D" parent="."]
 position = Vector2(-18, -2)
 
-[node name="InhaleGlow" type="ColorRect" parent="."]
-visible = false
-offset_left = -20.0
-offset_top = -5.0
-offset_right = -14.0
-offset_bottom = 1.0
-mouse_filter = 2
-color = Color(1, 0.62, 0.16, 0.52)
-
 [node name="MouthAnchor" type="Marker2D" parent="."]
-position = Vector2(-15, -2)
+position = Vector2(-16, -2)
 
-[node name="BreathPivot" type="Node2D" parent="MouthAnchor"]
-visible = false
+[node name="ChargeParticles" type="CPUParticles2D" parent="MouthAnchor"]
+emitting = false
+amount = 6
+lifetime = 0.25
+direction = Vector2(-1, 0)
+spread = 35.0
+gravity = Vector2(0, -10)
+initial_velocity_min = 8.0
+initial_velocity_max = 20.0
+scale_amount_min = 1.2
+scale_amount_max = 2.2
+color = Color(1, 0.62, 0.14, 0.9)
 
-[node name="WarningJetLine" type="ColorRect" parent="MouthAnchor/BreathPivot"]
+[node name="ChargeGlow" type="ColorRect" parent="."]
 visible = false
-offset_left = 2.0
-offset_top = -1.0
-offset_right = 115.0
+offset_left = -21.0
+offset_top = -5.0
+offset_right = -15.0
 offset_bottom = 1.0
 mouse_filter = 2
-color = Color(1, 0.38, 0.1, 0.42)
+color = Color(1, 0.66, 0.16, 0.72)
 
-[node name="BreathSprite" type="Sprite2D" parent="MouthAnchor/BreathPivot"]
+[node name="LaunchFlash" type="ColorRect" parent="."]
 visible = false
-texture_repeat = 2
-position = Vector2(60.5, 0)
-texture = ExtResource("3_fire")
-region_enabled = true
-region_rect = Rect2(0, 0, 109, 20)
-
-[node name="BreathCore" type="ColorRect" parent="MouthAnchor/BreathPivot"]
-visible = false
-offset_left = 6.0
-offset_top = -3.0
-offset_right = 109.0
+offset_left = -23.0
+offset_top = -7.0
+offset_right = -13.0
 offset_bottom = 3.0
 mouse_filter = 2
-color = Color(1, 0.92, 0.56, 0.48)
-
-[node name="BreathParticles" type="CPUParticles2D" parent="MouthAnchor/BreathPivot"]
-position = Vector2(8, 0)
-emitting = false
-amount = 14
-lifetime = 0.42
-direction = Vector2(1, 0)
-spread = 14.0
-gravity = Vector2(0, -18)
-initial_velocity_min = 82.0
-initial_velocity_max = 128.0
-scale_amount_min = 1.6
-scale_amount_max = 3.2
-color = Color(1, 0.68, 0.2, 0.88)
-
-[node name="BreathArea" type="Area2D" parent="MouthAnchor/BreathPivot" groups=["hazards"]]
-collision_layer = 4
-collision_mask = 1
-monitoring = false
-monitorable = false
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="MouthAnchor/BreathPivot/BreathArea"]
-position = Vector2(60.5, 0)
-shape = SubResource("RectangleShape2D_breath")
-disabled = true
+color = Color(1, 0.86, 0.36, 0.92)
 
 [node name="AlertIcon" type="Label" parent="."]
 visible = false

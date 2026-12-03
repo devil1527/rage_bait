@@ -151,12 +151,8 @@ func _sync_state(_delta: float) -> void:
 
 	if state != prev:
 		if state == State.RUMBLE_WARNING:
-			if AudioManager:
-				AudioManager.play_sfx("warning")
 			rumble_started.emit()
 		elif state == State.EXTENDED:
-			if AudioManager:
-				AudioManager.play_sfx("claw_slash")
 			teeth_snapped.emit()
 		elif state == State.RETRACTED:
 			teeth_retracted.emit()

@@ -125,12 +125,8 @@ func _sync_state(_delta: float) -> void:
 
 	if state != prev:
 		if state == State.SHADOW_WARNING:
-			if AudioManager:
-				AudioManager.play_sfx("warning")
 			shadow_warning_started.emit()
 		elif state == State.SLASHING:
-			if AudioManager:
-				AudioManager.play_sfx("claw_slash")
 			if impact_particles:
 				impact_particles.restart()
 				impact_particles.emitting = true

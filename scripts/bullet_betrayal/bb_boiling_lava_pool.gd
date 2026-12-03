@@ -142,12 +142,8 @@ func _sync_state(_delta: float) -> void:
 
 	if state != prev:
 		if state == State.SWELL_WARNING:
-			if AudioManager:
-				AudioManager.play_sfx("warning")
 			warning_started.emit()
 		elif state == State.OVERFLOW:
-			if AudioManager:
-				AudioManager.play_sfx("explosion")
 			overflow_started.emit()
 		elif prev == State.OVERFLOW:
 			overflow_ended.emit()

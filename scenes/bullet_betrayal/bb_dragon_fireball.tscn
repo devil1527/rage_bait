@@ -1,0 +1,41 @@
+[gd_scene load_steps=4 format=3 uid="uid://bbdragonfireball01"]
+
+[ext_resource type="Script" path="res://scripts/bullet_betrayal/bb_dragon_fireball.gd" id="1_fball"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_dragon_fireball.png" id="2_tex"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_fball"]
+radius = 6.5
+
+[node name="BulletBetrayalDragonFireball" type="Area2D"]
+z_index = 2
+collision_layer = 256
+collision_mask = 3
+script = ExtResource("1_fball")
+
+[node name="GlowAura" type="ColorRect" parent="."]
+offset_left = -7.0
+offset_top = -7.0
+offset_right = 7.0
+offset_bottom = 7.0
+mouse_filter = 2
+color = Color(1, 0.42, 0.08, 0.36)
+
+[node name="TrailParticles" type="CPUParticles2D" parent="."]
+emitting = true
+amount = 8
+lifetime = 0.22
+local_coords = false
+direction = Vector2(-1, 0)
+spread = 24.0
+gravity = Vector2(0, -14)
+initial_velocity_min = 18.0
+initial_velocity_max = 42.0
+scale_amount_min = 1.4
+scale_amount_max = 2.8
+color = Color(1, 0.48, 0.12, 0.88)
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture = ExtResource("2_tex")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_fball")

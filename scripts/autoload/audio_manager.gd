@@ -3,10 +3,14 @@ extends Node
 ## AudioManager provides retro synth sound effects without external copyright assets.
 ## Respects user SFX setting in SaveManager.
 
+signal sfx_played(sound_name: String)
+
 var _sfx_players: Array[AudioStreamPlayer] = []
 var _sounds: Dictionary = {}
 var _initialized: bool = false
 var _web_audio_unlocked: bool = false
+var _stage_sfx_allowlist: PackedStringArray = PackedStringArray()
+var _allowlist_owner_id: int = 0
 
 func _ready() -> void:
 	if _initialized:
@@ -63,24 +67,78 @@ func _generate_retro_sounds() -> void:
 	_sounds["dry_fire"] = _synth_tone(0.04, 820.0, 750.0, 0.25, "triangle")
 	_sounds["explosion"] = _synth_explosion()
 	_sounds["dragon_roar"] = _synth_dragon_roar()
-	_sounds["fire_breath"] = _synth_fire_breath()
+	_sounds["fireball"] = _synth_fireball()
 	_sounds["claw_slash"] = _synth_claw_slash()
+
+func set_stage_sfx_allowlist(allowed: PackedStringArray, owner_id: int = 0) -> void:
+	_stage_sfx_allowlist = allowed.duplicate()
+	_allowlist_owner_id = owner_id
+
+func clear_stage_sfx_allowlist(owner_id: int = 0) -> void:
+	if owner_id != 0 and _allowlist_owner_id != 0 and owner_id != _allowlist_owner_id:
+		return
+	_stage_sfx_allowlist = PackedStringArray()
+	_allowlist_owner_id = 0
+	for player: AudioStreamPlayer in _sfx_players:
+		player.volume_db = 0.0
+
+func stop_all_sfx() -> void:
+	for player: AudioStreamPlayer in _sfx_players:
+		if player.playing:
+			player.stop()
+		player.stream = null
+		player.volume_db = 0.0
+
+func is_sfx_playing(sound_name: String) -> bool:
+	if not _sounds.has(sound_name):
+		return false
+	var target_stream: AudioStream = _sounds[sound_name]
+	for player: AudioStreamPlayer in _sfx_players:
+		if player.playing and player.stream == target_stream:
+			return true
+	return false
 
 func play_sfx(sound_name: String) -> void:
 	if not SaveManager.sfx_enabled:
 		return
 	if not _sounds.has(sound_name):
 		return
+	if not _stage_sfx_allowlist.is_empty() and not (sound_name in _stage_sfx_allowlist):
+		return
 
-	for player: AudioStreamPlayer in _sfx_players:
+	var target_db: float = 0.0
+	if not _stage_sfx_allowlist.is_empty() and sound_name != "dragon_roar":
+		target_db = -3.5
+
+	# Keep the final pool slot dedicated when playing dragon_roar so gunshots/fireballs never interrupt it.
+	if sound_name == "dragon_roar" and _sfx_players.size() >= 6:
+		var roar_player: AudioStreamPlayer = _sfx_players[5]
+		roar_player.stream = _sounds[sound_name]
+		roar_player.volume_db = 0.0
+		roar_player.play()
+		sfx_played.emit(sound_name)
+		return
+
+	var max_general_slots: int = _sfx_players.size()
+	if max_general_slots >= 6 and (not _stage_sfx_allowlist.is_empty() or _sfx_players[5].playing):
+		max_general_slots = 5
+
+	for idx: int in range(max_general_slots):
+		var player: AudioStreamPlayer = _sfx_players[idx]
 		if not player.playing:
 			player.stream = _sounds[sound_name]
+			player.volume_db = target_db
 			player.play()
+			sfx_played.emit(sound_name)
 			return
 
-	# If all busy, use the first one
-	_sfx_players[0].stream = _sounds[sound_name]
-	_sfx_players[0].play()
+	# If general slots are busy, cycle slot 0 cleanly without disturbing slot 5 roar playback.
+	if max_general_slots > 0:
+		var fallback: AudioStreamPlayer = _sfx_players[0]
+		fallback.stream = _sounds[sound_name]
+		fallback.volume_db = target_db
+		fallback.play()
+		sfx_played.emit(sound_name)
 
 func _synth_tone(duration: float, start_freq: float, end_freq: float, volume: float = 0.5, wave: String = "square") -> AudioStreamWAV:
 	var sample_rate: int = 22050
@@ -228,6 +286,7 @@ func _synth_gunshot() -> AudioStreamWAV:
 	stream.format = AudioStreamWAV.FORMAT_8_BITS
 	stream.mix_rate = sample_rate
 	stream.stereo = false
+	stream.loop_mode = AudioStreamWAV.LOOP_DISABLED
 	stream.data = data
 	return stream
 
@@ -306,7 +365,7 @@ func _synth_dragon_roar() -> AudioStreamWAV:
 		var attack: float = minf(1.0, t * 9.0)
 		var decay: float = 1.0 - (t * t * 0.85)
 		var val: float = (growl * 0.55 + noise * 0.45)
-		var env: float = attack * decay * 0.60
+		var env: float = attack * decay * 0.78
 		var sample_8bit: int = int(clampf((val * env * 120.0) + 128.0, 0.0, 255.0))
 		data[i] = sample_8bit
 
@@ -314,12 +373,13 @@ func _synth_dragon_roar() -> AudioStreamWAV:
 	stream.format = AudioStreamWAV.FORMAT_8_BITS
 	stream.mix_rate = sample_rate
 	stream.stereo = false
+	stream.loop_mode = AudioStreamWAV.LOOP_DISABLED
 	stream.data = data
 	return stream
 
-func _synth_fire_breath() -> AudioStreamWAV:
+func _synth_fireball() -> AudioStreamWAV:
 	var sample_rate: int = 22050
-	var total_samples: int = int(0.52 * float(sample_rate))
+	var total_samples: int = int(0.15 * float(sample_rate))
 	var data := PackedByteArray()
 	data.resize(total_samples)
 
@@ -327,24 +387,25 @@ func _synth_fire_breath() -> AudioStreamWAV:
 	var smooth_noise: float = 0.0
 	for i: int in range(total_samples):
 		var t: float = float(i) / float(total_samples)
-		var freq: float = lerpf(165.0, 95.0, t)
+		var freq: float = lerpf(310.0, 125.0, t * 0.9)
 		phase += (freq * TAU) / float(sample_rate)
 		if phase > TAU:
 			phase -= TAU
 
-		smooth_noise = lerpf(smooth_noise, randf_range(-0.85, 0.85), 0.32)
-		var roar_body: float = (phase / PI) - 1.0
-		var crackle: float = 0.25 if randf() > 0.94 else 0.0
-		var attack: float = minf(1.0, t * 14.0)
-		var release: float = minf(1.0, (1.0 - t) * 5.0)
-		var val: float = clampf(smooth_noise * 0.68 + roar_body * 0.22 + crackle, -1.0, 1.0)
-		var sample_8bit: int = int(clampf((val * attack * release * 0.52 * 120.0) + 128.0, 0.0, 255.0))
+		# Soft triangle pulse + crisp short combustion whoosh (non-vocal, distinct from gunshot & roar)
+		var tri: float = (phase / PI) - 1.0 if phase < PI else 1.0 - ((phase - PI) / PI)
+		smooth_noise = lerpf(smooth_noise, randf_range(-0.75, 0.75), 0.36)
+		var attack: float = minf(1.0, t * 24.0)
+		var decay: float = (1.0 - t) * (1.0 - t * 0.65)
+		var val: float = clampf(tri * 0.38 + smooth_noise * 0.62, -1.0, 1.0)
+		var sample_8bit: int = int(clampf((val * attack * decay * 0.42 * 120.0) + 128.0, 0.0, 255.0))
 		data[i] = sample_8bit
 
 	var stream := AudioStreamWAV.new()
 	stream.format = AudioStreamWAV.FORMAT_8_BITS
 	stream.mix_rate = sample_rate
 	stream.stereo = false
+	stream.loop_mode = AudioStreamWAV.LOOP_DISABLED
 	stream.data = data
 	return stream
 
