@@ -469,10 +469,35 @@ func force_spawn_next_mini_dragon_for_test() -> BulletBetrayalMegaDrake:
 	return _spawn_mini_dragon_at(anchor)
 
 func can_drake_fire_now() -> bool:
-	return _drake_fire_stagger_timer <= 0.0 and not boss_defeated and not level_completed
+	return can_drake_start_windup(null)
+
+func can_drake_start_windup(_drake: Node = null) -> bool:
+	if _drake_fire_stagger_timer > 0.0 or boss_defeated or level_completed:
+		return false
+	if giant_dragon and is_instance_valid(giant_dragon) and giant_dragon.has_method("is_attack_telegraph_or_busy"):
+		if bool(giant_dragon.call("is_attack_telegraph_or_busy")):
+			return false
+	if player and is_instance_valid(player) and _has_dense_corridor_near_player(player.global_position):
+		return false
+	return true
+
+func notify_drake_windup_started(_drake: Node = null) -> void:
+	_drake_fire_stagger_timer = 0.95
 
 func notify_drake_fired() -> void:
-	_drake_fire_stagger_timer = 0.85
+	_drake_fire_stagger_timer = maxf(_drake_fire_stagger_timer, 0.85)
+
+func _has_dense_corridor_near_player(player_pos: Vector2) -> bool:
+	var near_count := 0
+	for fb in get_tree().get_nodes_in_group("dragon_fireballs"):
+		if not is_instance_valid(fb) or not (fb is Node2D):
+			continue
+		var pos := (fb as Node2D).global_position
+		if absf(pos.x - player_pos.x) <= 260.0 and absf(pos.y - player_pos.y) <= 54.0:
+			near_count += 1
+			if near_count >= 2:
+				return true
+	return false
 
 func _on_mini_dragon_eliminated(drake: BulletBetrayalMegaDrake) -> void:
 	if level_completed or boss_defeated or not drake:

@@ -8400,8 +8400,27 @@ func test_level_20_the_last_inferno() -> void:
 	assert_eq(first_drake.sprite.texture.get_size(), Vector2(40, 30), "Mini-dragon uses exact canonical 40x30 Stages 16-19 FireDrake sprite")
 	assert_true(first_drake.pit_kill_y >= 940.0, "Mini-dragon pit_kill_y adapted to expanded 920px arena floor")
 	assert_true(first_drake.global_position.distance_to(level.player.global_position) >= 180.0, "Mini-dragon spawns safely away from player")
+	assert_true(is_equal_approx(level.giant_dragon.base_hunt_speed, 205.0), "Giant Dragon pursuit base speed preserved at original 205.0")
+	assert_true(first_drake.fireball_speed <= 215.0 and first_drake.windup_duration >= 0.70, "Mini-dragon fireball speed reduced ~15% and windup widened cleanly")
 
-	# Phase 1 test before any kills: STRAIGHT shot
+	# Scheduler & overlap safeguards check: dual-drake stagger + boss telegraph mutex + dense corridor guard
+	level.notify_drake_windup_started(first_drake)
+	assert_true(not level.can_drake_start_windup(first_drake), "Dual-drake windup stagger blocks simultaneous mini-dragon fire")
+	level._drake_fire_stagger_timer = 0.0
+	level.giant_dragon._start_attack_telegraph()
+	assert_true(level.giant_dragon._aim_telegraph_root != null and level.giant_dragon._aim_telegraph_root.visible, "Windup activates directional telegraph aim rays")
+	assert_true(not level.can_drake_start_windup(first_drake), "Mini-dragon defers windup while Giant Dragon is telegraphing/launching")
+	level.giant_dragon.clear_active_attacks()
+
+	# Dense corridor scheduling guard: spawning 2 fireballs near player corridor blocks third overlapping windup
+	level._clear_active_projectiles()
+	level.giant_dragon._post_launch_busy_timer = 0.0
+	level.giant_dragon._spawn_pattern_fireball(BulletBetrayalMegaFireball.MotionMode.STRAIGHT, Vector2.LEFT, level.player.global_position + Vector2(80.0, 0.0), {"speed": 100.0})
+	level.giant_dragon._spawn_pattern_fireball(BulletBetrayalMegaFireball.MotionMode.STRAIGHT, Vector2.LEFT, level.player.global_position + Vector2(120.0, 12.0), {"speed": 100.0})
+	assert_true(level._has_dense_corridor_near_player(level.player.global_position) and not level.can_drake_start_windup(first_drake), "Corridor saturation guard blocks drake windup when 2 fireballs already crowd player lane")
+	level._clear_active_projectiles()
+
+	# Phase 1 test before any kills: STRAIGHT shot (~15% slower: 250 -> 212)
 	assert_eq(level.giant_dragon.current_phase, 1, "Phase 1 starts at 0 kills (INFERNO SHOT)")
 	assert_eq(level.giant_dragon.current_phase_name, "INFERNO SHOT", "Phase 1 name == INFERNO SHOT")
 	level._clear_active_projectiles()
@@ -8410,9 +8429,11 @@ func test_level_20_the_last_inferno() -> void:
 	var p1_fbs := level.get_tree().get_nodes_in_group("mega_fireballs")
 	assert_eq(p1_fbs.size(), 1, "Phase 1 INFERNO SHOT launches 1 straight fireball")
 	assert_eq(p1_fbs[0].motion_mode, BulletBetrayalMegaFireball.MotionMode.STRAIGHT, "Phase 1 uses STRAIGHT motion mode")
+	assert_true(p1_fbs[0].speed <= 215.0, "Phase 1 INFERNO SHOT fireball speed slowed ~15% (<= 215)")
 	assert_true(p1_fbs[0].level_max_y >= 900.0, "Giant Dragon fireball vertical limit expanded past old 540px cutoff")
+	assert_eq(level.giant_dragon.get_max_active_fireballs_for_phase(1), 10, "Phase 1 projectile density cap enforced at 10")
 
-	# Deduplication safety check: Kill #1 -> Phase 2 (TWIN ZIGZAG)
+	# Deduplication safety check: Kill #1 -> Phase 2 (TWIN ZIGZAG, 15-18% slower)
 	first_drake.take_hit(1)
 	first_drake.eliminated.emit()
 	level.player.current_ammo -= 1
@@ -8423,13 +8444,14 @@ func test_level_20_the_last_inferno() -> void:
 
 	level._clear_active_projectiles()
 	level.giant_dragon.execute_fireball_pattern()
-	for _p2 in range(18):
+	for _p2 in range(25):
 		await get_tree().physics_frame
 	var p2_fbs := level.get_tree().get_nodes_in_group("mega_fireballs")
 	assert_true(p2_fbs.size() >= 2, "Phase 2 TWIN ZIGZAG fires twin alternating waves")
 	assert_eq(p2_fbs[0].motion_mode, BulletBetrayalMegaFireball.MotionMode.ZIGZAG, "Phase 2 uses ZIGZAG oscillation mode")
+	assert_true(p2_fbs[0].speed <= 200.0 and p2_fbs[0].wave_frequency <= 5.0, "Phase 2 TWIN ZIGZAG slowed 15-18% with readable oscillation")
 
-	# Kill #2 -> Phase 3 (SPIRAL INFERNO)
+	# Kill #2 -> Phase 3 (SPIRAL INFERNO, ~15% slower)
 	var d2 := level.force_spawn_next_mini_dragon_for_test()
 	level.player.current_ammo -= 1
 	d2.take_hit(1)
@@ -8438,12 +8460,13 @@ func test_level_20_the_last_inferno() -> void:
 	assert_eq(level.giant_dragon.current_phase_name, "SPIRAL INFERNO", "Phase 3 name == SPIRAL INFERNO")
 	level._clear_active_projectiles()
 	level.giant_dragon.execute_fireball_pattern()
-	for _p3 in range(22):
+	for _p3 in range(30):
 		await get_tree().physics_frame
 	var p3_fbs := level.get_tree().get_nodes_in_group("mega_fireballs")
 	assert_true(p3_fbs.size() >= 3 and p3_fbs[0].motion_mode == BulletBetrayalMegaFireball.MotionMode.SPIRAL, "Phase 3 spawns SPIRAL curving projectiles")
+	assert_true(p3_fbs[0].speed <= 205.0, "Phase 3 SPIRAL INFERNO fireball speed slowed ~15%")
 
-	# Kill #3 -> Phase 4 (TRIPLE BURST)
+	# Kill #3 -> Phase 4 (TRIPLE BURST, ~15% slower)
 	var d3 := level.force_spawn_next_mini_dragon_for_test()
 	level.player.current_ammo -= 1
 	d3.take_hit(1)
@@ -8455,8 +8478,9 @@ func test_level_20_the_last_inferno() -> void:
 	await get_tree().physics_frame
 	var p4_fbs := level.get_tree().get_nodes_in_group("mega_fireballs")
 	assert_eq(p4_fbs.size(), 3, "Phase 4 TRIPLE BURST spawns 3 diverging trajectory fireballs")
+	assert_true(p4_fbs[0].speed <= 230.0, "Phase 4 TRIPLE BURST speed slowed ~15%")
 
-	# Kill #4 -> Phase 5 (HUNTER FLAMES)
+	# Kill #4 -> Phase 5 (HUNTER FLAMES, ~15% slower & 0.90 rad/s steering)
 	var d4 := level.force_spawn_next_mini_dragon_for_test()
 	level.player.current_ammo -= 1
 	d4.take_hit(1)
@@ -8469,6 +8493,7 @@ func test_level_20_the_last_inferno() -> void:
 	await get_tree().physics_frame
 	var p5_fbs := level.get_tree().get_nodes_in_group("mega_fireballs")
 	assert_true(p5_fbs.size() >= 1 and p5_fbs[0].motion_mode == BulletBetrayalMegaFireball.MotionMode.HOMING, "Phase 5 launches HOMING hunter flames")
+	assert_true(p5_fbs[0].speed <= 190.0 and p5_fbs[0].homing_turn_rate <= 0.92, "Phase 5 HUNTER FLAMES speed <= 190 and steering reduced to ~0.9 rad/s")
 	var init_h_dir: Vector2 = p5_fbs[0].direction
 	level.player.global_position = Vector2(740.0, 424.0)
 	for _hstep in range(18):
@@ -8476,7 +8501,7 @@ func test_level_20_the_last_inferno() -> void:
 	if is_instance_valid(p5_fbs[0]):
 		assert_true(p5_fbs[0].direction.angle_to(init_h_dir) != 0.0, "Phase 5 HOMING fireball steers heading cleanly toward elevated player")
 
-	# Kill #5 -> Phase 6 (REBOUND HELL) bouncing on expanded 820 floor!
+	# Kill #5 -> Phase 6 (REBOUND HELL, ~15% slower bouncing on expanded 820 floor)
 	var d5 := level.force_spawn_next_mini_dragon_for_test()
 	level.player.current_ammo -= 1
 	d5.take_hit(1)
@@ -8488,6 +8513,7 @@ func test_level_20_the_last_inferno() -> void:
 	await get_tree().physics_frame
 	var p6_fbs := level.get_tree().get_nodes_in_group("mega_fireballs")
 	assert_true(p6_fbs.size() == 3 and p6_fbs[0].motion_mode == BulletBetrayalMegaFireball.MotionMode.REBOUND, "Phase 6 launches 3 REBOUND crystal balls")
+	assert_true(p6_fbs[0].speed <= 212.0, "Phase 6 REBOUND HELL speed slowed ~15%")
 	var reb_fb := p6_fbs[0] as BulletBetrayalMegaFireball
 	reb_fb.direction = Vector2(-0.7, 0.7).normalized()
 	reb_fb.global_position = Vector2(540.0, 811.0)
@@ -8495,25 +8521,37 @@ func test_level_20_the_last_inferno() -> void:
 		await get_tree().physics_frame
 	assert_true(is_instance_valid(reb_fb) and reb_fb.bounce_count >= 1 and reb_fb.direction.y < 0.0, "Phase 6 REBOUND fireball reflects cleanly off expanded 820px floor")
 
-	# Kill #6 -> Phase 7 (METEOR RAIN) falling into deep lower arena
+	# Kill #6 -> Phase 7 (METEOR RAIN, extended >=0.90s telegraph warning & non-overlapping columns)
 	var d6 := level.force_spawn_next_mini_dragon_for_test()
 	level.player.current_ammo -= 1
 	d6.take_hit(1)
 	await get_tree().physics_frame
 	assert_eq(level.giant_dragon.current_phase, 7, "Kill #6 transitions to Phase 7")
 	assert_eq(level.giant_dragon.current_phase_name, "METEOR RAIN", "Phase 7 name == METEOR RAIN")
+	var corner_cols := level.giant_dragon._compute_safe_meteor_columns(70.0, 175.0, 3)
+	assert_true(corner_cols[1] - corner_cols[0] >= 140.0 and corner_cols[2] - corner_cols[1] >= 140.0, "Meteor columns maintain >=140px escape gaps even near arena walls")
 	level._clear_active_projectiles()
 	level.giant_dragon.execute_fireball_pattern()
-	for _mwait in range(42):
+	assert_true(level.giant_dragon._last_meteor_delay >= 0.90, "Phase 7 Meteor Rain telegraph delay >= 0.90s")
+	for _mearly in range(42):
+		await get_tree().physics_frame
+	var early_meteors := 0
+	for fb in level.get_tree().get_nodes_in_group("mega_fireballs"):
+		if is_instance_valid(fb) and fb.motion_mode == BulletBetrayalMegaFireball.MotionMode.METEOR:
+			early_meteors += 1
+	assert_eq(early_meteors, 0, "Phase 7 meteors stay in warning telegraph at 0.70s before impact")
+	for _mwait in range(28):
 		await get_tree().physics_frame
 	var p7_fbs := level.get_tree().get_nodes_in_group("mega_fireballs")
+	var meteor_speed_ok := false
 	var has_meteor := false
 	for fb in p7_fbs:
 		if is_instance_valid(fb) and fb.motion_mode == BulletBetrayalMegaFireball.MotionMode.METEOR:
 			has_meteor = true
-	assert_true(has_meteor, "Phase 7 METEOR RAIN spawns falling vertical METEOR comets after telegraph")
+			meteor_speed_ok = fb.speed <= 295.0
+	assert_true(has_meteor and meteor_speed_ok, "Phase 7 METEOR RAIN spawns slower falling meteors after full >=0.90s warning")
 
-	# Kill #7 -> Phase 8 (CROSSFIRE)
+	# Kill #7 -> Phase 8 (CROSSFIRE, staggered portal timing & preserved vertical escape lane)
 	var d7 := level.force_spawn_next_mini_dragon_for_test()
 	level.player.current_ammo -= 1
 	d7.take_hit(1)
@@ -8522,16 +8560,25 @@ func test_level_20_the_last_inferno() -> void:
 	assert_eq(level.giant_dragon.current_phase_name, "CROSSFIRE", "Phase 8 name == CROSSFIRE")
 	level._clear_active_projectiles()
 	var cross_launched := [0]
-	var cross_cb := func(_fb): cross_launched[0] += 1
+	var cross_speeds: Array[float] = []
+	var cross_cb := func(fb):
+		cross_launched[0] += 1
+		if is_instance_valid(fb):
+			cross_speeds.append(float(fb.speed))
 	level.giant_dragon.firewave_launched.connect(cross_cb)
 	level.giant_dragon.execute_fireball_pattern()
-	for _cwait in range(52):
+	assert_true(level.giant_dragon._last_crossfire_delays.size() == 2 and level.giant_dragon._last_crossfire_delays[0] >= 0.65 and level.giant_dragon._last_crossfire_delays[1] >= 1.05, "Phase 8 CROSSFIRE schedules wider staggered portal delays (>=0.65s, >=1.05s)")
+	for _cearly in range(20):
+		await get_tree().physics_frame
+	assert_eq(cross_launched[0], 2, "Phase 8 fires boss twin shots before flank portals open")
+	for _cwait in range(60):
 		await get_tree().physics_frame
 	if level.giant_dragon.firewave_launched.is_connected(cross_cb):
 		level.giant_dragon.firewave_launched.disconnect(cross_cb)
-	assert_true(cross_launched[0] >= 4, "Phase 8 CROSSFIRE launches boss & flank opposing projectiles")
+	assert_true(cross_launched[0] >= 4, "Phase 8 CROSSFIRE launches boss & staggered flank opposing projectiles")
+	assert_true(cross_speeds.size() >= 4 and cross_speeds[0] <= 232.0 and cross_speeds[2] <= 215.0, "Phase 8 CROSSFIRE slows boss and staggered portal projectile speeds ~15%")
 
-	# Kill #8 -> Phase 9 (DRAGON'S VORTEX)
+	# Kill #8 -> Phase 9 (DRAGON'S VORTEX, slower rotation & radial expansion)
 	var d8 := level.force_spawn_next_mini_dragon_for_test()
 	level.player.current_ammo -= 1
 	d8.take_hit(1)
@@ -8544,6 +8591,7 @@ func test_level_20_the_last_inferno() -> void:
 	var p9_fbs := level.get_tree().get_nodes_in_group("mega_fireballs")
 	var vortex_fb: BulletBetrayalMegaFireball = p9_fbs[0] as BulletBetrayalMegaFireball
 	assert_true(p9_fbs.size() >= 6 and vortex_fb.motion_mode == BulletBetrayalMegaFireball.MotionMode.VORTEX, "Phase 9 spawns 6-orb swirling VORTEX ring")
+	assert_true(vortex_fb.vortex_radial_speed <= 148.0 and absf(vortex_fb.angular_turn_rate) <= 1.10, "Phase 9 VORTEX slows radial expansion and tangential rotation cleanly")
 	var v_rad_0 := vortex_fb.vortex_radius
 	var v_ang_0 := vortex_fb.vortex_angle
 	for _vw in range(10):
@@ -8564,16 +8612,19 @@ func test_level_20_the_last_inferno() -> void:
 
 	level._clear_active_projectiles()
 	level.giant_dragon.execute_fireball_pattern()
-	for _p10w in range(20):
+	for _p10w in range(62):
 		await get_tree().physics_frame
 	assert_true(level.get_tree().get_nodes_in_group("mega_fireballs").size() >= 2, "Phase 10 LAST INFERNO executes layered combo barrage")
+	assert_eq(level.giant_dragon.get_max_active_fireballs_for_phase(10), 18, "Phase 10 projectile density cap bounded at 18")
 	assert_eq(phase_history, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "All 10 escalation phases fired sequentially without skips")
 
 	# Kill #10 -> Unlocks Physical Special 11th Bullet Pickup
 	level.player.global_position = Vector2(220.0, 804.0)
-	var d10 := level.force_spawn_next_mini_dragon_for_test()
+	var d10: BulletBetrayalMegaDrake = level.force_spawn_next_mini_dragon_for_test()
+	if d10 == null and level.active_mega_drakes.size() > 0:
+		d10 = level.active_mega_drakes[0]
 	assert_true(d10 != null, "10th mini-dragon spawns cleanly")
-	assert_true(level.force_spawn_next_mini_dragon_for_test() == null, "Total mini-dragons strictly capped at 10")
+	assert_true(level.mini_dragons_spawned == 10 and level.force_spawn_next_mini_dragon_for_test() == null, "Total mini-dragons strictly capped at 10")
 	level.player.current_ammo = 1
 	d10.take_hit(1)
 	level.player.current_ammo = 0

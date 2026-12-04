@@ -15,10 +15,10 @@ func _ready() -> void:
 	detection_vertical_range = 175.0
 	patrol_speed = 48.0
 	patrol_distance = 18.0
-	windup_duration = 0.62
-	cooldown_duration = 1.90
-	fireball_speed = 250.0
-	min_refire_clearance = 210.0
+	windup_duration = 0.72
+	cooldown_duration = 2.05
+	fireball_speed = 212.0
+	min_refire_clearance = 230.0
 	super._ready()
 	add_to_group("mega_drakes")
 	scale = Vector2.ONE
@@ -69,8 +69,11 @@ func _launch_fireball() -> void:
 	if AudioManager:
 		AudioManager.play_sfx("fireball")
 
+	if arena_controller and is_instance_valid(arena_controller) and arena_controller.has_method("notify_drake_fired"):
+		arena_controller.call("notify_drake_fired")
+
 	attack_state = AttackState.COOLDOWN
-	_attack_timer = maxf(0.90, cooldown_duration)
+	_attack_timer = maxf(1.10, cooldown_duration)
 	_launch_pose_timer = 0.18
 	_apply_pose_visuals()
 	fireball_launched.emit(spawned_fireball)
