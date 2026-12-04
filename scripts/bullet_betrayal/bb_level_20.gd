@@ -1,47 +1,35 @@
 class_name BulletBetrayalLevel20
 extends Node2D
 
-## Bullet Betrayal — Stage 20: THE LAST INFERNO (World 4-5 — Campaign Finale)
-## "Obsidian Caldera Sanctum"
-## Mandatory Rules Enforced:
-## - Phase 1: 10 Mega-Drakes (~5x size) spawn 1 at a time (~0.8s first, ~6.0s interval, max 2 active),
-##   each strictly 1-hit killable by normal bullets.
-## - Player starts with exactly 10 normal bullets; NO ammo pickups; NO ExtractionBeacon.
-## - Special 11th Slayer Bullet granted STRICTLY once per run at 10/10 mini-dragon kills,
-##   with 0.55s anti-misfire chambering lock & fresh-tap requirement.
-## - Reaching 0 normal bullets before 10/10 kills NEVER grants the Slayer Bullet (player dies).
-## - Option A Approved: Once the 10/10 Special Bullet is granted/spent, a rewarded revive
-##   NEVER duplicates, replenishes, or rechambers another special bullet.
-## - Slayer Bullet damages ONLY the Giant Final Dragon; normal bullets deal 0 damage to it.
-## - Giant Final Dragon defeat triggers dramatic collapse animation + Campaign Complete modal.
+## Stage 20 Controller: THE LAST INFERNO — THE DRAGON THAT HUNTS YOU.
+## Coordinates the persistent hunting Giant Dragon, 10 mini-dragon productions,
+## 1:1 per-kill fireball pattern escalation across 10 distinct phases, physical
+## 11th Dragon-Slayer bullet pickup unlock & collection (Option A), and victory.
 
-const STAGE_ID: int = 20
-const TOTAL_MINI_DRAGONS: int = 10
-const FIRST_SPAWN_DELAY: float = 0.8
-const SPAWN_INTERVAL: float = 6.0
-const MAX_CONCURRENT_MINI_DRAGONS: int = 2
-const SPECIAL_CHAMBER_LOCK_SECONDS: float = 0.55
-const ARENA_WIDTH: float = 1360.0
-const VOID_KILL_Y: float = 520.0
-const SPAWN_TELEGRAPH_SECONDS: float = 0.85
+const STAGE_ID := 20
+const TOTAL_MINI_DRAGONS := 10
+const MAX_CONCURRENT_MINI_DRAGONS := 2
+const FIRST_SPAWN_DELAY := 1.0
+const MINI_SPAWN_INTERVAL := 3.1
+const ARENA_WIDTH := 1360.0
+const VOID_KILL_Y := 525.0
 
-const MENU_SCENE: String = "res://scenes/bullet_betrayal/bullet_betrayal_menu.tscn"
-const ARCADE_SCENE: String = "res://scenes/ui/main_menu.tscn"
+const MENU_SCENE := "res://scenes/bullet_betrayal/bb_menu.tscn"
+const ARCADE_SCENE := "res://scenes/arcade_hub.tscn"
 const MEGA_DRAKE_SCENE: PackedScene = preload("res://scenes/bullet_betrayal/bb_mega_drake.tscn")
 const SLAYER_BULLET_SCENE: PackedScene = preload("res://scenes/bullet_betrayal/bb_slayer_bullet.tscn")
-
-const STAGE_SFX_PALETTE: Array[String] = [
-	"jump", "shoot", "dry_fire", "fireball", "dragon_roar",
-	"unlock", "explosion", "enemy_kill", "player_hit", "death",
-	"complete", "victory", "click", "warning"
-]
+const SLAYER_PICKUP_SCENE: PackedScene = preload("res://scenes/bullet_betrayal/bb_slayer_pickup.tscn")
 
 var mini_dragons_spawned: int = 0
 var mini_dragons_alive: int = 0
 var mini_dragons_killed: int = 0
+var current_boss_phase: int = 1
 var active_mega_drakes: Array[BulletBetrayalMegaDrake] = []
 var spawn_timestamps: Array[float] = []
+var _counted_dead_drake_ids: Dictionary = {}
 
+var special_pickup_spawned: bool = false
+var special_pickup_collected: bool = false
 var special_bullets_granted_this_run: int = 0
 var special_bullet_unlocked: bool = false
 var special_bullet_spent: bool = false
@@ -54,54 +42,82 @@ var _spawning_telegraph_active: bool = false
 var _drake_fire_stagger_timer: float = 0.0
 var _empty_ammo_warned: bool = false
 var _ambient_time: float = 0.0
+var _active_slayer_pickup: BulletBetrayalSlayerPickup = null
+var _active_slayer_bullet: Node = null
 
 var _boss_strip_panel: PanelContainer = null
 var _boss_phase_label: Label = null
 var _slayer_status_label: Label = null
 var _center_alert_label: Label = null
+var _banner_clear_token: int = 0
 
 @onready var player: BulletBetrayalPlayer = $Player
 @onready var hud: BulletBetrayalHUD = $HUD
 @onready var spawn_point: Marker2D = $SpawnPoint
-@onready var enemies_container: Node2D = $Enemies
 @onready var mini_spawn_anchors: Node2D = $MiniDragonSpawns
+@onready var pickup_anchors: Node2D = get_node_or_null("PickupAnchors")
+@onready var pickups_container: Node2D = get_node_or_null("Pickups")
+@onready var enemies_container: Node2D = $Enemies
 @onready var projectiles_container: Node2D = $Projectiles
-@onready var giant_dragon: BulletBetrayalGiantDragon = $GiantInfernalDragon
-@onready var magma_chasm_glow: ColorRect = get_node_or_null("Terrain/MagmaChasmGlow")
+@onready var giant_dragon: BulletBetrayalGiantInfernalDragon = $GiantInfernalDragon
+@onready var lava_trough_glow: ColorRect = get_node_or_null("Terrain/LavaTroughGlow")
 
 func _ready() -> void:
 	if GameManager:
 		GameManager.current_level_id = STAGE_ID
-		GameManager.is_gameplay_active = true
 		GameManager.revives_used_this_run = 0
 		GameManager.current_run_id += 1
+		GameManager.is_gameplay_active = true
 
 	_apply_stage_audio_policy()
-	_reset_encounter_counters()
+	_reset_encounter_state()
 	_setup_giant_dragon()
 	_setup_player()
 	_setup_hud()
 	_build_stage20_boss_overlay_ui()
 	_update_boss_hud_strip()
-	_show_banner("OBSIDIAN CALDERA — SLAUGHTER 10 MEGA-DRAKES!", Color(1.0, 0.72, 0.24, 1.0), 2.1)
+
+	_show_center_banner("STAGE 20 — THE DRAGON THAT HUNTS YOU! SLAY 10 MINI-DRAGONS!", Color(1.0, 0.72, 0.24, 1.0), 3.0)
 
 func _exit_tree() -> void:
 	if AudioManager:
-		AudioManager.stop_all_sfx()
 		AudioManager.clear_stage_sfx_allowlist(get_instance_id())
 
 func _apply_stage_audio_policy() -> void:
-	if not AudioManager:
-		return
-	AudioManager.stop_all_sfx()
-	AudioManager.set_stage_sfx_allowlist(PackedStringArray(STAGE_SFX_PALETTE), get_instance_id())
+	if AudioManager:
+		AudioManager.set_stage_sfx_allowlist(
+			PackedStringArray([
+				"click",
+				"jump",
+				"land",
+				"death",
+				"unlock",
+				"complete",
+				"warning",
+				"shoot",
+				"enemy_hit",
+				"enemy_kill",
+				"ammo_pickup",
+				"player_hit",
+				"victory",
+				"dry_fire",
+				"explosion",
+				"dragon_roar",
+				"fireball",
+			]),
+			get_instance_id()
+		)
 
-func _reset_encounter_counters() -> void:
+func _reset_encounter_state() -> void:
 	mini_dragons_spawned = 0
 	mini_dragons_alive = 0
 	mini_dragons_killed = 0
+	current_boss_phase = 1
 	active_mega_drakes.clear()
 	spawn_timestamps.clear()
+	_counted_dead_drake_ids.clear()
+	special_pickup_spawned = false
+	special_pickup_collected = false
 	special_bullets_granted_this_run = 0
 	special_bullet_unlocked = false
 	special_bullet_spent = false
@@ -112,24 +128,29 @@ func _reset_encounter_counters() -> void:
 	_spawning_telegraph_active = false
 	_drake_fire_stagger_timer = 0.0
 	_empty_ammo_warned = false
+	_active_slayer_pickup = null
+	_active_slayer_bullet = null
 
 func _setup_giant_dragon() -> void:
 	if not giant_dragon:
 		return
+	giant_dragon.projectiles_parent = projectiles_container
+	giant_dragon.set_fireball_phase(1, false)
+	current_boss_phase = giant_dragon.current_phase
 	if not giant_dragon.boss_defeated.is_connected(_on_giant_dragon_defeated):
 		giant_dragon.boss_defeated.connect(_on_giant_dragon_defeated)
 	if not giant_dragon.normal_bullet_deflected.is_connected(_on_boss_deflected_normal_bullet):
 		giant_dragon.normal_bullet_deflected.connect(_on_boss_deflected_normal_bullet)
-	if not giant_dragon.attack_telegraph_started.is_connected(_on_boss_attack_telegraph):
-		giant_dragon.attack_telegraph_started.connect(_on_boss_attack_telegraph)
+	if not giant_dragon.phase_changed.is_connected(_on_boss_phase_changed):
+		giant_dragon.phase_changed.connect(_on_boss_phase_changed)
 
 func _setup_player() -> void:
 	if not player:
 		return
 	if spawn_point:
 		player.global_position = spawn_point.global_position
-	player.revive_min_x = 56.0
-	player.revive_max_x = 910.0
+	player.revive_min_x = 64.0
+	player.revive_max_x = 1280.0
 	player.initial_ammo = 10
 	player.max_ammo = 10
 	player.current_ammo = 10
@@ -144,11 +165,11 @@ func _setup_player() -> void:
 	if cam:
 		cam.limit_left = 0
 		cam.limit_right = int(ARENA_WIDTH)
-		cam.limit_top = 32
+		cam.limit_top = 18
 		cam.limit_bottom = 528
 		var vp := get_viewport()
 		var vis_size: Vector2 = vp.get_visible_rect().size if vp else Vector2(960.0, 540.0)
-		var base_zoom: float = clampf(vis_size.y / 440.0, 1.0, 1.32)
+		var base_zoom: float = clampf(vis_size.y / 445.0, 1.0, 1.32)
 		cam.zoom = Vector2(base_zoom, base_zoom)
 
 	if not player.player_died.is_connected(_on_player_died):
@@ -180,23 +201,27 @@ func _setup_hud() -> void:
 func _build_stage20_boss_overlay_ui() -> void:
 	if not hud:
 		return
-	if hud.get_node_or_null("Stage20BossStrip"):
-		_boss_strip_panel = hud.get_node_or_null("Stage20BossStrip") as PanelContainer
+	var existing_strip := hud.get_node_or_null("Stage20BossStrip") as PanelContainer
+	if existing_strip:
+		_boss_strip_panel = existing_strip
+		_boss_phase_label = existing_strip.find_child("BossPhaseLabel", true, false) as Label
+		_slayer_status_label = existing_strip.find_child("SlayerStatusLabel", true, false) as Label
+		_center_alert_label = hud.get_node_or_null("Stage20Banner") as Label
 		return
 
 	_boss_strip_panel = PanelContainer.new()
 	_boss_strip_panel.name = "Stage20BossStrip"
 	_boss_strip_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_boss_strip_panel.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	_boss_strip_panel.offset_left = 136.0
-	_boss_strip_panel.offset_right = -136.0
+	_boss_strip_panel.offset_left = 128.0
+	_boss_strip_panel.offset_right = -128.0
 	_boss_strip_panel.offset_top = 46.0
 	_boss_strip_panel.offset_bottom = 78.0
 
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.09, 0.04, 0.07, 0.86)
+	sb.bg_color = Color(0.09, 0.04, 0.07, 0.88)
 	sb.set_border_width_all(1)
-	sb.border_color = Color(1.0, 0.42, 0.16, 0.85)
+	sb.border_color = Color(1.0, 0.42, 0.16, 0.88)
 	sb.set_corner_radius_all(6)
 	_boss_strip_panel.add_theme_stylebox_override("panel", sb)
 
@@ -225,8 +250,8 @@ func _build_stage20_boss_overlay_ui() -> void:
 	_center_alert_label.visible = false
 	_center_alert_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_center_alert_label.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	_center_alert_label.offset_top = 78.0
-	_center_alert_label.offset_bottom = 104.0
+	_center_alert_label.offset_top = 80.0
+	_center_alert_label.offset_bottom = 108.0
 	_center_alert_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_center_alert_label.add_theme_font_size_override("font_size", 15)
 	_center_alert_label.add_theme_color_override("font_shadow_color", Color.BLACK)
@@ -236,9 +261,9 @@ func _build_stage20_boss_overlay_ui() -> void:
 
 func _physics_process(delta: float) -> void:
 	_ambient_time += delta * 3.0
-	if magma_chasm_glow:
+	if lava_trough_glow:
 		var m := 0.5 + 0.5 * sin(_ambient_time)
-		magma_chasm_glow.color = Color(1.0, 0.34 + 0.22 * m, 0.08, 0.52 + 0.22 * m)
+		lava_trough_glow.color = Color(1.0, 0.34 + 0.22 * m, 0.08, 0.36 + 0.18 * m)
 
 	if level_completed or boss_defeated:
 		return
@@ -249,7 +274,7 @@ func _physics_process(delta: float) -> void:
 	if not player or not player.is_alive:
 		return
 
-	player.global_position.x = clampf(player.global_position.x, 38.0, 1320.0)
+	player.global_position.x = clampf(player.global_position.x, 38.0, 1322.0)
 	if player.global_position.y > VOID_KILL_Y:
 		player.take_damage(1)
 		return
@@ -274,27 +299,35 @@ func _process_mini_dragon_schedule(delta: float) -> void:
 	if mini_dragons_alive >= MAX_CONCURRENT_MINI_DRAGONS:
 		return
 
+	# Keep pacing responsive when arena has zero mini-dragons left to shoot
+	if mini_dragons_alive == 0 and _next_spawn_countdown > 1.35:
+		_next_spawn_countdown = 1.35
+
 	_next_spawn_countdown -= delta
 	if _next_spawn_countdown <= 0.0:
-		_start_telegraphed_mini_spawn()
+		_start_boss_hatchling_spawn()
 
-func _start_telegraphed_mini_spawn() -> void:
+func _start_boss_hatchling_spawn() -> void:
 	if mini_dragons_spawned >= TOTAL_MINI_DRAGONS:
 		return
 	_spawning_telegraph_active = true
 	var spawn_idx: int = mini_dragons_spawned
 	var anchor_pos: Vector2 = _select_safe_spawn_anchor(spawn_idx)
 
-	# Visual fiery rift telegraph before materializing the Mega-Drake
 	var telegraph := _create_spawn_rift_telegraph(anchor_pos)
 	add_child(telegraph)
-	get_tree().create_timer(SPAWN_TELEGRAPH_SECONDS).timeout.connect(func():
+
+	var arrive_cb := func():
 		if is_instance_valid(telegraph):
 			telegraph.queue_free()
 		_spawning_telegraph_active = false
 		if is_instance_valid(self) and not level_completed and not boss_defeated and mini_dragons_spawned < TOTAL_MINI_DRAGONS:
 			_spawn_mini_dragon_at(anchor_pos)
-	)
+
+	if giant_dragon and is_instance_valid(giant_dragon) and not giant_dragon.is_defeated:
+		giant_dragon.trigger_hatchling_production(anchor_pos, arrive_cb)
+	else:
+		get_tree().create_timer(0.42).timeout.connect(arrive_cb)
 
 func _select_safe_spawn_anchor(spawn_idx: int) -> Vector2:
 	var candidates: Array[Vector2] = []
@@ -304,10 +337,11 @@ func _select_safe_spawn_anchor(spawn_idx: int) -> Vector2:
 				candidates.append(child.global_position)
 	if candidates.is_empty():
 		candidates = [
-			Vector2(862.0, 348.0),
+			Vector2(680.0, 348.0),
 			Vector2(108.0, 348.0),
-			Vector2(715.0, 274.0),
-			Vector2(252.0, 274.0),
+			Vector2(1252.0, 348.0),
+			Vector2(250.0, 274.0),
+			Vector2(1110.0, 274.0),
 		]
 
 	var player_pos: Vector2 = player.global_position if player else Vector2(190.0, 394.0)
@@ -321,8 +355,8 @@ func _select_safe_spawn_anchor(spawn_idx: int) -> Vector2:
 			if is_instance_valid(d):
 				min_drake_dist = minf(min_drake_dist, pos.distance_to(d.global_position))
 		var score: float = minf(dist_player, 420.0) + minf(min_drake_dist, 340.0)
-		if dist_player < 210.0:
-			score -= 600.0
+		if dist_player < 220.0:
+			score -= 700.0
 		if min_drake_dist < 200.0:
 			score -= 450.0
 		if score > best_score:
@@ -340,23 +374,24 @@ func _create_spawn_rift_telegraph(pos: Vector2) -> Node2D:
 	col.offset_top = -62.0
 	col.offset_right = 36.0
 	col.offset_bottom = 60.0
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.color = Color(1.0, 0.42, 0.14, 0.28)
 	node.add_child(col)
 
 	var tag := Label.new()
-	tag.offset_left = -45.0
+	tag.offset_left = -52.0
 	tag.offset_top = -84.0
-	tag.offset_right = 45.0
+	tag.offset_right = 52.0
 	tag.offset_bottom = -64.0
-	tag.text = "⚠ DRAKE INCOMING"
+	tag.text = "HATCHING!"
 	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tag.add_theme_font_size_override("font_size", 11)
 	tag.add_theme_color_override("font_color", Color(1.0, 0.72, 0.24, 1.0))
 	node.add_child(tag)
 
 	var tw := node.create_tween().set_loops()
-	tw.tween_property(col, "color:a", 0.56, 0.16)
-	tw.tween_property(col, "color:a", 0.18, 0.16)
+	tw.tween_property(col, "color:a", 0.56, 0.14)
+	tw.tween_property(col, "color:a", 0.18, 0.14)
 	return node
 
 func _spawn_mini_dragon_at(pos: Vector2) -> BulletBetrayalMegaDrake:
@@ -378,108 +413,164 @@ func _spawn_mini_dragon_at(pos: Vector2) -> BulletBetrayalMegaDrake:
 
 	drake.eliminated.connect(_on_mini_dragon_eliminated.bind(drake))
 	active_mega_drakes.append(drake)
+	spawn_timestamps.append(_encounter_elapsed)
 	mini_dragons_spawned += 1
 	mini_dragons_alive = active_mega_drakes.size()
-	spawn_timestamps.append(_encounter_elapsed)
-	_next_spawn_countdown = SPAWN_INTERVAL
-	_update_boss_hud_strip()
+	_next_spawn_countdown = MINI_SPAWN_INTERVAL
 	return drake
 
 func force_spawn_next_mini_dragon_for_test() -> BulletBetrayalMegaDrake:
 	if mini_dragons_spawned >= TOTAL_MINI_DRAGONS:
 		return null
-	_spawning_telegraph_active = false
-	var pos: Vector2 = _select_safe_spawn_anchor(mini_dragons_spawned)
-	return _spawn_mini_dragon_at(pos)
+	var anchor := _select_safe_spawn_anchor(mini_dragons_spawned)
+	return _spawn_mini_dragon_at(anchor)
 
-func can_drake_start_windup(_drake: Node) -> bool:
-	return _drake_fire_stagger_timer <= 0.0
+func can_drake_fire_now() -> bool:
+	return _drake_fire_stagger_timer <= 0.0 and not boss_defeated and not level_completed
 
-func notify_drake_windup_started(_drake: Node) -> void:
-	_drake_fire_stagger_timer = 0.95
+func notify_drake_fired() -> void:
+	_drake_fire_stagger_timer = 0.85
 
 func _on_mini_dragon_eliminated(drake: BulletBetrayalMegaDrake) -> void:
-	active_mega_drakes.erase(drake)
-	mini_dragons_alive = active_mega_drakes.size()
-	mini_dragons_killed += 1
+	if level_completed or boss_defeated or not drake:
+		return
+	var drake_id: int = drake.get_instance_id()
+	if _counted_dead_drake_ids.has(drake_id):
+		return
+	_counted_dead_drake_ids[drake_id] = true
 
-	if AudioManager:
-		AudioManager.play_sfx("enemy_kill")
+	if drake in active_mega_drakes:
+		active_mega_drakes.erase(drake)
+	mini_dragons_killed = clampi(mini_dragons_killed + 1, 0, TOTAL_MINI_DRAGONS)
+	mini_dragons_alive = active_mega_drakes.size()
+
 	if hud:
 		hud.update_targets(mini_dragons_killed, TOTAL_MINI_DRAGONS)
 
-	if mini_dragons_killed == 4 or mini_dragons_killed == 8:
-		if giant_dragon:
-			giant_dragon.trigger_milestone_roar()
-		_show_banner("ARCHON FURY ESCALATES (%d / 10 DRAKES)" % mini_dragons_killed, Color(1.0, 0.52, 0.24, 1.0), 1.6)
-
 	if mini_dragons_killed >= TOTAL_MINI_DRAGONS:
-		_unlock_special_slayer_bullet()
+		current_boss_phase = 10
+		if giant_dragon:
+			giant_dragon.break_shield_and_expose_weakpoint()
+		_unlock_and_spawn_slayer_pickup()
+	else:
+		var next_phase: int = clampi(mini_dragons_killed + 1, 1, 10)
+		current_boss_phase = next_phase
+		if giant_dragon:
+			giant_dragon.set_fireball_phase(next_phase, true)
+			_show_center_banner(
+				"PHASE %d/10: %s! (%d/%d MINI-DRAGONS)" % [next_phase, giant_dragon.current_phase_name, mini_dragons_killed, TOTAL_MINI_DRAGONS],
+				Color(1.0, 0.56, 0.18, 1.0),
+				2.3
+			)
 
 	_update_boss_hud_strip()
 
-func _unlock_special_slayer_bullet() -> void:
-	# Strictly grant ONCE per run and ONLY when all 10 mini dragons are dead!
-	if mini_dragons_killed < TOTAL_MINI_DRAGONS:
+func _unlock_and_spawn_slayer_pickup() -> void:
+	# Strict Option A & 10/10 gate: spawn strictly ONE physical relic only at 10/10 kills.
+	if special_bullet_unlocked or special_pickup_spawned or special_bullets_granted_this_run > 0:
 		return
-	if special_bullet_unlocked or special_bullets_granted_this_run >= 1:
+	if mini_dragons_killed < TOTAL_MINI_DRAGONS:
 		return
 
 	special_bullet_unlocked = true
-	special_bullets_granted_this_run = 1
+	special_pickup_spawned = true
 
-	if player:
-		player.grant_special_ammo(1, SPECIAL_CHAMBER_LOCK_SECONDS)
-		player.facing_direction = 1
-		player._update_facing()
-	if giant_dragon:
-		giant_dragon.break_shield()
+	var pickup_pos := _select_fair_pickup_anchor()
+	if SLAYER_PICKUP_SCENE:
+		var pickup := SLAYER_PICKUP_SCENE.instantiate() as BulletBetrayalSlayerPickup
+		pickup.global_position = pickup_pos
+		if pickups_container:
+			pickups_container.add_child(pickup)
+		else:
+			add_child(pickup)
+		pickup.collected.connect(_on_slayer_pickup_collected)
+		_active_slayer_pickup = pickup
+
 	if AudioManager:
 		AudioManager.play_sfx("unlock")
-	if hud and player:
-		hud.update_ammo(player.current_ammo, player.max_ammo)
-		hud.update_targets(TOTAL_MINI_DRAGONS, TOTAL_MINI_DRAGONS)
-
 	_update_boss_hud_strip()
-	_show_banner("★ 11TH SLAYER BULLET UNLOCKED — PIERCE THE ARCHON! ★", Color(0.32, 0.96, 1.0, 1.0), 2.8)
+	_show_center_banner("★ 10/10 SLAIN! COLLECT THE DRAGON-SLAYER RELIC!", Color(0.32, 0.96, 1.0, 1.0), 3.4)
 
-func _on_special_bullet_fired(_bullet: Area2D) -> void:
-	special_bullet_spent = true
+func _select_fair_pickup_anchor() -> Vector2:
+	var candidates: Array[Vector2] = []
+	if pickup_anchors:
+		for child in pickup_anchors.get_children():
+			if child is Marker2D:
+				candidates.append(child.global_position)
+	if candidates.is_empty():
+		candidates = [
+			Vector2(680.0, 232.0),
+			Vector2(250.0, 304.0),
+			Vector2(1110.0, 304.0),
+		]
+
+	var player_pos: Vector2 = player.global_position if player else Vector2(190.0, 394.0)
+	var boss_pos: Vector2 = giant_dragon.global_position if giant_dragon else Vector2(1060.0, 215.0)
+	var best_pos: Vector2 = candidates[0]
+	var best_score: float = -1e9
+	for pos in candidates:
+		var d_player := pos.distance_to(player_pos)
+		var d_boss := pos.distance_to(boss_pos)
+		var score := minf(d_player, 520.0) + minf(d_boss, 340.0) * 0.65
+		if d_player < 260.0:
+			score -= 800.0
+		if d_boss < 160.0:
+			score -= 500.0
+		if score > best_score:
+			best_score = score
+			best_pos = pos
+	return best_pos
+
+func _on_slayer_pickup_collected(_pickup: Node) -> void:
+	special_pickup_collected = true
+	special_bullets_granted_this_run += 1
+	_active_slayer_pickup = null
 	_update_boss_hud_strip()
-
-func _on_boss_deflected_normal_bullet() -> void:
-	if level_completed or boss_defeated:
-		return
-	if special_bullet_unlocked:
-		_show_banner("IMMUNE TO NORMAL AMMO — FIRE THE 11TH SLAYER BULLET!", Color(1.0, 0.45, 0.28, 1.0), 1.4)
-	else:
-		_show_banner("ARCHON SHIELDED! DEFEAT ALL 10 MINI DRAGONS FIRST!", Color(1.0, 0.58, 0.22, 1.0), 1.4)
-
-func _on_boss_attack_telegraph(attack_name: String) -> void:
-	if attack_name == "firewave":
-		_show_banner("⚠ ARCHON GREAT-FIREWAVE INCOMING — JUMP! ⚠", Color(1.0, 0.42, 0.22, 1.0), 1.2)
-	else:
-		_show_banner("⚠ ASHFALL CINDERS — DODGE GLOWING ZONES! ⚠", Color(1.0, 0.58, 0.24, 1.0), 1.2)
+	_show_center_banner("★ SLAYER BULLET LOADED! SHOOT THE GIANT DRAGON!", Color(0.32, 0.96, 1.0, 1.0), 3.0)
 
 func _check_ammo_exhausted_warning() -> void:
-	if _empty_ammo_warned or not player:
+	if not player or special_bullet_unlocked or _empty_ammo_warned:
 		return
-	if player.current_ammo == 0 and player.special_ammo == 0 and mini_dragons_killed < TOTAL_MINI_DRAGONS:
-		for child in get_children():
-			if child is BulletBetrayalBullet:
-				return
+	if player.current_ammo <= 0 and mini_dragons_killed < TOTAL_MINI_DRAGONS:
 		_empty_ammo_warned = true
 		_update_boss_hud_strip()
-		_show_banner("OUT OF AMMO BEFORE 10/10 — SPECIAL BULLET LOCKED!", Color(1.0, 0.28, 0.28, 1.0), 2.6)
+		_show_center_banner("OUT OF BULLETS BEFORE 10 KILLS! SURVIVAL LOST!", Color(1.0, 0.34, 0.24, 1.0), 3.0)
 
 func _on_player_dry_fire() -> void:
-	_check_ammo_exhausted_warning()
+	if not special_bullet_unlocked:
+		_show_center_banner("NO AMMO — SLAYER BULLET UNLOCKS AT 10/10!", Color(1.0, 0.38, 0.24, 1.0), 1.8)
+
+func _on_boss_deflected_normal_bullet() -> void:
+	if boss_defeated:
+		return
+	if not special_bullet_unlocked:
+		_show_center_banner("ARMOR IMPERVIOUS TO NORMAL BULLETS! KILL ALL 10 MINI-DRAGONS!", Color(1.0, 0.66, 0.22, 1.0), 2.1)
+	elif not special_pickup_collected:
+		_show_center_banner("NORMAL BULLET DEFLECTED! COLLECT THE SLAYER RELIC FIRST!", Color(0.32, 0.96, 1.0, 1.0), 2.1)
+	else:
+		_show_center_banner("USE THE SLAYER BULLET TO PIERCE THE GIANT DRAGON!", Color(0.32, 0.96, 1.0, 1.0), 2.0)
+
+func _on_boss_phase_changed(phase_num: int, _phase_name: String) -> void:
+	current_boss_phase = phase_num
+	_update_boss_hud_strip()
+
+func _on_special_bullet_fired(bullet_node: Node) -> void:
+	special_bullet_spent = true
+	_active_slayer_bullet = bullet_node
+	_update_boss_hud_strip()
+	if bullet_node and is_instance_valid(bullet_node):
+		bullet_node.tree_exited.connect(func():
+			if is_instance_valid(self) and not boss_defeated and not level_completed:
+				_update_boss_hud_strip()
+				_show_center_banner("★ SLAYER SHOT MISSED! FATE SEALED!", Color(1.0, 0.32, 0.22, 1.0), 2.8)
+		)
 
 func _on_giant_dragon_defeated() -> void:
 	if level_completed:
 		return
 	boss_defeated = true
 	level_completed = true
+	_active_slayer_bullet = null
 
 	if GameManager:
 		GameManager.is_gameplay_active = false
@@ -495,90 +586,94 @@ func _on_giant_dragon_defeated() -> void:
 
 func _on_player_died() -> void:
 	_clear_active_projectiles()
+	if giant_dragon:
+		giant_dragon.clear_active_attacks()
 	if AudioManager:
 		AudioManager.stop_all_sfx()
 
 ## Option A Enforcement:
-## - Once the 10/10 Slayer bullet has been spent in a failed attempt against the boss,
-##   rewarded revive is blocked on the death screen so no player wastes an ad on an
-##   unwinnable state; even if triggered directly, revive() never creates a Slayer bullet.
+## Once the single 10/10 Slayer bullet has been fired and spent without defeating the Giant Dragon,
+## rewarded revive is blocked on the death screen so no duplicate Slayer shot can ever be granted.
 func is_rewarded_revive_blocked() -> bool:
 	return special_bullet_spent and not boss_defeated
 
 func _on_revive_requested() -> void:
 	_clear_active_projectiles()
 	if giant_dragon:
-		giant_dragon.clear_active_attacks()
+		giant_dragon.reset_for_revive()
 	for d in active_mega_drakes:
 		if is_instance_valid(d) and not d.is_dead:
 			d.reset_for_revive()
 	_apply_stage_audio_policy()
 	_empty_ammo_warned = false
 
-	# Option A hard safety: never replenish or duplicate Special 11th Bullet on revive
-	if player and special_bullet_spent:
-		player.special_ammo = 0
-		player.special_ammo_updated.emit(0, player.max_special_ammo)
+	# Option A hard safety: never duplicate or replace a spent or uncollected Slayer bullet on revive
+	if player:
+		if special_bullet_spent or not special_pickup_collected:
+			player.special_ammo = 0
+		else:
+			player.special_ammo = 1
+		player.special_ammo_updated.emit(player.special_ammo, player.max_special_ammo)
 
 	if hud:
 		hud.reset_touch_controls()
 		hud.update_targets(mini_dragons_killed, TOTAL_MINI_DRAGONS)
-		if player:
-			hud.update_ammo(player.current_ammo, player.max_ammo)
-			hud.update_health(player.current_health, player.max_health)
 	_update_boss_hud_strip()
 
 func _update_boss_hud_strip() -> void:
-	if not _boss_phase_label or not _slayer_status_label:
-		return
-	if boss_defeated:
-		_boss_phase_label.text = "ARCHON: SLAIN!"
-		_boss_phase_label.add_theme_color_override("font_color", Color(0.32, 1.0, 0.58, 1.0))
-		_slayer_status_label.text = "★ CAMPAIGN CONQUERED"
-		_slayer_status_label.add_theme_color_override("font_color", Color(0.32, 1.0, 0.58, 1.0))
-	elif special_bullet_unlocked:
-		_boss_phase_label.text = "PHASE 2: ARCHON EXPOSED"
-		_boss_phase_label.add_theme_color_override("font_color", Color(0.32, 0.96, 1.0, 1.0))
-		if player and player.special_ammo > 0:
-			_slayer_status_label.text = "★ 11TH BULLET READY (1/1)"
-			_slayer_status_label.add_theme_color_override("font_color", Color(0.32, 0.96, 1.0, 1.0))
-		else:
-			_slayer_status_label.text = "★ 11TH BULLET SPENT (0/1)"
-			_slayer_status_label.add_theme_color_override("font_color", Color(1.0, 0.36, 0.28, 1.0))
-	else:
-		_boss_phase_label.text = "PHASE 1: SHIELDED (%d/10)" % mini_dragons_killed
-		_boss_phase_label.add_theme_color_override("font_color", Color(1.0, 0.62, 0.24, 1.0))
-		_slayer_status_label.text = "11TH BULLET: LOCKED"
-		_slayer_status_label.add_theme_color_override("font_color", Color(0.85, 0.78, 0.68, 1.0))
+	var p_name: String = giant_dragon.current_phase_name if giant_dragon else "INFERNO SHOT"
+	if _boss_phase_label:
+		_boss_phase_label.text = "PHASE %d/10: %s" % [current_boss_phase, p_name]
+		_boss_phase_label.add_theme_color_override(
+			"font_color",
+			Color(0.32, 0.96, 1.0, 1.0) if current_boss_phase == 10 and special_bullet_unlocked else Color(1.0, 0.62, 0.24, 1.0)
+		)
 
-func _show_banner(text: String, col: Color, duration: float = 1.6) -> void:
+	if _slayer_status_label:
+		if boss_defeated:
+			_slayer_status_label.text = "★ BOSS VANQUISHED ★"
+			_slayer_status_label.add_theme_color_override("font_color", Color(0.45, 1.0, 0.55, 1.0))
+		elif special_bullet_spent:
+			_slayer_status_label.text = "★ SLAYER SHOT: SPENT"
+			_slayer_status_label.add_theme_color_override("font_color", Color(1.0, 0.38, 0.28, 1.0))
+		elif special_pickup_collected:
+			_slayer_status_label.text = "★ SLAYER BULLET: LOADED (1/1)"
+			_slayer_status_label.add_theme_color_override("font_color", Color(0.32, 0.96, 1.0, 1.0))
+		elif special_bullet_unlocked:
+			_slayer_status_label.text = "★ RELIC SPAWNED — COLLECT IT!"
+			_slayer_status_label.add_theme_color_override("font_color", Color(0.55, 0.98, 1.0, 1.0))
+		else:
+			_slayer_status_label.text = "SLAYER RELIC: %d/10 KILLS" % mini_dragons_killed
+			_slayer_status_label.add_theme_color_override("font_color", Color(0.84, 0.84, 0.90, 1.0))
+
+func _show_center_banner(msg: String, color: Color, duration: float = 2.4) -> void:
 	if not _center_alert_label:
 		return
-	_center_alert_label.text = text
-	_center_alert_label.add_theme_color_override("font_color", col)
+	_banner_clear_token += 1
+	var my_token := _banner_clear_token
+	_center_alert_label.text = msg
+	_center_alert_label.add_theme_color_override("font_color", color)
 	_center_alert_label.visible = true
-	_center_alert_label.modulate.a = 1.0
-	var tw := _center_alert_label.create_tween()
-	tw.tween_interval(duration)
-	tw.tween_property(_center_alert_label, "modulate:a", 0.0, 0.35)
-	tw.tween_callback(func():
-		if is_instance_valid(_center_alert_label):
+	get_tree().create_timer(duration).timeout.connect(func():
+		if is_instance_valid(_center_alert_label) and _banner_clear_token == my_token:
 			_center_alert_label.visible = false
 	)
 
 func _clear_active_projectiles() -> void:
-	var tree := get_tree()
-	if tree:
-		for proj in tree.get_nodes_in_group("dragon_fireballs"):
-			if is_instance_valid(proj):
-				if proj.has_method("cleanup_immediately"):
-					proj.cleanup_immediately()
+	for grp in ["mega_fireballs", "dragon_fireballs", "player_bullets", "slayer_bullets"]:
+		for p in get_tree().get_nodes_in_group(grp):
+			if is_instance_valid(p):
+				if p.has_method("cleanup_immediately"):
+					p.cleanup_immediately()
 				else:
-					proj.queue_free()
+					p.queue_free()
 	if projectiles_container:
 		for p in projectiles_container.get_children():
 			if is_instance_valid(p):
-				p.queue_free()
+				if p.has_method("cleanup_immediately"):
+					p.cleanup_immediately()
+				else:
+					p.queue_free()
 	for node in get_children():
 		if is_instance_valid(node) and (node is BulletBetrayalBullet or node is BulletBetrayalSlayerBullet):
 			node.queue_free()
@@ -589,6 +684,8 @@ func _on_retry_requested() -> void:
 		GameManager.revives_used_this_run = 0
 		GameManager.current_run_id += 1
 	_clear_active_projectiles()
+	if giant_dragon:
+		giant_dragon.clear_active_attacks()
 	if AudioManager:
 		AudioManager.stop_all_sfx()
 	get_tree().paused = false

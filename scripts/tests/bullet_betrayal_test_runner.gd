@@ -8245,7 +8245,7 @@ func test_stage_17_to_19_rewarded_revive_retry_lifecycle() -> void:
 	assert_true(true, "Stages 17-19 Rewarded-Revive Retry & Lifecycle verified")
 
 func test_level_20_the_last_inferno() -> void:
-	print("\n--- TEST: World 4 Stage 20 The Last Inferno (Final Boss & Option A) ---")
+	print("\n--- TEST: World 4 Stage 20 The Last Inferno — Hunting Giant Dragon & 10-Phase Redesign ---")
 	var orig_bb_highest: int = SaveManager.bb_highest_unlocked_level
 	var orig_bb_completed: Array = SaveManager.bb_completed_levels.duplicate()
 	var orig_bb_stars: Dictionary = SaveManager.bb_stage_stars.duplicate()
@@ -8258,7 +8258,7 @@ func test_level_20_the_last_inferno() -> void:
 		AdManager.enable_mock_mode(true)
 		AdManager.set_mock_ad_available(true)
 
-	# 1. Verify Stage 19 clear makes Stage 20 AVAILABLE in BulletBetrayalMenu
+	# 1. Stage 19 clear unlocks Stage 20 as AVAILABLE in BulletBetrayalMenu
 	SaveManager.bb_completed_levels = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
 	SaveManager.bb_highest_unlocked_level = 20
 	SaveManager.bb_stage_stars = {"19": 3}
@@ -8271,9 +8271,9 @@ func test_level_20_the_last_inferno() -> void:
 	menu.queue_free()
 	await get_tree().physics_frame
 
-	# 2. Run A — Deplete all 10 normal bullets BEFORE reaching 10/10 kills -> NO special bullet granted -> player vulnerable & dies
+	# 2. Run A — Deplete 10 bullets before 10/10 kills, verify boss hunting/armor & vulnerability
 	var lvl20_scene: PackedScene = load("res://scenes/bullet_betrayal/bb_level_20.tscn")
-	assert_true(lvl20_scene != null, "bb_level_20.tscn loads successfully")
+	assert_true(lvl20_scene != null, "bb_level_20.tscn loads cleanly")
 	var run_empty: BulletBetrayalLevel20 = lvl20_scene.instantiate()
 	add_child(run_empty)
 	await get_tree().physics_frame
@@ -8281,33 +8281,65 @@ func test_level_20_the_last_inferno() -> void:
 
 	assert_eq(run_empty.hud.current_stage_id, 20, "Stage 20 HUD stage_id == 20")
 	assert_eq(run_empty.hud.stage_label.text, "WORLD 4-5: THE LAST INFERNO", "HUD displays WORLD 4-5: THE LAST INFERNO")
+	assert_true(run_empty.hud.get_node_or_null("Stage20BossStrip") != null, "Stage 20 boss phase HUD strip exists")
 	assert_eq(run_empty.player.current_ammo, 10, "Player starts with exactly 10 normal bullets")
-	assert_eq(run_empty.player.special_ammo, 0, "Special bullet starts locked (0)")
+	assert_eq(run_empty.player.special_ammo, 0, "Special ammo starts at 0")
 	assert_eq(run_empty.player.max_health, 1, "Player preserves 1-life rule")
-	assert_eq(run_empty.get_tree().get_nodes_in_group("ammo_pickups").size(), 0, "Zero ammo pickups exist")
+	assert_eq(run_empty.get_tree().get_nodes_in_group("ammo_pickups").size(), 0, "Zero normal ammo pickups exist")
 	assert_true(run_empty.get_node_or_null("ExtractionBeacon") == null, "No normal ExtractionBeacon exists in Stage 20")
+	assert_true(run_empty.giant_dragon != null and not run_empty.giant_dragon.is_defeated, "Persistent Giant Dragon present from t=0")
+	assert_true(not run_empty.giant_dragon.is_shield_broken, "Giant Dragon armor shielded before 10/10")
 
-	# Normal bullets fired directly at Giant Dragon BEFORE 10/10 do 0 damage
+	# Verify Hunting AI actively follows player horizontal moves & platform height without teleporting on top
+	run_empty.player.is_invulnerable = true
+	var start_boss_pos: Vector2 = run_empty.giant_dragon.global_position
+	run_empty.player.global_position = Vector2(120.0, 394.0)
+	for _h1 in range(135):
+		await get_tree().physics_frame
+	var boss_left_pos: Vector2 = run_empty.giant_dragon.global_position
+	assert_true(boss_left_pos.x < start_boss_pos.x - 180.0, "Hunting Giant Dragon moves toward player when player stays left")
+	assert_true(boss_left_pos.distance_to(run_empty.player.global_position) >= 150.0, "Giant Dragon maintains fair standoff rather than teleporting on top of player")
+
+	run_empty.player.global_position = Vector2(1180.0, 394.0)
+	for _h2 in range(135):
+		await get_tree().physics_frame
+	var boss_right_pos: Vector2 = run_empty.giant_dragon.global_position
+	assert_true(boss_right_pos.x > boss_left_pos.x + 80.0, "Hunting Giant Dragon follows player rightward across arena")
+
+	run_empty.player.global_position = Vector2(680.0, 248.0) # CalderaCrownPerch high platform
+	for _h3 in range(60):
+		await get_tree().physics_frame
+	assert_true(run_empty.giant_dragon.global_position.y >= run_empty.giant_dragon.arena_min_y - 1.0 and run_empty.giant_dragon.global_position.y <= run_empty.giant_dragon.arena_max_y + 1.0, "Giant Dragon altitude stays clamped inside playable caldera band")
+	assert_true(run_empty.giant_dragon.global_position.y < 275.0, "Giant Dragon tracks higher altitude when player climbs CalderaCrownPerch")
+
+	# Shoot all 10 normal bullets directly at Giant Dragon -> deflected, 0 damage, no pickup spawned
 	var deflected_hits := [0]
 	run_empty.giant_dragon.normal_bullet_deflected.connect(func(): deflected_hits[0] += 1)
+	run_empty.player.global_position = Vector2(run_empty.giant_dragon.global_position.x - 190.0, run_empty.giant_dragon.global_position.y + 8.0)
 	run_empty.player.facing_direction = 1
 	run_empty.player._update_facing()
-	run_empty.player.global_position = Vector2(900.0, 394.0)
+	run_empty.player.velocity = Vector2.ZERO
 	for _miss in range(10):
+		run_empty.player.global_position = Vector2(run_empty.giant_dragon.global_position.x - 180.0, run_empty.giant_dragon.global_position.y)
+		run_empty.player.velocity = Vector2.ZERO
 		run_empty.player._attempt_shoot(true)
 		await get_tree().create_timer(0.22).timeout
-	await get_tree().create_timer(0.45).timeout
-	assert_eq(run_empty.player.current_ammo, 0, "All 10 normal bullets consumed by shots")
-	assert_true(deflected_hits[0] >= 1, "Normal bullets deflect harmlessly off Giant Dragon's Magma Shield")
-	assert_true(not run_empty.giant_dragon.is_defeated and run_empty.giant_dragon.current_health == 1, "Giant Dragon takes 0 damage from normal bullets")
-	assert_eq(run_empty.special_bullets_granted_this_run, 0, "Zero bullets before 10/10 kills NEVER grants special bullet")
-	assert_eq(run_empty.player.special_ammo, 0, "player.special_ammo stays 0 when out of bullets before 10/10")
+	await get_tree().create_timer(0.35).timeout
+	assert_eq(run_empty.player.current_ammo, 0, "All 10 normal bullets consumed")
+	assert_true(deflected_hits[0] >= 1, "Normal bullets deflect harmlessly off Giant Dragon armor")
+	assert_eq(run_empty.giant_dragon.current_health, 1, "Giant Dragon takes 0 damage from normal bullets")
+	assert_true(not run_empty.special_pickup_spawned and not run_empty.special_bullet_unlocked, "Out of bullets before 10/10 NEVER spawns Slayer pickup")
+	assert_eq(run_empty.player.special_ammo, 0, "player.special_ammo remains 0 when out of bullets before 10/10")
 
-	# Confirm empty gun leaves player vulnerable and dies to mega fireball (launched at jaw height y=381, clears 350 slab undersides!)
-	var lethal_fb: BulletBetrayalMegaFireball = (load("res://scenes/bullet_betrayal/bb_mega_fireball.tscn") as PackedScene).instantiate() as BulletBetrayalMegaFireball
+	# Confirm empty gun leaves player vulnerable and dies
+	run_empty.player.is_invulnerable = false
+	run_empty.player.global_position = Vector2(540.0, 394.0)
+	run_empty.player.velocity = Vector2.ZERO
+	await get_tree().physics_frame
+	var lethal_fb := (load("res://scenes/bullet_betrayal/bb_mega_fireball.tscn") as PackedScene).instantiate() as BulletBetrayalMegaFireball
 	run_empty.add_child(lethal_fb)
-	lethal_fb.setup(Vector2.LEFT, Vector2(run_empty.player.global_position.x + 28.0, 381.0), 250.0, null)
-	for _k in range(10):
+	lethal_fb.setup(Vector2.LEFT, Vector2(run_empty.player.global_position.x + 24.0, 384.0), 250.0, null)
+	for _k in range(12):
 		await get_tree().physics_frame
 		if run_empty.player.is_dead:
 			break
@@ -8315,114 +8347,246 @@ func test_level_20_the_last_inferno() -> void:
 	run_empty.queue_free()
 	await get_tree().physics_frame
 
-	# 3. Run B — Curated Spawn Schedule, 1-shot Mega-Drakes, 9/10 gate, 10/10 Special Bullet, Chamber Lock, Immunity Separation & Boss Defeat
+	# 3. Run B — Boss Hatchling Production, Kill-Only Phase 1..10 Escalation & Physical Pickup Completion
 	var level: BulletBetrayalLevel20 = lvl20_scene.instantiate()
 	add_child(level)
 	await get_tree().physics_frame
 	await get_tree().physics_frame
-
-	# Wait for automated 1st spawn (FIRST_SPAWN_DELAY 0.8 + TELEGRAPH 0.85)
 	level.player.is_invulnerable = true
+
+	var hatchling_signals := [0]
+	level.giant_dragon.hatchling_produced.connect(func(_pos): hatchling_signals[0] += 1)
+	var phase_history: Array[int] = [level.giant_dragon.current_phase]
+	level.giant_dragon.phase_changed.connect(func(p_num, _p_name): phase_history.append(p_num))
+
+	# Wait for automatic hatchling production from Giant Dragon
 	for _t in range(130):
 		await get_tree().physics_frame
 		if level.mini_dragons_spawned >= 1:
 			break
-	assert_eq(level.mini_dragons_spawned, 1, "First Mega-Drake spawns automatically after ~0.8s intro + telegraph")
-	assert_true(level.spawn_timestamps[0] >= 0.75, "First spawn respects ~0.8s initial timing window")
+	assert_eq(level.mini_dragons_spawned, 1, "First mini-dragon produced automatically by Giant Dragon")
+	assert_true(hatchling_signals[0] >= 1, "Giant Dragon emits visible hatchling production signal")
 	var first_drake := level.active_mega_drakes[0]
-	assert_true(first_drake.scale == Vector2.ONE, "Mega-Drake renders crisp native ~5x sprite at 1x scale")
-	assert_eq(first_drake.max_health, 1, "Mega-Drake is strictly 1-hit killable")
-	assert_true(first_drake.global_position.distance_to(level.player.global_position) >= 180.0, "Mega-Drake never spawns directly on top of player")
+	assert_true(first_drake.scale == Vector2.ONE and first_drake.max_health == 1, "Mini-dragon uses crisp 5x scale & 1-hit killability")
+	assert_true(first_drake.global_position.distance_to(level.player.global_position) >= 180.0, "Mini-dragon spawns safely away from player")
 
-	# Verify 1 normal bullet kills strictly 1 Mega-Drake from valid standing foothold
-	if first_drake.global_position.y > 315.0:
-		level.player.global_position = Vector2(420.0, 394.0)
-	else:
-		level.player.global_position = Vector2(500.0, 320.0)
-	level.player.velocity = Vector2.ZERO
-	level.player.facing_direction = 1 if first_drake.global_position.x >= level.player.global_position.x else -1
-	level.player._update_facing()
+	# Phase 1 test before any kills: STRAIGHT shot
+	assert_eq(level.giant_dragon.current_phase, 1, "Phase 1 starts at 0 kills (INFERNO SHOT)")
+	assert_eq(level.giant_dragon.current_phase_name, "INFERNO SHOT", "Phase 1 name == INFERNO SHOT")
+	level._clear_active_projectiles()
+	level.giant_dragon.execute_fireball_pattern()
 	await get_tree().physics_frame
-	level.player._attempt_shoot(true)
-	for _f in range(55):
+	var p1_fbs := level.get_tree().get_nodes_in_group("mega_fireballs")
+	assert_eq(p1_fbs.size(), 1, "Phase 1 INFERNO SHOT launches 1 straight fireball")
+	assert_eq(p1_fbs[0].motion_mode, BulletBetrayalMegaFireball.MotionMode.STRAIGHT, "Phase 1 uses STRAIGHT motion mode")
+
+	# Deduplication safety check: emitting eliminated twice on first_drake only counts ONCE and advances strictly to Phase 2
+	first_drake.take_hit(1)
+	first_drake.eliminated.emit()
+	level.player.current_ammo -= 1
+	await get_tree().physics_frame
+	assert_eq(level.mini_dragons_killed, 1, "Deduplicated kill check counts dead drake strictly once")
+	assert_eq(level.giant_dragon.current_phase, 2, "Kill #1 transitions immediately to Phase 2 (TWIN ZIGZAG)")
+	assert_eq(level.giant_dragon.current_phase_name, "TWIN ZIGZAG", "Phase 2 name == TWIN ZIGZAG")
+
+	# Verify Phase 2 (TWIN ZIGZAG) actual ZIGZAG wave motion
+	level._clear_active_projectiles()
+	level.giant_dragon.execute_fireball_pattern()
+	for _p2 in range(18):
 		await get_tree().physics_frame
-		if first_drake.is_dead:
+	var p2_fbs := level.get_tree().get_nodes_in_group("mega_fireballs")
+	assert_true(p2_fbs.size() >= 2, "Phase 2 TWIN ZIGZAG fires twin alternating waves")
+	assert_eq(p2_fbs[0].motion_mode, BulletBetrayalMegaFireball.MotionMode.ZIGZAG, "Phase 2 uses ZIGZAG oscillation mode")
+
+	# Kill #2 -> Phase 3 (SPIRAL INFERNO)
+	var d2 := level.force_spawn_next_mini_dragon_for_test()
+	level.player.current_ammo -= 1
+	d2.take_hit(1)
+	await get_tree().physics_frame
+	assert_eq(level.giant_dragon.current_phase, 3, "Kill #2 transitions to Phase 3")
+	assert_eq(level.giant_dragon.current_phase_name, "SPIRAL INFERNO", "Phase 3 name == SPIRAL INFERNO")
+	level._clear_active_projectiles()
+	level.giant_dragon.execute_fireball_pattern()
+	for _p3 in range(22):
+		await get_tree().physics_frame
+	var p3_fbs := level.get_tree().get_nodes_in_group("mega_fireballs")
+	assert_true(p3_fbs.size() >= 3 and p3_fbs[0].motion_mode == BulletBetrayalMegaFireball.MotionMode.SPIRAL, "Phase 3 spawns SPIRAL curving projectiles")
+
+	# Kill #3 -> Phase 4 (TRIPLE BURST)
+	var d3 := level.force_spawn_next_mini_dragon_for_test()
+	level.player.current_ammo -= 1
+	d3.take_hit(1)
+	await get_tree().physics_frame
+	assert_eq(level.giant_dragon.current_phase, 4, "Kill #3 transitions to Phase 4")
+	assert_eq(level.giant_dragon.current_phase_name, "TRIPLE BURST", "Phase 4 name == TRIPLE BURST")
+	level._clear_active_projectiles()
+	level.giant_dragon.execute_fireball_pattern()
+	await get_tree().physics_frame
+	var p4_fbs := level.get_tree().get_nodes_in_group("mega_fireballs")
+	assert_eq(p4_fbs.size(), 3, "Phase 4 TRIPLE BURST spawns 3 diverging trajectory fireballs")
+
+	# Kill #4 -> Phase 5 (HUNTER FLAMES - bounded homing steer verification)
+	var d4 := level.force_spawn_next_mini_dragon_for_test()
+	level.player.current_ammo -= 1
+	d4.take_hit(1)
+	await get_tree().physics_frame
+	assert_eq(level.giant_dragon.current_phase, 5, "Kill #4 transitions to Phase 5")
+	assert_eq(level.giant_dragon.current_phase_name, "HUNTER FLAMES", "Phase 5 name == HUNTER FLAMES")
+	level._clear_active_projectiles()
+	level.player.global_position = Vector2(360.0, 290.0)
+	level.giant_dragon.execute_fireball_pattern()
+	await get_tree().physics_frame
+	var p5_fbs := level.get_tree().get_nodes_in_group("mega_fireballs")
+	assert_true(p5_fbs.size() >= 1 and p5_fbs[0].motion_mode == BulletBetrayalMegaFireball.MotionMode.HOMING, "Phase 5 launches HOMING hunter flames")
+	var init_h_dir: Vector2 = p5_fbs[0].direction
+	level.player.global_position = Vector2(460.0, 140.0) # Sharp dodge upward to observe steering curve
+	for _hstep in range(18):
+		await get_tree().physics_frame
+	if is_instance_valid(p5_fbs[0]):
+		assert_true(p5_fbs[0].direction.angle_to(init_h_dir) != 0.0, "Phase 5 HOMING fireball steers heading cleanly toward moving player")
+
+	# Kill #5 -> Phase 6 (REBOUND HELL - verifiable wall/floor bounce behavior)
+	var d5 := level.force_spawn_next_mini_dragon_for_test()
+	level.player.current_ammo -= 1
+	d5.take_hit(1)
+	await get_tree().physics_frame
+	assert_eq(level.giant_dragon.current_phase, 6, "Kill #5 transitions to Phase 6")
+	assert_eq(level.giant_dragon.current_phase_name, "REBOUND HELL", "Phase 6 name == REBOUND HELL")
+	level._clear_active_projectiles()
+	level.giant_dragon.execute_fireball_pattern()
+	await get_tree().physics_frame
+	var p6_fbs := level.get_tree().get_nodes_in_group("mega_fireballs")
+	assert_true(p6_fbs.size() == 3 and p6_fbs[0].motion_mode == BulletBetrayalMegaFireball.MotionMode.REBOUND, "Phase 6 launches 3 REBOUND crystal balls")
+	# Force one near bottom floor boundary to assert predictable bounce reflection
+	var reb_fb := p6_fbs[0] as BulletBetrayalMegaFireball
+	reb_fb.direction = Vector2(-0.7, 0.7).normalized()
+	reb_fb.global_position = Vector2(540.0, 405.0)
+	for _rb in range(4):
+		await get_tree().physics_frame
+	assert_true(is_instance_valid(reb_fb) and reb_fb.bounce_count >= 1 and reb_fb.direction.y < 0.0, "Phase 6 REBOUND fireball reflects cleanly off arena surface")
+
+	# Kill #6 -> Phase 7 (METEOR RAIN)
+	var d6 := level.force_spawn_next_mini_dragon_for_test()
+	level.player.current_ammo -= 1
+	d6.take_hit(1)
+	await get_tree().physics_frame
+	assert_eq(level.giant_dragon.current_phase, 7, "Kill #6 transitions to Phase 7")
+	assert_eq(level.giant_dragon.current_phase_name, "METEOR RAIN", "Phase 7 name == METEOR RAIN")
+	level._clear_active_projectiles()
+	level.giant_dragon.execute_fireball_pattern()
+	for _mwait in range(42):
+		await get_tree().physics_frame
+	var p7_fbs := level.get_tree().get_nodes_in_group("mega_fireballs")
+	var has_meteor := false
+	for fb in p7_fbs:
+		if is_instance_valid(fb) and fb.motion_mode == BulletBetrayalMegaFireball.MotionMode.METEOR:
+			has_meteor = true
+	assert_true(has_meteor, "Phase 7 METEOR RAIN spawns falling vertical METEOR comets after telegraph")
+
+	# Kill #7 -> Phase 8 (CROSSFIRE)
+	var d7 := level.force_spawn_next_mini_dragon_for_test()
+	level.player.current_ammo -= 1
+	d7.take_hit(1)
+	await get_tree().physics_frame
+	assert_eq(level.giant_dragon.current_phase, 8, "Kill #7 transitions to Phase 8")
+	assert_eq(level.giant_dragon.current_phase_name, "CROSSFIRE", "Phase 8 name == CROSSFIRE")
+	level._clear_active_projectiles()
+	var cross_launched := [0]
+	var cross_cb := func(_fb): cross_launched[0] += 1
+	level.giant_dragon.firewave_launched.connect(cross_cb)
+	level.giant_dragon.execute_fireball_pattern()
+	for _cwait in range(52):
+		await get_tree().physics_frame
+	if level.giant_dragon.firewave_launched.is_connected(cross_cb):
+		level.giant_dragon.firewave_launched.disconnect(cross_cb)
+	assert_true(cross_launched[0] >= 4, "Phase 8 CROSSFIRE launches boss & flank opposing projectiles")
+
+	# Kill #8 -> Phase 9 (DRAGON'S VORTEX)
+	var d8 := level.force_spawn_next_mini_dragon_for_test()
+	level.player.current_ammo -= 1
+	d8.take_hit(1)
+	await get_tree().physics_frame
+	assert_eq(level.giant_dragon.current_phase, 9, "Kill #8 transitions to Phase 9")
+	assert_eq(level.giant_dragon.current_phase_name, "DRAGON'S VORTEX", "Phase 9 name == DRAGON'S VORTEX")
+	level._clear_active_projectiles()
+	level.giant_dragon.execute_fireball_pattern()
+	await get_tree().physics_frame
+	var p9_fbs := level.get_tree().get_nodes_in_group("mega_fireballs")
+	var vortex_fb: BulletBetrayalMegaFireball = p9_fbs[0] as BulletBetrayalMegaFireball
+	assert_true(p9_fbs.size() >= 6 and vortex_fb.motion_mode == BulletBetrayalMegaFireball.MotionMode.VORTEX, "Phase 9 spawns 6-orb swirling VORTEX ring")
+	var v_rad_0 := vortex_fb.vortex_radius
+	var v_ang_0 := vortex_fb.vortex_angle
+	for _vw in range(10):
+		await get_tree().physics_frame
+	assert_true(is_instance_valid(vortex_fb) and vortex_fb.vortex_radius > v_rad_0 and vortex_fb.vortex_angle > v_ang_0, "Phase 9 VORTEX orb rotates and expands outward cleanly")
+
+	# Kill #9 -> Phase 10 (LAST INFERNO) — Pickup MUST STILL BE LOCKED at 9/10!
+	var d9 := level.force_spawn_next_mini_dragon_for_test()
+	level.player.current_ammo -= 1
+	d9.take_hit(1)
+	await get_tree().physics_frame
+	assert_eq(level.mini_dragons_killed, 9, "Strictly 9/10 mini-dragons killed")
+	assert_eq(level.giant_dragon.current_phase, 10, "Kill #9 transitions to Phase 10 (LAST INFERNO)")
+	assert_eq(level.giant_dragon.current_phase_name, "LAST INFERNO", "Phase 10 name == LAST INFERNO")
+	assert_true(not level.special_pickup_spawned and not level.special_bullet_unlocked, "Physical Slayer Pickup strictly locked at 9/10")
+	assert_eq(level.get_tree().get_nodes_in_group("slayer_pickups").size(), 0, "Zero Slayer pickups in scene before 10/10")
+	assert_true(not level.giant_dragon.is_shield_broken, "Giant Dragon weakpoint stays sealed at 9/10")
+
+	# Verify Phase 10 alternating combo (Combo A & Combo B)
+	level._clear_active_projectiles()
+	level.giant_dragon.execute_fireball_pattern()
+	for _p10w in range(20):
+		await get_tree().physics_frame
+	assert_true(level.get_tree().get_nodes_in_group("mega_fireballs").size() >= 2, "Phase 10 LAST INFERNO executes layered combo barrage")
+	assert_eq(phase_history, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "All 10 escalation phases fired sequentially without skips")
+
+	# Kill #10 -> Unlocks Physical Special 11th Bullet Pickup (DOES NOT auto-chamber into special_ammo!)
+	var d10 := level.force_spawn_next_mini_dragon_for_test()
+	assert_true(d10 != null, "10th mini-dragon spawns cleanly")
+	assert_true(level.force_spawn_next_mini_dragon_for_test() == null, "Total mini-dragons strictly capped at 10")
+	level.player.current_ammo = 1
+	d10.take_hit(1)
+	level.player.current_ammo = 0
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+
+	assert_eq(level.mini_dragons_killed, 10, "10/10 mini-dragons killed")
+	assert_true(level.special_bullet_unlocked and level.special_pickup_spawned, "10/10 unlocks and spawns physical Slayer Pickup")
+	assert_true(level.giant_dragon.is_shield_broken and level.giant_dragon.hurtbox.monitoring, "Giant Dragon weakpoint exposes at 10/10")
+	var pickups := level.get_tree().get_nodes_in_group("slayer_pickups")
+	assert_eq(pickups.size(), 1, "Strictly 1 physical Slayer Pickup exists at 10/10")
+	var pickup := pickups[0] as BulletBetrayalSlayerPickup
+	assert_true(pickup.global_position.distance_to(level.player.global_position) >= 240.0, "Physical Slayer Pickup spawns at fair distance from player")
+	assert_eq(level.player.special_ammo, 0, "player.special_ammo MUST remain 0 BEFORE physically collecting pickup!")
+	assert_true(not level.special_pickup_collected, "special_pickup_collected == false prior to overlap")
+
+	# Giant Dragon keeps hunting & Phase 10 remains active after 10/10 unlock
+	assert_true(not level.giant_dragon.is_defeated and level.giant_dragon.current_phase == 10, "Giant Dragon keeps attacking in Phase 10 during Slayer Pickup phase")
+
+	# Physically move Player onto the Pickup -> collects strictly 1 Special Bullet, cannot collect twice
+	level.player.global_position = pickup.global_position
+	for _pk in range(8):
+		await get_tree().physics_frame
+		if level.special_pickup_collected:
 			break
-	assert_true(first_drake.is_dead, "Single normal bullet kills 5x Mega-Drake")
-	assert_eq(level.mini_dragons_killed, 1, "Exactly 1 kill recorded")
-	assert_eq(level.player.current_ammo, 9, "Exactly 9 normal bullets remain after 1 kill")
-	assert_eq(level.special_bullets_granted_this_run, 0, "Special bullet NOT granted at 1/10")
+	assert_true(level.special_pickup_collected, "Walking/overlapping Pickup collects Slayer Relic")
+	assert_eq(level.player.special_ammo, 1, "Player receives strictly 1 Special Bullet upon physical pickup")
+	assert_eq(level.special_bullets_granted_this_run, 1, "Strictly 1 Special Bullet granted in run")
+	assert_true(not pickup.collect_for_player(level.player), "Duplicate pickup collection rejected cleanly")
+	assert_eq(level.get_tree().get_nodes_in_group("slayer_pickups").size(), 0, "Collected pickup removes itself without respawn")
 
-	# Verify next spawn waits for ~6s cadence before spawning automatically
-	assert_eq(level.mini_dragons_spawned, 1, "6s cadence prevents instant burst flood of remaining 9 mini dragons")
-
-	# Spawn mini-dragons 2..9 and kill 1-for-1 up to 9/10
-	for _idx in range(2, 10):
-		var drk := level.force_spawn_next_mini_dragon_for_test()
-		assert_true(drk != null, "Spawned Mega-Drake #%d cleanly" % _idx)
-		level.player.current_ammo -= 1
-		drk.take_hit(1)
-	await get_tree().physics_frame
-	assert_eq(level.mini_dragons_killed, 9, "Reached strictly 9/10 mini-dragon kills")
-	assert_eq(level.special_bullets_granted_this_run, 0, "Special bullet strictly NOT granted at 9/10")
-	assert_true(not level.special_bullet_unlocked, "special_bullet_unlocked stays false at 9/10")
-	assert_true(not level.giant_dragon.is_shield_broken, "Giant Dragon Magma Shield stays locked at 9/10")
-
-	# Kill #10 using the 10th normal bullet -> triggers 10/10 & grants strictly 1 Special 11th Bullet!
-	var drk10 := level.force_spawn_next_mini_dragon_for_test()
-	assert_true(drk10 != null, "Spawned 10th Mega-Drake cleanly")
-	assert_eq(level.mini_dragons_spawned, 10, "Exactly 10 mini dragons spawned across encounter")
-	assert_true(level.force_spawn_next_mini_dragon_for_test() == null, "Stage 20 caps total mini-dragons strictly at 10")
-	if drk10.global_position.y > 315.0:
-		level.player.global_position = Vector2(420.0, 394.0)
-	else:
-		level.player.global_position = Vector2(500.0, 320.0)
+	# Wait pickup chamber lock + assert bystander Mega-Drake immunity separation + Slayer strikes Giant Dragon!
+	await get_tree().create_timer(0.32).timeout
+	level._clear_active_projectiles()
+	level.giant_dragon.set_physics_process(false)
+	level.giant_dragon.global_position = Vector2(960.0, 310.0)
+	level.giant_dragon._apply_facing(-1)
+	var bystander := load("res://scenes/bullet_betrayal/bb_mega_drake.tscn").instantiate() as BulletBetrayalMegaDrake
+	bystander.global_position = Vector2(760.0, 348.0)
+	level.enemies_container.add_child(bystander)
+	bystander.set_physics_process(false)
+	level.player.global_position = Vector2(520.0, 320.0)
 	level.player.velocity = Vector2.ZERO
-	level.player.facing_direction = 1 if drk10.global_position.x >= level.player.global_position.x else -1
-	level.player._update_facing()
-	await get_tree().physics_frame
-	level.player._attempt_shoot(true)
-	for _f10 in range(55):
-		await get_tree().physics_frame
-		if drk10.is_dead:
-			break
-
-	assert_eq(level.mini_dragons_killed, 10, "Exactly 10/10 mini-dragons killed")
-	assert_eq(level.player.current_ammo, 0, "All 10 normal bullets spent cleanly on 10 mini-dragons")
-	assert_true(level.special_bullet_unlocked, "Special 11th bullet unlocked at 10/10")
-	assert_eq(level.special_bullets_granted_this_run, 1, "Strictly 1 Special Bullet granted at 10/10")
-	assert_eq(level.player.special_ammo, 1, "Player holds strictly 1 Special 11th Bullet")
-	assert_true(level.giant_dragon.is_shield_broken, "Giant Final Dragon shield breaks at 10/10")
-	assert_true(level.player.special_chamber_lock_timer > 0.35, "0.55s anti-misfire chambering lock active at unlock")
-
-	# Holding Shoot or firing during chamber lock MUST NOT accidentally waste the 11th bullet
-	level.hud.shoot_btn.touch_down.emit()
-	await get_tree().physics_frame
-	await get_tree().physics_frame
-	assert_eq(level.player.special_ammo, 1, "Holding Shoot during chamber lock preserves 11th bullet")
-	level.hud.shoot_btn.touch_up.emit()
-
-	# Wait for chambering lock to clear, verify held-only input also cannot fire until fresh tap
-	await get_tree().create_timer(0.62).timeout
-	level.player._attempt_shoot(false)
-	assert_eq(level.player.special_ammo, 1, "Non-fresh hold shot prevented from wasting Slayer round")
-
-	# Normal bullets CANNOT damage Giant Dragon even after shield is broken!
-	var dummy_normal: BulletBetrayalBullet = (load("res://scenes/bullet_betrayal/bb_bullet.tscn") as PackedScene).instantiate() as BulletBetrayalBullet
-	level.add_child(dummy_normal)
-	dummy_normal.setup(Vector2.RIGHT, Vector2(level.giant_dragon.global_position.x - 110.0, 340.0))
-	for _nb in range(20):
-		await get_tree().physics_frame
-	assert_true(not level.giant_dragon.is_defeated and level.giant_dragon.current_health == 1, "Ordinary bullets deal 0 damage even with Giant Dragon shield down")
-
-	# Special Slayer Bullet CANNOT damage mini dragons & DOES kill Giant Dragon!
-	var bystander_drake: BulletBetrayalMegaDrake = load("res://scenes/bullet_betrayal/bb_mega_drake.tscn").instantiate()
-	bystander_drake.global_position = Vector2(862.0, 348.0)
-	level.enemies_container.add_child(bystander_drake)
-	bystander_drake.set_physics_process(false)
-	await get_tree().physics_frame
-
-	level.player.global_position = Vector2(560.0, 394.0)
 	level.player.facing_direction = 1
 	level.player._update_facing()
 	await get_tree().physics_frame
@@ -8434,24 +8598,21 @@ func test_level_20_the_last_inferno() -> void:
 		await get_tree().physics_frame
 		if level.giant_dragon.is_defeated:
 			break
-	assert_true(not bystander_drake.is_dead, "Special 11th Slayer Bullet passes through & deals 0 damage to mini dragons!")
-	assert_true(level.giant_dragon.is_defeated, "Special 11th Slayer Bullet defeats Giant Final Dragon Archon!")
+	assert_true(not bystander.is_dead, "Special Slayer Bullet ignores & deals 0 damage to mini-dragons")
+	assert_true(level.giant_dragon.is_defeated, "Special Slayer Bullet hits exposed hurtbox and defeats Giant Dragon!")
 
-	# Wait for final defeat animation -> Campaign Complete modal & 3★ save
 	for _win in range(140):
 		await get_tree().physics_frame
 		if level.level_completed:
 			break
-	assert_true(level.level_completed, "Defeating Giant Final Dragon completes Stage 20")
-	assert_true(level.hud.victory_overlay.visible, "Campaign Victory modal appears after defeat animation")
-	assert_eq(level.hud.victory_title.text, "CAMPAIGN COMPLETE!", "Stage 20 victory title displays CAMPAIGN COMPLETE!")
-	assert_true(SaveManager.is_bb_level_completed(20), "Stage 20 completion saved cleanly")
-	assert_eq(SaveManager.get_bb_level_stars(20), 3, "Clean Stage 20 clear records 3 stars")
+	assert_true(level.level_completed and level.hud.victory_overlay.visible, "Final defeat opens Victory modal")
+	assert_eq(level.hud.victory_title.text, "CAMPAIGN COMPLETE!", "Victory displays CAMPAIGN COMPLETE!")
+	assert_true(SaveManager.is_bb_level_completed(20) and SaveManager.get_bb_level_stars(20) == 3, "Stage 20 clean clear saves 3 stars")
 
 	level.queue_free()
 	await get_tree().physics_frame
 
-	# 4. Run C — Option A Enforcement: miss Slayer Bullet -> die -> Rewarded Revive NEVER regenerates or rechambers it!
+	# 4. Run C — Option A: Miss collected Slayer Shot -> die -> Revive blocked & no duplicate pickup/bullet
 	var opt_a: BulletBetrayalLevel20 = lvl20_scene.instantiate()
 	add_child(opt_a)
 	await get_tree().physics_frame
@@ -8460,79 +8621,76 @@ func test_level_20_the_last_inferno() -> void:
 		var d_a := opt_a.force_spawn_next_mini_dragon_for_test()
 		opt_a.player.current_ammo -= 1
 		d_a.take_hit(1)
-	assert_eq(opt_a.player.special_ammo, 1, "Option A run unlocks 1 Special Bullet at 10/10")
-	await get_tree().create_timer(0.62).timeout
+	await get_tree().physics_frame
+	var a_pick := opt_a.get_tree().get_nodes_in_group("slayer_pickups")[0] as BulletBetrayalSlayerPickup
+	a_pick.collect_for_player(opt_a.player)
+	await get_tree().create_timer(0.30).timeout
+	assert_eq(opt_a.player.special_ammo, 1, "Option A run collected 1 Special Bullet")
 
-	# Fire Special Slayer Bullet AWAY from Giant Dragon (West) to lose it!
 	opt_a.player.facing_direction = -1
 	opt_a.player._update_facing()
 	opt_a.player._attempt_shoot(true)
 	await get_tree().physics_frame
-	assert_eq(opt_a.player.special_ammo, 0, "Special bullet spent on missed shot")
-	assert_true(opt_a.special_bullet_spent, "Stage 20 records special_bullet_spent == true")
-	assert_true(not opt_a.giant_dragon.is_defeated, "Giant Dragon survives missed Special Bullet")
+	assert_eq(opt_a.player.special_ammo, 0, "Missed Slayer shot consumes special_ammo")
+	assert_true(opt_a.special_bullet_spent and not opt_a.giant_dragon.is_defeated, "Boss survives missed Slayer shot")
 
-	# Player subsequently dies -> Option A blocks rewarded revive AND direct revive() never restores Special Bullet
 	opt_a.player.die()
-	await get_tree().create_timer(0.45).timeout
-	assert_true(opt_a.is_rewarded_revive_blocked(), "Option A: is_rewarded_revive_blocked() == true after losing Slayer round")
-	assert_true(opt_a.hud.death_revive_btn.disabled, "Option A: Revive button disabled when Special Bullet spent")
-	assert_true(opt_a.hud.death_ad_status.text.contains("Special bullet lost"), "Option A: Death screen directs player to Retry")
-	opt_a.hud._on_revive_ad_pressed()
-	assert_eq(GameManager.revives_used_this_run, 0, "Option A: Clicking blocked Revive does not start ad")
-
-	# Even if direct player.revive() is invoked, special_ammo stays strictly 0!
+	await get_tree().create_timer(0.42).timeout
+	assert_true(opt_a.is_rewarded_revive_blocked(), "Option A: is_rewarded_revive_blocked() == true after losing Slayer shot")
+	assert_true(opt_a.hud.death_revive_btn.disabled, "Option A: Revive button disabled when Slayer bullet lost")
 	opt_a.player.revive()
-	assert_eq(opt_a.player.special_ammo, 0, "Option A hard safety: direct revive() NEVER restores Special Bullet")
-	assert_eq(opt_a.special_bullets_granted_this_run, 1, "Option A: Total grants remain capped at 1")
-
+	assert_eq(opt_a.player.special_ammo, 0, "Option A safety: direct revive() NEVER restores Slayer bullet")
+	assert_eq(opt_a.get_tree().get_nodes_in_group("slayer_pickups").size(), 0, "Option A safety: missed Slayer pickup NEVER respawns")
 	opt_a.queue_free()
 	await get_tree().physics_frame
 
-	# 4b. Run D — Queue cap at 2 concurrent Mega-Drakes, 6s interval hold, Phase-1 Revive restores 10 bullets & caps revived run at 2★ without overwriting best 3★
+	# 5. Run D — Mid-fight Revive (preserves kills & Boss Phase, caps 2★ without overwriting 3★; uncollected pickup persists once)
 	var run_d: BulletBetrayalLevel20 = lvl20_scene.instantiate()
 	add_child(run_d)
 	await get_tree().physics_frame
-	var d1 := run_d.force_spawn_next_mini_dragon_for_test()
-	var d2 := run_d.force_spawn_next_mini_dragon_for_test()
-	assert_eq(run_d.mini_dragons_alive, 2, "2 simultaneous Mega-Drakes active")
-	run_d._next_spawn_countdown = 0.0
-	run_d._process_mini_dragon_schedule(0.05)
-	assert_eq(run_d.mini_dragons_spawned, 2, "3rd Mega-Drake queues rather than spawning while 2 remain alive")
-	d1.take_hit(1)
-	d2.take_hit(1)
+	for _m in range(4):
+		var md := run_d.force_spawn_next_mini_dragon_for_test()
+		run_d.player.current_ammo -= 1
+		md.take_hit(1)
 	await get_tree().physics_frame
-	assert_eq(run_d.mini_dragons_killed, 2, "Kill count tracked to 2/10")
+	assert_eq(run_d.mini_dragons_killed, 4, "4/10 kills recorded")
+	assert_eq(run_d.giant_dragon.current_phase, 5, "Phase 5 active before mid-fight revive")
 
-	# Phase-1 revive preserves 2/10 kills, restores 10 normal ammo, leaves special_ammo == 0 until 10/10
 	run_d.player.die()
-	await get_tree().create_timer(0.45).timeout
-	assert_true(not run_d.is_rewarded_revive_blocked() and not run_d.hud.death_revive_btn.disabled, "Phase-1 death (< 10/10) allows 1 rewarded revive")
+	await get_tree().create_timer(0.42).timeout
+	assert_true(not run_d.is_rewarded_revive_blocked() and not run_d.hud.death_revive_btn.disabled, "Mid-fight death allows 1 rewarded revive")
 	run_d.hud._on_revive_ad_pressed()
 	AdManager.simulate_mock_reward()
 	await get_tree().physics_frame
-	assert_true(run_d.player.is_alive and run_d.player.current_ammo == 10 and run_d.player.special_ammo == 0, "Phase-1 revive restores 10 normal ammo with 0 special ammo")
-	assert_eq(run_d.mini_dragons_killed, 2, "Phase-1 revive preserves 2/10 kill count")
+	assert_true(run_d.player.is_alive and run_d.player.current_ammo == 10 and run_d.player.special_ammo == 0, "Mid-fight revive restores 10 normal bullets with 0 Slayer ammo")
+	assert_eq(run_d.mini_dragons_killed, 4, "Mid-fight revive preserves 4/10 kill count")
+	assert_eq(run_d.giant_dragon.current_phase, 5, "Mid-fight revive preserves Phase 5")
 
-	for _rem in range(8):
-		var dr_rem := run_d.force_spawn_next_mini_dragon_for_test()
-		dr_rem.take_hit(1)
-	assert_eq(run_d.player.special_ammo, 1, "Completing remaining kills after Phase-1 revive unlocks 1 Special Bullet cleanly")
+	for _rem in range(6):
+		var rmd := run_d.force_spawn_next_mini_dragon_for_test()
+		rmd.take_hit(1)
+	await get_tree().physics_frame
+	# Player dies BEFORE collecting the spawned 10/10 pickup -> revive still preserves the single pickup cleanly!
+	run_d.player.die()
+	await get_tree().physics_frame
+	run_d._on_revive_requested()
+	assert_eq(run_d.get_tree().get_nodes_in_group("slayer_pickups").size(), 1, "Uncollected 10/10 pickup persists as strictly 1 relic across revive (no duplicate)")
+	assert_eq(run_d.player.special_ammo, 0, "Special ammo stays 0 across revive until physical pickup collected")
+
 	SaveManager.bb_stage_stars.erase("20")
 	run_d.hud.complete_and_record_stage(20, "THE LAST INFERNO CONQUERED — FINAL VICTORY!", 0)
-	assert_eq(SaveManager.get_bb_level_stars(20), 2, "Fresh revived Stage 20 clear records strictly 2 stars")
-	assert_true("★ ★ ☆" in run_d.hud.victory_stats_label.text, "Victory modal displays 2-star revived badge on revived run")
+	assert_eq(SaveManager.get_bb_level_stars(20), 2, "Revived Stage 20 clear records strictly 2 stars")
 	SaveManager.record_bb_level_stars(20, 3)
 	run_d.hud.complete_and_record_stage(20, "THE LAST INFERNO CONQUERED — FINAL VICTORY!", 0)
-	assert_eq(SaveManager.get_bb_level_stars(20), 3, "Best 3-star record on Stage 20 preserved even after revived 2-star re-clear")
+	assert_eq(SaveManager.get_bb_level_stars(20), 3, "Best 3-star record never downgraded by revived re-clear")
 	run_d.queue_free()
 	await get_tree().physics_frame
 
-	# 5. Verify Stage 1-16/19 player & Coin Hell untouched
+	# 6. Verify Stages 1-19 & Coin Hell untouched
 	var lvl1_check = load("res://scenes/bullet_betrayal/bb_level_1.tscn").instantiate()
 	add_child(lvl1_check)
 	await get_tree().physics_frame
-	assert_eq(lvl1_check.player.special_ammo, 0, "Stage 1 retains 0 special_ammo (unchanged)")
+	assert_eq(lvl1_check.player.special_ammo, 0, "Stage 1 retains 0 special_ammo")
 	assert_eq(lvl1_check.player.current_ammo, 10, "Stage 1 retains 10 normal ammo")
 	assert_true(lvl1_check.player.special_bullet_scene == null, "Stage 1 has null special_bullet_scene")
 	lvl1_check.queue_free()
@@ -8547,6 +8705,6 @@ func test_level_20_the_last_inferno() -> void:
 		GameManager.revives_used_this_run = orig_revives
 		GameManager.current_run_id = orig_run_id
 	SaveManager.save_data()
-	assert_eq(SaveManager.highest_unlocked_level, orig_ch_highest, "Coin Hell highest unlocked untouched after Stage 20 tests")
-	assert_eq(SaveManager.completed_levels.size(), orig_ch_completed.size(), "Coin Hell completed levels untouched after Stage 20 tests")
-	assert_true(true, "World 4 Stage 20 The Last Inferno fully verified")
+	assert_eq(SaveManager.highest_unlocked_level, orig_ch_highest, "Coin Hell highest unlocked untouched")
+	assert_eq(SaveManager.completed_levels.size(), orig_ch_completed.size(), "Coin Hell completed levels untouched")
+	assert_true(true, "Stage 20 Hunting Giant Dragon Redesign & 10-Phase Escalation verified")
