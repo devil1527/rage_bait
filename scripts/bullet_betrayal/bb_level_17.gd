@@ -11,7 +11,7 @@ extends Node2D
 ## 1-hit death, 1 rewarded revive (2 stars), strict SFX palette ["shoot", "fireball"] only.
 
 const STAGE_ID: int = 17
-const STAGE_SFX_PALETTE: Array[String] = ["shoot", "fireball"]
+const STAGE_SFX_PALETTE: Array[String] = ["shoot", "fireball", "jump"]
 const LEVEL_WIDTH: float = 5420.0
 const VOID_KILL_Y: float = 495.0
 const FIREBALL_MIN_X: float = -40.0

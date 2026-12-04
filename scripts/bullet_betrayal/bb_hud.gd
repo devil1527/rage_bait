@@ -70,6 +70,7 @@ const STAGE_TITLES: Dictionary = {
 	15: "WORLD 3-5: SUMMIT FORTRESS",
 	16: "WORLD 4-1: ASHEN GATES",
 	17: "WORLD 4-2: THE OBSIDIAN FURNACE",
+	18: "WORLD 4-3: BLOOD TEMPLE",
 }
 
 @export var current_stage_id: int = 1:
@@ -721,6 +722,11 @@ func _on_next_stage_pressed() -> void:
 			return
 		get_tree().paused = false
 		get_tree().change_scene_to_file("res://scenes/bullet_betrayal/bb_level_17.tscn")
+	elif current_stage_id == 17:
+		if get_tree().current_scene and (get_tree().current_scene.name == "BulletBetrayalTestRunner" or get_tree().current_scene.name == "TestRunner"):
+			return
+		get_tree().paused = false
+		get_tree().change_scene_to_file("res://scenes/bullet_betrayal/bb_level_18.tscn")
 	else:
 		if victory_message_modal:
 			if victory_modal_title:

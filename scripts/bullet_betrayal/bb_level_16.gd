@@ -15,7 +15,7 @@ const ARCADE_SCENE: String = "res://scenes/ui/main_menu.tscn"
 const TOTAL_REQUIRED_ENEMIES: int = 10
 const STAGE_REVIVE_MIN_X: float = 50.0
 const STAGE_REVIVE_MAX_X: float = 3780.0
-const STAGE_SFX_PALETTE: PackedStringArray = ["shoot", "fireball", "dragon_roar"]
+const STAGE_SFX_PALETTE: PackedStringArray = ["shoot", "fireball", "dragon_roar", "jump"]
 
 @onready var player: BulletBetrayalPlayer = $Player
 @onready var hud: BulletBetrayalHUD = $HUD

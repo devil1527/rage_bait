@@ -1,0 +1,70 @@
+[gd_scene load_steps=5 format=3 uid="uid://bbbloodspear1"]
+
+[ext_resource type="Script" path="res://scripts/bullet_betrayal/bb_blood_spear.gd" id="1_spear"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_blood_spear_plinth.png" id="2_plinth"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_blood_spear.png" id="3_blade"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_bspear"]
+size = Vector2(22, 64)
+
+[node name="BloodSpearAltar" type="Area2D"]
+z_index = 2
+collision_layer = 4
+collision_mask = 1
+script = ExtResource("1_spear")
+
+[node name="SigilGlow" type="ColorRect" parent="."]
+visible = false
+offset_left = -18.0
+offset_top = -14.0
+offset_right = 18.0
+mouse_filter = 2
+color = Color(1, 0.16, 0.28, 0.65)
+
+[node name="WarningShaft" type="ColorRect" parent="."]
+visible = false
+offset_left = -3.0
+offset_top = -70.0
+offset_right = 3.0
+offset_bottom = -6.0
+mouse_filter = 2
+color = Color(1, 0.2, 0.34, 0.5)
+
+[node name="SpearClip" type="Control" parent="."]
+clip_contents = true
+layout_mode = 3
+anchors_preset = 0
+offset_left = -14.0
+offset_top = -74.0
+offset_right = 14.0
+offset_bottom = -6.0
+mouse_filter = 2
+
+[node name="SpearSprite" type="Sprite2D" parent="SpearClip"]
+visible = false
+position = Vector2(14, 34)
+texture = ExtResource("3_blade")
+
+[node name="PlinthSprite" type="Sprite2D" parent="."]
+position = Vector2(0, -7)
+texture = ExtResource("2_plinth")
+
+[node name="BloodParticles" type="CPUParticles2D" parent="."]
+position = Vector2(0, -10)
+emitting = false
+amount = 14
+lifetime = 0.42
+one_shot = true
+explosiveness = 0.85
+direction = Vector2(0, -1)
+spread = 28.0
+gravity = Vector2(0, 140)
+initial_velocity_min = 65.0
+initial_velocity_max = 120.0
+scale_amount_min = 1.4
+scale_amount_max = 2.6
+color = Color(1, 0.22, 0.32, 0.92)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -32)
+shape = SubResource("RectangleShape2D_bspear")

@@ -1,0 +1,60 @@
+[gd_scene load_steps=3 format=3 uid="uid://bbcrimsontide1"]
+
+[ext_resource type="Script" path="res://scripts/bullet_betrayal/bb_crimson_tide.gd" id="1_tide"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_btide"]
+size = Vector2(152, 44)
+
+[node name="CrimsonRitualTide" type="Node2D"]
+z_index = 1
+script = ExtResource("1_tide")
+
+[node name="Visuals" type="Node2D" parent="."]
+
+[node name="TideMarker" type="ColorRect" parent="Visuals"]
+visible = false
+offset_left = -80.0
+offset_top = -30.0
+offset_right = 80.0
+offset_bottom = -27.0
+mouse_filter = 2
+color = Color(1, 0.18, 0.28, 0.55)
+
+[node name="BloodBody" type="ColorRect" parent="Visuals"]
+offset_left = -80.0
+offset_right = 80.0
+offset_bottom = 44.0
+mouse_filter = 2
+color = Color(0.55, 0.04, 0.1, 0.86)
+
+[node name="BloodCrest" type="ColorRect" parent="Visuals"]
+offset_left = -80.0
+offset_top = -3.0
+offset_right = 80.0
+offset_bottom = 4.0
+mouse_filter = 2
+color = Color(0.88, 0.14, 0.22, 0.85)
+
+[node name="MistParticles" type="CPUParticles2D" parent="Visuals"]
+position = Vector2(0, 2)
+emitting = false
+amount = 18
+lifetime = 0.55
+emission_shape = 3
+emission_rect_extents = Vector2(70, 3)
+direction = Vector2(0, -1)
+spread = 16.0
+gravity = Vector2(0, -10)
+initial_velocity_min = 24.0
+initial_velocity_max = 52.0
+scale_amount_min = 1.5
+scale_amount_max = 2.8
+color = Color(1, 0.26, 0.34, 0.85)
+
+[node name="HazardArea" type="Area2D" parent="." groups=["hazards"]]
+collision_layer = 4
+collision_mask = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="HazardArea"]
+position = Vector2(0, 22)
+shape = SubResource("RectangleShape2D_btide")
