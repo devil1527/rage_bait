@@ -72,6 +72,7 @@ const STAGE_TITLES: Dictionary = {
 	17: "WORLD 4-2: THE OBSIDIAN FURNACE",
 	18: "WORLD 4-3: BLOOD TEMPLE",
 	19: "WORLD 4-4: DRAGON'S WRATH",
+	20: "WORLD 4-5: THE LAST INFERNO",
 }
 
 @export var current_stage_id: int = 1:
@@ -283,6 +284,8 @@ func connect_player(player: BulletBetrayalPlayer) -> void:
 	revives_used_in_run = 0
 	player.health_updated.connect(update_health)
 	player.ammo_updated.connect(update_ammo)
+	if player.has_signal("special_ammo_updated") and not player.special_ammo_updated.is_connected(_on_special_ammo_updated):
+		player.special_ammo_updated.connect(_on_special_ammo_updated)
 	player.dry_fire.connect(_on_dry_fire)
 	player.player_died.connect(_on_player_died)
 
@@ -325,9 +328,21 @@ func update_health(current: int, _max_amount: int) -> void:
 		health_label.text = "♥ LIFE: 0 / 1"
 		health_label.add_theme_color_override("font_color", Color(1.0, 0.25, 0.25, 1.0))
 
+func _on_special_ammo_updated(_current: int, _max_amount: int) -> void:
+	if _player_ref and is_instance_valid(_player_ref):
+		update_ammo(_player_ref.current_ammo, _player_ref.max_ammo)
+
 func update_ammo(current: int, _max_amount: int) -> void:
 	if not ammo_label:
 		return
+	if current_stage_id == 20 and _player_ref and is_instance_valid(_player_ref) and "special_ammo" in _player_ref and _player_ref.special_ammo > 0:
+		if current > 0:
+			ammo_label.text = "AMMO: %d | ★ SLAYER: %d" % [current, _player_ref.special_ammo]
+		else:
+			ammo_label.text = "★ SLAYER: %d / 1" % _player_ref.special_ammo
+		ammo_label.add_theme_color_override("font_color", Color(0.32, 0.96, 1.0, 1.0))
+		return
+
 	ammo_label.text = "AMMO: %d" % current
 	if current == 0:
 		ammo_label.text = "AMMO: 0 (EMPTY)"
@@ -516,6 +531,13 @@ func _update_death_ad_status() -> void:
 		death_retry_btn.disabled = false
 		return
 
+	var stage_node := get_parent()
+	if stage_node and stage_node.has_method("is_rewarded_revive_blocked") and bool(stage_node.call("is_rewarded_revive_blocked")):
+		death_revive_btn.disabled = true
+		death_ad_status.text = "Special bullet lost — use Retry"
+		death_ad_status.modulate = Color(1.0, 0.58, 0.28, 0.95)
+		return
+
 	# Authoritative run allowance check
 	if GameManager and not GameManager.can_revive_this_run():
 		death_revive_btn.disabled = true
@@ -541,6 +563,10 @@ func _update_death_ad_status() -> void:
 		death_ad_status.modulate = Color(0.8, 0.8, 0.8, 0.7)
 
 func _on_revive_ad_pressed() -> void:
+	var stage_node := get_parent()
+	if stage_node and stage_node.has_method("is_rewarded_revive_blocked") and bool(stage_node.call("is_rewarded_revive_blocked")):
+		_update_death_ad_status()
+		return
 	if not AdManager or (not AdManager.is_ads_supported() and not AdManager.is_mock_mode()):
 		_update_death_ad_status()
 		return
@@ -574,6 +600,12 @@ func _on_revive_reward_granted(expected_run_id: int = -1) -> void:
 		return
 
 	if GameManager and not GameManager.can_revive_this_run():
+		get_tree().paused = false
+		_update_death_ad_status()
+		return
+
+	var stage_node := get_parent()
+	if stage_node and stage_node.has_method("is_rewarded_revive_blocked") and bool(stage_node.call("is_rewarded_revive_blocked")):
 		get_tree().paused = false
 		_update_death_ad_status()
 		return
@@ -626,7 +658,9 @@ func complete_and_record_stage(stage_id: int, subtitle: String, ammo_remaining: 
 func show_victory(ammo_remaining: int, earned_stars: int = -1) -> void:
 	reset_touch_controls()
 	if victory_title:
-		victory_title.text = "STAGE %d CLEARED!" % current_stage_id
+		victory_title.text = "CAMPAIGN COMPLETE!" if current_stage_id == 20 else ("STAGE %d CLEARED!" % current_stage_id)
+	if victory_next_stage_btn:
+		victory_next_stage_btn.text = "🏠 ARCADE MENU" if current_stage_id == 20 else "▶ NEXT STAGE"
 	var run_stars: int = earned_stars if earned_stars >= 0 else get_run_star_rating()
 	if has_used_rewarded_revive():
 		run_stars = mini(run_stars, 2)
@@ -636,7 +670,10 @@ func show_victory(ammo_remaining: int, earned_stars: int = -1) -> void:
 			stars_str = "★ ★ ☆  (REVIVED)"
 		elif run_stars < 2:
 			stars_str = "★ ☆ ☆"
-		victory_stats_label.text = "%s\nRATING: %s\nAMMO REMAINING: %d ROUNDS" % [stage_clear_subtitle, stars_str, ammo_remaining]
+		if current_stage_id == 20:
+			victory_stats_label.text = "%s\nRATING: %s\nALL 20 MISSIONS CONQUERED!" % [stage_clear_subtitle, stars_str]
+		else:
+			victory_stats_label.text = "%s\nRATING: %s\nAMMO REMAINING: %d ROUNDS" % [stage_clear_subtitle, stars_str, ammo_remaining]
 	if victory_message_modal:
 		victory_message_modal.visible = false
 	victory_overlay.visible = true
@@ -733,6 +770,15 @@ func _on_next_stage_pressed() -> void:
 			return
 		get_tree().paused = false
 		get_tree().change_scene_to_file("res://scenes/bullet_betrayal/bb_level_19.tscn")
+	elif current_stage_id == 19:
+		if get_tree().current_scene and (get_tree().current_scene.name == "BulletBetrayalTestRunner" or get_tree().current_scene.name == "TestRunner"):
+			return
+		get_tree().paused = false
+		get_tree().change_scene_to_file("res://scenes/bullet_betrayal/bb_level_20.tscn")
+	elif current_stage_id == 20:
+		if get_tree().current_scene and (get_tree().current_scene.name == "BulletBetrayalTestRunner" or get_tree().current_scene.name == "TestRunner"):
+			return
+		_on_arcade_pressed()
 	else:
 		if victory_message_modal:
 			if victory_modal_title:

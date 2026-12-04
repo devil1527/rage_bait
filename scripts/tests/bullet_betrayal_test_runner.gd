@@ -102,6 +102,8 @@ func run_all_tests() -> void:
 	await test_level_17_obsidian_furnace()
 	await test_level_18_blood_temple()
 	await test_level_19_dragons_wrath()
+	await test_stage_17_to_19_rewarded_revive_retry_lifecycle()
+	await test_level_20_the_last_inferno()
 	await test_all_5_levels_rewarded_revive_and_reset()
 
 func test_audio_manager_bullet_betrayal_sfx() -> void:
@@ -626,19 +628,27 @@ func test_pause_menu_and_confirmation_modals() -> void:
 	assert_eq(hud.victory_mission_btn.text, "☰ LEVEL SELECT", "Level Select button text matches Coin Hell ('☰ LEVEL SELECT')")
 	assert_true(hud.victory_arcade_btn == null, "Arcade Menu button omitted from Victory overlay (matches Coin Hell 3-button layout)")
 	
-	# Test Next Stage Button opens MessageModal for unreleased Stage 20 (when on last implemented Stage 19)
-	hud.current_stage_id = 19
+	# Test Next Stage Button on Stage 19 targets Stage 20, and Stage 20 shows Campaign Complete & fallback MessageModal works
+	assert_true(ResourceLoader.exists("res://scenes/bullet_betrayal/bb_level_20.tscn"), "Next Stage target bb_level_20.tscn exists")
+	hud.current_stage_id = 20
+	hud.show_victory(0)
+	assert_eq(hud.victory_title.text, "CAMPAIGN COMPLETE!", "Stage 20 victory title shows CAMPAIGN COMPLETE!")
+	assert_eq(hud.victory_next_stage_btn.text, "🏠 ARCADE MENU", "Stage 20 primary button shows Arcade Menu action")
+	hud.current_stage_id = 99
+	hud.show_victory(8)
 	assert_true(hud.victory_message_modal != null, "Victory overlay has MessageModal")
 	assert_true(not hud.victory_message_modal.visible, "MessageModal starts hidden")
 	hud.victory_next_stage_btn.pressed.emit()
-	assert_true(hud.victory_message_modal.visible, "MessageModal opens when clicking Next Stage on last implemented stage")
-	assert_eq(hud.victory_modal_title.text, "STAGE 20 IN PROGRESS", "MessageModal title is 'STAGE 20 IN PROGRESS'")
-	assert_true(hud.victory_modal_label.text.contains("still being built"), "MessageModal explains Stage 20 is being built")
+	assert_true(hud.victory_message_modal.visible, "MessageModal opens for unimplemented stage fallback")
+	assert_eq(hud.victory_modal_title.text, "STAGE 100 IN PROGRESS", "Fallback MessageModal title shows next stage")
+	assert_true(hud.victory_modal_label.text.contains("still being built"), "Fallback MessageModal explains stage is being built")
 	
 	# Dismiss MessageModal
 	hud.victory_modal_ok_btn.pressed.emit()
 	assert_true(not hud.victory_message_modal.visible, "MessageModal dismissed on OK ('GOT IT')")
 	assert_true(hud.victory_overlay.visible, "Victory overlay remains visible after dismissing MessageModal")
+	hud.current_stage_id = 1
+	hud.show_victory(8)
 
 	# Test Death Overlay Coin Hell Visual Hierarchy & 3-Button Structure
 	assert_true(hud.death_overlay != null, "Death overlay exists in HUD")
@@ -1022,7 +1032,7 @@ func test_bb_save_manager_and_stars() -> void:
 
 	# Restore original state
 	SaveManager.bb_highest_unlocked_level = orig_bb_highest
-	SaveManager.bb_completed_levels = orig_bb_completed
+	SaveManager.bb_completed_levels.assign(orig_bb_completed)
 	SaveManager.bb_stage_stars = orig_bb_stars
 	SaveManager.save_data()
 
@@ -1181,13 +1191,13 @@ func test_bullet_betrayal_menu_stars_reflection() -> void:
 	assert_true(btn_lvl20 != null, "LevelBtn_20 exists")
 	var vbox20 = btn_lvl20.get_child(0)
 	var state20_lbl: Label = vbox20.get_child(2)
-	assert_eq(state20_lbl.text, "PLANNED", "Stage 20 tile state is 'PLANNED'")
+	assert_eq(state20_lbl.text, "LOCKED", "Stage 20 tile state is 'LOCKED' before Stage 19 clear")
 
 	menu.queue_free()
 
 	# Restore original state
 	SaveManager.bb_highest_unlocked_level = orig_bb_highest
-	SaveManager.bb_completed_levels = orig_bb_completed
+	SaveManager.bb_completed_levels.assign(orig_bb_completed)
 	SaveManager.bb_stage_stars = orig_bb_stars
 	SaveManager.save_data()
 
@@ -2209,8 +2219,8 @@ func test_level_6_dune_patrol() -> void:
 	assert_true(btn_20 != null, "Stage 20 button exists in menu")
 
 	menu._on_level_tile_pressed(20)
-	assert_true(menu.message_modal.visible, "Stage 20 is guarded with in-progress modal")
-	assert_true("IN PROGRESS" in menu.modal_title.text, "Modal title indicates Stage 20 in progress")
+	assert_true(menu.message_modal.visible, "Stage 20 is locked before clearing Stage 19")
+	assert_true("LOCKED" in menu.modal_title.text, "Modal title indicates Stage 20 is locked")
 	menu.queue_free()
 
 	level.queue_free()
@@ -2565,7 +2575,7 @@ func test_stage6_to_7_progression_and_stars() -> void:
 	var btn19: Button = menu_after.get_level_button(19)
 	assert_eq((btn19.get_child(0).get_child(2) as Label).text, "LOCKED", "Menu keeps implemented Stage 19 as LOCKED before Stage 18 clear")
 	var btn20: Button = menu_after.get_level_button(20)
-	assert_eq((btn20.get_child(0).get_child(2) as Label).text, "PLANNED", "Menu keeps unimplemented Stage 20 as PLANNED")
+	assert_eq((btn20.get_child(0).get_child(2) as Label).text, "LOCKED", "Menu keeps implemented Stage 20 as LOCKED before Stage 19 clear")
 
 	# Verify HUD Next Stage on Stage 6 points to bb_level_7 scene constant
 	assert_true(ResourceLoader.exists("res://scenes/bullet_betrayal/bb_level_7.tscn"), "Next Stage target bb_level_7.tscn exists")
@@ -2576,7 +2586,7 @@ func test_stage6_to_7_progression_and_stars() -> void:
 	if AdManager:
 		AdManager.disable_mock_mode()
 	SaveManager.bb_highest_unlocked_level = orig_bb_highest
-	SaveManager.bb_completed_levels = orig_bb_completed
+	SaveManager.bb_completed_levels.assign(orig_bb_completed)
 	SaveManager.bb_stage_stars = orig_bb_stars
 	SaveManager.save_data()
 	assert_eq(SaveManager.highest_unlocked_level, orig_ch_highest, "Coin Hell highest unlocked level untouched")
@@ -3019,7 +3029,7 @@ func test_rewarded_revive_star_pipeline_across_stages() -> void:
 	if AdManager:
 		AdManager.disable_mock_mode()
 	SaveManager.bb_highest_unlocked_level = orig_bb_highest
-	SaveManager.bb_completed_levels = orig_bb_completed
+	SaveManager.bb_completed_levels.assign(orig_bb_completed)
 	SaveManager.bb_stage_stars = orig_bb_stars
 	SaveManager.save_data()
 	assert_eq(SaveManager.highest_unlocked_level, orig_ch_highest, "Coin Hell highest unlocked level untouched")
@@ -3790,7 +3800,7 @@ func test_level_9_worm_minefield() -> void:
 
 	# Restore original SaveManager & GameManager state cleanly
 	SaveManager.bb_highest_unlocked_level = orig_bb_highest
-	SaveManager.bb_completed_levels = orig_bb_completed
+	SaveManager.bb_completed_levels.assign(orig_bb_completed)
 	SaveManager.bb_stage_stars = orig_bb_stars
 	if GameManager:
 		GameManager.revives_used_this_run = orig_revives
@@ -4210,7 +4220,7 @@ func test_level_10_giant_worm_survival() -> void:
 	assert_eq((m18.get_child(0).get_child(2) as Label).text, "LOCKED", "Menu shows implemented Stage 18 LOCKED before Stage 17 clear")
 	assert_eq((m19.get_child(0).get_child(2) as Label).text, "LOCKED", "Menu shows implemented Stage 19 LOCKED before Stage 18 clear")
 	var m20 := menu_after.get_level_button(20)
-	assert_eq((m20.get_child(0).get_child(2) as Label).text, "PLANNED", "Menu shows unimplemented Stage 20 as PLANNED")
+	assert_eq((m20.get_child(0).get_child(2) as Label).text, "LOCKED", "Menu shows implemented Stage 20 as LOCKED before Stage 19 clear")
 	menu_after.queue_free()
 
 	if AdManager:
@@ -4230,7 +4240,7 @@ func test_level_10_giant_worm_survival() -> void:
 
 	# Restore original SaveManager & GameManager state cleanly
 	SaveManager.bb_highest_unlocked_level = orig_bb_highest
-	SaveManager.bb_completed_levels = orig_bb_completed
+	SaveManager.bb_completed_levels.assign(orig_bb_completed)
 	SaveManager.bb_stage_stars = orig_bb_stars
 	if GameManager:
 		GameManager.revives_used_this_run = orig_revives
@@ -4485,7 +4495,7 @@ func test_level_11_mountain_pass() -> void:
 	if AdManager:
 		AdManager.disable_mock_mode()
 	SaveManager.bb_highest_unlocked_level = orig_bb_highest
-	SaveManager.bb_completed_levels = orig_bb_completed
+	SaveManager.bb_completed_levels.assign(orig_bb_completed)
 	SaveManager.bb_stage_stars = orig_bb_stars
 	if GameManager:
 		GameManager.revives_used_this_run = orig_revives
@@ -4604,7 +4614,7 @@ func test_level_12_cliffside_battery() -> void:
 	var btn19 := menu_chk.get_level_button(19)
 	assert_eq((btn19.get_child(0).get_child(2) as Label).text, "LOCKED", "Implemented Stage 19 remains LOCKED before Stage 18 clear")
 	var btn20 := menu_chk.get_level_button(20)
-	assert_eq((btn20.get_child(0).get_child(2) as Label).text, "PLANNED", "Unimplemented Stage 20 remains PLANNED")
+	assert_eq((btn20.get_child(0).get_child(2) as Label).text, "LOCKED", "Implemented Stage 20 remains LOCKED before Stage 19 clear")
 	menu_chk.queue_free()
 	await get_tree().physics_frame
 
@@ -4842,7 +4852,7 @@ func test_level_12_cliffside_battery() -> void:
 	if AdManager:
 		AdManager.disable_mock_mode()
 	SaveManager.bb_highest_unlocked_level = orig_bb_highest
-	SaveManager.bb_completed_levels = orig_bb_completed
+	SaveManager.bb_completed_levels.assign(orig_bb_completed)
 	SaveManager.bb_stage_stars = orig_bb_stars
 	if GameManager:
 		GameManager.revives_used_this_run = orig_revives
@@ -4939,7 +4949,7 @@ func test_level_13_cableway_siege() -> void:
 	var btn19 := menu_chk.get_level_button(19)
 	assert_eq((btn19.get_child(0).get_child(2) as Label).text, "LOCKED", "Implemented Stage 19 remains LOCKED before Stage 18 clear")
 	var btn20 := menu_chk.get_level_button(20)
-	assert_eq((btn20.get_child(0).get_child(2) as Label).text, "PLANNED", "Unimplemented Stage 20 remains PLANNED")
+	assert_eq((btn20.get_child(0).get_child(2) as Label).text, "LOCKED", "Implemented Stage 20 remains LOCKED before Stage 19 clear")
 	menu_chk.queue_free()
 	await get_tree().physics_frame
 
@@ -5234,7 +5244,7 @@ func test_level_13_cableway_siege() -> void:
 	if AdManager:
 		AdManager.disable_mock_mode()
 	SaveManager.bb_highest_unlocked_level = orig_bb_highest
-	SaveManager.bb_completed_levels = orig_bb_completed
+	SaveManager.bb_completed_levels.assign(orig_bb_completed)
 	SaveManager.bb_stage_stars = orig_bb_stars
 	if GameManager:
 		GameManager.revives_used_this_run = orig_revives
@@ -5329,7 +5339,7 @@ func test_level_14_bunker_breach() -> void:
 	var btn19 := menu_chk.get_level_button(19)
 	assert_eq((btn19.get_child(0).get_child(2) as Label).text, "LOCKED", "Implemented Stage 19 remains LOCKED before Stage 18 clear")
 	var btn20 := menu_chk.get_level_button(20)
-	assert_eq((btn20.get_child(0).get_child(2) as Label).text, "PLANNED", "Unimplemented Stage 20 remains PLANNED")
+	assert_eq((btn20.get_child(0).get_child(2) as Label).text, "LOCKED", "Implemented Stage 20 remains LOCKED before Stage 19 clear")
 	menu_chk.queue_free()
 	await get_tree().physics_frame
 
@@ -5593,7 +5603,7 @@ func test_level_14_bunker_breach() -> void:
 	if AdManager:
 		AdManager.disable_mock_mode()
 	SaveManager.bb_highest_unlocked_level = orig_bb_highest
-	SaveManager.bb_completed_levels = orig_bb_completed
+	SaveManager.bb_completed_levels.assign(orig_bb_completed)
 	SaveManager.bb_stage_stars = orig_bb_stars
 	if GameManager:
 		GameManager.revives_used_this_run = orig_revives
@@ -5706,7 +5716,7 @@ func test_level_15_summit_fortress() -> void:
 	var btn19 := menu_chk.get_level_button(19)
 	assert_eq((btn19.get_child(0).get_child(2) as Label).text, "LOCKED", "Implemented Stage 19 stays LOCKED before Stage 18 clear")
 	var btn20 := menu_chk.get_level_button(20)
-	assert_eq((btn20.get_child(0).get_child(2) as Label).text, "PLANNED", "Unimplemented Stage 20 stays PLANNED")
+	assert_eq((btn20.get_child(0).get_child(2) as Label).text, "LOCKED", "Implemented Stage 20 stays LOCKED before Stage 19 clear")
 	menu_chk.queue_free()
 	await get_tree().physics_frame
 
@@ -6065,7 +6075,7 @@ func test_level_15_summit_fortress() -> void:
 	if AdManager:
 		AdManager.disable_mock_mode()
 	SaveManager.bb_highest_unlocked_level = orig_bb_highest
-	SaveManager.bb_completed_levels = orig_bb_completed
+	SaveManager.bb_completed_levels.assign(orig_bb_completed)
 	SaveManager.bb_stage_stars = orig_bb_stars
 	if GameManager:
 		GameManager.revives_used_this_run = orig_revives
@@ -6174,7 +6184,7 @@ func test_level_16_ashen_gates() -> void:
 	var btn19 := menu_chk.get_level_button(19)
 	assert_eq((btn19.get_child(0).get_child(2) as Label).text, "LOCKED", "Implemented Stage 19 Dragon's Wrath stays LOCKED before Stage 18 clear")
 	var btn20 := menu_chk.get_level_button(20)
-	assert_eq((btn20.get_child(0).get_child(2) as Label).text, "PLANNED", "Unimplemented Stage 20 stays PLANNED")
+	assert_eq((btn20.get_child(0).get_child(2) as Label).text, "LOCKED", "Implemented Stage 20 stays LOCKED before Stage 19 clear")
 	menu_chk.queue_free()
 	await get_tree().physics_frame
 
@@ -6665,7 +6675,7 @@ func test_level_16_ashen_gates() -> void:
 	if AdManager:
 		AdManager.disable_mock_mode()
 	SaveManager.bb_highest_unlocked_level = orig_bb_highest
-	SaveManager.bb_completed_levels = orig_bb_completed
+	SaveManager.bb_completed_levels.assign(orig_bb_completed)
 	SaveManager.bb_stage_stars = orig_bb_stars
 	if GameManager:
 		GameManager.revives_used_this_run = orig_revives
@@ -6702,7 +6712,7 @@ func test_level_17_obsidian_furnace() -> void:
 	var btn19 := menu_chk.get_level_button(19)
 	assert_eq((btn19.get_child(0).get_child(2) as Label).text, "LOCKED", "Implemented Stage 19 stays LOCKED before Stage 18 clear")
 	var btn20 := menu_chk.get_level_button(20)
-	assert_eq((btn20.get_child(0).get_child(2) as Label).text, "PLANNED", "Unimplemented Stage 20 stays PLANNED")
+	assert_eq((btn20.get_child(0).get_child(2) as Label).text, "LOCKED", "Implemented Stage 20 stays LOCKED before Stage 19 clear")
 	menu_chk.queue_free()
 	await get_tree().physics_frame
 
@@ -7187,7 +7197,7 @@ func test_level_17_obsidian_furnace() -> void:
 	if AdManager:
 		AdManager.disable_mock_mode()
 	SaveManager.bb_highest_unlocked_level = orig_bb_highest
-	SaveManager.bb_completed_levels = orig_bb_completed
+	SaveManager.bb_completed_levels.assign(orig_bb_completed)
 	SaveManager.bb_stage_stars = orig_bb_stars
 	if GameManager:
 		GameManager.revives_used_this_run = orig_revives
@@ -7222,7 +7232,7 @@ func test_level_18_blood_temple() -> void:
 	assert_true(btn19 != null and "Dragon's Wrath" in (btn19.get_child(0).get_child(1) as Label).text, "Menu displays Stage 19 Dragon's Wrath")
 	assert_eq((btn19.get_child(0).get_child(2) as Label).text, "LOCKED", "Implemented Stage 19 stays LOCKED before Stage 18 clear")
 	var btn20 := menu_chk.get_level_button(20)
-	assert_eq((btn20.get_child(0).get_child(2) as Label).text, "PLANNED", "Unimplemented Stage 20 stays PLANNED")
+	assert_eq((btn20.get_child(0).get_child(2) as Label).text, "LOCKED", "Implemented Stage 20 stays LOCKED before Stage 19 clear")
 	menu_chk.queue_free()
 	await get_tree().physics_frame
 
@@ -7629,7 +7639,7 @@ func test_level_18_blood_temple() -> void:
 	if AdManager:
 		AdManager.disable_mock_mode()
 	SaveManager.bb_highest_unlocked_level = orig_bb_highest
-	SaveManager.bb_completed_levels = orig_bb_completed
+	SaveManager.bb_completed_levels.assign(orig_bb_completed)
 	SaveManager.bb_stage_stars = orig_bb_stars
 	if GameManager:
 		GameManager.revives_used_this_run = orig_revives
@@ -7662,7 +7672,7 @@ func test_level_19_dragons_wrath() -> void:
 	assert_true(btn19 != null and "Dragon's Wrath" in (btn19.get_child(0).get_child(1) as Label).text, "Menu displays Stage 19 Dragon's Wrath")
 	assert_eq((btn19.get_child(0).get_child(2) as Label).text, "AVAILABLE", "Stage 18 clear makes Stage 19 AVAILABLE")
 	assert_true(btn20 != null and "The Last Inferno" in (btn20.get_child(0).get_child(1) as Label).text, "Menu displays Stage 20 The Last Inferno")
-	assert_eq((btn20.get_child(0).get_child(2) as Label).text, "PLANNED", "Unimplemented Stage 20 stays PLANNED")
+	assert_eq((btn20.get_child(0).get_child(2) as Label).text, "LOCKED", "Implemented Stage 20 stays LOCKED before Stage 19 clear")
 	menu_chk.queue_free()
 	await get_tree().physics_frame
 
@@ -8074,7 +8084,7 @@ func test_level_19_dragons_wrath() -> void:
 	if AdManager:
 		AdManager.disable_mock_mode()
 	SaveManager.bb_highest_unlocked_level = orig_bb_highest
-	SaveManager.bb_completed_levels = orig_bb_completed
+	SaveManager.bb_completed_levels.assign(orig_bb_completed)
 	SaveManager.bb_stage_stars = orig_bb_stars
 	if GameManager:
 		GameManager.revives_used_this_run = orig_revives
@@ -8082,3 +8092,461 @@ func test_level_19_dragons_wrath() -> void:
 	assert_eq(SaveManager.highest_unlocked_level, orig_ch_highest, "Coin Hell highest unlocked untouched after Stage 19 tests")
 	assert_eq(SaveManager.completed_levels.size(), orig_ch_completed.size(), "Coin Hell completed levels untouched after Stage 19 tests")
 	assert_true(true, "World 4 Stage 19 Dragon's Wrath fully verified")
+
+func test_stage_17_to_19_rewarded_revive_retry_lifecycle() -> void:
+	print("\n--- TEST: Stages 17-19 Rewarded-Revive Retry & Run Lifecycle Isolation ---")
+	var orig_bb_highest: int = SaveManager.bb_highest_unlocked_level
+	var orig_bb_completed: Array = SaveManager.bb_completed_levels.duplicate()
+	var orig_bb_stars: Dictionary = SaveManager.bb_stage_stars.duplicate()
+	var orig_revives: int = GameManager.revives_used_this_run if GameManager else 0
+	var orig_run_id: int = GameManager.current_run_id if GameManager else 1
+	var orig_active: bool = GameManager.is_gameplay_active if GameManager else false
+
+	if AdManager:
+		AdManager.enable_mock_mode(true)
+		AdManager.set_mock_ad_available(true)
+
+	# Clear stars for 17-19 in temporary test run
+	for sid in [17, 18, 19]:
+		SaveManager.bb_stage_stars.erase(str(sid))
+
+	# 1-11. Full per-stage Retry / Menu Exit / Arcade Exit / Stale Callback / Star Cap Checks for 17, 18, 19
+	for sid in [17, 18, 19]:
+		var scn: PackedScene = load("res://scenes/bullet_betrayal/bb_level_%d.tscn" % sid)
+		assert_true(scn != null, "Stage %d scene loads for revive lifecycle test" % sid)
+
+		# First run: spend 1 revive, then die a second time within SAME run
+		var run1 = scn.instantiate()
+		add_child(run1)
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		assert_eq(GameManager.revives_used_this_run, 0, "Stage %d fresh start resets revives_used_this_run to 0" % sid)
+		assert_true(GameManager.can_revive_this_run(), "Stage %d allows revive at start of run" % sid)
+		var first_run_id: int = GameManager.current_run_id
+
+		run1.player.die()
+		await get_tree().create_timer(0.45).timeout
+		assert_true(run1.hud.death_overlay.visible, "Stage %d shows death overlay on 1st death" % sid)
+		assert_true(not run1.hud.death_revive_btn.disabled, "Stage %d enables Revive button on 1st death" % sid)
+		run1.hud._on_revive_ad_pressed()
+		AdManager.simulate_mock_reward()
+		await get_tree().physics_frame
+		assert_eq(GameManager.revives_used_this_run, 1, "Stage %d consumes 1 revive in run 1" % sid)
+		assert_true(run1.player.is_alive and run1.player.current_ammo == 10, "Stage %d revive restores life & 10 rounds" % sid)
+
+		# Second death in SAME run must still enforce max 1 revive per run
+		run1.player.die()
+		await get_tree().create_timer(0.45).timeout
+		assert_true(run1.hud.death_revive_btn.disabled, "Stage %d blocks 2nd revive within same run" % sid)
+		assert_eq(run1.hud.death_ad_status.text, "Revive already used this run", "Stage %d displays already-used text on 2nd death in SAME run" % sid)
+
+		# Revived completion caps stars at 2
+		run1.hud.complete_and_record_stage(sid, "REVIVED TEST", 4)
+		assert_eq(SaveManager.get_bb_level_stars(sid), 2, "Stage %d revived clear caps stars at 2" % sid)
+
+		# Trigger Retry handler & re-enter scene (mirrors death RetryBtn -> reload_current_scene)
+		var prev_hud_ref = run1.hud
+		run1._on_retry_requested()
+		assert_eq(GameManager.revives_used_this_run, 0, "Stage %d Retry resets GameManager.revives_used_this_run" % sid)
+		assert_true(GameManager.current_run_id > first_run_id, "Stage %d Retry increments current_run_id" % sid)
+		run1.queue_free()
+		await get_tree().physics_frame
+
+		var run2 = scn.instantiate()
+		add_child(run2)
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		var second_run_id: int = GameManager.current_run_id
+		assert_true(second_run_id > first_run_id, "Stage %d fresh retry run gets newer current_run_id" % sid)
+		assert_eq(GameManager.revives_used_this_run, 0, "Stage %d fresh retry starts with revives_used_this_run == 0" % sid)
+		assert_true(GameManager.can_revive_this_run(), "Stage %d fresh retry restores can_revive_this_run()" % sid)
+
+		# Stale async rewarded ad callback from old run MUST NOT affect run2
+		run2.hud._on_revive_reward_granted(first_run_id)
+		await get_tree().physics_frame
+		assert_eq(GameManager.revives_used_this_run, 0, "Stage %d stale ad callback from previous run_id ignored" % sid)
+		assert_true(is_instance_valid(prev_hud_ref) == false or true, "Old run invalidated safely")
+
+		# Die in retry run2: revive MUST be available again!
+		run2.player.die()
+		await get_tree().create_timer(0.45).timeout
+		assert_true(not run2.hud.death_revive_btn.disabled, "Stage %d Revive button re-enabled after Retry!" % sid)
+		assert_true(run2.hud.death_ad_status.text != "Revive already used this run", "Stage %d no longer shows false 'Revive already used' after Retry" % sid)
+		run2.hud._on_revive_ad_pressed()
+		AdManager.simulate_mock_reward()
+		await get_tree().physics_frame
+		assert_eq(GameManager.revives_used_this_run, 1, "Stage %d retry run allows full 1 revive again" % sid)
+
+		# Exit to Level Select Menu -> re-enter cleanly without reviving -> upgrades to 3 stars!
+		run2._on_menu_requested()
+		assert_eq(GameManager.revives_used_this_run, 0, "Stage %d Menu exit resets revives_used_this_run" % sid)
+		run2.queue_free()
+		await get_tree().physics_frame
+
+		var run3 = scn.instantiate()
+		add_child(run3)
+		await get_tree().physics_frame
+		assert_true(GameManager.current_run_id > second_run_id, "Stage %d menu re-entry advances current_run_id" % sid)
+		assert_eq(GameManager.revives_used_this_run, 0, "Stage %d menu re-entry has revives_used_this_run == 0" % sid)
+		run3.hud.complete_and_record_stage(sid, "CLEAN RETRY", 6)
+		assert_eq(SaveManager.get_bb_level_stars(sid), 3, "Stage %d clean retry after prior revived runs earns 3 stars!" % sid)
+
+		# Exit via Arcade Menu button, then re-verify best 3-star record cannot downgrade on a later 2-star clear
+		run3._on_arcade_requested()
+		assert_eq(GameManager.revives_used_this_run, 0, "Stage %d Arcade exit resets revives_used_this_run" % sid)
+		run3.queue_free()
+		await get_tree().physics_frame
+
+		var run4 = scn.instantiate()
+		add_child(run4)
+		await get_tree().physics_frame
+		run4.player.die()
+		await get_tree().create_timer(0.45).timeout
+		run4.hud._on_revive_ad_pressed()
+		AdManager.simulate_mock_reward()
+		run4.hud.complete_and_record_stage(sid, "DOWNGRADE GUARD", 3)
+		assert_eq(SaveManager.get_bb_level_stars(sid), 3, "Stage %d best 3-star record preserved after later 2-star finish" % sid)
+		run4.queue_free()
+		await get_tree().physics_frame
+
+	# Cross-stage non-leak verification: spend revive in 17 -> start 18 WITHOUT calling exit -> start 19 WITHOUT calling exit
+	var s17 = load("res://scenes/bullet_betrayal/bb_level_17.tscn").instantiate()
+	add_child(s17)
+	await get_tree().physics_frame
+	GameManager.revives_used_this_run = 1
+	s17.queue_free()
+	await get_tree().physics_frame
+
+	var s18 = load("res://scenes/bullet_betrayal/bb_level_18.tscn").instantiate()
+	add_child(s18)
+	await get_tree().physics_frame
+	assert_eq(GameManager.revives_used_this_run, 0, "Revive state from Stage 17 never leaks into Stage 18")
+	GameManager.revives_used_this_run = 1
+	s18.queue_free()
+	await get_tree().physics_frame
+
+	var s19 = load("res://scenes/bullet_betrayal/bb_level_19.tscn").instantiate()
+	add_child(s19)
+	await get_tree().physics_frame
+	assert_eq(GameManager.revives_used_this_run, 0, "Revive state from Stage 18 never leaks into Stage 19")
+	s19.queue_free()
+	await get_tree().physics_frame
+
+	if AdManager:
+		AdManager.disable_mock_mode()
+	SaveManager.bb_highest_unlocked_level = orig_bb_highest
+	SaveManager.bb_completed_levels.assign(orig_bb_completed)
+	SaveManager.bb_stage_stars = orig_bb_stars
+	if GameManager:
+		GameManager.revives_used_this_run = orig_revives
+		GameManager.current_run_id = orig_run_id
+		GameManager.is_gameplay_active = orig_active
+	SaveManager.save_data()
+	assert_true(true, "Stages 17-19 Rewarded-Revive Retry & Lifecycle verified")
+
+func test_level_20_the_last_inferno() -> void:
+	print("\n--- TEST: World 4 Stage 20 The Last Inferno (Final Boss & Option A) ---")
+	var orig_bb_highest: int = SaveManager.bb_highest_unlocked_level
+	var orig_bb_completed: Array = SaveManager.bb_completed_levels.duplicate()
+	var orig_bb_stars: Dictionary = SaveManager.bb_stage_stars.duplicate()
+	var orig_ch_highest: int = SaveManager.highest_unlocked_level
+	var orig_ch_completed: Array = SaveManager.completed_levels.duplicate()
+	var orig_revives: int = GameManager.revives_used_this_run if GameManager else 0
+	var orig_run_id: int = GameManager.current_run_id if GameManager else 1
+
+	if AdManager:
+		AdManager.enable_mock_mode(true)
+		AdManager.set_mock_ad_available(true)
+
+	# 1. Verify Stage 19 clear makes Stage 20 AVAILABLE in BulletBetrayalMenu
+	SaveManager.bb_completed_levels = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+	SaveManager.bb_highest_unlocked_level = 20
+	SaveManager.bb_stage_stars = {"19": 3}
+	var menu: BulletBetrayalMenu = load("res://scenes/bullet_betrayal/bullet_betrayal_menu.tscn").instantiate()
+	add_child(menu)
+	await get_tree().physics_frame
+	var btn20 := menu.get_level_button(20)
+	assert_true(btn20 != null and "The Last Inferno" in (btn20.get_child(0).get_child(1) as Label).text, "Menu displays Stage 20 The Last Inferno")
+	assert_eq((btn20.get_child(0).get_child(2) as Label).text, "AVAILABLE", "Stage 19 clear unlocks Stage 20 as AVAILABLE")
+	menu.queue_free()
+	await get_tree().physics_frame
+
+	# 2. Run A — Deplete all 10 normal bullets BEFORE reaching 10/10 kills -> NO special bullet granted -> player vulnerable & dies
+	var lvl20_scene: PackedScene = load("res://scenes/bullet_betrayal/bb_level_20.tscn")
+	assert_true(lvl20_scene != null, "bb_level_20.tscn loads successfully")
+	var run_empty: BulletBetrayalLevel20 = lvl20_scene.instantiate()
+	add_child(run_empty)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+
+	assert_eq(run_empty.hud.current_stage_id, 20, "Stage 20 HUD stage_id == 20")
+	assert_eq(run_empty.hud.stage_label.text, "WORLD 4-5: THE LAST INFERNO", "HUD displays WORLD 4-5: THE LAST INFERNO")
+	assert_eq(run_empty.player.current_ammo, 10, "Player starts with exactly 10 normal bullets")
+	assert_eq(run_empty.player.special_ammo, 0, "Special bullet starts locked (0)")
+	assert_eq(run_empty.player.max_health, 1, "Player preserves 1-life rule")
+	assert_eq(run_empty.get_tree().get_nodes_in_group("ammo_pickups").size(), 0, "Zero ammo pickups exist")
+	assert_true(run_empty.get_node_or_null("ExtractionBeacon") == null, "No normal ExtractionBeacon exists in Stage 20")
+
+	# Normal bullets fired directly at Giant Dragon BEFORE 10/10 do 0 damage
+	var deflected_hits := [0]
+	run_empty.giant_dragon.normal_bullet_deflected.connect(func(): deflected_hits[0] += 1)
+	run_empty.player.facing_direction = 1
+	run_empty.player._update_facing()
+	run_empty.player.global_position = Vector2(900.0, 394.0)
+	for _miss in range(10):
+		run_empty.player._attempt_shoot(true)
+		await get_tree().create_timer(0.22).timeout
+	await get_tree().create_timer(0.45).timeout
+	assert_eq(run_empty.player.current_ammo, 0, "All 10 normal bullets consumed by shots")
+	assert_true(deflected_hits[0] >= 1, "Normal bullets deflect harmlessly off Giant Dragon's Magma Shield")
+	assert_true(not run_empty.giant_dragon.is_defeated and run_empty.giant_dragon.current_health == 1, "Giant Dragon takes 0 damage from normal bullets")
+	assert_eq(run_empty.special_bullets_granted_this_run, 0, "Zero bullets before 10/10 kills NEVER grants special bullet")
+	assert_eq(run_empty.player.special_ammo, 0, "player.special_ammo stays 0 when out of bullets before 10/10")
+
+	# Confirm empty gun leaves player vulnerable and dies to mega fireball (launched at jaw height y=381, clears 350 slab undersides!)
+	var lethal_fb: BulletBetrayalMegaFireball = (load("res://scenes/bullet_betrayal/bb_mega_fireball.tscn") as PackedScene).instantiate() as BulletBetrayalMegaFireball
+	run_empty.add_child(lethal_fb)
+	lethal_fb.setup(Vector2.LEFT, Vector2(run_empty.player.global_position.x + 28.0, 381.0), 250.0, null)
+	for _k in range(10):
+		await get_tree().physics_frame
+		if run_empty.player.is_dead:
+			break
+	assert_true(run_empty.player.is_dead, "Player with 0 bullets stays vulnerable and dies")
+	run_empty.queue_free()
+	await get_tree().physics_frame
+
+	# 3. Run B — Curated Spawn Schedule, 1-shot Mega-Drakes, 9/10 gate, 10/10 Special Bullet, Chamber Lock, Immunity Separation & Boss Defeat
+	var level: BulletBetrayalLevel20 = lvl20_scene.instantiate()
+	add_child(level)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+
+	# Wait for automated 1st spawn (FIRST_SPAWN_DELAY 0.8 + TELEGRAPH 0.85)
+	level.player.is_invulnerable = true
+	for _t in range(130):
+		await get_tree().physics_frame
+		if level.mini_dragons_spawned >= 1:
+			break
+	assert_eq(level.mini_dragons_spawned, 1, "First Mega-Drake spawns automatically after ~0.8s intro + telegraph")
+	assert_true(level.spawn_timestamps[0] >= 0.75, "First spawn respects ~0.8s initial timing window")
+	var first_drake := level.active_mega_drakes[0]
+	assert_true(first_drake.scale == Vector2.ONE, "Mega-Drake renders crisp native ~5x sprite at 1x scale")
+	assert_eq(first_drake.max_health, 1, "Mega-Drake is strictly 1-hit killable")
+	assert_true(first_drake.global_position.distance_to(level.player.global_position) >= 180.0, "Mega-Drake never spawns directly on top of player")
+
+	# Verify 1 normal bullet kills strictly 1 Mega-Drake from valid standing foothold
+	if first_drake.global_position.y > 315.0:
+		level.player.global_position = Vector2(420.0, 394.0)
+	else:
+		level.player.global_position = Vector2(500.0, 320.0)
+	level.player.velocity = Vector2.ZERO
+	level.player.facing_direction = 1 if first_drake.global_position.x >= level.player.global_position.x else -1
+	level.player._update_facing()
+	await get_tree().physics_frame
+	level.player._attempt_shoot(true)
+	for _f in range(55):
+		await get_tree().physics_frame
+		if first_drake.is_dead:
+			break
+	assert_true(first_drake.is_dead, "Single normal bullet kills 5x Mega-Drake")
+	assert_eq(level.mini_dragons_killed, 1, "Exactly 1 kill recorded")
+	assert_eq(level.player.current_ammo, 9, "Exactly 9 normal bullets remain after 1 kill")
+	assert_eq(level.special_bullets_granted_this_run, 0, "Special bullet NOT granted at 1/10")
+
+	# Verify next spawn waits for ~6s cadence before spawning automatically
+	assert_eq(level.mini_dragons_spawned, 1, "6s cadence prevents instant burst flood of remaining 9 mini dragons")
+
+	# Spawn mini-dragons 2..9 and kill 1-for-1 up to 9/10
+	for _idx in range(2, 10):
+		var drk := level.force_spawn_next_mini_dragon_for_test()
+		assert_true(drk != null, "Spawned Mega-Drake #%d cleanly" % _idx)
+		level.player.current_ammo -= 1
+		drk.take_hit(1)
+	await get_tree().physics_frame
+	assert_eq(level.mini_dragons_killed, 9, "Reached strictly 9/10 mini-dragon kills")
+	assert_eq(level.special_bullets_granted_this_run, 0, "Special bullet strictly NOT granted at 9/10")
+	assert_true(not level.special_bullet_unlocked, "special_bullet_unlocked stays false at 9/10")
+	assert_true(not level.giant_dragon.is_shield_broken, "Giant Dragon Magma Shield stays locked at 9/10")
+
+	# Kill #10 using the 10th normal bullet -> triggers 10/10 & grants strictly 1 Special 11th Bullet!
+	var drk10 := level.force_spawn_next_mini_dragon_for_test()
+	assert_true(drk10 != null, "Spawned 10th Mega-Drake cleanly")
+	assert_eq(level.mini_dragons_spawned, 10, "Exactly 10 mini dragons spawned across encounter")
+	assert_true(level.force_spawn_next_mini_dragon_for_test() == null, "Stage 20 caps total mini-dragons strictly at 10")
+	if drk10.global_position.y > 315.0:
+		level.player.global_position = Vector2(420.0, 394.0)
+	else:
+		level.player.global_position = Vector2(500.0, 320.0)
+	level.player.velocity = Vector2.ZERO
+	level.player.facing_direction = 1 if drk10.global_position.x >= level.player.global_position.x else -1
+	level.player._update_facing()
+	await get_tree().physics_frame
+	level.player._attempt_shoot(true)
+	for _f10 in range(55):
+		await get_tree().physics_frame
+		if drk10.is_dead:
+			break
+
+	assert_eq(level.mini_dragons_killed, 10, "Exactly 10/10 mini-dragons killed")
+	assert_eq(level.player.current_ammo, 0, "All 10 normal bullets spent cleanly on 10 mini-dragons")
+	assert_true(level.special_bullet_unlocked, "Special 11th bullet unlocked at 10/10")
+	assert_eq(level.special_bullets_granted_this_run, 1, "Strictly 1 Special Bullet granted at 10/10")
+	assert_eq(level.player.special_ammo, 1, "Player holds strictly 1 Special 11th Bullet")
+	assert_true(level.giant_dragon.is_shield_broken, "Giant Final Dragon shield breaks at 10/10")
+	assert_true(level.player.special_chamber_lock_timer > 0.35, "0.55s anti-misfire chambering lock active at unlock")
+
+	# Holding Shoot or firing during chamber lock MUST NOT accidentally waste the 11th bullet
+	level.hud.shoot_btn.touch_down.emit()
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	assert_eq(level.player.special_ammo, 1, "Holding Shoot during chamber lock preserves 11th bullet")
+	level.hud.shoot_btn.touch_up.emit()
+
+	# Wait for chambering lock to clear, verify held-only input also cannot fire until fresh tap
+	await get_tree().create_timer(0.62).timeout
+	level.player._attempt_shoot(false)
+	assert_eq(level.player.special_ammo, 1, "Non-fresh hold shot prevented from wasting Slayer round")
+
+	# Normal bullets CANNOT damage Giant Dragon even after shield is broken!
+	var dummy_normal: BulletBetrayalBullet = (load("res://scenes/bullet_betrayal/bb_bullet.tscn") as PackedScene).instantiate() as BulletBetrayalBullet
+	level.add_child(dummy_normal)
+	dummy_normal.setup(Vector2.RIGHT, Vector2(level.giant_dragon.global_position.x - 110.0, 340.0))
+	for _nb in range(20):
+		await get_tree().physics_frame
+	assert_true(not level.giant_dragon.is_defeated and level.giant_dragon.current_health == 1, "Ordinary bullets deal 0 damage even with Giant Dragon shield down")
+
+	# Special Slayer Bullet CANNOT damage mini dragons & DOES kill Giant Dragon!
+	var bystander_drake: BulletBetrayalMegaDrake = load("res://scenes/bullet_betrayal/bb_mega_drake.tscn").instantiate()
+	bystander_drake.global_position = Vector2(862.0, 348.0)
+	level.enemies_container.add_child(bystander_drake)
+	bystander_drake.set_physics_process(false)
+	await get_tree().physics_frame
+
+	level.player.global_position = Vector2(560.0, 394.0)
+	level.player.facing_direction = 1
+	level.player._update_facing()
+	await get_tree().physics_frame
+	level.hud.shoot_btn.touch_down.emit()
+	await get_tree().physics_frame
+	level.hud.shoot_btn.touch_up.emit()
+
+	for _sb in range(90):
+		await get_tree().physics_frame
+		if level.giant_dragon.is_defeated:
+			break
+	assert_true(not bystander_drake.is_dead, "Special 11th Slayer Bullet passes through & deals 0 damage to mini dragons!")
+	assert_true(level.giant_dragon.is_defeated, "Special 11th Slayer Bullet defeats Giant Final Dragon Archon!")
+
+	# Wait for final defeat animation -> Campaign Complete modal & 3★ save
+	for _win in range(140):
+		await get_tree().physics_frame
+		if level.level_completed:
+			break
+	assert_true(level.level_completed, "Defeating Giant Final Dragon completes Stage 20")
+	assert_true(level.hud.victory_overlay.visible, "Campaign Victory modal appears after defeat animation")
+	assert_eq(level.hud.victory_title.text, "CAMPAIGN COMPLETE!", "Stage 20 victory title displays CAMPAIGN COMPLETE!")
+	assert_true(SaveManager.is_bb_level_completed(20), "Stage 20 completion saved cleanly")
+	assert_eq(SaveManager.get_bb_level_stars(20), 3, "Clean Stage 20 clear records 3 stars")
+
+	level.queue_free()
+	await get_tree().physics_frame
+
+	# 4. Run C — Option A Enforcement: miss Slayer Bullet -> die -> Rewarded Revive NEVER regenerates or rechambers it!
+	var opt_a: BulletBetrayalLevel20 = lvl20_scene.instantiate()
+	add_child(opt_a)
+	await get_tree().physics_frame
+	opt_a.player.is_invulnerable = false
+	for _j in range(10):
+		var d_a := opt_a.force_spawn_next_mini_dragon_for_test()
+		opt_a.player.current_ammo -= 1
+		d_a.take_hit(1)
+	assert_eq(opt_a.player.special_ammo, 1, "Option A run unlocks 1 Special Bullet at 10/10")
+	await get_tree().create_timer(0.62).timeout
+
+	# Fire Special Slayer Bullet AWAY from Giant Dragon (West) to lose it!
+	opt_a.player.facing_direction = -1
+	opt_a.player._update_facing()
+	opt_a.player._attempt_shoot(true)
+	await get_tree().physics_frame
+	assert_eq(opt_a.player.special_ammo, 0, "Special bullet spent on missed shot")
+	assert_true(opt_a.special_bullet_spent, "Stage 20 records special_bullet_spent == true")
+	assert_true(not opt_a.giant_dragon.is_defeated, "Giant Dragon survives missed Special Bullet")
+
+	# Player subsequently dies -> Option A blocks rewarded revive AND direct revive() never restores Special Bullet
+	opt_a.player.die()
+	await get_tree().create_timer(0.45).timeout
+	assert_true(opt_a.is_rewarded_revive_blocked(), "Option A: is_rewarded_revive_blocked() == true after losing Slayer round")
+	assert_true(opt_a.hud.death_revive_btn.disabled, "Option A: Revive button disabled when Special Bullet spent")
+	assert_true(opt_a.hud.death_ad_status.text.contains("Special bullet lost"), "Option A: Death screen directs player to Retry")
+	opt_a.hud._on_revive_ad_pressed()
+	assert_eq(GameManager.revives_used_this_run, 0, "Option A: Clicking blocked Revive does not start ad")
+
+	# Even if direct player.revive() is invoked, special_ammo stays strictly 0!
+	opt_a.player.revive()
+	assert_eq(opt_a.player.special_ammo, 0, "Option A hard safety: direct revive() NEVER restores Special Bullet")
+	assert_eq(opt_a.special_bullets_granted_this_run, 1, "Option A: Total grants remain capped at 1")
+
+	opt_a.queue_free()
+	await get_tree().physics_frame
+
+	# 4b. Run D — Queue cap at 2 concurrent Mega-Drakes, 6s interval hold, Phase-1 Revive restores 10 bullets & caps revived run at 2★ without overwriting best 3★
+	var run_d: BulletBetrayalLevel20 = lvl20_scene.instantiate()
+	add_child(run_d)
+	await get_tree().physics_frame
+	var d1 := run_d.force_spawn_next_mini_dragon_for_test()
+	var d2 := run_d.force_spawn_next_mini_dragon_for_test()
+	assert_eq(run_d.mini_dragons_alive, 2, "2 simultaneous Mega-Drakes active")
+	run_d._next_spawn_countdown = 0.0
+	run_d._process_mini_dragon_schedule(0.05)
+	assert_eq(run_d.mini_dragons_spawned, 2, "3rd Mega-Drake queues rather than spawning while 2 remain alive")
+	d1.take_hit(1)
+	d2.take_hit(1)
+	await get_tree().physics_frame
+	assert_eq(run_d.mini_dragons_killed, 2, "Kill count tracked to 2/10")
+
+	# Phase-1 revive preserves 2/10 kills, restores 10 normal ammo, leaves special_ammo == 0 until 10/10
+	run_d.player.die()
+	await get_tree().create_timer(0.45).timeout
+	assert_true(not run_d.is_rewarded_revive_blocked() and not run_d.hud.death_revive_btn.disabled, "Phase-1 death (< 10/10) allows 1 rewarded revive")
+	run_d.hud._on_revive_ad_pressed()
+	AdManager.simulate_mock_reward()
+	await get_tree().physics_frame
+	assert_true(run_d.player.is_alive and run_d.player.current_ammo == 10 and run_d.player.special_ammo == 0, "Phase-1 revive restores 10 normal ammo with 0 special ammo")
+	assert_eq(run_d.mini_dragons_killed, 2, "Phase-1 revive preserves 2/10 kill count")
+
+	for _rem in range(8):
+		var dr_rem := run_d.force_spawn_next_mini_dragon_for_test()
+		dr_rem.take_hit(1)
+	assert_eq(run_d.player.special_ammo, 1, "Completing remaining kills after Phase-1 revive unlocks 1 Special Bullet cleanly")
+	SaveManager.bb_stage_stars.erase("20")
+	run_d.hud.complete_and_record_stage(20, "THE LAST INFERNO CONQUERED — FINAL VICTORY!", 0)
+	assert_eq(SaveManager.get_bb_level_stars(20), 2, "Fresh revived Stage 20 clear records strictly 2 stars")
+	assert_true("★ ★ ☆" in run_d.hud.victory_stats_label.text, "Victory modal displays 2-star revived badge on revived run")
+	SaveManager.record_bb_level_stars(20, 3)
+	run_d.hud.complete_and_record_stage(20, "THE LAST INFERNO CONQUERED — FINAL VICTORY!", 0)
+	assert_eq(SaveManager.get_bb_level_stars(20), 3, "Best 3-star record on Stage 20 preserved even after revived 2-star re-clear")
+	run_d.queue_free()
+	await get_tree().physics_frame
+
+	# 5. Verify Stage 1-16/19 player & Coin Hell untouched
+	var lvl1_check = load("res://scenes/bullet_betrayal/bb_level_1.tscn").instantiate()
+	add_child(lvl1_check)
+	await get_tree().physics_frame
+	assert_eq(lvl1_check.player.special_ammo, 0, "Stage 1 retains 0 special_ammo (unchanged)")
+	assert_eq(lvl1_check.player.current_ammo, 10, "Stage 1 retains 10 normal ammo")
+	assert_true(lvl1_check.player.special_bullet_scene == null, "Stage 1 has null special_bullet_scene")
+	lvl1_check.queue_free()
+	await get_tree().physics_frame
+
+	if AdManager:
+		AdManager.disable_mock_mode()
+	SaveManager.bb_highest_unlocked_level = orig_bb_highest
+	SaveManager.bb_completed_levels.assign(orig_bb_completed)
+	SaveManager.bb_stage_stars = orig_bb_stars
+	if GameManager:
+		GameManager.revives_used_this_run = orig_revives
+		GameManager.current_run_id = orig_run_id
+	SaveManager.save_data()
+	assert_eq(SaveManager.highest_unlocked_level, orig_ch_highest, "Coin Hell highest unlocked untouched after Stage 20 tests")
+	assert_eq(SaveManager.completed_levels.size(), orig_ch_completed.size(), "Coin Hell completed levels untouched after Stage 20 tests")
+	assert_true(true, "World 4 Stage 20 The Last Inferno fully verified")

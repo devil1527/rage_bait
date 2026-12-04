@@ -1,0 +1,323 @@
+[gd_scene load_steps=21 format=3 uid="uid://bblevel20inferno"]
+
+[ext_resource type="Script" path="res://scripts/bullet_betrayal/bb_level_20.gd" id="1_lvl20"]
+[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_player.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_hud.tscn" id="3_hud"]
+[ext_resource type="PackedScene" uid="uid://bbgiantdragon20" path="res://scenes/bullet_betrayal/bb_giant_infernal_dragon.tscn" id="4_boss"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_caldera_far.png" id="5_far"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_caldera_mid.png" id="6_mid"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_caldera_top.png" id="7_top"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_caldera_sub.png" id="8_sub"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_dragon_skull_prop.png" id="9_skull"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_dragon_ribs_bg.png" id="10_ribs"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_citadel_banner.png" id="11_banner"]
+
+[sub_resource type="Gradient" id="Gradient_caldera_sky"]
+offsets = PackedFloat32Array(0, 0.34, 0.7, 1)
+colors = PackedColorArray(0.05, 0.02, 0.05, 1, 0.16, 0.04, 0.08, 1, 0.36, 0.08, 0.08, 1, 0.56, 0.16, 0.06, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_sky"]
+gradient = SubResource("Gradient_caldera_sky")
+width = 16
+height = 256
+fill_to = Vector2(0, 1)
+
+[sub_resource type="RectangleShape2D" id="Rect_SideWall"]
+size = Vector2(36, 620)
+
+[sub_resource type="RectangleShape2D" id="Rect_Ceiling"]
+size = Vector2(1380, 40)
+
+[sub_resource type="RectangleShape2D" id="Rect_MainDeck"]
+size = Vector2(904, 130)
+
+[sub_resource type="RectangleShape2D" id="Rect_EastDais"]
+size = Vector2(309, 130)
+
+[sub_resource type="RectangleShape2D" id="Rect_SlabWest"]
+size = Vector2(145, 14)
+
+[sub_resource type="RectangleShape2D" id="Rect_SlabCenter"]
+size = Vector2(150, 14)
+
+[sub_resource type="RectangleShape2D" id="Rect_SlabEast"]
+size = Vector2(140, 14)
+
+[sub_resource type="RectangleShape2D" id="Rect_CrownPerch"]
+size = Vector2(130, 14)
+
+[node name="BBLevel20" type="Node2D"]
+script = ExtResource("1_lvl20")
+
+[node name="CalderaSkyCanvas" type="CanvasLayer" parent="."]
+layer = -20
+
+[node name="SkyGradient" type="TextureRect" parent="CalderaSkyCanvas"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_sky")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="ParallaxBackground" type="ParallaxBackground" parent="."]
+layer = -10
+
+[node name="FarCalderaLayer" type="ParallaxLayer" parent="ParallaxBackground"]
+motion_scale = Vector2(0.14, 1)
+
+[node name="Ridge1" type="Sprite2D" parent="ParallaxBackground/FarCalderaLayer"]
+position = Vector2(320, 315)
+texture = ExtResource("5_far")
+
+[node name="Ridge2" type="Sprite2D" parent="ParallaxBackground/FarCalderaLayer"]
+position = Vector2(960, 315)
+texture = ExtResource("5_far")
+
+[node name="MidCragsLayer" type="ParallaxLayer" parent="ParallaxBackground"]
+motion_scale = Vector2(0.32, 1)
+
+[node name="Crag1" type="Sprite2D" parent="ParallaxBackground/MidCragsLayer"]
+position = Vector2(320, 355)
+texture = ExtResource("6_mid")
+
+[node name="Crag2" type="Sprite2D" parent="ParallaxBackground/MidCragsLayer"]
+position = Vector2(960, 355)
+texture = ExtResource("6_mid")
+
+[node name="Props" type="Node2D" parent="."]
+z_index = -1
+
+[node name="RibsLeft" type="Sprite2D" parent="Props"]
+modulate = Color(0.85, 0.72, 0.7, 0.55)
+position = Vector2(120, 366)
+texture = ExtResource("10_ribs")
+
+[node name="RibsEast" type="Sprite2D" parent="Props"]
+modulate = Color(0.85, 0.72, 0.7, 0.55)
+position = Vector2(830, 366)
+texture = ExtResource("10_ribs")
+
+[node name="BannerWest" type="Sprite2D" parent="Props"]
+position = Vector2(68, 344)
+texture = ExtResource("11_banner")
+
+[node name="BannerDais" type="Sprite2D" parent="Props"]
+position = Vector2(1042, 344)
+texture = ExtResource("11_banner")
+
+[node name="SkullMarker" type="Sprite2D" parent="Props"]
+position = Vector2(915, 392)
+texture = ExtResource("9_skull")
+
+[node name="Terrain" type="Node2D" parent="."]
+
+[node name="MagmaChasmGlow" type="ColorRect" parent="Terrain"]
+offset_left = 938.0
+offset_top = 420.0
+offset_right = 1018.0
+offset_bottom = 540.0
+mouse_filter = 2
+color = Color(1, 0.38, 0.08, 0.65)
+
+[node name="MagmaCoreLine" type="ColorRect" parent="Terrain/MagmaChasmGlow"]
+layout_mode = 0
+offset_top = 18.0
+offset_right = 80.0
+offset_bottom = 32.0
+mouse_filter = 2
+color = Color(1, 0.82, 0.28, 0.85)
+
+[node name="WestWall" type="StaticBody2D" parent="Terrain"]
+position = Vector2(18, 250)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/WestWall"]
+shape = SubResource("Rect_SideWall")
+
+[node name="Visual" type="TextureRect" parent="Terrain/WestWall"]
+offset_left = -18.0
+offset_top = -310.0
+offset_right = 18.0
+offset_bottom = 310.0
+mouse_filter = 2
+texture = ExtResource("8_sub")
+stretch_mode = 1
+
+[node name="EastWall" type="StaticBody2D" parent="Terrain"]
+position = Vector2(1342, 250)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/EastWall"]
+shape = SubResource("Rect_SideWall")
+
+[node name="Visual" type="TextureRect" parent="Terrain/EastWall"]
+offset_left = -18.0
+offset_top = -310.0
+offset_right = 18.0
+offset_bottom = 310.0
+mouse_filter = 2
+texture = ExtResource("8_sub")
+stretch_mode = 1
+
+[node name="CeilingBound" type="StaticBody2D" parent="Terrain"]
+position = Vector2(680, -24)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/CeilingBound"]
+shape = SubResource("Rect_Ceiling")
+
+[node name="MainCalderaDeck" type="StaticBody2D" parent="Terrain"]
+position = Vector2(488, 475)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/MainCalderaDeck"]
+shape = SubResource("Rect_MainDeck")
+
+[node name="TopTrim" type="TextureRect" parent="Terrain/MainCalderaDeck"]
+offset_left = -452.0
+offset_top = -65.0
+offset_right = 452.0
+offset_bottom = -33.0
+mouse_filter = 2
+texture = ExtResource("7_top")
+stretch_mode = 1
+
+[node name="Sub" type="TextureRect" parent="Terrain/MainCalderaDeck"]
+offset_left = -452.0
+offset_top = -33.0
+offset_right = 452.0
+offset_bottom = 65.0
+mouse_filter = 2
+texture = ExtResource("8_sub")
+stretch_mode = 1
+
+[node name="EastSanctumDais" type="StaticBody2D" parent="Terrain"]
+position = Vector2(1169.5, 475)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/EastSanctumDais"]
+shape = SubResource("Rect_EastDais")
+
+[node name="TopTrim" type="TextureRect" parent="Terrain/EastSanctumDais"]
+offset_left = -154.5
+offset_top = -65.0
+offset_right = 154.5
+offset_bottom = -33.0
+mouse_filter = 2
+texture = ExtResource("7_top")
+stretch_mode = 1
+
+[node name="Sub" type="TextureRect" parent="Terrain/EastSanctumDais"]
+offset_left = -154.5
+offset_top = -33.0
+offset_right = 154.5
+offset_bottom = 65.0
+mouse_filter = 2
+texture = ExtResource("8_sub")
+stretch_mode = 1
+
+[node name="BasaltSlab_West" type="StaticBody2D" parent="Terrain"]
+position = Vector2(252, 343)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/BasaltSlab_West"]
+shape = SubResource("Rect_SlabWest")
+
+[node name="Top" type="TextureRect" parent="Terrain/BasaltSlab_West"]
+offset_left = -72.5
+offset_top = -7.0
+offset_right = 72.5
+offset_bottom = 7.0
+mouse_filter = 2
+texture = ExtResource("7_top")
+stretch_mode = 1
+
+[node name="BasaltSlab_Center" type="StaticBody2D" parent="Terrain"]
+position = Vector2(500, 343)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/BasaltSlab_Center"]
+shape = SubResource("Rect_SlabCenter")
+
+[node name="Top" type="TextureRect" parent="Terrain/BasaltSlab_Center"]
+offset_left = -75.0
+offset_top = -7.0
+offset_right = 75.0
+offset_bottom = 7.0
+mouse_filter = 2
+texture = ExtResource("7_top")
+stretch_mode = 1
+
+[node name="BasaltSlab_East" type="StaticBody2D" parent="Terrain"]
+position = Vector2(715, 343)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/BasaltSlab_East"]
+shape = SubResource("Rect_SlabEast")
+
+[node name="Top" type="TextureRect" parent="Terrain/BasaltSlab_East"]
+offset_left = -70.0
+offset_top = -7.0
+offset_right = 70.0
+offset_bottom = 7.0
+mouse_filter = 2
+texture = ExtResource("7_top")
+stretch_mode = 1
+
+[node name="CalderaCrownPerch" type="StaticBody2D" parent="Terrain"]
+position = Vector2(500, 275)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/CalderaCrownPerch"]
+shape = SubResource("Rect_CrownPerch")
+
+[node name="Top" type="TextureRect" parent="Terrain/CalderaCrownPerch"]
+offset_left = -65.0
+offset_top = -7.0
+offset_right = 65.0
+offset_bottom = 7.0
+mouse_filter = 2
+texture = ExtResource("7_top")
+stretch_mode = 1
+
+[node name="SpawnPoint" type="Marker2D" parent="."]
+position = Vector2(370, 394)
+
+[node name="MiniDragonSpawns" type="Node2D" parent="."]
+
+[node name="Anchor_EastDeck" type="Marker2D" parent="MiniDragonSpawns"]
+position = Vector2(862, 348)
+
+[node name="Anchor_WestDeck" type="Marker2D" parent="MiniDragonSpawns"]
+position = Vector2(108, 348)
+
+[node name="Anchor_EastSlab" type="Marker2D" parent="MiniDragonSpawns"]
+position = Vector2(715, 274)
+
+[node name="Anchor_WestSlab" type="Marker2D" parent="MiniDragonSpawns"]
+position = Vector2(252, 274)
+
+[node name="Projectiles" type="Node2D" parent="."]
+
+[node name="Enemies" type="Node2D" parent="."]
+
+[node name="GiantInfernalDragon" parent="." instance=ExtResource("4_boss")]
+position = Vector2(1175, 410)
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+position = Vector2(370, 394)
+
+[node name="HUD" parent="." instance=ExtResource("3_hud")]

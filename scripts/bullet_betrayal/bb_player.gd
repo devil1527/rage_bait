@@ -9,6 +9,8 @@ signal ammo_updated(current: int, max_amount: int)
 signal health_updated(current: int, max_amount: int)
 signal dry_fire
 signal player_died
+signal special_ammo_updated(current: int, max_amount: int)
+signal special_bullet_fired(bullet: Area2D)
 
 const BULLET_SCENE: PackedScene = preload("res://scenes/bullet_betrayal/bb_bullet.tscn")
 
@@ -23,10 +25,15 @@ const BULLET_SCENE: PackedScene = preload("res://scenes/bullet_betrayal/bb_bulle
 @export var fire_cooldown: float = 0.20
 @export var revive_min_x: float = 50.0
 @export var revive_max_x: float = 2860.0
+@export var special_bullet_scene: PackedScene = null
+@export var prioritize_special_ammo: bool = false
 
 # State variables
 var current_health: int = 1
 var current_ammo: int = 10
+var special_ammo: int = 0
+var max_special_ammo: int = 1
+var special_chamber_lock_timer: float = 0.0
 var facing_direction: int = 1 # 1 = Right, -1 = Left
 var is_alive: bool = true
 var is_dead: bool:
@@ -199,6 +206,7 @@ func _physics_process(delta: float) -> void:
 	# Timers
 	_fire_timer = maxf(0.0, _fire_timer - delta)
 	_bar_regrab_timer = maxf(0.0, _bar_regrab_timer - delta)
+	special_chamber_lock_timer = maxf(0.0, special_chamber_lock_timer - delta)
 
 	if is_hanging and (not current_hanging_bar or not is_instance_valid(current_hanging_bar)):
 		release_hanging_bar(false, 0.14)
@@ -273,10 +281,11 @@ func _handle_input(delta: float) -> void:
 		elif want_jump_off:
 			release_hanging_bar(true, 0.28)
 
-		var is_shooting_hang := Input.is_action_just_pressed("shoot") or touch_shoot_just_pressed or Input.is_action_pressed("shoot") or touch_shoot
+		var is_fresh_shoot_hang := Input.is_action_just_pressed("shoot") or touch_shoot_just_pressed
+		var is_shooting_hang := is_fresh_shoot_hang or Input.is_action_pressed("shoot") or touch_shoot
 		touch_shoot_just_pressed = false
 		if is_shooting_hang and _fire_timer <= 0.0:
-			_attempt_shoot()
+			_attempt_shoot(is_fresh_shoot_hang)
 		return
 
 	var on_ice_ground := is_actively_on_ice()
@@ -321,10 +330,11 @@ func _handle_input(delta: float) -> void:
 	touch_jump_just_released = false
 
 	# Shoot input (can fire while moving, running, jumping)
-	var is_shooting := Input.is_action_just_pressed("shoot") or touch_shoot_just_pressed or Input.is_action_pressed("shoot") or touch_shoot
+	var is_fresh_shoot := Input.is_action_just_pressed("shoot") or touch_shoot_just_pressed
+	var is_shooting := is_fresh_shoot or Input.is_action_pressed("shoot") or touch_shoot
 	touch_shoot_just_pressed = false
 	if is_shooting and _fire_timer <= 0.0:
-		_attempt_shoot()
+		_attempt_shoot(is_fresh_shoot)
 
 func reset_touch_inputs() -> void:
 	touch_left = false
@@ -342,7 +352,27 @@ func _execute_jump() -> void:
 	_ladder_dismount_timer = 0.28
 	AudioManager.play_sfx("jump")
 
-func _attempt_shoot() -> void:
+func grant_special_ammo(amount: int = 1, lock_seconds: float = 0.55) -> void:
+	special_ammo = clampi(amount, 0, max_special_ammo)
+	special_chamber_lock_timer = maxf(0.0, lock_seconds)
+	special_ammo_updated.emit(special_ammo, max_special_ammo)
+	ammo_updated.emit(current_ammo, max_ammo)
+
+func _attempt_shoot(is_fresh_tap: bool = true) -> void:
+	if prioritize_special_ammo and special_ammo > 0 and special_bullet_scene != null:
+		if special_chamber_lock_timer > 0.0 or not is_fresh_tap:
+			return
+		_fire_timer = fire_cooldown
+		special_ammo -= 1
+		special_ammo_updated.emit(special_ammo, max_special_ammo)
+		ammo_updated.emit(current_ammo, max_ammo)
+		var slayer_bullet := _spawn_special_bullet()
+		AudioManager.play_sfx("shoot")
+		_show_muzzle_flash()
+		if slayer_bullet:
+			special_bullet_fired.emit(slayer_bullet)
+		return
+
 	_fire_timer = fire_cooldown
 	if current_ammo > 0:
 		current_ammo -= 1
@@ -350,6 +380,18 @@ func _attempt_shoot() -> void:
 		_spawn_bullet()
 		AudioManager.play_sfx("shoot")
 		_show_muzzle_flash()
+	elif special_ammo > 0 and special_bullet_scene != null:
+		if special_chamber_lock_timer > 0.0 or not is_fresh_tap:
+			_fire_timer = 0.0
+			return
+		special_ammo -= 1
+		special_ammo_updated.emit(special_ammo, max_special_ammo)
+		ammo_updated.emit(current_ammo, max_ammo)
+		var slayer_bullet_fallback := _spawn_special_bullet()
+		AudioManager.play_sfx("shoot")
+		_show_muzzle_flash()
+		if slayer_bullet_fallback:
+			special_bullet_fired.emit(slayer_bullet_fallback)
 	else:
 		# Dry fire (out of ammunition)
 		AudioManager.play_sfx("dry_fire")
@@ -362,6 +404,16 @@ func _spawn_bullet() -> void:
 	var spawn_pos: Vector2 = muzzle_pos.global_position if muzzle_pos else global_position
 	get_parent().add_child(bullet)
 	bullet.setup(Vector2(facing_direction, 0.0), spawn_pos)
+
+func _spawn_special_bullet() -> Area2D:
+	if not special_bullet_scene:
+		return null
+	var bullet := special_bullet_scene.instantiate() as Area2D
+	var spawn_pos: Vector2 = muzzle_pos.global_position if muzzle_pos else global_position
+	get_parent().add_child(bullet)
+	if bullet and bullet.has_method("setup"):
+		bullet.setup(Vector2(facing_direction, 0.0), spawn_pos)
+	return bullet
 
 func _show_muzzle_flash() -> void:
 	if not muzzle_flash:
@@ -474,6 +526,7 @@ func revive(safe_position: Vector2 = Vector2.ZERO) -> void:
 	apply_spawn_protection(1.5)
 	health_updated.emit(current_health, max_health)
 	ammo_updated.emit(current_ammo, max_ammo)
+	special_ammo_updated.emit(special_ammo, max_special_ammo)
 
 func apply_spawn_protection(duration: float = 1.5) -> void:
 	is_invulnerable = true

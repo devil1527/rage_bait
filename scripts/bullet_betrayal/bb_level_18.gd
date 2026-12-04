@@ -39,6 +39,8 @@ func _ready() -> void:
 	if GameManager:
 		GameManager.current_level_id = STAGE_ID
 		GameManager.is_gameplay_active = true
+		GameManager.revives_used_this_run = 0
+		GameManager.current_run_id += 1
 	_apply_stage_audio_policy()
 	_setup_enemies()
 	_setup_ambush_zones()
@@ -302,28 +304,40 @@ func _on_extraction_reached() -> void:
 func _on_retry_requested() -> void:
 	if GameManager:
 		GameManager.is_gameplay_active = false
+		GameManager.revives_used_this_run = 0
+		GameManager.current_run_id += 1
 	_clear_active_projectiles()
 	if AudioManager:
 		AudioManager.stop_all_sfx()
 	get_tree().paused = false
+	if get_tree().current_scene and (get_tree().current_scene.name == "BulletBetrayalTestRunner" or get_tree().current_scene.name == "TestRunner"):
+		return
 	get_tree().reload_current_scene()
 
 func _on_menu_requested() -> void:
 	if GameManager:
 		GameManager.is_gameplay_active = false
+		GameManager.revives_used_this_run = 0
+		GameManager.current_run_id += 1
 	_clear_active_projectiles()
 	if AudioManager:
 		AudioManager.stop_all_sfx()
 		AudioManager.clear_stage_sfx_allowlist(get_instance_id())
 	get_tree().paused = false
+	if get_tree().current_scene and (get_tree().current_scene.name == "BulletBetrayalTestRunner" or get_tree().current_scene.name == "TestRunner"):
+		return
 	get_tree().change_scene_to_file("res://scenes/bullet_betrayal/bullet_betrayal_menu.tscn")
 
 func _on_arcade_requested() -> void:
 	if GameManager:
 		GameManager.is_gameplay_active = false
+		GameManager.revives_used_this_run = 0
+		GameManager.current_run_id += 1
 	_clear_active_projectiles()
 	if AudioManager:
 		AudioManager.stop_all_sfx()
 		AudioManager.clear_stage_sfx_allowlist(get_instance_id())
 	get_tree().paused = false
+	if get_tree().current_scene and (get_tree().current_scene.name == "BulletBetrayalTestRunner" or get_tree().current_scene.name == "TestRunner"):
+		return
 	get_tree().change_scene_to_file("res://scenes/ui/main_menu.tscn")

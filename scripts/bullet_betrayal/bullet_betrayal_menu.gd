@@ -27,7 +27,8 @@ const LEVEL_16_SCENE: String = "res://scenes/bullet_betrayal/bb_level_16.tscn"
 const LEVEL_17_SCENE: String = "res://scenes/bullet_betrayal/bb_level_17.tscn"
 const LEVEL_18_SCENE: String = "res://scenes/bullet_betrayal/bb_level_18.tscn"
 const LEVEL_19_SCENE: String = "res://scenes/bullet_betrayal/bb_level_19.tscn"
-const HIGHEST_IMPLEMENTED_STAGE: int = 19
+const LEVEL_20_SCENE: String = "res://scenes/bullet_betrayal/bb_level_20.tscn"
+const HIGHEST_IMPLEMENTED_STAGE: int = 20
 const ARCADE_MAIN_MENU: String = "res://scenes/ui/main_menu.tscn"
 
 @onready var back_button: Button = $MarginContainer/VBox/HeaderBar/BackButton
@@ -594,6 +595,8 @@ func _on_level_tile_pressed(level_id: int) -> void:
 		get_tree().change_scene_to_file(LEVEL_18_SCENE)
 	elif level_id == 19:
 		get_tree().change_scene_to_file(LEVEL_19_SCENE)
+	elif level_id == 20:
+		get_tree().change_scene_to_file(LEVEL_20_SCENE)
 
 func _on_back_pressed() -> void:
 	AudioManager.play_sfx("click")

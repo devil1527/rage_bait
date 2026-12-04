@@ -1,0 +1,101 @@
+[gd_scene load_steps=6 format=3 uid="uid://bbgiantdragon20"]
+
+[ext_resource type="Script" path="res://scripts/bullet_betrayal/bb_giant_infernal_dragon.gd" id="1_boss"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_infernal_boss_idle.png" id="2_tex"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hurtbox"]
+size = Vector2(140, 210)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_armor"]
+size = Vector2(148, 220)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_sensor"]
+size = Vector2(36, 224)
+
+[node name="GiantInfernalDragon" type="Node2D"]
+z_index = 1
+script = ExtResource("1_boss")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+position = Vector2(0, -118)
+texture = ExtResource("2_tex")
+
+[node name="ShieldBarrierVisual" type="ColorRect" parent="."]
+offset_left = -134.0
+offset_top = -224.0
+offset_right = -126.0
+offset_bottom = -2.0
+mouse_filter = 2
+color = Color(1, 0.56, 0.14, 0.85)
+
+[node name="InnerGlow" type="ColorRect" parent="ShieldBarrierVisual"]
+layout_mode = 0
+offset_left = 8.0
+offset_right = 24.0
+offset_bottom = 222.0
+mouse_filter = 2
+color = Color(1, 0.3, 0.08, 0.22)
+
+[node name="ShieldCoreHalo" type="ColorRect" parent="."]
+visible = false
+offset_left = -74.0
+offset_top = -98.0
+offset_right = -40.0
+offset_bottom = -64.0
+mouse_filter = 2
+color = Color(0.28, 0.96, 1, 0.22)
+
+[node name="GiantDragonHurtbox" type="Area2D" parent="." groups=["giant_dragon_hurtbox"]]
+collision_layer = 4096
+collision_mask = 1024
+monitoring = false
+monitorable = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="GiantDragonHurtbox"]
+position = Vector2(-58, -110)
+shape = SubResource("RectangleShape2D_hurtbox")
+disabled = true
+
+[node name="BossScaleCollider" type="StaticBody2D" parent="." groups=["boss_armor_collider"]]
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="BossScaleCollider"]
+position = Vector2(-18, -110)
+shape = SubResource("RectangleShape2D_armor")
+
+[node name="NormalBulletSensor" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 128
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="NormalBulletSensor"]
+position = Vector2(-106, -112)
+shape = SubResource("RectangleShape2D_sensor")
+
+[node name="MouthAnchor" type="Marker2D" parent="."]
+position = Vector2(-146, -29)
+
+[node name="ThroatGlow" type="ColorRect" parent="."]
+visible = false
+offset_left = -168.0
+offset_top = -50.0
+offset_right = -124.0
+offset_bottom = -8.0
+mouse_filter = 2
+color = Color(1, 0.66, 0.16, 0.78)
+
+[node name="DefeatParticles" type="CPUParticles2D" parent="."]
+position = Vector2(-45, -100)
+emitting = false
+amount = 36
+lifetime = 0.85
+one_shot = false
+explosiveness = 0.35
+direction = Vector2(0, -1)
+spread = 180.0
+gravity = Vector2(0, 60)
+initial_velocity_min = 60.0
+initial_velocity_max = 190.0
+scale_amount_min = 3.0
+scale_amount_max = 7.0
+color = Color(1, 0.72, 0.24, 0.95)
