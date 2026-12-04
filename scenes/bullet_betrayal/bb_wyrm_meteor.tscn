@@ -1,0 +1,76 @@
+[gd_scene load_steps=4 format=3 uid="uid://bbwyrmmeteor1"]
+
+[ext_resource type="Script" path="res://scripts/bullet_betrayal/bb_wyrm_meteor.gd" id="1_met"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_wyrm_meteor_core.png" id="2_core"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_meteor"]
+size = Vector2(58, 48)
+
+[node name="WyrmMeteor" type="Area2D"]
+z_index = 2
+collision_layer = 4
+collision_mask = 1
+script = ExtResource("1_met")
+
+[node name="AimColumn" type="ColorRect" parent="."]
+visible = false
+offset_left = -18.0
+offset_top = -205.0
+offset_right = 18.0
+offset_bottom = -2.0
+mouse_filter = 2
+color = Color(1, 0.44, 0.14, 0.25)
+
+[node name="ReticleBar" type="ColorRect" parent="."]
+visible = false
+offset_left = -34.0
+offset_top = -5.0
+offset_right = 34.0
+offset_bottom = 2.0
+mouse_filter = 2
+color = Color(1, 0.38, 0.12, 0.72)
+
+[node name="BlastFlash" type="ColorRect" parent="."]
+visible = false
+offset_left = -36.0
+offset_top = -58.0
+offset_right = 36.0
+offset_bottom = 2.0
+mouse_filter = 2
+color = Color(1, 0.62, 0.18, 0.75)
+
+[node name="ScorchGlow" type="ColorRect" parent="."]
+visible = false
+offset_left = -31.0
+offset_top = -22.0
+offset_right = 31.0
+offset_bottom = 3.0
+mouse_filter = 2
+color = Color(1, 0.34, 0.08, 0.65)
+
+[node name="MeteorSprite" type="Sprite2D" parent="."]
+visible = false
+position = Vector2(0, -180)
+texture = ExtResource("2_core")
+
+[node name="EmberParticles" type="CPUParticles2D" parent="."]
+position = Vector2(0, -6)
+emitting = false
+amount = 18
+lifetime = 0.45
+one_shot = true
+explosiveness = 0.90
+emission_shape = 3
+emission_rect_extents = Vector2(24, 4)
+direction = Vector2(0, -1)
+spread = 58.0
+gravity = Vector2(0, 180)
+initial_velocity_min = 60.0
+initial_velocity_max = 135.0
+scale_amount_min = 1.4
+scale_amount_max = 3.0
+color = Color(1, 0.56, 0.14, 0.95)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -24)
+shape = SubResource("RectangleShape2D_meteor")

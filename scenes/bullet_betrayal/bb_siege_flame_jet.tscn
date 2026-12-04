@@ -1,0 +1,59 @@
+[gd_scene load_steps=5 format=3 uid="uid://bbsiegejet001"]
+
+[ext_resource type="Script" path="res://scripts/bullet_betrayal/bb_siege_flame_jet.gd" id="1_jet"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_siege_sconce.png" id="2_scn"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_siege_flame_stream.png" id="3_str"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_jet"]
+size = Vector2(83, 16)
+
+[node name="SiegeFlameJet" type="Area2D"]
+z_index = 2
+collision_layer = 4
+collision_mask = 1
+script = ExtResource("1_jet")
+
+[node name="NozzleGlow" type="ColorRect" parent="."]
+visible = false
+offset_left = 10.0
+offset_top = -7.0
+offset_right = 24.0
+offset_bottom = 7.0
+mouse_filter = 2
+color = Color(1, 0.48, 0.14, 0.72)
+
+[node name="WarnBeam" type="ColorRect" parent="."]
+visible = false
+offset_left = 14.0
+offset_top = -3.0
+offset_right = 95.0
+offset_bottom = 3.0
+mouse_filter = 2
+color = Color(1, 0.52, 0.16, 0.48)
+
+[node name="FlameSprite" type="Sprite2D" parent="."]
+visible = false
+position = Vector2(52, 0)
+texture = ExtResource("3_str")
+
+[node name="SconceSprite" type="Sprite2D" parent="."]
+position = Vector2(8, 0)
+texture = ExtResource("2_scn")
+
+[node name="FlameParticles" type="CPUParticles2D" parent="."]
+position = Vector2(18, 0)
+emitting = false
+amount = 14
+lifetime = 0.34
+direction = Vector2(1, 0)
+spread = 18.0
+gravity = Vector2(0, -15)
+initial_velocity_min = 95.0
+initial_velocity_max = 175.0
+scale_amount_min = 1.2
+scale_amount_max = 2.4
+color = Color(1, 0.62, 0.16, 0.92)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(52, 0)
+shape = SubResource("RectangleShape2D_jet")

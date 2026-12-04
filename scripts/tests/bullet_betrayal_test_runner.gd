@@ -101,6 +101,7 @@ func run_all_tests() -> void:
 	await test_level_16_ashen_gates()
 	await test_level_17_obsidian_furnace()
 	await test_level_18_blood_temple()
+	await test_level_19_dragons_wrath()
 	await test_all_5_levels_rewarded_revive_and_reset()
 
 func test_audio_manager_bullet_betrayal_sfx() -> void:
@@ -625,14 +626,14 @@ func test_pause_menu_and_confirmation_modals() -> void:
 	assert_eq(hud.victory_mission_btn.text, "☰ LEVEL SELECT", "Level Select button text matches Coin Hell ('☰ LEVEL SELECT')")
 	assert_true(hud.victory_arcade_btn == null, "Arcade Menu button omitted from Victory overlay (matches Coin Hell 3-button layout)")
 	
-	# Test Next Stage Button opens MessageModal for unreleased Stage 19 (when on last implemented Stage 18)
-	hud.current_stage_id = 18
+	# Test Next Stage Button opens MessageModal for unreleased Stage 20 (when on last implemented Stage 19)
+	hud.current_stage_id = 19
 	assert_true(hud.victory_message_modal != null, "Victory overlay has MessageModal")
 	assert_true(not hud.victory_message_modal.visible, "MessageModal starts hidden")
 	hud.victory_next_stage_btn.pressed.emit()
 	assert_true(hud.victory_message_modal.visible, "MessageModal opens when clicking Next Stage on last implemented stage")
-	assert_eq(hud.victory_modal_title.text, "STAGE 19 IN PROGRESS", "MessageModal title is 'STAGE 19 IN PROGRESS'")
-	assert_true(hud.victory_modal_label.text.contains("still being built"), "MessageModal explains Stage 19 is being built")
+	assert_eq(hud.victory_modal_title.text, "STAGE 20 IN PROGRESS", "MessageModal title is 'STAGE 20 IN PROGRESS'")
+	assert_true(hud.victory_modal_label.text.contains("still being built"), "MessageModal explains Stage 20 is being built")
 	
 	# Dismiss MessageModal
 	hud.victory_modal_ok_btn.pressed.emit()
@@ -1175,7 +1176,12 @@ func test_bullet_betrayal_menu_stars_reflection() -> void:
 	assert_true(btn_lvl19 != null, "LevelBtn_19 exists")
 	var vbox19 = btn_lvl19.get_child(0)
 	var state19_lbl: Label = vbox19.get_child(2)
-	assert_eq(state19_lbl.text, "PLANNED", "Stage 19 tile state is 'PLANNED'")
+	assert_eq(state19_lbl.text, "LOCKED", "Stage 19 tile state is 'LOCKED'")
+	var btn_lvl20: Button = menu.get_level_button(20)
+	assert_true(btn_lvl20 != null, "LevelBtn_20 exists")
+	var vbox20 = btn_lvl20.get_child(0)
+	var state20_lbl: Label = vbox20.get_child(2)
+	assert_eq(state20_lbl.text, "PLANNED", "Stage 20 tile state is 'PLANNED'")
 
 	menu.queue_free()
 
@@ -2199,10 +2205,12 @@ func test_level_6_dune_patrol() -> void:
 	assert_true(btn_18 != null, "Stage 18 button exists in menu")
 	var btn_19: Button = menu.get_level_button(19)
 	assert_true(btn_19 != null, "Stage 19 button exists in menu")
+	var btn_20: Button = menu.get_level_button(20)
+	assert_true(btn_20 != null, "Stage 20 button exists in menu")
 
-	menu._on_level_tile_pressed(19)
-	assert_true(menu.message_modal.visible, "Stage 19 is guarded with in-progress modal")
-	assert_true("IN PROGRESS" in menu.modal_title.text, "Modal title indicates Stage 19 in progress")
+	menu._on_level_tile_pressed(20)
+	assert_true(menu.message_modal.visible, "Stage 20 is guarded with in-progress modal")
+	assert_true("IN PROGRESS" in menu.modal_title.text, "Modal title indicates Stage 20 in progress")
 	menu.queue_free()
 
 	level.queue_free()
@@ -2555,7 +2563,9 @@ func test_stage6_to_7_progression_and_stars() -> void:
 	var btn18: Button = menu_after.get_level_button(18)
 	assert_eq((btn18.get_child(0).get_child(2) as Label).text, "LOCKED", "Menu keeps implemented Stage 18 as LOCKED before Stage 17 clear")
 	var btn19: Button = menu_after.get_level_button(19)
-	assert_eq((btn19.get_child(0).get_child(2) as Label).text, "PLANNED", "Menu keeps unimplemented Stage 19 as PLANNED")
+	assert_eq((btn19.get_child(0).get_child(2) as Label).text, "LOCKED", "Menu keeps implemented Stage 19 as LOCKED before Stage 18 clear")
+	var btn20: Button = menu_after.get_level_button(20)
+	assert_eq((btn20.get_child(0).get_child(2) as Label).text, "PLANNED", "Menu keeps unimplemented Stage 20 as PLANNED")
 
 	# Verify HUD Next Stage on Stage 6 points to bb_level_7 scene constant
 	assert_true(ResourceLoader.exists("res://scenes/bullet_betrayal/bb_level_7.tscn"), "Next Stage target bb_level_7.tscn exists")
@@ -4198,7 +4208,9 @@ func test_level_10_giant_worm_survival() -> void:
 	assert_eq((m16.get_child(0).get_child(2) as Label).text, "LOCKED", "Menu shows implemented Stage 16 LOCKED before Stage 15 clear")
 	assert_eq((m17.get_child(0).get_child(2) as Label).text, "LOCKED", "Menu shows implemented Stage 17 LOCKED before Stage 16 clear")
 	assert_eq((m18.get_child(0).get_child(2) as Label).text, "LOCKED", "Menu shows implemented Stage 18 LOCKED before Stage 17 clear")
-	assert_eq((m19.get_child(0).get_child(2) as Label).text, "PLANNED", "Menu shows unimplemented Stage 19 as PLANNED")
+	assert_eq((m19.get_child(0).get_child(2) as Label).text, "LOCKED", "Menu shows implemented Stage 19 LOCKED before Stage 18 clear")
+	var m20 := menu_after.get_level_button(20)
+	assert_eq((m20.get_child(0).get_child(2) as Label).text, "PLANNED", "Menu shows unimplemented Stage 20 as PLANNED")
 	menu_after.queue_free()
 
 	if AdManager:
@@ -4590,7 +4602,9 @@ func test_level_12_cliffside_battery() -> void:
 	assert_eq((btn17.get_child(0).get_child(2) as Label).text, "LOCKED", "Implemented Stage 17 remains LOCKED before Stage 16 clear")
 	assert_eq((btn18.get_child(0).get_child(2) as Label).text, "LOCKED", "Implemented Stage 18 remains LOCKED before Stage 17 clear")
 	var btn19 := menu_chk.get_level_button(19)
-	assert_eq((btn19.get_child(0).get_child(2) as Label).text, "PLANNED", "Unimplemented Stage 19 remains PLANNED")
+	assert_eq((btn19.get_child(0).get_child(2) as Label).text, "LOCKED", "Implemented Stage 19 remains LOCKED before Stage 18 clear")
+	var btn20 := menu_chk.get_level_button(20)
+	assert_eq((btn20.get_child(0).get_child(2) as Label).text, "PLANNED", "Unimplemented Stage 20 remains PLANNED")
 	menu_chk.queue_free()
 	await get_tree().physics_frame
 
@@ -4923,7 +4937,9 @@ func test_level_13_cableway_siege() -> void:
 	assert_eq((btn17.get_child(0).get_child(2) as Label).text, "LOCKED", "Implemented Stage 17 remains LOCKED before Stage 16 clear")
 	assert_eq((btn18.get_child(0).get_child(2) as Label).text, "LOCKED", "Implemented Stage 18 remains LOCKED before Stage 17 clear")
 	var btn19 := menu_chk.get_level_button(19)
-	assert_eq((btn19.get_child(0).get_child(2) as Label).text, "PLANNED", "Unimplemented Stage 19 remains PLANNED")
+	assert_eq((btn19.get_child(0).get_child(2) as Label).text, "LOCKED", "Implemented Stage 19 remains LOCKED before Stage 18 clear")
+	var btn20 := menu_chk.get_level_button(20)
+	assert_eq((btn20.get_child(0).get_child(2) as Label).text, "PLANNED", "Unimplemented Stage 20 remains PLANNED")
 	menu_chk.queue_free()
 	await get_tree().physics_frame
 
@@ -5311,7 +5327,9 @@ func test_level_14_bunker_breach() -> void:
 	assert_eq((btn17.get_child(0).get_child(2) as Label).text, "LOCKED", "Implemented Stage 17 remains LOCKED before Stage 16 clear")
 	assert_eq((btn18.get_child(0).get_child(2) as Label).text, "LOCKED", "Implemented Stage 18 remains LOCKED before Stage 17 clear")
 	var btn19 := menu_chk.get_level_button(19)
-	assert_eq((btn19.get_child(0).get_child(2) as Label).text, "PLANNED", "Unimplemented Stage 19 remains PLANNED")
+	assert_eq((btn19.get_child(0).get_child(2) as Label).text, "LOCKED", "Implemented Stage 19 remains LOCKED before Stage 18 clear")
+	var btn20 := menu_chk.get_level_button(20)
+	assert_eq((btn20.get_child(0).get_child(2) as Label).text, "PLANNED", "Unimplemented Stage 20 remains PLANNED")
 	menu_chk.queue_free()
 	await get_tree().physics_frame
 
@@ -5686,7 +5704,9 @@ func test_level_15_summit_fortress() -> void:
 	assert_eq((btn17.get_child(0).get_child(2) as Label).text, "LOCKED", "Implemented Stage 17 remains LOCKED before Stage 16 clear")
 	assert_eq((btn18.get_child(0).get_child(2) as Label).text, "LOCKED", "Implemented Stage 18 remains LOCKED before Stage 17 clear")
 	var btn19 := menu_chk.get_level_button(19)
-	assert_eq((btn19.get_child(0).get_child(2) as Label).text, "PLANNED", "Unimplemented Stage 19 stays PLANNED")
+	assert_eq((btn19.get_child(0).get_child(2) as Label).text, "LOCKED", "Implemented Stage 19 stays LOCKED before Stage 18 clear")
+	var btn20 := menu_chk.get_level_button(20)
+	assert_eq((btn20.get_child(0).get_child(2) as Label).text, "PLANNED", "Unimplemented Stage 20 stays PLANNED")
 	menu_chk.queue_free()
 	await get_tree().physics_frame
 
@@ -6152,7 +6172,9 @@ func test_level_16_ashen_gates() -> void:
 	assert_true(btn18 != null and "Blood Temple" in (btn18.get_child(0).get_child(1) as Label).text, "Menu displays Stage 18 Blood Temple")
 	assert_eq((btn18.get_child(0).get_child(2) as Label).text, "LOCKED", "Implemented Stage 18 Blood Temple stays LOCKED before Stage 17 clear")
 	var btn19 := menu_chk.get_level_button(19)
-	assert_eq((btn19.get_child(0).get_child(2) as Label).text, "PLANNED", "Unimplemented Stage 19 Dragon's Wrath stays PLANNED")
+	assert_eq((btn19.get_child(0).get_child(2) as Label).text, "LOCKED", "Implemented Stage 19 Dragon's Wrath stays LOCKED before Stage 18 clear")
+	var btn20 := menu_chk.get_level_button(20)
+	assert_eq((btn20.get_child(0).get_child(2) as Label).text, "PLANNED", "Unimplemented Stage 20 stays PLANNED")
 	menu_chk.queue_free()
 	await get_tree().physics_frame
 
@@ -6678,7 +6700,9 @@ func test_level_17_obsidian_furnace() -> void:
 	assert_true(btn18 != null and "Blood Temple" in (btn18.get_child(0).get_child(1) as Label).text, "Menu displays Stage 18 Blood Temple")
 	assert_eq((btn18.get_child(0).get_child(2) as Label).text, "LOCKED", "Implemented Stage 18 stays LOCKED before Stage 17 clear")
 	var btn19 := menu_chk.get_level_button(19)
-	assert_eq((btn19.get_child(0).get_child(2) as Label).text, "PLANNED", "Unimplemented Stage 19 stays PLANNED")
+	assert_eq((btn19.get_child(0).get_child(2) as Label).text, "LOCKED", "Implemented Stage 19 stays LOCKED before Stage 18 clear")
+	var btn20 := menu_chk.get_level_button(20)
+	assert_eq((btn20.get_child(0).get_child(2) as Label).text, "PLANNED", "Unimplemented Stage 20 stays PLANNED")
 	menu_chk.queue_free()
 	await get_tree().physics_frame
 
@@ -7196,7 +7220,9 @@ func test_level_18_blood_temple() -> void:
 	assert_true(btn18 != null and "Blood Temple" in (btn18.get_child(0).get_child(1) as Label).text, "Menu displays Stage 18 Blood Temple")
 	assert_eq((btn18.get_child(0).get_child(2) as Label).text, "AVAILABLE", "Stage 17 clear makes Stage 18 AVAILABLE")
 	assert_true(btn19 != null and "Dragon's Wrath" in (btn19.get_child(0).get_child(1) as Label).text, "Menu displays Stage 19 Dragon's Wrath")
-	assert_eq((btn19.get_child(0).get_child(2) as Label).text, "PLANNED", "Unimplemented Stage 19 stays PLANNED")
+	assert_eq((btn19.get_child(0).get_child(2) as Label).text, "LOCKED", "Implemented Stage 19 stays LOCKED before Stage 18 clear")
+	var btn20 := menu_chk.get_level_button(20)
+	assert_eq((btn20.get_child(0).get_child(2) as Label).text, "PLANNED", "Unimplemented Stage 20 stays PLANNED")
 	menu_chk.queue_free()
 	await get_tree().physics_frame
 
@@ -7611,3 +7637,448 @@ func test_level_18_blood_temple() -> void:
 	assert_eq(SaveManager.highest_unlocked_level, orig_ch_highest, "Coin Hell highest unlocked untouched after Stage 18 tests")
 	assert_eq(SaveManager.completed_levels.size(), orig_ch_completed.size(), "Coin Hell completed levels untouched after Stage 18 tests")
 	assert_true(true, "World 4 Stage 18 Blood Temple fully verified")
+
+func test_level_19_dragons_wrath() -> void:
+	print("\n--- TEST: World 4 Stage 19 Dragon's Wrath ---")
+	var orig_bb_highest: int = SaveManager.bb_highest_unlocked_level
+	var orig_bb_completed: Array = SaveManager.bb_completed_levels.duplicate()
+	var orig_bb_stars: Dictionary = SaveManager.bb_stage_stars.duplicate()
+	var orig_ch_highest: int = SaveManager.highest_unlocked_level
+	var orig_ch_completed: Array = SaveManager.completed_levels.duplicate()
+	var orig_revives: int = GameManager.revives_used_this_run if GameManager else 0
+
+	if AdManager:
+		AdManager.enable_mock_mode(true)
+
+	# 1. Verify Stage 18 clear unlocks Stage 19 Dragon's Wrath and keeps Stage 20 PLANNED
+	SaveManager.bb_completed_levels = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
+	SaveManager.bb_highest_unlocked_level = 19
+	SaveManager.bb_stage_stars = {"18": 3}
+	var menu_chk: BulletBetrayalMenu = load("res://scenes/bullet_betrayal/bullet_betrayal_menu.tscn").instantiate()
+	add_child(menu_chk)
+	await get_tree().physics_frame
+	var btn19 := menu_chk.get_level_button(19)
+	var btn20 := menu_chk.get_level_button(20)
+	assert_true(btn19 != null and "Dragon's Wrath" in (btn19.get_child(0).get_child(1) as Label).text, "Menu displays Stage 19 Dragon's Wrath")
+	assert_eq((btn19.get_child(0).get_child(2) as Label).text, "AVAILABLE", "Stage 18 clear makes Stage 19 AVAILABLE")
+	assert_true(btn20 != null and "The Last Inferno" in (btn20.get_child(0).get_child(1) as Label).text, "Menu displays Stage 20 The Last Inferno")
+	assert_eq((btn20.get_child(0).get_child(2) as Label).text, "PLANNED", "Unimplemented Stage 20 stays PLANNED")
+	menu_chk.queue_free()
+	await get_tree().physics_frame
+
+	# 2. Instantiate Stage 19 and verify rules, dragon-dominated roster, hazards, and SFX allowlist
+	var lvl19_scene: PackedScene = load("res://scenes/bullet_betrayal/bb_level_19.tscn")
+	assert_true(lvl19_scene != null, "bb_level_19.tscn loads successfully")
+	var level: BulletBetrayalLevel19 = lvl19_scene.instantiate()
+	add_child(level)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+
+	assert_eq(level.hud.current_stage_id, 19, "Stage 19 HUD stage_id is 19")
+	assert_eq(level.hud.stage_label.text, "WORLD 4-4: DRAGON'S WRATH", "HUD displays WORLD 4-4: DRAGON'S WRATH")
+	assert_eq(level.player.current_ammo, 10, "Player starts Stage 19 with exactly 10 bullets")
+	assert_eq(level.player.max_health, 1, "Player starts Stage 19 with 1-life rule")
+	assert_eq(level.player.revive_min_x, 50.0, "Stage 19 sets revive_min_x = 50.0")
+	assert_eq(level.player.revive_max_x, 5600.0, "Stage 19 sets stage-scoped revive_max_x = 5600.0")
+	assert_eq(level.enemies_container.get_child_count(), 10, "Stage 19 has exactly 10 enemies")
+	var drake_count := 0
+	var sentinel_count := 0
+	for enemy in level.enemies_container.get_children():
+		assert_eq(enemy.max_health, 1, "%s keeps strictly 1-hit bullet kill" % enemy.name)
+		if enemy is BulletBetrayalFireDrake:
+			drake_count += 1
+		elif enemy is BulletBetrayalInfernalGunner:
+			sentinel_count += 1
+	assert_eq(drake_count, 7, "Stage 19 places 7 Fire Drake citadel guardians")
+	assert_eq(sentinel_count, 3, "Stage 19 places 3 Infernal Sentinel siege spotters")
+	assert_eq(get_tree().get_nodes_in_group("ammo_pickups").size(), 0, "Stage 19 has 0 ammo pickups")
+	assert_eq(get_tree().get_nodes_in_group("wyrm_meteors").size(), 13, "Stage 19 places 13 WyrmMeteor bombardment nodes")
+	assert_eq(get_tree().get_nodes_in_group("siege_flame_jets").size(), 8, "Stage 19 places 8 SiegeFlameJet sconces")
+	assert_eq(get_tree().get_nodes_in_group("siege_spans").size(), 4, "Stage 19 places 4 fracturing SiegeSpan bridges")
+	assert_eq(get_tree().get_nodes_in_group("chain_hoists").size(), 3, "Stage 19 places 3 ChainHoist siege transports")
+	assert_true(not level.extraction_beacon.is_unlocked, "Extraction beacon starts locked at 0/10")
+
+	assert_eq(AudioManager._stage_sfx_allowlist, PackedStringArray(["jump", "shoot", "fireball"]), "Stage 19 allows jump, shoot, and fireball SFX cleanly")
+	var sfx_log: Array[String] = []
+	var sfx_cb := func(snd_name: String) -> void:
+		sfx_log.append(snd_name)
+	AudioManager.sfx_played.connect(sfx_cb)
+	AudioManager.play_sfx("explosion")
+	AudioManager.play_sfx("enemy_hit")
+	AudioManager.play_sfx("warning")
+	AudioManager.play_sfx("land")
+	AudioManager.play_sfx("dragon_roar")
+	AudioManager.play_sfx("jump")
+	AudioManager.play_sfx("shoot")
+	AudioManager.play_sfx("fireball")
+	assert_eq(sfx_log, ["jump", "shoot", "fireball"], "Stage 19 suppresses noisy chatter and emits ONLY jump, shoot & fireball (%s)" % str(sfx_log))
+	sfx_log.clear()
+
+	await get_tree().physics_frame
+	level.hud.jump_btn.touch_down.emit()
+	await get_tree().physics_frame
+	level.hud.jump_btn.touch_up.emit()
+	assert_true("jump" in sfx_log, "Stage 19 player jump plays 'jump' SFX (%s)" % str(sfx_log))
+	level.player.respawn(Vector2(65.0, 384.0))
+	sfx_log.clear()
+
+	for _i in range(90):
+		await get_tree().physics_frame
+	assert_eq(level._enemies_eliminated, 0, "No citadel defender dies spontaneously during initial patrol grace")
+
+	# Pause hazards & enemies cleanly while running live Stage 19 traversal physics checks
+	for m_node in level.wyrm_meteors_container.get_children():
+		m_node.auto_cycle = false
+		m_node._enter_dormant(5.0)
+	for j_node in level.siege_flame_jets_container.get_children():
+		j_node.auto_cycle = false
+		j_node._enter_cooling(5.0)
+	for s_node in level.siege_spans_container.get_children():
+		s_node.active = false
+		s_node.reset()
+	for h_node in level.chain_hoists_container.get_children():
+		h_node.active = false
+		h_node.set_phase_immediate(0.0, true)
+	if level.ambush_zones_container:
+		for amb in level.ambush_zones_container.get_children():
+			if amb is Area2D:
+				amb.monitoring = false
+
+	var saved_enemy_states: Array = []
+	for en in level.enemies_container.get_children():
+		var hcol = en.get("hurtbox_col")
+		saved_enemy_states.append({
+			"node": en,
+			"layer": en.collision_layer,
+			"mask": en.collision_mask,
+			"proc": en.process_mode,
+			"hurtbox_disabled": (hcol.disabled if hcol else false)
+		})
+		en.collision_layer = 0
+		en.collision_mask = 0
+		if hcol:
+			hcol.disabled = true
+		en.process_mode = Node.PROCESS_MODE_DISABLED
+
+	var player: BulletBetrayalPlayer = level.player
+	var hud: BulletBetrayalHUD = level.hud
+	player.is_invulnerable = true
+
+	# 3. Verify mandatory jumps, vertical tower switchbacks, aerial rail, Skyway/Rampart routes & Overlord chasm
+	var j1: Dictionary = await _simulate_jump_run(player, hud, Vector2(200.0, 384.0), 252.0, 44, 0)
+	assert_true(j1["landed"] and j1["pos"].x >= 365.0 and j1["pos"].x <= 695.0 and absf(j1["pos"].y - 376.0) < 4.0, "J1 reaches Gate_OuterSpan (pos=%s)" % str(j1["pos"]))
+
+	var j2: Dictionary = await _simulate_jump_run(player, hud, Vector2(390.0, 376.0), 425.0, 36, 0)
+	assert_true(j2["landed"] and j2["pos"].x >= 460.0 and j2["pos"].x <= 590.0 and absf(j2["pos"].y - 308.0) < 4.0, "J2 climbs onto Gate_WatchtowerPerch without head-bonk (pos=%s)" % str(j2["pos"]))
+
+	var j3: Dictionary = await _simulate_jump_run(player, hud, Vector2(640.0, 376.0), 688.0, 42, 0)
+	assert_true(j3["landed"] and j3["pos"].x >= 785.0 and j3["pos"].x <= 885.0 and absf(j3["pos"].y - 368.0) < 4.0, "J3 reaches Gate_DestructibleBridge (pos=%s)" % str(j3["pos"]))
+
+	var j4: Dictionary = await _simulate_jump_run(player, hud, Vector2(820.0, 368.0), 860.0, 34, 0)
+	assert_true(j4["landed"] and j4["pos"].x >= 965.0 and j4["pos"].x <= 1085.0 and absf(j4["pos"].y - 360.0) < 4.0, "J4 reaches Gate_BarbicanWest (pos=%s)" % str(j4["pos"]))
+
+	var j5: Dictionary = await _simulate_jump_run(player, hud, Vector2(1015.0, 360.0), 1075.0, 38, 0)
+	assert_true(j5["landed"] and j5["pos"].x >= 1175.0 and j5["pos"].x <= 1375.0 and absf(j5["pos"].y - 352.0) < 4.0, "J5 clears Barbican FlameJet gap onto Gate_BarbicanEast (pos=%s)" % str(j5["pos"]))
+
+	var j8: Dictionary = await _simulate_jump_run(player, hud, Vector2(1790.0, 390.0), 1848.0, 34, 0)
+	assert_true(j8["landed"] and j8["pos"].x >= 1895.0 and j8["pos"].x <= 2055.0 and absf(j8["pos"].y - 326.0) < 4.0, "Zone 2 switchback J8 reaches TowerW_MidEast (pos=%s)" % str(j8["pos"]))
+
+	# Leftward switchback J9: TowerW_MidEast (1955, 326) -> TowerW_UpperWest [1675..1845, y=260]
+	player.reset_touch_inputs()
+	player.respawn(Vector2(1955.0, 326.0))
+	for _i in range(4):
+		await get_tree().physics_frame
+	hud.left_btn.touch_down.emit()
+	for _i in range(18):
+		await get_tree().physics_frame
+		if player.global_position.x <= 1903.0:
+			break
+	hud.jump_btn.touch_down.emit()
+	for _i in range(36):
+		await get_tree().physics_frame
+		if player.is_on_floor() and player.velocity.y >= 0.0 and _i >= 10:
+			break
+	hud.jump_btn.touch_up.emit()
+	hud.left_btn.touch_up.emit()
+	for _i in range(32):
+		await get_tree().physics_frame
+		if player.is_on_floor() and absf(player.velocity.y) < 1.0:
+			break
+	assert_true(player.is_on_floor() and player.global_position.x >= 1675.0 and player.global_position.x <= 1845.0 and absf(player.global_position.y - 260.0) < 4.0, "Zone 2 switchback J9 reaches TowerW_UpperWest left without head-bonk (pos=%s)" % str(player.global_position))
+
+	var j10: Dictionary = await _simulate_jump_run(player, hud, Vector2(1790.0, 260.0), 1838.0, 34, 0)
+	assert_true(j10["landed"] and j10["pos"].x >= 1900.0 and j10["pos"].x <= 2145.0 and absf(j10["pos"].y - 196.0) < 4.0, "Zone 2 switchback J10 reaches TowerW_Crown (pos=%s)" % str(j10["pos"]))
+
+	# Hoist landing -> SiegeChain_SkyRail overhead grab -> TowerE_Bastion
+	var j11_hoist: Dictionary = await _simulate_jump_run(player, hud, Vector2(2085.0, 196.0), 2138.0, 22, 0)
+	assert_true(j11_hoist["landed"] and j11_hoist["pos"].x >= 2181.0 and j11_hoist["pos"].x <= 2309.0 and absf(j11_hoist["pos"].y - 206.0) < 4.0, "Zone 2 jump reaches SiegeHoist_ChasmShuttle west dwell (pos=%s)" % str(j11_hoist["pos"]))
+
+	player.reset_touch_inputs()
+	player.respawn(Vector2(2265.0, 206.0))
+	for _i in range(4):
+		await get_tree().physics_frame
+	hud.right_btn.touch_down.emit()
+	await get_tree().physics_frame
+	hud.jump_btn.touch_down.emit()
+	var grabbed_sky := false
+	for _i in range(40):
+		await get_tree().physics_frame
+		if _i == 14:
+			hud.jump_btn.touch_up.emit()
+		if player.is_hanging:
+			grabbed_sky = true
+			hud.jump_btn.touch_up.emit()
+			break
+	assert_true(grabbed_sky, "Player grabs overhead SiegeChain_SkyRail above chasm shuttle")
+	for _i in range(60):
+		await get_tree().physics_frame
+	hud.right_btn.touch_up.emit()
+	for _i in range(36):
+		await get_tree().physics_frame
+		if player.is_on_floor():
+			break
+	assert_true(player.is_on_floor() and player.global_position.x >= 2495.0 and player.global_position.x <= 2780.0 and absf(player.global_position.y - 206.0) < 4.0, "SiegeChain_SkyRail traverses cleanly onto TowerE_Bastion (pos=%s)" % str(player.global_position))
+
+	# Zone 3 Upper Skyway jump & Lower Rampart zero-bonk full jump
+	var z3_sky: Dictionary = await _simulate_jump_run(player, hud, Vector2(2970.0, 210.0), 3018.0, 32, 0)
+	assert_true(z3_sky["landed"] and z3_sky["pos"].x >= 3105.0 and z3_sky["pos"].x <= 3215.0 and absf(z3_sky["pos"].y - 210.0) < 4.0, "Zone 3 Upper Skyway lands cleanly on SiegeSpan_Sky1 (pos=%s)" % str(z3_sky["pos"]))
+
+	var z3_low: Dictionary = await _simulate_jump_run(player, hud, Vector2(3050.0, 374.0), 3108.0, 42, 0)
+	assert_true(z3_low["landed"] and z3_low["pos"].x >= 3195.0 and z3_low["pos"].x <= 3395.0 and absf(z3_low["pos"].y - 372.0) < 4.0, "Zone 3 Lower Rampart jumps beneath Skyway onto Rampart_CraterSpan with zero head-bonk (pos=%s)" % str(z3_low["pos"]))
+
+	# Zone 3 Bidirectional Convergence Lift: Rampart_EastStep -> SiegeHoist_EastLift -> up -> Skyway_EastBastion
+	var east_lift: BulletBetrayalChainHoist = level.chain_hoists_container.get_node("SiegeHoist_EastLift")
+	var lift_enter: Dictionary = await _simulate_jump_run(player, hud, Vector2(3850.0, 368.0), 3905.0, 28, 0)
+	assert_true(lift_enter["landed"] and lift_enter["pos"].x >= 3950.0 and lift_enter["pos"].x <= 4080.0 and absf(lift_enter["pos"].y - 352.0) < 4.0, "Lower Route steps cleanly onto SiegeHoist_EastLift bottom dwell (pos=%s)" % str(lift_enter["pos"]))
+	east_lift.active = true
+	for _i in range(180):
+		await get_tree().physics_frame
+		if east_lift.global_position.y <= 240.0 and player.is_on_floor():
+			break
+	assert_true(east_lift.global_position.y <= 242.0 and player.global_position.y <= 220.0, "SiegeHoist_EastLift carries player cleanly to Upper Skyway level (player=%s)" % str(player.global_position))
+	east_lift.active = false
+
+	# Zone 4 Dual Keep Split, Sentinel3 mutual reachability, and Finale Overlord chasm leap
+	var z4_high: Dictionary = await _simulate_jump_run(player, hud, Vector2(4515.0, 298.0), 4562.0, 30, 0)
+	assert_true(z4_high["landed"] and z4_high["pos"].x >= 4610.0 and z4_high["pos"].x <= 4705.0 and absf(z4_high["pos"].y - 234.0) < 4.0, "Zone 4 High Route climbs onto SiegeSpan_HighStep (pos=%s)" % str(z4_high["pos"]))
+
+	var z4_low_arena: Dictionary = await _simulate_jump_run(player, hud, Vector2(4885.0, 388.0), 4938.0, 42, 0)
+	assert_true(z4_low_arena["landed"] and z4_low_arena["pos"].x >= 5025.0 and z4_low_arena["pos"].x <= 5305.0 and absf(z4_low_arena["pos"].y - 334.0) < 4.0, "Zone 4 Low Bridge climbs cleanly onto Overlord_ArenaWest (pos=%s)" % str(z4_low_arena["pos"]))
+
+	# High Route players can hop west off Overlord_ArenaWest onto Keep_LowBridge to guarantee Sentinel3 kill
+	player.reset_touch_inputs()
+	player.respawn(Vector2(5060.0, 334.0))
+	for _i in range(4):
+		await get_tree().physics_frame
+	hud.left_btn.touch_down.emit()
+	for _i in range(16):
+		await get_tree().physics_frame
+		if player.global_position.x <= 5032.0:
+			break
+	hud.jump_btn.touch_down.emit()
+	for _i in range(42):
+		await get_tree().physics_frame
+		if player.is_on_floor() and player.velocity.y >= 0.0 and _i >= 10:
+			break
+	hud.jump_btn.touch_up.emit()
+	hud.left_btn.touch_up.emit()
+	for _i in range(36):
+		await get_tree().physics_frame
+		if player.is_on_floor() and absf(player.velocity.y) < 1.0:
+			break
+	assert_true(player.is_on_floor() and player.global_position.x >= 4665.0 and player.global_position.x <= 4945.0 and absf(player.global_position.y - 388.0) < 4.0, "High Route players can return west onto Keep_LowBridge to guarantee Sentinel3 kill (pos=%s)" % str(player.global_position))
+
+	var z4_throne: Dictionary = await _simulate_jump_run(player, hud, Vector2(5240.0, 334.0), 5298.0, 44, 0)
+	assert_true(z4_throne["landed"] and z4_throne["pos"].x >= 5410.0 and z4_throne["pos"].x <= 5625.0 and absf(z4_throne["pos"].y - 326.0) < 4.0, "Finale leap clears chasm onto Overlord_ThroneDais (pos=%s)" % str(z4_throne["pos"]))
+
+	# 4. Restore enemies and verify zero bullet waste by hazards, counter-fire, ambush & hazard lethality
+	for amb in level.ambush_zones_container.get_children():
+		if amb is Area2D:
+			amb.monitoring = true
+	for st in saved_enemy_states:
+		var en: Node = st["node"]
+		en.collision_layer = st["layer"]
+		en.collision_mask = st["mask"]
+		var hcol = en.get("hurtbox_col")
+		if hcol:
+			hcol.disabled = st["hurtbox_disabled"]
+		en.process_mode = st["proc"]
+		if "patrol_distance" in en:
+			en.patrol_distance = 0.0
+
+	# Zero bullet obstruction: shot fired through active FlameJet + WyrmMeteor still kills Sentinel1 in 1 hit
+	var jet_gap: BulletBetrayalSiegeFlameJet = level.siege_flame_jets_container.get_node("FlameJet_BarbicanGap")
+	var met_barb: BulletBetrayalWyrmMeteor = level.wyrm_meteors_container.get_node("Meteor_Barbican")
+	jet_gap._enter_blaze(5.0)
+	met_barb._enter_impact(5.0)
+	var sen1: BulletBetrayalInfernalGunner = level.enemies_container.get_node("Sentinel1_BarbicanGunner")
+	player.is_invulnerable = true
+	player.respawn(Vector2(1065.0, 360.0))
+	player.facing_direction = 1
+	await get_tree().physics_frame
+	hud.shoot_btn.touch_down.emit()
+	await get_tree().physics_frame
+	hud.shoot_btn.touch_up.emit()
+	for _i in range(36):
+		await get_tree().physics_frame
+		if sen1.is_dead:
+			break
+	assert_true(sen1.is_dead, "Active SiegeFlameJet & WyrmMeteor do NOT block player bullets; Sentinel1 dies in 1 hit")
+	jet_gap._enter_cooling(5.0)
+	met_barb._enter_dormant(5.0)
+
+	# Verify shot-alert counter-fire wakes off-aggro FireDrake6_KeepHerald (520 range < 670 dist < 820 alert)
+	var drake6: BulletBetrayalFireDrake = level.enemies_container.get_node("FireDrake6_KeepHerald")
+	drake6.reset()
+	drake6.patrol_distance = 0.0
+	drake6.attack_state = BulletBetrayalFireDrake.AttackState.IDLE
+	drake6._cooldown_timer = 1.0
+	player.respawn(Vector2(3645.0, 210.0))
+	player.facing_direction = 1
+	await get_tree().physics_frame
+	hud.shoot_btn.touch_down.emit()
+	await get_tree().physics_frame
+	hud.shoot_btn.touch_up.emit()
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	assert_eq(drake6.attack_state, BulletBetrayalFireDrake.AttackState.WINDUP, "Off-aggro Stage 19 gunshot alerts exposed FireDrake6 into counter-fire WINDUP")
+	drake6.reset()
+
+	# Verify Ambush_TowerCrown awakens Sentinel2_VaultAmbush
+	var sen2: BulletBetrayalInfernalGunner = level.enemies_container.get_node("Sentinel2_VaultAmbush")
+	assert_true(sen2.is_dormant, "Sentinel2_VaultAmbush starts dormant before climbing TowerW_Crown")
+	player.respawn(Vector2(1935.0, 196.0))
+	for _i in range(6):
+		await get_tree().physics_frame
+	assert_true(sen2.has_ambushed and not sen2.is_dormant, "Ambush_TowerCrown awakens Sentinel2_VaultAmbush cleanly")
+
+	# Verify Stage 19 hazards (telegraph safe -> active lethal, SiegeSpan shatter -> reforge) emit zero banned SFX
+	level._clear_active_projectiles()
+	for en in level.enemies_container.get_children():
+		if is_instance_valid(en) and ("is_dead" in en) and not en.is_dead and en.has_method("reset"):
+			en.reset()
+			if "patrol_distance" in en:
+				en.patrol_distance = 0.0
+	sfx_log.clear()
+	player.is_invulnerable = false
+
+	var met1: BulletBetrayalWyrmMeteor = level.wyrm_meteors_container.get_node("Meteor_Gate1")
+	met1._enter_warning(5.0)
+	player.respawn(Vector2(425.0, 376.0))
+	await get_tree().physics_frame
+	assert_true(player.is_alive, "WyrmMeteor AIM_TELEGRAPH is non-lethal")
+	met1._enter_impact(5.0)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	assert_true(not player.is_alive, "WyrmMeteor METEOR_IMPACT kills player in 1 hit")
+	met1._enter_dormant(5.0)
+
+	var jet_tb: BulletBetrayalSiegeFlameJet = level.siege_flame_jets_container.get_node("FlameJet_TowerBase")
+	jet_tb._enter_warning(5.0)
+	player.respawn(Vector2(1790.0, 390.0))
+	await get_tree().physics_frame
+	assert_true(player.is_alive, "SiegeFlameJet IGNITE_WARN is non-lethal")
+	jet_tb._enter_blaze(5.0)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	assert_true(not player.is_alive, "SiegeFlameJet BLAZE kills player in 1 hit")
+	jet_tb._enter_cooling(5.0)
+
+	var span1: BulletBetrayalSiegeSpan = level.siege_spans_container.get_node("Gate_DestructibleBridge")
+	span1.active = true
+	span1.collapse_delay = 0.16
+	span1.regen_delay = 0.60
+	span1.trigger_fracture()
+	for _i in range(16):
+		await get_tree().physics_frame
+	assert_eq(span1.state, BulletBetrayalSiegeSpan.State.DESTROYED, "SiegeSpan shatters after fracture countdown")
+	assert_true(span1.collision_shape.disabled, "Destroyed SiegeSpan disables solid collision")
+	for _i in range(44):
+		await get_tree().physics_frame
+	assert_eq(span1.state, BulletBetrayalSiegeSpan.State.INTACT, "SiegeSpan reforges cleanly to prevent softlocks")
+	span1.active = false
+
+	var trap_banned_sfx := sfx_log.filter(func(s): return s != "jump" and s != "shoot" and s != "fireball")
+	assert_eq(trap_banned_sfx.size(), 0, "Stage 19 hazards emit zero noisy trap/death SFX chatter (%s)" % str(sfx_log))
+
+	# 5. Safe Revive Exclusions, Finale Overlord Kill, Extraction Unlock & Star Rating
+	player._safe_anchors.clear()
+	met1._enter_warning(5.0)
+	jet_tb._enter_warning(5.0)
+	await get_tree().physics_frame
+	assert_true(not player.is_position_safe_for_revive(Vector2(835.0, 368.0)), "Safe revive rejects SiegeSpan (unstable_platforms)")
+	assert_true(not player.is_position_safe_for_revive(Vector2(425.0, 376.0)), "Safe revive rejects telegraphing WyrmMeteor via Layer 4")
+	assert_true(not player.is_position_safe_for_revive(Vector2(1790.0, 390.0)), "Safe revive rejects telegraphing SiegeFlameJet via Layer 4")
+	met1._enter_dormant(5.0)
+	jet_tb._enter_cooling(5.0)
+	await get_tree().physics_frame
+	assert_true(player.is_position_safe_for_revive(Vector2(425.0, 376.0)), "Safe revive permits Gate_OuterSpan once meteor clears")
+	assert_true(player.is_position_safe_for_revive(Vector2(5070.0, 334.0)), "Safe revive succeeds past 2860px on Zone 4 Overlord_ArenaWest")
+
+	var drake_lord: BulletBetrayalFireDrake = level.enemies_container.get_node("FireDrake7_WyrmOverlord")
+	assert_true(absf(drake_lord.scale.x - 1.28) < 0.02 and drake_lord.max_health == 1, "Wyrm Overlord (FireDrake7) renders at 1.28x scale while strictly 1-hit kill")
+
+	AudioManager.sfx_played.disconnect(sfx_cb)
+	sen2.take_hit(1)
+	assert_eq(level._enemies_eliminated, 2, "2/10 enemies eliminated prior to revive test")
+	player.record_safe_position(Vector2(5070.0, 334.0))
+	player.die()
+	await get_tree().physics_frame
+	if GameManager:
+		GameManager.revives_used_this_run = 0
+	hud.revives_used_in_run = 0
+	hud._on_revive_reward_granted(GameManager.current_run_id if GameManager else -1)
+	await get_tree().physics_frame
+	assert_true(player.is_alive and player.current_ammo == 10, "Rewarded revive restores life & 10 bullets")
+	assert_true(absf(player.global_position.x - 5070.0) < 2.0, "Revive restores player cleanly on Zone 4 Overlord_ArenaWest")
+	assert_eq(level._enemies_eliminated, 2, "Kill count preserved (2/10) across revive")
+
+	for en in level.enemies_container.get_children():
+		if is_instance_valid(en) and en != drake_lord and not en.is_dead:
+			en.take_hit(1)
+	assert_eq(level._enemies_eliminated, 9, "9/10 defenders eliminated prior to Wyrm Overlord kill")
+	assert_true(not level.extraction_beacon.is_unlocked, "Extraction beacon remains locked at 9/10 while Wyrm Overlord lives")
+
+	player.is_invulnerable = true
+	player.respawn(Vector2(5250.0, 334.0))
+	player.facing_direction = 1
+	await get_tree().physics_frame
+	hud.shoot_btn.touch_down.emit()
+	await get_tree().physics_frame
+	hud.shoot_btn.touch_up.emit()
+	for _i in range(36):
+		await get_tree().physics_frame
+		if drake_lord.is_dead:
+			break
+	assert_true(drake_lord.is_dead, "Single player bullet defeats Wyrm Overlord across Overlord chasm")
+	assert_eq(level._enemies_eliminated, 10, "All 10/10 Stage 19 enemies eliminated")
+	assert_true(level.extraction_beacon.is_unlocked, "Extraction beacon unlocks strictly at 10/10 kills")
+
+	if GameManager:
+		GameManager.revives_used_this_run = 1
+	hud.revives_used_in_run = 1
+	hud.complete_and_record_stage(19, "DRAGON'S WRATH CONQUERED", player.current_ammo)
+	assert_eq(SaveManager.get_bb_level_stars(19), 2, "Revived Stage 19 clear strictly records 2 stars")
+	assert_true(SaveManager.bb_highest_unlocked_level >= 20, "Clearing Stage 19 advances progression slot to 20")
+
+	if GameManager:
+		GameManager.revives_used_this_run = 0
+	hud.revives_used_in_run = 0
+	hud.complete_and_record_stage(19, "DRAGON'S WRATH CONQUERED", 6)
+	assert_eq(SaveManager.get_bb_level_stars(19), 3, "Clean Stage 19 clear upgrades best stars to 3")
+
+	level.queue_free()
+	await get_tree().physics_frame
+	assert_true(AudioManager._stage_sfx_allowlist.is_empty(), "Exiting Stage 19 clears SFX allowlist cleanly")
+
+	if AdManager:
+		AdManager.disable_mock_mode()
+	SaveManager.bb_highest_unlocked_level = orig_bb_highest
+	SaveManager.bb_completed_levels = orig_bb_completed
+	SaveManager.bb_stage_stars = orig_bb_stars
+	if GameManager:
+		GameManager.revives_used_this_run = orig_revives
+	SaveManager.save_data()
+	assert_eq(SaveManager.highest_unlocked_level, orig_ch_highest, "Coin Hell highest unlocked untouched after Stage 19 tests")
+	assert_eq(SaveManager.completed_levels.size(), orig_ch_completed.size(), "Coin Hell completed levels untouched after Stage 19 tests")
+	assert_true(true, "World 4 Stage 19 Dragon's Wrath fully verified")
