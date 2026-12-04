@@ -26,6 +26,7 @@ const DRAGON_FIREBALL_SCENE: PackedScene = preload("res://scenes/bullet_betrayal
 @export var initial_facing: int = -1
 @export var detection_vertical_range: float = 130.0
 @export var min_refire_clearance: float = 160.0
+@export var pit_kill_y: float = 520.0
 @export var is_alpha_matriarch: bool = false
 
 var attack_state: AttackState = AttackState.IDLE
@@ -82,7 +83,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.y = 0.0
 
-	if global_position.y > 520.0:
+	if global_position.y > pit_kill_y:
 		take_hit(current_health)
 		return
 

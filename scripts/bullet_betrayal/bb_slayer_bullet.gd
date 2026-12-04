@@ -54,7 +54,7 @@ func _physics_process(delta: float) -> void:
 
 	global_position += direction * speed * delta
 	_lifetime += delta
-	if _lifetime >= max_lifetime or global_position.x < -80.0 or global_position.x > 1440.0:
+	if _lifetime >= max_lifetime or global_position.x < -80.0 or global_position.x > 1620.0:
 		queue_free()
 
 func _on_body_entered(body: Node2D) -> void:

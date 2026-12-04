@@ -1,13 +1,13 @@
 [gd_scene load_steps=6 format=3 uid="uid://bbmegadrake20"]
 
 [ext_resource type="Script" path="res://scripts/bullet_betrayal/bb_mega_drake.gd" id="1_mdrk"]
-[ext_resource type="Texture2D" path="res://assets/sprites/bb_mega_drake_idle.png" id="2_tex"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_drake_idle.png" id="2_tex"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
-size = Vector2(104, 120)
+size = Vector2(24, 24)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_hurt"]
-size = Vector2(124, 128)
+size = Vector2(28, 26)
 
 [node name="BulletBetrayalMegaDrake" type="CharacterBody2D"]
 z_index = 1
@@ -16,7 +16,6 @@ collision_mask = 2
 script = ExtResource("1_mdrk")
 
 [node name="Sprite2D" type="Sprite2D" parent="."]
-position = Vector2(0, -10)
 texture = ExtResource("2_tex")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
@@ -28,60 +27,59 @@ collision_layer = 16
 collision_mask = 129
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
-position = Vector2(0, -2)
 shape = SubResource("RectangleShape2D_hurt")
 
 [node name="MuzzlePos" type="Marker2D" parent="."]
-position = Vector2(-86, 33)
+position = Vector2(-18, -2)
 
 [node name="MouthAnchor" type="Marker2D" parent="."]
-position = Vector2(-84, 33)
+position = Vector2(-16, -2)
 
 [node name="ChargeParticles" type="CPUParticles2D" parent="MouthAnchor"]
 emitting = false
-amount = 14
-lifetime = 0.30
+amount = 6
+lifetime = 0.25
 direction = Vector2(-1, 0)
-spread = 38.0
-gravity = Vector2(0, -12)
-initial_velocity_min = 18.0
-initial_velocity_max = 46.0
-scale_amount_min = 2.2
-scale_amount_max = 4.2
-color = Color(1, 0.62, 0.14, 0.92)
+spread = 35.0
+gravity = Vector2(0, -10)
+initial_velocity_min = 8.0
+initial_velocity_max = 20.0
+scale_amount_min = 1.2
+scale_amount_max = 2.2
+color = Color(1, 0.62, 0.14, 0.9)
 
 [node name="ChargeGlow" type="ColorRect" parent="."]
 visible = false
-offset_left = -94.0
-offset_top = 20.0
-offset_right = -74.0
-offset_bottom = 38.0
+offset_left = -21.0
+offset_top = -5.0
+offset_right = -15.0
+offset_bottom = 1.0
 mouse_filter = 2
-color = Color(1, 0.66, 0.16, 0.78)
+color = Color(1, 0.66, 0.16, 0.72)
 
 [node name="LaunchFlash" type="ColorRect" parent="."]
 visible = false
-offset_left = -100.0
-offset_top = 14.0
-offset_right = -72.0
-offset_bottom = 42.0
+offset_left = -23.0
+offset_top = -7.0
+offset_right = -13.0
+offset_bottom = 3.0
 mouse_filter = 2
-color = Color(1, 0.88, 0.4, 0.94)
+color = Color(1, 0.86, 0.36, 0.92)
 
 [node name="AlertIcon" type="Label" parent="."]
 visible = false
-offset_left = -16.0
-offset_top = -94.0
-offset_right = 16.0
-offset_bottom = -64.0
-theme_override_colors/font_color = Color(1, 0.38, 0.18, 1)
-theme_override_font_sizes/font_size = 20
+offset_left = -6.0
+offset_top = -28.0
+offset_right = 6.0
+offset_bottom = -14.0
+theme_override_colors/font_color = Color(1, 0.35, 0.16, 1)
+theme_override_font_sizes/font_size = 10
 text = "!"
 horizontal_alignment = 1
 
 [node name="LedgeCheck" type="RayCast2D" parent="."]
-position = Vector2(-54, 58)
-target_position = Vector2(0, 22)
+position = Vector2(-14, 14)
+target_position = Vector2(0, 18)
 collision_mask = 2
 
 [connection signal="body_entered" from="Hurtbox" to="." method="_on_hurtbox_body_entered"]

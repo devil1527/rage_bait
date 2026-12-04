@@ -25,6 +25,8 @@ const BULLET_SCENE: PackedScene = preload("res://scenes/bullet_betrayal/bb_bulle
 @export var fire_cooldown: float = 0.20
 @export var revive_min_x: float = 50.0
 @export var revive_max_x: float = 2860.0
+@export var revive_min_y: float = 50.0
+@export var revive_max_y: float = 430.0
 @export var special_bullet_scene: PackedScene = null
 @export var prioritize_special_ammo: bool = false
 
@@ -782,8 +784,8 @@ func _is_current_area_clear_of_hazards(pos: Vector2) -> bool:
 	return true
 
 func is_position_safe_for_revive(pos: Vector2) -> bool:
-	# Safeguard 1: Vertical and horizontal bounds check (stage-scoped revive_min_x / revive_max_x)
-	if pos.y > 430.0 or pos.y < 50.0:
+	# Safeguard 1: Vertical and horizontal bounds check (stage-scoped revive_min_x / revive_max_x / Y range)
+	if pos.y > revive_max_y or pos.y < revive_min_y:
 		return false
 	if pos.x < revive_min_x or pos.x > revive_max_x:
 		return false
@@ -853,12 +855,13 @@ func get_safe_revive_position() -> Vector2:
 		var spawn_pos: Vector2 = spawn_node.global_position
 		if is_position_safe_for_revive(spawn_pos):
 			return spawn_pos
-		var ground_spawn := Vector2(spawn_pos.x, 394.0)
+		var base_y: float = spawn_pos.y if revive_max_y > 430.0 else 394.0
+		var ground_spawn := Vector2(spawn_pos.x, base_y)
 		if is_position_safe_for_revive(ground_spawn):
 			return ground_spawn
 		# Horizontal safe offsets along spawn runway
 		for offset in [32.0, -32.0, 64.0, -64.0, 96.0]:
-			var offset_pos := Vector2(spawn_pos.x + offset, 394.0)
+			var offset_pos := Vector2(spawn_pos.x + offset, base_y)
 			if is_position_safe_for_revive(offset_pos):
 				return offset_pos
 

@@ -1,36 +1,24 @@
 class_name BulletBetrayalMegaDrake
 extends BulletBetrayalFireDrake
 
-## 5x Native Pixel-Art Mini Dragon for Bullet Betrayal Stage 20: THE LAST INFERNO.
+## Stage 20 Mini-Dragon reusing the canonical Stages 16-19 Fire Drake identity.
 ## Strictly 1-hit killable by normal bullets ONLY (Hurtbox mask 129 ignores Slayer Layer 1024).
-## Launches fair, crisp 120x80 Mega-Fireballs with a coordinated arena stagger and clear inhale glow.
-
-const MEGA_FIREBALL_SCENE: PackedScene = preload("res://scenes/bullet_betrayal/bb_mega_fireball.tscn")
-
-var _tex_mega_idle: Texture2D = preload("res://assets/sprites/bb_mega_drake_idle.png")
-var _tex_mega_walk1: Texture2D = preload("res://assets/sprites/bb_mega_drake_walk_1.png")
-var _tex_mega_walk2: Texture2D = preload("res://assets/sprites/bb_mega_drake_walk_2.png")
-var _tex_mega_inhale: Texture2D = preload("res://assets/sprites/bb_mega_drake_inhale.png")
-var _tex_mega_breath: Texture2D = preload("res://assets/sprites/bb_mega_drake_breath.png")
+## Uses matching 40x30 sprites, proportions, and fireballs within Stage 20's expanded arena.
 
 var arena_controller: Node = null
 
 func _ready() -> void:
-	_tex_drake_idle = _tex_mega_idle
-	_tex_drake_walk1 = _tex_mega_walk1
-	_tex_drake_walk2 = _tex_mega_walk2
-	_tex_drake_inhale = _tex_mega_inhale
-	_tex_drake_breath = _tex_mega_breath
 	is_alpha_matriarch = false
 	max_health = 1
-	detection_range = 920.0
+	pit_kill_y = 960.0
+	detection_range = 880.0
 	detection_vertical_range = 175.0
-	patrol_speed = 42.0
-	patrol_distance = 14.0
+	patrol_speed = 48.0
+	patrol_distance = 18.0
 	windup_duration = 0.62
 	cooldown_duration = 1.90
 	fireball_speed = 250.0
-	min_refire_clearance = 250.0
+	min_refire_clearance = 210.0
 	super._ready()
 	add_to_group("mega_drakes")
 	scale = Vector2.ONE
@@ -50,42 +38,28 @@ func _enter_windup(player: Node2D = null) -> void:
 		arena_controller.call("notify_drake_windup_started", self)
 	super._enter_windup(player)
 
-func _update_facing() -> void:
-	if sprite:
-		sprite.flip_h = (facing_direction > 0)
-	if mouth_anchor:
-		mouth_anchor.position.x = 84.0 * facing_direction
-		mouth_anchor.position.y = 33.0
-	if muzzle_pos:
-		muzzle_pos.position.x = 86.0 * facing_direction
-		muzzle_pos.position.y = 33.0
-	if charge_glow:
-		charge_glow.position = Vector2(-94.0, 24.0) if facing_direction < 0 else Vector2(74.0, 24.0)
-	if launch_flash:
-		launch_flash.position = Vector2(-100.0, 18.0) if facing_direction < 0 else Vector2(72.0, 18.0)
-	if charge_particles:
-		charge_particles.direction = Vector2(facing_direction, 0.0)
-	if ledge_check:
-		ledge_check.position = Vector2(54.0 * facing_direction, 58.0)
-
 func _launch_fireball() -> void:
 	if is_dead or is_dormant:
 		return
 
 	_clear_attack_fx()
 	var spawned_fireball: Area2D = null
-	if MEGA_FIREBALL_SCENE:
-		spawned_fireball = MEGA_FIREBALL_SCENE.instantiate() as Area2D
+	if DRAGON_FIREBALL_SCENE:
+		spawned_fireball = DRAGON_FIREBALL_SCENE.instantiate() as Area2D
 		var parent_node: Node = get_parent().get_parent() if get_parent() and get_parent().get_parent() else get_tree().current_scene
 		if not parent_node:
 			parent_node = get_parent()
-		var spawn_pos: Vector2 = mouth_anchor.global_position if mouth_anchor else (global_position + Vector2(84.0 * facing_direction, 29.0))
+		var spawn_pos: Vector2 = mouth_anchor.global_position if mouth_anchor else (global_position + Vector2(16.0 * facing_direction, -2.0))
 		parent_node.add_child(spawned_fireball)
 		spawned_fireball.setup(Vector2(facing_direction, 0.0), spawn_pos, fireball_speed, self)
 		if "level_min_x" in spawned_fireball:
 			spawned_fireball.level_min_x = -80.0
 		if "level_max_x" in spawned_fireball:
-			spawned_fireball.level_max_x = 1440.0
+			spawned_fireball.level_max_x = 1580.0
+		if "level_min_y" in spawned_fireball:
+			spawned_fireball.level_min_y = -120.0
+		if "level_max_y" in spawned_fireball:
+			spawned_fireball.level_max_y = 960.0
 		_active_fireball = spawned_fireball
 
 	if launch_flash:
@@ -102,7 +76,6 @@ func _launch_fireball() -> void:
 	fireball_launched.emit(spawned_fireball)
 
 func _on_hurtbox_body_entered(body: Node2D) -> void:
-	# Reject SlayerBullet cleanly if somehow queried
 	if body is BulletBetrayalSlayerBullet:
 		return
 	super._on_hurtbox_body_entered(body)

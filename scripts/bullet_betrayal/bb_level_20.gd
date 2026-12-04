@@ -2,17 +2,19 @@ class_name BulletBetrayalLevel20
 extends Node2D
 
 ## Stage 20 Controller: THE LAST INFERNO — THE DRAGON THAT HUNTS YOU.
-## Coordinates the persistent hunting Giant Dragon, 10 mini-dragon productions,
+## Coordinates the persistent hunting Elder Fire Dragon, 10 mini-dragon productions,
 ## 1:1 per-kill fireball pattern escalation across 10 distinct phases, physical
-## 11th Dragon-Slayer bullet pickup unlock & collection (Option A), and victory.
+## 11th Dragon-Slayer bullet pickup unlock & collection (Option A), vertical camera, and victory.
 
 const STAGE_ID := 20
 const TOTAL_MINI_DRAGONS := 10
 const MAX_CONCURRENT_MINI_DRAGONS := 2
 const FIRST_SPAWN_DELAY := 1.0
 const MINI_SPAWN_INTERVAL := 3.1
-const ARENA_WIDTH := 1360.0
-const VOID_KILL_Y := 525.0
+const ARENA_WIDTH := 1480.0
+const ARENA_HEIGHT := 920.0
+const FLOOR_TOP_Y := 820.0
+const VOID_KILL_Y := 940.0
 
 const MENU_SCENE := "res://scenes/bullet_betrayal/bb_menu.tscn"
 const ARCADE_SCENE := "res://scenes/arcade_hub.tscn"
@@ -77,6 +79,9 @@ func _ready() -> void:
 	_build_stage20_boss_overlay_ui()
 	_update_boss_hud_strip()
 
+	if get_viewport() and not get_viewport().size_changed.is_connected(_update_camera_framing):
+		get_viewport().size_changed.connect(_update_camera_framing)
+
 	_show_center_banner("STAGE 20 — THE DRAGON THAT HUNTS YOU! SLAY 10 MINI-DRAGONS!", Color(1.0, 0.72, 0.24, 1.0), 3.0)
 
 func _exit_tree() -> void:
@@ -135,6 +140,11 @@ func _setup_giant_dragon() -> void:
 	if not giant_dragon:
 		return
 	giant_dragon.projectiles_parent = projectiles_container
+	giant_dragon.arena_min_x = 120.0
+	giant_dragon.arena_max_x = ARENA_WIDTH - 120.0
+	giant_dragon.arena_min_y = 135.0
+	giant_dragon.arena_max_y = FLOOR_TOP_Y - 65.0
+	giant_dragon.floor_surface_y = FLOOR_TOP_Y
 	giant_dragon.set_fireball_phase(1, false)
 	current_boss_phase = giant_dragon.current_phase
 	if not giant_dragon.boss_defeated.is_connected(_on_giant_dragon_defeated):
@@ -150,7 +160,9 @@ func _setup_player() -> void:
 	if spawn_point:
 		player.global_position = spawn_point.global_position
 	player.revive_min_x = 64.0
-	player.revive_max_x = 1280.0
+	player.revive_max_x = ARENA_WIDTH - 64.0
+	player.revive_min_y = 60.0
+	player.revive_max_y = FLOOR_TOP_Y + 30.0
 	player.initial_ammo = 10
 	player.max_ammo = 10
 	player.current_ammo = 10
@@ -161,16 +173,10 @@ func _setup_player() -> void:
 	player.special_chamber_lock_timer = 0.0
 	player.facing_direction = 1
 
+	_update_camera_framing()
 	var cam: Camera2D = player.get_node_or_null("Camera2D")
 	if cam:
-		cam.limit_left = 0
-		cam.limit_right = int(ARENA_WIDTH)
-		cam.limit_top = 18
-		cam.limit_bottom = 528
-		var vp := get_viewport()
-		var vis_size: Vector2 = vp.get_visible_rect().size if vp else Vector2(960.0, 540.0)
-		var base_zoom: float = clampf(vis_size.y / 445.0, 1.0, 1.32)
-		cam.zoom = Vector2(base_zoom, base_zoom)
+		cam.reset_smoothing()
 
 	if not player.player_died.is_connected(_on_player_died):
 		player.player_died.connect(_on_player_died)
@@ -178,6 +184,43 @@ func _setup_player() -> void:
 		player.special_bullet_fired.connect(_on_special_bullet_fired)
 	if not player.dry_fire.is_connected(_on_player_dry_fire):
 		player.dry_fire.connect(_on_player_dry_fire)
+
+func _update_camera_framing() -> void:
+	if not player:
+		return
+	var cam: Camera2D = player.get_node_or_null("Camera2D")
+	if not cam:
+		return
+	cam.limit_left = 0
+	cam.limit_right = int(ARENA_WIDTH)
+	cam.limit_top = 0
+	cam.limit_bottom = int(ARENA_HEIGHT - 20.0)
+	cam.position_smoothing_enabled = true
+	cam.position_smoothing_speed = 6.5
+
+	var vp := get_viewport()
+	var vis_size: Vector2 = vp.get_visible_rect().size if vp else Vector2(960.0, 540.0)
+	if vis_size.x <= 0.0 or vis_size.y <= 0.0:
+		vis_size = Vector2(960.0, 540.0)
+
+	# Keep ~500px vertical world view across desktop, mobile & square viewports so upward platforms & aerial dragon remain clear
+	var target_zoom_y: float = vis_size.y / 500.0
+	var max_zoom_for_width: float = vis_size.x / 600.0
+	var base_zoom: float = clampf(minf(target_zoom_y, max_zoom_for_width), 0.94, 1.60)
+	cam.zoom = Vector2(base_zoom, base_zoom)
+
+func _update_camera_lookahead(delta: float) -> void:
+	if not player or not player.is_alive:
+		return
+	var cam: Camera2D = player.get_node_or_null("Camera2D")
+	if not cam:
+		return
+	var desired_offset := Vector2(0.0, -34.0)
+	if giant_dragon and is_instance_valid(giant_dragon) and not giant_dragon.is_defeated:
+		var dx := clampf((giant_dragon.global_position.x - player.global_position.x) * 0.14, -64.0, 64.0)
+		var dy := clampf((giant_dragon.global_position.y - player.global_position.y) * 0.22 - 30.0, -86.0, 32.0)
+		desired_offset = Vector2(dx, dy)
+	cam.offset = cam.offset.lerp(desired_offset, clampf(delta * 4.5, 0.0, 1.0))
 
 func _setup_hud() -> void:
 	if not hud:
@@ -274,11 +317,12 @@ func _physics_process(delta: float) -> void:
 	if not player or not player.is_alive:
 		return
 
-	player.global_position.x = clampf(player.global_position.x, 38.0, 1322.0)
+	player.global_position.x = clampf(player.global_position.x, 40.0, ARENA_WIDTH - 40.0)
 	if player.global_position.y > VOID_KILL_Y:
 		player.take_damage(1)
 		return
 
+	_update_camera_lookahead(delta)
 	_encounter_elapsed += delta
 	_process_mini_dragon_schedule(delta)
 	_check_ammo_exhausted_warning()
@@ -299,7 +343,6 @@ func _process_mini_dragon_schedule(delta: float) -> void:
 	if mini_dragons_alive >= MAX_CONCURRENT_MINI_DRAGONS:
 		return
 
-	# Keep pacing responsive when arena has zero mini-dragons left to shoot
 	if mini_dragons_alive == 0 and _next_spawn_countdown > 1.35:
 		_next_spawn_countdown = 1.35
 
@@ -337,14 +380,14 @@ func _select_safe_spawn_anchor(spawn_idx: int) -> Vector2:
 				candidates.append(child.global_position)
 	if candidates.is_empty():
 		candidates = [
-			Vector2(680.0, 348.0),
-			Vector2(108.0, 348.0),
-			Vector2(1252.0, 348.0),
-			Vector2(250.0, 274.0),
-			Vector2(1110.0, 274.0),
+			Vector2(740.0, 806.0),
+			Vector2(110.0, 806.0),
+			Vector2(1370.0, 806.0),
+			Vector2(435.0, 654.0),
+			Vector2(1045.0, 654.0),
 		]
 
-	var player_pos: Vector2 = player.global_position if player else Vector2(190.0, 394.0)
+	var player_pos: Vector2 = player.global_position if player else Vector2(220.0, 804.0)
 	var best_pos: Vector2 = candidates[spawn_idx % candidates.size()]
 	var best_score: float = -1e9
 	for i in range(candidates.size()):
@@ -354,7 +397,7 @@ func _select_safe_spawn_anchor(spawn_idx: int) -> Vector2:
 		for d in active_mega_drakes:
 			if is_instance_valid(d):
 				min_drake_dist = minf(min_drake_dist, pos.distance_to(d.global_position))
-		var score: float = minf(dist_player, 420.0) + minf(min_drake_dist, 340.0)
+		var score: float = minf(dist_player, 440.0) + minf(min_drake_dist, 340.0)
 		if dist_player < 220.0:
 			score -= 700.0
 		if min_drake_dist < 200.0:
@@ -370,27 +413,27 @@ func _create_spawn_rift_telegraph(pos: Vector2) -> Node2D:
 	node.z_index = 2
 
 	var col := ColorRect.new()
-	col.offset_left = -36.0
-	col.offset_top = -62.0
-	col.offset_right = 36.0
-	col.offset_bottom = 60.0
+	col.offset_left = -22.0
+	col.offset_top = -24.0
+	col.offset_right = 22.0
+	col.offset_bottom = 14.0
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.color = Color(1.0, 0.42, 0.14, 0.28)
+	col.color = Color(1.0, 0.42, 0.14, 0.34)
 	node.add_child(col)
 
 	var tag := Label.new()
-	tag.offset_left = -52.0
-	tag.offset_top = -84.0
-	tag.offset_right = 52.0
-	tag.offset_bottom = -64.0
+	tag.offset_left = -46.0
+	tag.offset_top = -44.0
+	tag.offset_right = 46.0
+	tag.offset_bottom = -26.0
 	tag.text = "HATCHING!"
 	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	tag.add_theme_font_size_override("font_size", 11)
+	tag.add_theme_font_size_override("font_size", 10)
 	tag.add_theme_color_override("font_color", Color(1.0, 0.72, 0.24, 1.0))
 	node.add_child(tag)
 
 	var tw := node.create_tween().set_loops()
-	tw.tween_property(col, "color:a", 0.56, 0.14)
+	tw.tween_property(col, "color:a", 0.62, 0.14)
 	tw.tween_property(col, "color:a", 0.18, 0.14)
 	return node
 
@@ -404,7 +447,7 @@ func _spawn_mini_dragon_at(pos: Vector2) -> BulletBetrayalMegaDrake:
 	drake.arena_controller = self
 	drake.play_ambush_sfx = false
 	drake.play_hit_sfx = false
-	var p_x: float = player.global_position.x if player else 190.0
+	var p_x: float = player.global_position.x if player else 220.0
 	drake.initial_facing = -1 if pos.x >= p_x else 1
 	if enemies_container:
 		enemies_container.add_child(drake)
@@ -466,7 +509,6 @@ func _on_mini_dragon_eliminated(drake: BulletBetrayalMegaDrake) -> void:
 	_update_boss_hud_strip()
 
 func _unlock_and_spawn_slayer_pickup() -> void:
-	# Strict Option A & 10/10 gate: spawn strictly ONE physical relic only at 10/10 kills.
 	if special_bullet_unlocked or special_pickup_spawned or special_bullets_granted_this_run > 0:
 		return
 	if mini_dragons_killed < TOTAL_MINI_DRAGONS:
@@ -499,19 +541,20 @@ func _select_fair_pickup_anchor() -> Vector2:
 				candidates.append(child.global_position)
 	if candidates.is_empty():
 		candidates = [
-			Vector2(680.0, 232.0),
-			Vector2(250.0, 304.0),
-			Vector2(1110.0, 304.0),
+			Vector2(740.0, 408.0),
+			Vector2(465.0, 484.0),
+			Vector2(1015.0, 484.0),
+			Vector2(740.0, 560.0),
 		]
 
-	var player_pos: Vector2 = player.global_position if player else Vector2(190.0, 394.0)
-	var boss_pos: Vector2 = giant_dragon.global_position if giant_dragon else Vector2(1060.0, 215.0)
+	var player_pos: Vector2 = player.global_position if player else Vector2(220.0, 804.0)
+	var boss_pos: Vector2 = giant_dragon.global_position if giant_dragon else Vector2(1140.0, 560.0)
 	var best_pos: Vector2 = candidates[0]
 	var best_score: float = -1e9
 	for pos in candidates:
 		var d_player := pos.distance_to(player_pos)
 		var d_boss := pos.distance_to(boss_pos)
-		var score := minf(d_player, 520.0) + minf(d_boss, 340.0) * 0.65
+		var score := minf(d_player, 540.0) + minf(d_boss, 360.0) * 0.65
 		if d_player < 260.0:
 			score -= 800.0
 		if d_boss < 160.0:
@@ -544,7 +587,7 @@ func _on_boss_deflected_normal_bullet() -> void:
 	if boss_defeated:
 		return
 	if not special_bullet_unlocked:
-		_show_center_banner("ARMOR IMPERVIOUS TO NORMAL BULLETS! KILL ALL 10 MINI-DRAGONS!", Color(1.0, 0.66, 0.22, 1.0), 2.1)
+		_show_center_banner("SCALES IMPERVIOUS TO NORMAL BULLETS! KILL ALL 10 MINI-DRAGONS!", Color(1.0, 0.66, 0.22, 1.0), 2.1)
 	elif not special_pickup_collected:
 		_show_center_banner("NORMAL BULLET DEFLECTED! COLLECT THE SLAYER RELIC FIRST!", Color(0.32, 0.96, 1.0, 1.0), 2.1)
 	else:
@@ -591,9 +634,6 @@ func _on_player_died() -> void:
 	if AudioManager:
 		AudioManager.stop_all_sfx()
 
-## Option A Enforcement:
-## Once the single 10/10 Slayer bullet has been fired and spent without defeating the Giant Dragon,
-## rewarded revive is blocked on the death screen so no duplicate Slayer shot can ever be granted.
 func is_rewarded_revive_blocked() -> bool:
 	return special_bullet_spent and not boss_defeated
 
@@ -607,13 +647,16 @@ func _on_revive_requested() -> void:
 	_apply_stage_audio_policy()
 	_empty_ammo_warned = false
 
-	# Option A hard safety: never duplicate or replace a spent or uncollected Slayer bullet on revive
 	if player:
 		if special_bullet_spent or not special_pickup_collected:
 			player.special_ammo = 0
 		else:
 			player.special_ammo = 1
 		player.special_ammo_updated.emit(player.special_ammo, player.max_special_ammo)
+		var cam := player.get_node_or_null("Camera2D") as Camera2D
+		if cam:
+			cam.offset = Vector2(0.0, -34.0)
+			cam.reset_smoothing()
 
 	if hud:
 		hud.reset_touch_controls()

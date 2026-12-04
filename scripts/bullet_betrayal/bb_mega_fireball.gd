@@ -23,11 +23,11 @@ const TEX_VORTEX: Texture2D = preload("res://assets/sprites/bb_fireball_vortex.p
 
 @export var speed: float = 250.0
 @export var damage: int = 1
-@export var max_lifetime: float = 4.2
-@export var level_min_x: float = -80.0
-@export var level_max_x: float = 1440.0
-@export var level_min_y: float = -100.0
-@export var level_max_y: float = 560.0
+@export var max_lifetime: float = 4.6
+@export var level_min_x: float = -120.0
+@export var level_max_x: float = 1600.0
+@export var level_min_y: float = -140.0
+@export var level_max_y: float = 960.0
 
 var motion_mode: int = MotionMode.STRAIGHT
 var direction: Vector2 = Vector2.LEFT
@@ -44,9 +44,9 @@ var homing_duration: float = 1.65
 var max_bounces: int = 2
 var bounce_count: int = 0
 var arena_bounce_min_x: float = 42.0
-var arena_bounce_max_x: float = 1318.0
-var arena_bounce_min_y: float = 48.0
-var arena_bounce_max_y: float = 406.0
+var arena_bounce_max_x: float = 1438.0
+var arena_bounce_min_y: float = 40.0
+var arena_bounce_max_y: float = 814.0
 
 # Vortex orbital tracking
 var vortex_origin: Vector2 = Vector2.ZERO
@@ -136,41 +136,41 @@ func configure_pattern(mode: int, params: Dictionary = {}) -> void:
 func _apply_mode_visuals() -> void:
 	if not sprite:
 		return
-	sprite.scale = Vector2(0.84, 0.84)
+	sprite.scale = Vector2(0.70, 0.70)
 	_spin_visual_speed = 0.0
 	match motion_mode:
 		MotionMode.HOMING:
 			sprite.texture = TEX_HUNTER
 			if glow_aura:
-				glow_aura.color = Color(1.0, 0.16, 0.56, 0.18)
+				glow_aura.color = Color(1.0, 0.16, 0.56, 0.16)
 			if trail_particles:
 				trail_particles.color = Color(1.0, 0.24, 0.62, 0.90)
 		MotionMode.REBOUND:
 			sprite.texture = TEX_REBOUND
-			sprite.scale = Vector2(0.88, 0.88)
+			sprite.scale = Vector2(0.74, 0.74)
 			_spin_visual_speed = 7.5
 			if glow_aura:
-				glow_aura.color = Color(0.26, 0.92, 1.0, 0.16)
+				glow_aura.color = Color(0.26, 0.92, 1.0, 0.14)
 			if trail_particles:
 				trail_particles.color = Color(1.0, 0.72, 0.18, 0.90)
 		MotionMode.METEOR:
 			sprite.texture = TEX_METEOR
-			sprite.scale = Vector2(0.86, 0.86)
+			sprite.scale = Vector2(0.74, 0.74)
 			if glow_aura:
-				glow_aura.color = Color(1.0, 0.28, 0.08, 0.18)
+				glow_aura.color = Color(1.0, 0.28, 0.08, 0.16)
 			if trail_particles:
 				trail_particles.color = Color(1.0, 0.36, 0.10, 0.92)
 		MotionMode.VORTEX:
 			sprite.texture = TEX_VORTEX
-			sprite.scale = Vector2(0.86, 0.86)
+			sprite.scale = Vector2(0.74, 0.74)
 			_spin_visual_speed = 9.0
 			if glow_aura:
-				glow_aura.color = Color(1.0, 0.56, 0.14, 0.18)
+				glow_aura.color = Color(1.0, 0.56, 0.14, 0.16)
 			if trail_particles:
 				trail_particles.color = Color(1.0, 0.64, 0.18, 0.92)
 		_:
 			sprite.texture = TEX_STANDARD
-			sprite.scale = Vector2(0.76, 0.76)
+			sprite.scale = Vector2(0.64, 0.64)
 			if glow_aura:
 				glow_aura.color = Color(1.0, 0.42, 0.08, 0.14)
 			if trail_particles:
@@ -292,7 +292,7 @@ func _on_body_entered(body: Node2D) -> void:
 	elif body is StaticBody2D or body is TileMap:
 		if motion_mode == MotionMode.REBOUND and bounce_count < max_bounces:
 			# Reflect off floor/slab/wall predictably instead of immediately despawning
-			if absf(direction.y) >= absf(direction.x) or global_position.y >= 390.0 or global_position.y <= 60.0:
+			if absf(direction.y) >= absf(direction.x) or global_position.y >= arena_bounce_max_y - 24.0 or global_position.y <= arena_bounce_min_y + 24.0:
 				direction.y = -direction.y
 			else:
 				direction.x = -direction.x

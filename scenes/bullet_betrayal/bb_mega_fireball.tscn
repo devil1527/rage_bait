@@ -4,7 +4,7 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/bb_mega_fireball.png" id="2_tex"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_core"]
-radius = 20.0
+radius = 15.5
 
 [node name="BulletBetrayalMegaFireball" type="Area2D"]
 z_index = 2
