@@ -71,10 +71,13 @@ size = Vector2(252, 20)
 size = Vector2(170, 20)
 
 [sub_resource type="RectangleShape2D" id="Rect_ExtractDeck"]
-size = Vector2(250, 155)
+size = Vector2(285, 155)
 
 [sub_resource type="RectangleShape2D" id="Rect_AmbushGallery"]
 size = Vector2(155, 130)
+
+[sub_resource type="RectangleShape2D" id="Rect_AmbushConduit"]
+size = Vector2(210, 140)
 
 [node name="BBLevel17" type="Node2D"]
 script = ExtResource("1_lvl17")
@@ -201,7 +204,7 @@ position = Vector2(3840, 304)
 texture = ExtResource("17_dskull")
 
 [node name="Skull_MasterKiln" type="Sprite2D" parent="WorldAtmosphere"]
-position = Vector2(5195, 342)
+position = Vector2(5168, 342)
 texture = ExtResource("17_dskull")
 
 [node name="DangerSign_Z1" type="Sprite2D" parent="WorldAtmosphere"]
@@ -665,15 +668,15 @@ stretch_mode = 1
 shape = SubResource("Rect_FinalPier")
 
 [node name="Kiln_ExtractionDeck" type="StaticBody2D" parent="Platforms"]
-position = Vector2(5260, 437.5)
+position = Vector2(5277.5, 437.5)
 collision_layer = 2
 collision_mask = 0
 
 [node name="Sub" type="TextureRect" parent="Platforms/Kiln_ExtractionDeck"]
 texture_repeat = 2
-offset_left = -125.0
+offset_left = -142.5
 offset_top = -59.5
-offset_right = 125.0
+offset_right = 142.5
 offset_bottom = 77.5
 mouse_filter = 2
 texture = ExtResource("13_obsub")
@@ -681,9 +684,9 @@ stretch_mode = 1
 
 [node name="Top" type="TextureRect" parent="Platforms/Kiln_ExtractionDeck"]
 texture_repeat = 2
-offset_left = -125.0
+offset_left = -142.5
 offset_top = -77.5
-offset_right = 125.0
+offset_right = 142.5
 offset_bottom = -45.5
 mouse_filter = 2
 texture = ExtResource("12_grate")
@@ -695,31 +698,31 @@ shape = SubResource("Rect_ExtractDeck")
 [node name="ChainHoists" type="Node2D" parent="."]
 
 [node name="ChainHoist_Lift1" parent="ChainHoists" instance=ExtResource("6_hoist")]
-position = Vector2(1540, 395)
+position = Vector2(1545, 395)
 move_direction = Vector2(0, -1)
 travel_distance = 90.0
-move_speed = 50.0
-dwell_duration = 0.85
-platform_width = 140.0
+move_speed = 56.0
+dwell_duration = 0.55
+platform_width = 136.0
 chain_height = 120.0
 show_guide_rail = false
 
 [node name="ChainHoist_H" parent="ChainHoists" instance=ExtResource("6_hoist")]
-position = Vector2(2045, 335)
+position = Vector2(2052, 335)
 move_direction = Vector2(1, 0)
-travel_distance = 130.0
-move_speed = 76.0
-dwell_duration = 0.85
-platform_width = 140.0
+travel_distance = 124.0
+move_speed = 90.0
+dwell_duration = 0.50
+platform_width = 128.0
 chain_height = 84.0
 
 [node name="ChainHoist_KilnShuttle" parent="ChainHoists" instance=ExtResource("6_hoist")]
 position = Vector2(4070, 355)
 move_direction = Vector2(1, 0)
 travel_distance = 100.0
-move_speed = 72.0
-dwell_duration = 0.85
-platform_width = 140.0
+move_speed = 92.0
+dwell_duration = 0.45
+platform_width = 124.0
 chain_height = 84.0
 
 [node name="HangingRails" type="Node2D" parent="."]
@@ -733,55 +736,179 @@ bar_width = 165.0
 [node name="Vent_Intake1" parent="FurnaceVents" instance=ExtResource("7_vent")]
 position = Vector2(320, 390)
 jet_length = 68.0
+cooldown_duration = 0.90
+warn_duration = 0.70
+active_duration = 1.05
 phase_offset = 0.0
+
+[node name="Vent_GateStep" parent="FurnaceVents" instance=ExtResource("7_vent")]
+position = Vector2(842, 375)
+jet_length = 64.0
+cooldown_duration = 0.95
+warn_duration = 0.70
+active_duration = 1.05
+phase_offset = 1.5
 
 [node name="Vent_Spire2" parent="FurnaceVents" instance=ExtResource("7_vent")]
 position = Vector2(1010, 330)
 jet_length = 76.0
-phase_offset = 1.1
+cooldown_duration = 0.90
+warn_duration = 0.70
+active_duration = 1.05
+phase_offset = 0.9
+
+[node name="Vent_HoistCrownWest" parent="FurnaceVents" instance=ExtResource("7_vent")]
+position = Vector2(2025, 225)
+jet_direction = 1
+jet_length = 92.0
+cooldown_duration = 0.80
+warn_duration = 0.65
+active_duration = 1.05
+phase_offset = 1.65
 
 [node name="Vent_HoistCrown" parent="FurnaceVents" instance=ExtResource("7_vent")]
 position = Vector2(2110, 225)
 jet_direction = 1
 jet_length = 92.0
-phase_offset = 0.6
+cooldown_duration = 0.80
+warn_duration = 0.65
+active_duration = 1.05
+phase_offset = 0.4
+
+[node name="Vent_GalleryFloor" parent="FurnaceVents" instance=ExtResource("7_vent")]
+position = Vector2(2470, 340)
+jet_length = 64.0
+cooldown_duration = 0.95
+warn_duration = 0.70
+active_duration = 1.00
+phase_offset = 0.5
 
 [node name="Vent_GrateA" parent="FurnaceVents" instance=ExtResource("7_vent")]
-position = Vector2(2935, 375)
+position = Vector2(2915, 375)
 jet_length = 68.0
+cooldown_duration = 0.75
+warn_duration = 0.65
+active_duration = 1.05
 phase_offset = 0.0
 
-[node name="Vent_GrateB" parent="FurnaceVents" instance=ExtResource("7_vent")]
-position = Vector2(3040, 375)
+[node name="Vent_GrateMid" parent="FurnaceVents" instance=ExtResource("7_vent")]
+position = Vector2(2990, 375)
 jet_length = 68.0
-phase_offset = 1.5
+cooldown_duration = 0.75
+warn_duration = 0.65
+active_duration = 1.05
+phase_offset = 0.82
+
+[node name="Vent_GrateB" parent="FurnaceVents" instance=ExtResource("7_vent")]
+position = Vector2(3065, 375)
+jet_length = 68.0
+cooldown_duration = 0.75
+warn_duration = 0.65
+active_duration = 1.05
+phase_offset = 1.64
 
 [node name="Vent_ChamberFloor" parent="FurnaceVents" instance=ExtResource("7_vent")]
-position = Vector2(3595, 360)
+position = Vector2(3570, 360)
 jet_length = 78.0
+cooldown_duration = 0.75
+warn_duration = 0.65
+active_duration = 1.05
 phase_offset = 0.8
+
+[node name="Vent_ShuttleCrown" parent="FurnaceVents" instance=ExtResource("7_vent")]
+position = Vector2(4120, 245)
+jet_direction = 1
+jet_length = 92.0
+cooldown_duration = 0.80
+warn_duration = 0.65
+active_duration = 1.05
+phase_offset = 0.7
+
+[node name="Vent_CoreIsle" parent="FurnaceVents" instance=ExtResource("7_vent")]
+position = Vector2(4365, 355)
+jet_length = 68.0
+cooldown_duration = 0.80
+warn_duration = 0.65
+active_duration = 1.05
+phase_offset = 0.3
+
+[node name="Vent_UpperGantry" parent="FurnaceVents" instance=ExtResource("7_vent")]
+position = Vector2(4695, 275)
+jet_length = 64.0
+cooldown_duration = 0.80
+warn_duration = 0.65
+active_duration = 1.00
+phase_offset = 0.2
 
 [node name="Vent_LowBridgeA" parent="FurnaceVents" instance=ExtResource("7_vent")]
 position = Vector2(4655, 380)
 jet_length = 64.0
-phase_offset = 0.2
+cooldown_duration = 0.70
+warn_duration = 0.60
+active_duration = 1.05
+phase_offset = 0.0
+
+[node name="Vent_LowBridgeB" parent="FurnaceVents" instance=ExtResource("7_vent")]
+position = Vector2(4735, 380)
+jet_length = 64.0
+cooldown_duration = 0.70
+warn_duration = 0.60
+active_duration = 1.05
+phase_offset = 1.35
+
+[node name="Vent_FinalPier" parent="FurnaceVents" instance=ExtResource("7_vent")]
+position = Vector2(5008, 340)
+jet_length = 64.0
+cooldown_duration = 0.75
+warn_duration = 0.60
+active_duration = 1.05
+phase_offset = 0.4
+
+[node name="Vent_WardenFloor" parent="FurnaceVents" instance=ExtResource("7_vent")]
+position = Vector2(5290, 360)
+jet_length = 66.0
+cooldown_duration = 0.80
+warn_duration = 0.65
+active_duration = 1.00
+phase_offset = 0.6
 
 [node name="BlastDoors" type="Node2D" parent="."]
 
 [node name="BlastDoor1_Intake" parent="BlastDoors" instance=ExtResource("8_door")]
 position = Vector2(755, 375)
 clear_height = 100.0
+open_duration = 1.40
+warn_duration = 0.65
+closed_duration = 1.35
+opening_duration = 0.30
 phase_offset = 0.0
 
 [node name="BlastDoor2_Conduit" parent="BlastDoors" instance=ExtResource("8_door")]
 position = Vector2(3495, 360)
 clear_height = 100.0
+open_duration = 1.30
+warn_duration = 0.65
+closed_duration = 1.35
+opening_duration = 0.30
 phase_offset = 1.4
 
 [node name="BlastDoor3_Bridge" parent="BlastDoors" instance=ExtResource("8_door")]
 position = Vector2(4792, 380)
 clear_height = 84.0
+open_duration = 1.25
+warn_duration = 0.60
+closed_duration = 1.35
+opening_duration = 0.30
 phase_offset = 0.7
+
+[node name="BlastDoor4_WardenGate" parent="BlastDoors" instance=ExtResource("8_door")]
+position = Vector2(5210, 360)
+clear_height = 92.0
+open_duration = 1.35
+warn_duration = 0.60
+closed_duration = 1.30
+opening_duration = 0.30
+phase_offset = 0.5
 
 [node name="AmbushZones" type="Node2D" parent="."]
 
@@ -790,100 +917,114 @@ position = Vector2(2407.5, 300)
 collision_layer = 0
 collision_mask = 1
 metadata/ambush_type = 4
+metadata/target_enemy = "FireDrake4_CatwalkAmbush"
 
 [node name="Col" type="CollisionShape2D" parent="AmbushZones/Ambush_GalleryEntry"]
 shape = SubResource("Rect_AmbushGallery")
+
+[node name="Ambush_ConduitRail" type="Area2D" parent="AmbushZones"]
+position = Vector2(2990, 315)
+collision_layer = 0
+collision_mask = 1
+metadata/ambush_type = 4
+metadata/target_enemy = "FireDrake5_RailGuard"
+
+[node name="Col" type="CollisionShape2D" parent="AmbushZones/Ambush_ConduitRail"]
+shape = SubResource("Rect_AmbushConduit")
 
 [node name="Enemies" type="Node2D" parent="."]
 
 [node name="FireDrake1_SlagSentry" parent="Enemies" instance=ExtResource("5_drake")]
 position = Vector2(585, 346)
 patrol_distance = 18.0
-detection_range = 310.0
-fireball_speed = 250.0
-windup_duration = 0.48
-cooldown_duration = 1.45
+detection_range = 470.0
+fireball_speed = 270.0
+windup_duration = 0.44
+cooldown_duration = 1.15
 
 [node name="FireDrake2_GateKeeper" parent="Enemies" instance=ExtResource("5_drake")]
-position = Vector2(865, 361)
-patrol_distance = 20.0
-detection_range = 320.0
-fireball_speed = 255.0
-windup_duration = 0.48
-cooldown_duration = 1.40
+position = Vector2(880, 361)
+patrol_distance = 12.0
+detection_range = 480.0
+fireball_speed = 280.0
+windup_duration = 0.42
+cooldown_duration = 1.10
 
 [node name="FireDrake3_RafterWatch" parent="Enemies" instance=ExtResource("5_drake")]
 position = Vector2(1850, 276)
 patrol_distance = 20.0
-detection_range = 330.0
-fireball_speed = 260.0
-windup_duration = 0.45
-cooldown_duration = 1.35
+detection_range = 520.0
+detection_vertical_range = 150.0
+fireball_speed = 290.0
+windup_duration = 0.38
+cooldown_duration = 0.98
 
 [node name="FireDrake4_CatwalkAmbush" parent="Enemies" instance=ExtResource("5_drake")]
-position = Vector2(2530, 326)
-patrol_distance = 22.0
-detection_range = 320.0
-fireball_speed = 265.0
-windup_duration = 0.42
-cooldown_duration = 1.30
+position = Vector2(2535, 326)
+patrol_distance = 16.0
+detection_range = 460.0
+fireball_speed = 300.0
+windup_duration = 0.38
+cooldown_duration = 0.95
 is_ambush = true
 ambush_type = 4
 
 [node name="FireDrake5_RailGuard" parent="Enemies" instance=ExtResource("5_drake")]
 position = Vector2(3310, 316)
 patrol_distance = 20.0
-detection_range = 340.0
-fireball_speed = 270.0
-windup_duration = 0.45
-cooldown_duration = 1.30
+detection_range = 520.0
+fireball_speed = 310.0
+windup_duration = 0.36
+cooldown_duration = 0.92
+is_ambush = true
+ambush_type = 4
 
 [node name="FireDrake6_BellowsSniper" parent="Enemies" instance=ExtResource("5_drake")]
 position = Vector2(3660, 346)
-patrol_distance = 20.0
-detection_range = 330.0
-fireball_speed = 275.0
-windup_duration = 0.42
-cooldown_duration = 1.25
+patrol_distance = 18.0
+detection_range = 480.0
+fireball_speed = 315.0
+windup_duration = 0.36
+cooldown_duration = 0.90
 
 [node name="FireDrake7_KilnWarden" parent="Enemies" instance=ExtResource("5_drake")]
 position = Vector2(4505, 341)
-patrol_distance = 22.0
-detection_range = 330.0
-fireball_speed = 280.0
-windup_duration = 0.42
-cooldown_duration = 1.25
+patrol_distance = 20.0
+detection_range = 480.0
+fireball_speed = 320.0
+windup_duration = 0.36
+cooldown_duration = 0.90
 
 [node name="FireDrake8_FoundryPerch" parent="Enemies" instance=ExtResource("5_drake")]
-position = Vector2(4730, 261)
-patrol_distance = 18.0
-detection_range = 340.0
-fireball_speed = 280.0
-windup_duration = 0.42
-cooldown_duration = 1.25
+position = Vector2(4742, 261)
+patrol_distance = 12.0
+detection_range = 520.0
+fireball_speed = 320.0
+windup_duration = 0.36
+cooldown_duration = 0.88
 
 [node name="FireDrake9_AnvilGuard" parent="Enemies" instance=ExtResource("5_drake")]
-position = Vector2(5030, 326)
-patrol_distance = 18.0
-detection_range = 330.0
-fireball_speed = 285.0
-windup_duration = 0.40
-cooldown_duration = 1.20
+position = Vector2(5045, 326)
+patrol_distance = 10.0
+detection_range = 500.0
+fireball_speed = 330.0
+windup_duration = 0.36
+cooldown_duration = 0.85
 
 [node name="FireDrake10_KilnMatriarch" parent="Enemies" instance=ExtResource("5_drake")]
-position = Vector2(5305, 344)
-patrol_distance = 18.0
-detection_range = 350.0
-fireball_speed = 295.0
-windup_duration = 0.40
-cooldown_duration = 1.15
+position = Vector2(5345, 342)
+patrol_distance = 14.0
+detection_range = 560.0
+fireball_speed = 345.0
+windup_duration = 0.34
+cooldown_duration = 0.78
 is_alpha_matriarch = true
 
 [node name="SpawnPoint" type="Marker2D" parent="."]
 position = Vector2(60, 394)
 
 [node name="ExtractionBeacon" parent="." instance=ExtResource("4_beacon")]
-position = Vector2(5350, 344)
+position = Vector2(5388, 344)
 
 [node name="Player" parent="." instance=ExtResource("2_player")]
 position = Vector2(60, 394)

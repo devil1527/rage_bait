@@ -3,19 +3,20 @@ extends Node2D
 
 ## Bullet Betrayal — Stage 17: THE OBSIDIAN FURNACE (World 4-2)
 ## Enormous volcanic fortress built around an infernal industrial furnace:
-##   Zone 1: Slag Intake (Furnace Vents + armored Blast Door + Fire Drakes)
-##   Zone 2: Crucible Hoistway (Vertical Chain Hoist Lift + Overhead Vent Horizontal Hoist + Gallery Ambush)
-##   Zone 3: The Bellows Conduit (Dual Vent Rail Crossing + Shoot-While-Hanging Drake + Conduit Blast Door)
-##   Zone 4: The Master Kiln (High Gantry / Low Bridge Dual Route -> Cliff-Edge Anvil Pier -> Kiln Matriarch)
+##   Zone 1: Slag Intake (Fire Drake pressure + Pier Vent + Blast Door step-vent combo)
+##   Zone 2: Crucible Hoistway (Mid-ascent Drake pressure + Dual overhead crown vents + Vent-backed Gallery ambush)
+##   Zone 3: The Bellows Conduit (Staggered triple vents + Concealed RailGuard ambush + ForgeChainRail + BellowsSniper door squeeze)
+##   Zone 4: The Master Kiln (Shuttle crown vent + CoreIsle vent duel + High/Low route gauntlets -> 3-layer Furnace Warden finale)
 ## Rules: 10 Fire Drakes (1-hit kill, fireball projectiles), 10 starting player bullets, 0 ammo pickups,
 ## 1-hit death, 1 rewarded revive (2 stars), strict SFX palette ["shoot", "fireball"] only.
 
 const STAGE_ID: int = 17
 const STAGE_SFX_PALETTE: Array[String] = ["shoot", "fireball"]
-const LEVEL_WIDTH: float = 5385.0
+const LEVEL_WIDTH: float = 5420.0
 const VOID_KILL_Y: float = 495.0
 const FIREBALL_MIN_X: float = -40.0
-const FIREBALL_MAX_X: float = 5465.0
+const FIREBALL_MAX_X: float = 5500.0
+const COUNTERFIRE_ALERT_RANGE: float = 780.0
 
 var total_enemies: int = 0
 var enemies_remaining: int = 0
@@ -44,6 +45,8 @@ func _ready() -> void:
 	_setup_hud()
 	_setup_extraction_beacon()
 	_reset_hazards()
+	if not child_entered_tree.is_connected(_on_level_child_entered):
+		child_entered_tree.connect(_on_level_child_entered)
 
 func _exit_tree() -> void:
 	if AudioManager:
@@ -69,6 +72,10 @@ func _setup_enemies() -> void:
 				child.play_ambush_sfx = false
 			if "play_hit_sfx" in child:
 				child.play_hit_sfx = false
+			if "is_alpha_matriarch" in child and bool(child.is_alpha_matriarch):
+				child.scale = Vector2(1.22, 1.22)
+				if "min_refire_clearance" in child:
+					child.min_refire_clearance = 115.0
 			if not child.eliminated.is_connected(_on_enemy_eliminated):
 				child.eliminated.connect(_on_enemy_eliminated)
 		if child.has_signal("fireball_launched"):
@@ -102,11 +109,17 @@ func _on_ambush_zone_entered(body: Node2D, zone: Area2D) -> void:
 	if zone.get_meta("triggered", false):
 		return
 	zone.set_meta("triggered", true)
+	var target_name: String = String(zone.get_meta("target_enemy", ""))
 	var target_ambush: int = int(zone.get_meta("ambush_type", 4))
 	if not enemies_container:
 		return
 	for child in enemies_container.get_children():
-		if is_instance_valid(child) and "ambush_type" in child and int(child.ambush_type) == target_ambush:
+		if not is_instance_valid(child):
+			continue
+		if not target_name.is_empty():
+			if child.name == target_name and child.has_method("trigger_ambush"):
+				child.trigger_ambush(body)
+		elif "ambush_type" in child and int(child.ambush_type) == target_ambush:
 			if child.has_method("trigger_ambush"):
 				child.trigger_ambush(body)
 
@@ -129,6 +142,37 @@ func _setup_player() -> void:
 
 	if not player.player_died.is_connected(_on_player_died):
 		player.player_died.connect(_on_player_died)
+
+func _on_level_child_entered(node: Node) -> void:
+	if node is BulletBetrayalBullet:
+		call_deferred("alert_drakes_on_player_shot")
+
+## Prevent passive off-aggro sniping: visible exposed Stage 17 drakes along the line of fire
+## immediately turn and wind up a counter-fireball whenever the player fires a shot nearby or ahead.
+func alert_drakes_on_player_shot() -> void:
+	if not player or not player.is_alive or not enemies_container:
+		return
+	var shot_dir: int = 1 if player.facing_direction >= 0 else -1
+	for child in enemies_container.get_children():
+		if not is_instance_valid(child) or not (child is BulletBetrayalFireDrake):
+			continue
+		var drake := child as BulletBetrayalFireDrake
+		if drake.is_dead or drake.is_dormant or drake.process_mode == Node.PROCESS_MODE_DISABLED:
+			continue
+		var diff: Vector2 = drake.global_position - player.global_position
+		if absf(diff.y) > 170.0 or absf(diff.x) > COUNTERFIRE_ALERT_RANGE:
+			continue
+		var in_front := (shot_dir > 0 and diff.x >= -60.0) or (shot_dir < 0 and diff.x <= 60.0)
+		var close_flank := absf(diff.x) <= 260.0
+		if not (in_front or close_flank):
+			continue
+		if drake.has_method("_face_player"):
+			drake.call("_face_player", player)
+		if drake.attack_state == BulletBetrayalFireDrake.AttackState.IDLE and not drake.has_method("_has_close_active_fireball"):
+			continue
+		if drake.attack_state == BulletBetrayalFireDrake.AttackState.IDLE and not bool(drake.call("_has_close_active_fireball")):
+			drake._cooldown_timer = 0.0
+			drake.call("_enter_windup", player)
 
 func _setup_hud() -> void:
 	if not hud:

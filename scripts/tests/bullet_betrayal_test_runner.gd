@@ -6661,7 +6661,7 @@ func test_level_17_obsidian_furnace() -> void:
 	assert_eq(level.player.current_ammo, 10, "Player starts Stage 17 with exactly 10 bullets")
 	assert_eq(level.player.max_health, 1, "Player starts Stage 17 with 1-life rule")
 	assert_eq(level.player.revive_min_x, 50.0, "Stage 17 sets revive_min_x = 50.0")
-	assert_eq(level.player.revive_max_x, 5355.0, "Stage 17 sets stage-scoped revive_max_x = 5355.0")
+	assert_eq(level.player.revive_max_x, 5390.0, "Stage 17 sets stage-scoped revive_max_x = 5390.0")
 	assert_eq(level.enemies_container.get_child_count(), 10, "Stage 17 has exactly 10 enemies")
 	var drake_count := 0
 	for enemy in level.enemies_container.get_children():
@@ -6671,8 +6671,8 @@ func test_level_17_obsidian_furnace() -> void:
 	assert_eq(drake_count, 10, "All 10 Stage 17 enemies are BulletBetrayalFireDrake variants")
 	assert_eq(get_tree().get_nodes_in_group("ammo_pickups").size(), 0, "Stage 17 has 0 ammo pickups")
 	assert_eq(get_tree().get_nodes_in_group("moving_platforms").size(), 3, "Stage 17 places 3 chain hoist platforms")
-	assert_eq(get_tree().get_nodes_in_group("furnace_vents").size(), 7, "Stage 17 places 7 furnace vents")
-	assert_eq(get_tree().get_nodes_in_group("blast_doors").size(), 3, "Stage 17 places 3 blast doors")
+	assert_eq(get_tree().get_nodes_in_group("furnace_vents").size(), 17, "Stage 17 places 17 combo-staggered furnace vents")
+	assert_eq(get_tree().get_nodes_in_group("blast_doors").size(), 4, "Stage 17 places 4 blast doors including WardenGate")
 	assert_true(not level.extraction_beacon.is_unlocked, "Extraction beacon starts locked at 0/10")
 
 	# Strict SFX allowlist: ONLY "shoot" and "fireball" allowed in Stage 17
@@ -6744,28 +6744,35 @@ func test_level_17_obsidian_furnace() -> void:
 
 	var hoist_lift: BulletBetrayalChainHoist = level.chain_hoists_container.get_node("ChainHoist_Lift1")
 	var hoist_h: BulletBetrayalChainHoist = level.chain_hoists_container.get_node("ChainHoist_H")
+	var hoist_kiln: BulletBetrayalChainHoist = level.chain_hoists_container.get_node("ChainHoist_KilnShuttle")
 
 	hoist_lift.set_phase_immediate(0.0)
 	await get_tree().physics_frame
 	var j6: Dictionary = await _simulate_jump_run(player, hud, Vector2(1320.0, 334.0), 1383.0, 60, 0)
-	assert_true(j6["landed"] and j6["pos"].x >= 1470.0 and j6["pos"].x <= 1610.0 and absf(j6["pos"].y - 369.0) < 4.0, "J6 reaches ChainHoist_Lift1 bottom dwell (pos=%s)" % str(j6["pos"]))
+	assert_true(j6["landed"] and j6["pos"].x >= 1477.0 and j6["pos"].x <= 1613.0 and absf(j6["pos"].y - 369.0) < 4.0, "J6 reaches narrowed ChainHoist_Lift1 bottom dwell (pos=%s)" % str(j6["pos"]))
 
 	hoist_lift.set_phase_immediate(1.0)
 	await get_tree().physics_frame
-	var j7: Dictionary = await _simulate_jump_run(player, hud, Vector2(1540.0, 279.0), 1608.0, 54, 0)
+	var j7: Dictionary = await _simulate_jump_run(player, hud, Vector2(1545.0, 279.0), 1611.0, 54, 0)
 	assert_true(j7["landed"] and j7["pos"].x >= 1685.0 and j7["pos"].x <= 1885.0 and absf(j7["pos"].y - 274.0) < 4.0, "J7 from Lift1 top reaches Hoist_EastPerch (pos=%s)" % str(j7["pos"]))
 
 	hoist_h.set_phase_immediate(0.0)
 	await get_tree().physics_frame
 	var j8: Dictionary = await _simulate_jump_run(player, hud, Vector2(1820.0, 274.0), 1883.0, 60, 0)
-	assert_true(j8["landed"] and j8["pos"].x >= 1975.0 and j8["pos"].x <= 2115.0 and absf(j8["pos"].y - 309.0) < 4.0, "J8 reaches ChainHoist_H west dwell (pos=%s)" % str(j8["pos"]))
+	assert_true(j8["landed"] and j8["pos"].x >= 1988.0 and j8["pos"].x <= 2116.0 and absf(j8["pos"].y - 309.0) < 4.0, "J8 reaches narrowed ChainHoist_H west dwell (pos=%s)" % str(j8["pos"]))
 
 	hoist_h.set_phase_immediate(1.0)
 	await get_tree().physics_frame
-	var j9: Dictionary = await _simulate_jump_run(player, hud, Vector2(2165.0, 309.0), 2243.0, 58, 0)
+	var j9: Dictionary = await _simulate_jump_run(player, hud, Vector2(2165.0, 309.0), 2238.0, 58, 0)
 	assert_true(j9["landed"] and j9["pos"].x >= 2330.0 and j9["pos"].x <= 2565.0 and absf(j9["pos"].y - 324.0) < 4.0, "J9 from HoistH east dwell reaches Hoist_FurnaceGallery (pos=%s)" % str(j9["pos"]))
 	hoist_lift.set_phase_immediate(0.0)
 	hoist_h.set_phase_immediate(0.0)
+
+	hoist_kiln.set_phase_immediate(0.0)
+	await get_tree().physics_frame
+	var j_kiln: Dictionary = await _simulate_jump_run(player, hud, Vector2(3840.0, 304.0), 3908.0, 58, 0)
+	assert_true(j_kiln["landed"] and j_kiln["pos"].x >= 4008.0 and j_kiln["pos"].x <= 4132.0 and absf(j_kiln["pos"].y - 329.0) < 4.0, "Zone 4 jump reaches narrowed ChainHoist_KilnShuttle west dwell (pos=%s)" % str(j_kiln["pos"]))
+	hoist_kiln.set_phase_immediate(0.0)
 
 	var j_rail_to_mid: Dictionary = await _simulate_jump_run(player, hud, Vector2(2980.0, 359.0), 3103.0, 48, 0)
 	assert_true(j_rail_to_mid["landed"] and j_rail_to_mid["pos"].x >= 3175.0 and j_rail_to_mid["pos"].x <= 3345.0 and absf(j_rail_to_mid["pos"].y - 314.0) < 4.0, "Conduit_VentDeck jump reaches Conduit_MidBastion (pos=%s)" % str(j_rail_to_mid["pos"]))
@@ -6789,7 +6796,7 @@ func test_level_17_obsidian_furnace() -> void:
 	assert_true(j_lo_conv["landed"] and j_lo_conv["pos"].x >= 4895.0 and j_lo_conv["pos"].x <= 5065.0 and absf(j_lo_conv["pos"].y - 324.0) < 4.0, "Low Route converges cleanly onto Kiln_FinalPier (pos=%s)" % str(j_lo_conv["pos"]))
 
 	var j_fin: Dictionary = await _simulate_jump_run(player, hud, Vector2(5005.0, 324.0), 5063.0, 56, 0)
-	assert_true(j_fin["landed"] and j_fin["pos"].x >= 5135.0 and j_fin["pos"].x <= 5385.0 and absf(j_fin["pos"].y - 344.0) < 4.0, "FinalPier jump reaches Kiln_ExtractionDeck (pos=%s)" % str(j_fin["pos"]))
+	assert_true(j_fin["landed"] and j_fin["pos"].x >= 5135.0 and j_fin["pos"].x <= 5420.0 and absf(j_fin["pos"].y - 344.0) < 4.0, "FinalPier jump reaches Kiln_ExtractionDeck (pos=%s)" % str(j_fin["pos"]))
 
 	# 4. Verify Moving Chain Hoist carry fidelity across ascent, descent, dwell, and reversal
 	hoist_lift.set_phase_immediate(0.0)
@@ -6843,16 +6850,37 @@ func test_level_17_obsidian_furnace() -> void:
 		en.reset()
 
 	player.is_invulnerable = false
-	# Hang on ForgeChainRail_West and shoot FireDrake5_RailGuard in mid-hang!
+	# Counter-fire on off-aggro shot: shooting from EntryDeck (x=60, 525px away > det=470) alerts FireDrake1_SlagSentry cleanly
+	var drake1: BulletBetrayalFireDrake = level.enemies_container.get_node("FireDrake1_SlagSentry")
+	assert_eq(drake1.attack_state, BulletBetrayalFireDrake.AttackState.IDLE, "FireDrake1 starts idle outside 470px range at spawn")
+	player.respawn(Vector2(60.0, 394.0))
+	player.facing_direction = 1
+	await get_tree().physics_frame
+	hud.shoot_btn.touch_down.emit()
+	await get_tree().physics_frame
+	hud.shoot_btn.touch_up.emit()
+	for _i in range(4):
+		await get_tree().physics_frame
+	assert_eq(drake1.attack_state, BulletBetrayalFireDrake.AttackState.WINDUP, "Off-aggro shot immediately alerts exposed FireDrake1_SlagSentry into counter-fire windup")
+	drake1.reset()
+
+	# Concealed Zone 3 RailGuard ambush cannot be off-screen sniped from StartPier; awakens on Ambush_ConduitRail & dies to mid-hang shot
 	var drake5: BulletBetrayalFireDrake = level.enemies_container.get_node("FireDrake5_RailGuard")
-	player.respawn(Vector2(2990.0, 340.0))
+	var amb_conduit: Area2D = level.ambush_zones_container.get_node("Ambush_ConduitRail")
+	assert_true(drake5.is_dormant and drake5.hurtbox_col.disabled, "FireDrake5_RailGuard starts dormant/shielded before entering Zone 3 Conduit")
+	amb_conduit.set_meta("triggered", false)
+	amb_conduit.monitoring = true
+	player.respawn(Vector2(2955.0, 359.0))
+	await get_tree().physics_frame
 	await get_tree().physics_frame
 	hud.jump_btn.touch_down.emit()
-	for _i in range(18):
+	for _i in range(22):
 		await get_tree().physics_frame
 		if player.is_hanging:
 			break
 	hud.jump_btn.touch_up.emit()
+	await get_tree().physics_frame
+	assert_true(drake5.has_ambushed and not drake5.is_dormant, "Ambush_ConduitRail awakens FireDrake5_RailGuard when committing to ForgeChainRail_West")
 	assert_true(player.is_hanging, "Player grabs ForgeChainRail_West cleanly")
 	hud.shoot_btn.touch_down.emit()
 	await get_tree().physics_frame
@@ -6862,6 +6890,41 @@ func test_level_17_obsidian_furnace() -> void:
 		if drake5.is_dead:
 			break
 	assert_true(drake5.is_dead, "Shooting while hanging on ForgeChainRail_West hits & kills FireDrake5_RailGuard in 1 hit")
+
+	# Low Route Killability check: LowBridge east tip (4822, 364) apex hop-shot kills FireDrake8_FoundryPerch (4742, 261)
+	# even while BlastDoor3_Bridge (4792) is CLOSED and Vent_LowBridgeB (4735) is BLASTING!
+	var drake8_lr: BulletBetrayalFireDrake = level.enemies_container.get_node("FireDrake8_FoundryPerch")
+	var door3_lr: BulletBetrayalBlastDoor = level.blast_doors_container.get_node("BlastDoor3_Bridge")
+	var vent_lbb: BulletBetrayalFurnaceVent = level.furnace_vents_container.get_node("Vent_LowBridgeB")
+	drake8_lr.reset()
+	door3_lr._enter_closed(5.0, false)
+	vent_lbb._enter_blasting(5.0)
+	player.is_invulnerable = true
+	player.respawn(Vector2(4822.0, 364.0))
+	for _i in range(28):
+		await get_tree().physics_frame
+		if player.is_on_floor():
+			break
+	player.respawn(Vector2(4822.0, 364.0))
+	await get_tree().physics_frame
+	hud.left_btn.touch_down.emit()
+	await get_tree().physics_frame
+	hud.left_btn.touch_up.emit()
+	hud.jump_btn.touch_down.emit()
+	for _i in range(25):
+		await get_tree().physics_frame
+	hud.shoot_btn.touch_down.emit()
+	await get_tree().physics_frame
+	hud.shoot_btn.touch_up.emit()
+	hud.jump_btn.touch_up.emit()
+	for _i in range(40):
+		await get_tree().physics_frame
+		if drake8_lr.is_dead:
+			break
+	assert_true(drake8_lr.is_dead, "Low Route east-tip hop-shot kills elevated FireDrake8_FoundryPerch cleanly even with Door3 closed & Vent_LowBridgeB active")
+	door3_lr._enter_open(5.0)
+	vent_lbb._enter_cooldown(5.0)
+	player.is_invulnerable = false
 
 	# BlastDoor CLOSING_WARN lets shots/movement pass; CLOSED blocks player & enemy fireballs + hazard-aware push-out
 	var door1: BulletBetrayalBlastDoor = level.blast_doors_container.get_node("BlastDoor1_Intake")
@@ -6905,19 +6968,45 @@ func test_level_17_obsidian_furnace() -> void:
 	vent_ch._enter_cooldown(5.0)
 	door2._enter_open(5.0)
 
-	# Verify Zone 4 FireDrake8_FoundryPerch (X=4730 > 3880) launches fireball that persists > 20 frames (level_max_x override)
-	var drake8: BulletBetrayalFireDrake = level.enemies_container.get_node("FireDrake8_FoundryPerch")
-	drake8.reset()
-	drake8.facing_direction = -1
-	drake8._launch_fireball()
-	var z4_fb := drake8._active_fireball
+	# Verify Zone 4 FireDrake9_AnvilGuard (X=5045 > 3880) fireball + BlastDoor4_WardenGate hazard push-out & protection
+	var drake9: BulletBetrayalFireDrake = level.enemies_container.get_node("FireDrake9_AnvilGuard")
+	drake9.facing_direction = -1
+	drake9._launch_fireball()
+	var z4_fb := drake9._active_fireball
 	for _i in range(20):
 		await get_tree().physics_frame
 	assert_true(is_instance_valid(z4_fb) and not z4_fb._has_impacted and z4_fb.global_position.x > 4000.0, "Zone 4 FireDrake fireball past X=3880 travels normally without early out-of-bounds cleanup")
 	if is_instance_valid(z4_fb):
 		z4_fb.cleanup_immediately()
+	drake9.reset()
+
+	var drake10: BulletBetrayalFireDrake = level.enemies_container.get_node("FireDrake10_KilnMatriarch")
+	var door4: BulletBetrayalBlastDoor = level.blast_doors_container.get_node("BlastDoor4_WardenGate")
+	var vent_warden: BulletBetrayalFurnaceVent = level.furnace_vents_container.get_node("Vent_WardenFloor")
+	assert_true(absf(drake10.scale.x - 1.22) < 0.02 and drake10.max_health == 1, "Furnace Warden (FireDrake10_KilnMatriarch) renders at prominent 1.22x scale while strictly 1-hit kill")
+	door4._enter_open(5.0)
+	vent_warden._enter_blasting(5.0)
+	var fb_warden := (load("res://scenes/bullet_betrayal/bb_dragon_fireball.tscn") as PackedScene).instantiate() as BulletBetrayalDragonFireball
+	fb_warden.level_max_x = 5500.0
+	level.enemies_container.add_child(fb_warden)
+	fb_warden.setup(Vector2.LEFT, Vector2(5246.0, 344.0), 0.0, null)
+	player.is_invulnerable = true
+	player.respawn(Vector2(5213.0, 344.0))
+	await get_tree().physics_frame
+	door4._enter_closed(5.0, true)
+	assert_true(absf(player.global_position.x - 5188.0) < 2.0, "BlastDoor4_WardenGate performs hazard-aware LEFT push-out away from threatened East side (x=%.1f)" % player.global_position.x)
+	if is_instance_valid(fb_warden):
+		fb_warden.cleanup_immediately()
+	door4._enter_open(5.0)
+	vent_warden._enter_cooldown(5.0)
+	player.is_invulnerable = false
 
 	# Verify FurnaceVent PRESSURIZING is safe and BLASTING kills in 1 hit without emitting SFX
+	drake1.reset()
+	for proj in get_tree().get_nodes_in_group("dragon_fireballs"):
+		if is_instance_valid(proj):
+			proj.cleanup_immediately()
+	await get_tree().physics_frame
 	sfx_log.clear()
 	var vent1: BulletBetrayalFurnaceVent = level.furnace_vents_container.get_node("Vent_Intake1")
 	vent1._enter_pressurizing(2.0)
@@ -6929,7 +7018,8 @@ func test_level_17_obsidian_furnace() -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	assert_true(not player.is_alive, "FurnaceVent BLASTING kills player in 1 hit")
-	assert_eq(sfx_log.size(), 0, "FurnaceVent warning, blast & player death emit zero banned SFX in Stage 17 (%s)" % str(sfx_log))
+	var non_fb_vent_sfx := sfx_log.filter(func(s): return s != "fireball")
+	assert_eq(non_fb_vent_sfx.size(), 0, "FurnaceVent warning, blast & player death emit zero banned SFX in Stage 17 (%s)" % str(sfx_log))
 	vent1._enter_cooldown(5.0)
 
 	# Verify FireDrake4_CatwalkAmbush awakens cleanly via Ambush_GalleryEntry (0 voice SFX)
@@ -6948,18 +7038,24 @@ func test_level_17_obsidian_furnace() -> void:
 	player._safe_anchors.clear()
 	vent1._enter_blasting(5.0)
 	door1._enter_closed(5.0, false)
+	door4._enter_closed(5.0, false)
+	vent_warden._enter_blasting(5.0)
 	await get_tree().physics_frame
 	assert_true(not player.is_position_safe_for_revive(Vector2(1540.0, 369.0)), "Safe revive rejects moving ChainHoist platform")
 	assert_true(not player.is_position_safe_for_revive(Vector2(320.0, 374.0)), "Safe revive rejects blasting FurnaceVent")
 	assert_true(not player.is_position_safe_for_revive(Vector2(755.0, 359.0)), "Safe revive rejects BlastDoor threshold")
+	assert_true(not player.is_position_safe_for_revive(Vector2(5210.0, 344.0)), "Safe revive rejects BlastDoor4_WardenGate threshold")
+	assert_true(not player.is_position_safe_for_revive(Vector2(5290.0, 344.0)), "Safe revive rejects active Vent_WardenFloor")
 	vent1._enter_cooldown(5.0)
 	door1._enter_open(5.0)
+	door4._enter_open(5.0)
+	vent_warden._enter_cooldown(5.0)
 	await get_tree().physics_frame
-	assert_true(player.is_position_safe_for_revive(Vector2(4360.0, 339.0)), "Safe revive succeeds past 2860px on Zone 4 Kiln_CoreIsle")
+	assert_true(player.is_position_safe_for_revive(Vector2(4435.0, 339.0)), "Safe revive succeeds past 2860px on Zone 4 Kiln_CoreIsle")
 
 	drake4.take_hit(1)
-	assert_eq(level._enemies_eliminated, 2, "2/10 Fire Drakes eliminated prior to revive")
-	player.record_safe_position(Vector2(4360.0, 339.0))
+	assert_eq(level._enemies_eliminated, 3, "3/10 Fire Drakes eliminated prior to revive")
+	player.record_safe_position(Vector2(4435.0, 339.0))
 	player.die()
 	await get_tree().physics_frame
 	if GameManager:
@@ -6968,14 +7064,32 @@ func test_level_17_obsidian_furnace() -> void:
 	hud._on_revive_reward_granted(GameManager.current_run_id if GameManager else -1)
 	await get_tree().physics_frame
 	assert_true(player.is_alive and player.current_ammo == 10, "Rewarded revive restores life & 10 bullets")
-	assert_true(absf(player.global_position.x - 4360.0) < 2.0, "Revive places player cleanly past 2860px on Kiln_CoreIsle")
-	assert_eq(level._enemies_eliminated, 2, "Kill count preserved (2/10) across revive")
-	assert_true(not level.extraction_beacon.is_unlocked, "Extraction beacon remains locked at 2/10")
+	assert_true(absf(player.global_position.x - 4435.0) < 2.0, "Revive places player cleanly past 2860px on Kiln_CoreIsle")
+	assert_eq(level._enemies_eliminated, 3, "Kill count preserved (3/10) across revive")
+	assert_true(not level.extraction_beacon.is_unlocked, "Extraction beacon remains locked at 3/10")
 
 	AudioManager.sfx_played.disconnect(sfx_cb)
 	for en in level.enemies_container.get_children():
-		if en is BulletBetrayalFireDrake and not en.is_dead:
+		if en is BulletBetrayalFireDrake and en != drake10 and not en.is_dead:
 			en.take_hit(1)
+	assert_eq(level._enemies_eliminated, 9, "9/10 Fire Drakes eliminated prior to Furnace Warden finale")
+	assert_true(not level.extraction_beacon.is_unlocked, "Extraction beacon remains locked at 9/10 while Furnace Warden lives")
+
+	# Defeat Furnace Warden (FireDrake10_KilnMatriarch) with a single player bullet inside the arena to unlock Extraction
+	door4._enter_open(5.0)
+	vent_warden._enter_cooldown(5.0)
+	player.is_invulnerable = true
+	player.respawn(Vector2(5235.0, 344.0))
+	player.facing_direction = 1
+	await get_tree().physics_frame
+	hud.shoot_btn.touch_down.emit()
+	await get_tree().physics_frame
+	hud.shoot_btn.touch_up.emit()
+	for _i in range(35):
+		await get_tree().physics_frame
+		if drake10.is_dead:
+			break
+	assert_true(drake10.is_dead, "Single player bullet defeats Furnace Warden inside Kiln_ExtractionDeck arena")
 	assert_eq(level._enemies_eliminated, 10, "All 10/10 Fire Drakes eliminated")
 	assert_true(level.extraction_beacon.is_unlocked, "Extraction beacon unlocks strictly at 10/10 kills")
 
