@@ -3944,6 +3944,8 @@ func test_level_10_giant_worm_survival() -> void:
 	assert_true(not p.is_hanging and p.velocity.y < 0.0, "Jumping while hanging releases bar with upward hop")
 
 	# Linger triggers BAR_STRIKE targeting below bar route with vertical beam & leap reaching bar height
+	boss._queued_next_pattern = -1
+	boss._pattern_history.clear()
 	boss._bar_linger_timer = 1.2
 	var selected_bar_pat: int = boss._choose_hunting_pattern()
 	assert_eq(selected_bar_pat, int(BulletBetrayalGiantWorm.MovementPattern.BAR_STRIKE), "Lingering on hanging bar draws BAR_STRIKE hunt")
@@ -8288,7 +8290,20 @@ func test_level_20_the_last_inferno() -> void:
 		assert_true(terrain != null and terrain.get_node_or_null(slab_name) != null, "Expanded tier platform present: %s" % slab_name)
 
 	var cam := run_empty.player.get_node_or_null("Camera2D") as Camera2D
-	assert_true(cam != null and cam.limit_top == 0 and cam.limit_bottom >= 880 and cam.limit_right >= 1480, "Camera limits support expanded 1480x920 vertical caldera")
+	assert_true(cam != null and cam.limit_top == 0 and cam.limit_bottom >= 970 and cam.limit_right >= 1480, "Camera limits support expanded caldera and dedicated bottom control gutter")
+	assert_true(run_empty.giant_dragon.get_desired_standoff_distance(1) >= 365.0 and run_empty.giant_dragon.get_desired_standoff_distance(10) >= 290.0, "Giant Dragon increased standoff distance by ~18% (Phase 1 >=365px, Phase 10 >=290px)")
+
+	# Verify 4-button touch layout, no Down button, corner safe gutter, translucency & active hit testing
+	assert_true(run_empty.hud.get_node_or_null("TouchControls/DownBtn") == null, "Mobile controls preserve 4-button layout with zero Down button")
+	var mob_cfg: Dictionary = run_empty.hud.apply_responsive_touch_layout(true, {"css_width": 844.0, "css_height": 390.0, "dpr": 3.0, "is_coarse": true})
+	assert_true(float(mob_cfg["button_size"]) >= 120.0 and float(mob_cfg["bottom_edge"]) <= 12.0, "Mobile buttons remain large & tucked tightly in bottom corners")
+	assert_true(float(mob_cfg["opacity"]) >= 0.45 and float(mob_cfg["opacity"]) <= 0.72 and run_empty.hud.left_btn.modulate.a <= 0.72, "Touch controls use non-obscuring translucent resting opacity")
+	var btn_center := run_empty.hud.jump_btn.get_global_transform_with_canvas().origin + run_empty.hud.jump_btn.size * 0.5
+	assert_true(run_empty.hud.jump_btn._hit_test(btn_center, run_empty.hud.jump_btn.touch_margin), "Repositioned Jump button hit test stays responsive at button center")
+	var mob_btn_top_canvas_y: float = 540.0 - float(mob_cfg["bottom_edge"]) - float(mob_cfg["button_size"])
+	var floor_world_gap_below: float = float(cam.limit_bottom) - run_empty.FLOOR_TOP_Y
+	assert_true(floor_world_gap_below >= mob_btn_top_canvas_y * 0.0 + (540.0 - mob_btn_top_canvas_y) / maxf(1.0, cam.zoom.y) - 6.0, "Dedicated bottom camera gutter lifts MainCalderaDeck clear above mobile corner controls")
+	run_empty.hud.apply_responsive_touch_layout(false)
 	assert_eq(run_empty.player.current_ammo, 10, "Player starts with exactly 10 normal bullets")
 	assert_eq(run_empty.player.special_ammo, 0, "Special ammo starts at 0")
 	assert_eq(run_empty.player.max_health, 1, "Player preserves 1-life rule")
@@ -8343,6 +8358,15 @@ func test_level_20_the_last_inferno() -> void:
 		await get_tree().physics_frame
 	assert_true(run_empty.giant_dragon.global_position.y >= run_empty.giant_dragon.arena_min_y - 1.0 and run_empty.giant_dragon.global_position.y <= run_empty.giant_dragon.arena_max_y + 1.0, "Giant Dragon altitude stays clamped inside playable caldera band")
 	assert_true(run_empty.giant_dragon.global_position.y < 520.0, "Giant Dragon climbs vertically when player ascends to CalderaCrownPerch")
+
+	# Close-range telegraph repositioning & post-attack recovery checks
+	run_empty.giant_dragon._swoop_reposition_timer = 0.0
+	run_empty.giant_dragon.global_position = Vector2(run_empty.player.global_position.x + 180.0, run_empty.player.global_position.y)
+	run_empty.giant_dragon._start_attack_telegraph()
+	assert_true(run_empty.giant_dragon._swoop_reposition_timer > 0.0, "Close-range attack telegraph triggers smooth flank reposition")
+	run_empty.giant_dragon.execute_fireball_pattern()
+	assert_true(run_empty.giant_dragon._recovery_reposition_timer > 0.0, "Post-attack recovery timer triggers standoff breathing room")
+	run_empty.giant_dragon.clear_active_attacks()
 
 	# Shoot all 10 normal bullets directly at Giant Dragon -> deflected, 0 damage, no pickup spawned
 	var deflected_hits := [0]
@@ -8420,7 +8444,7 @@ func test_level_20_the_last_inferno() -> void:
 	assert_true(level._has_dense_corridor_near_player(level.player.global_position) and not level.can_drake_start_windup(first_drake), "Corridor saturation guard blocks drake windup when 2 fireballs already crowd player lane")
 	level._clear_active_projectiles()
 
-	# Phase 1 test before any kills: STRAIGHT shot (~15% slower: 250 -> 212)
+	# Phase 1 test before any kills: STRAIGHT shot (~10% slower than 212 -> 190)
 	assert_eq(level.giant_dragon.current_phase, 1, "Phase 1 starts at 0 kills (INFERNO SHOT)")
 	assert_eq(level.giant_dragon.current_phase_name, "INFERNO SHOT", "Phase 1 name == INFERNO SHOT")
 	level._clear_active_projectiles()
@@ -8429,11 +8453,11 @@ func test_level_20_the_last_inferno() -> void:
 	var p1_fbs := level.get_tree().get_nodes_in_group("mega_fireballs")
 	assert_eq(p1_fbs.size(), 1, "Phase 1 INFERNO SHOT launches 1 straight fireball")
 	assert_eq(p1_fbs[0].motion_mode, BulletBetrayalMegaFireball.MotionMode.STRAIGHT, "Phase 1 uses STRAIGHT motion mode")
-	assert_true(p1_fbs[0].speed <= 215.0, "Phase 1 INFERNO SHOT fireball speed slowed ~15% (<= 215)")
+	assert_true(p1_fbs[0].speed <= 194.0, "Phase 1 INFERNO SHOT fireball speed slowed ~10% (<= 194)")
 	assert_true(p1_fbs[0].level_max_y >= 900.0, "Giant Dragon fireball vertical limit expanded past old 540px cutoff")
 	assert_eq(level.giant_dragon.get_max_active_fireballs_for_phase(1), 10, "Phase 1 projectile density cap enforced at 10")
 
-	# Deduplication safety check: Kill #1 -> Phase 2 (TWIN ZIGZAG, 15-18% slower)
+	# Deduplication safety check: Kill #1 -> Phase 2 (TWIN ZIGZAG, 10-12% slower)
 	first_drake.take_hit(1)
 	first_drake.eliminated.emit()
 	level.player.current_ammo -= 1
@@ -8444,15 +8468,17 @@ func test_level_20_the_last_inferno() -> void:
 
 	level._clear_active_projectiles()
 	level.giant_dragon.execute_fireball_pattern()
-	for _p2 in range(25):
+	for _p2 in range(28):
 		await get_tree().physics_frame
 	var p2_fbs := level.get_tree().get_nodes_in_group("mega_fireballs")
 	assert_true(p2_fbs.size() >= 2, "Phase 2 TWIN ZIGZAG fires twin alternating waves")
 	assert_eq(p2_fbs[0].motion_mode, BulletBetrayalMegaFireball.MotionMode.ZIGZAG, "Phase 2 uses ZIGZAG oscillation mode")
-	assert_true(p2_fbs[0].speed <= 200.0 and p2_fbs[0].wave_frequency <= 5.0, "Phase 2 TWIN ZIGZAG slowed 15-18% with readable oscillation")
+	assert_true(p2_fbs[0].speed <= 178.0 and p2_fbs[0].wave_frequency <= 4.6, "Phase 2 TWIN ZIGZAG slowed 10-12% with readable oscillation")
 
-	# Kill #2 -> Phase 3 (SPIRAL INFERNO, ~15% slower)
+	# Kill #2 -> Phase 3 (SPIRAL INFERNO, ~10% slower)
 	var d2 := level.force_spawn_next_mini_dragon_for_test()
+	if d2 == null and level.active_mega_drakes.size() > 0:
+		d2 = level.active_mega_drakes[0]
 	level.player.current_ammo -= 1
 	d2.take_hit(1)
 	await get_tree().physics_frame
@@ -8460,14 +8486,16 @@ func test_level_20_the_last_inferno() -> void:
 	assert_eq(level.giant_dragon.current_phase_name, "SPIRAL INFERNO", "Phase 3 name == SPIRAL INFERNO")
 	level._clear_active_projectiles()
 	level.giant_dragon.execute_fireball_pattern()
-	for _p3 in range(30):
+	for _p3 in range(34):
 		await get_tree().physics_frame
 	var p3_fbs := level.get_tree().get_nodes_in_group("mega_fireballs")
 	assert_true(p3_fbs.size() >= 3 and p3_fbs[0].motion_mode == BulletBetrayalMegaFireball.MotionMode.SPIRAL, "Phase 3 spawns SPIRAL curving projectiles")
-	assert_true(p3_fbs[0].speed <= 205.0, "Phase 3 SPIRAL INFERNO fireball speed slowed ~15%")
+	assert_true(p3_fbs[0].speed <= 184.0, "Phase 3 SPIRAL INFERNO fireball speed slowed ~10%")
 
-	# Kill #3 -> Phase 4 (TRIPLE BURST, ~15% slower)
+	# Kill #3 -> Phase 4 (TRIPLE BURST, wider projectile spacing)
 	var d3 := level.force_spawn_next_mini_dragon_for_test()
+	if d3 == null and level.active_mega_drakes.size() > 0:
+		d3 = level.active_mega_drakes[0]
 	level.player.current_ammo -= 1
 	d3.take_hit(1)
 	await get_tree().physics_frame
@@ -8478,10 +8506,12 @@ func test_level_20_the_last_inferno() -> void:
 	await get_tree().physics_frame
 	var p4_fbs := level.get_tree().get_nodes_in_group("mega_fireballs")
 	assert_eq(p4_fbs.size(), 3, "Phase 4 TRIPLE BURST spawns 3 diverging trajectory fireballs")
-	assert_true(p4_fbs[0].speed <= 230.0, "Phase 4 TRIPLE BURST speed slowed ~15%")
+	assert_true(p4_fbs[0].speed <= 216.0 and absf(p4_fbs[0].direction.angle_to(p4_fbs[2].direction)) >= 0.72, "Phase 4 TRIPLE BURST increases spacing between projectiles (>=0.72 rad outer spread)")
 
-	# Kill #4 -> Phase 5 (HUNTER FLAMES, ~15% slower & 0.90 rad/s steering)
+	# Kill #4 -> Phase 5 (HUNTER FLAMES, reduced <=0.75 rad/s steering & clearer targeting warning)
 	var d4 := level.force_spawn_next_mini_dragon_for_test()
+	if d4 == null and level.active_mega_drakes.size() > 0:
+		d4 = level.active_mega_drakes[0]
 	level.player.current_ammo -= 1
 	d4.take_hit(1)
 	await get_tree().physics_frame
@@ -8489,11 +8519,14 @@ func test_level_20_the_last_inferno() -> void:
 	assert_eq(level.giant_dragon.current_phase_name, "HUNTER FLAMES", "Phase 5 name == HUNTER FLAMES")
 	level._clear_active_projectiles()
 	level.player.global_position = Vector2(465.0, 500.0)
+	level.giant_dragon._start_attack_telegraph()
+	assert_true(level.giant_dragon._aim_telegraph_root != null and level.giant_dragon._aim_telegraph_root.get_child_count() >= 4, "Phase 5 targeting warning renders multi-ray sightlines + diamond lock indicator")
+	level.giant_dragon.clear_active_attacks()
 	level.giant_dragon.execute_fireball_pattern()
 	await get_tree().physics_frame
 	var p5_fbs := level.get_tree().get_nodes_in_group("mega_fireballs")
 	assert_true(p5_fbs.size() >= 1 and p5_fbs[0].motion_mode == BulletBetrayalMegaFireball.MotionMode.HOMING, "Phase 5 launches HOMING hunter flames")
-	assert_true(p5_fbs[0].speed <= 190.0 and p5_fbs[0].homing_turn_rate <= 0.92, "Phase 5 HUNTER FLAMES speed <= 190 and steering reduced to ~0.9 rad/s")
+	assert_true(p5_fbs[0].speed <= 176.0 and p5_fbs[0].homing_turn_rate <= 0.75, "Phase 5 HUNTER FLAMES speed <= 176 and steering further reduced to <= 0.75 rad/s")
 	var init_h_dir: Vector2 = p5_fbs[0].direction
 	level.player.global_position = Vector2(740.0, 424.0)
 	for _hstep in range(18):
@@ -8501,46 +8534,56 @@ func test_level_20_the_last_inferno() -> void:
 	if is_instance_valid(p5_fbs[0]):
 		assert_true(p5_fbs[0].direction.angle_to(init_h_dir) != 0.0, "Phase 5 HOMING fireball steers heading cleanly toward elevated player")
 
-	# Kill #5 -> Phase 6 (REBOUND HELL, ~15% slower bouncing on expanded 820 floor)
+	# Kill #5 -> Phase 6 (REBOUND HELL, ~10% further slowdown bouncing on expanded 820 floor)
 	var d5 := level.force_spawn_next_mini_dragon_for_test()
+	if d5 == null and level.active_mega_drakes.size() > 0:
+		d5 = level.active_mega_drakes[0]
 	level.player.current_ammo -= 1
 	d5.take_hit(1)
 	await get_tree().physics_frame
 	assert_eq(level.giant_dragon.current_phase, 6, "Kill #5 transitions to Phase 6")
 	assert_eq(level.giant_dragon.current_phase_name, "REBOUND HELL", "Phase 6 name == REBOUND HELL")
 	level._clear_active_projectiles()
+	level.giant_dragon.clear_active_attacks()
 	level.giant_dragon.execute_fireball_pattern()
-	await get_tree().physics_frame
+	for _p6w in range(12):
+		await get_tree().physics_frame
 	var p6_fbs := level.get_tree().get_nodes_in_group("mega_fireballs")
-	assert_true(p6_fbs.size() == 3 and p6_fbs[0].motion_mode == BulletBetrayalMegaFireball.MotionMode.REBOUND, "Phase 6 launches 3 REBOUND crystal balls")
-	assert_true(p6_fbs[0].speed <= 212.0, "Phase 6 REBOUND HELL speed slowed ~15%")
-	var reb_fb := p6_fbs[0] as BulletBetrayalMegaFireball
+	var rebound_orbs: Array[BulletBetrayalMegaFireball] = []
+	for fb in p6_fbs:
+		if is_instance_valid(fb) and fb.motion_mode == BulletBetrayalMegaFireball.MotionMode.REBOUND:
+			rebound_orbs.append(fb as BulletBetrayalMegaFireball)
+	assert_eq(rebound_orbs.size(), 3, "Phase 6 launches 3 REBOUND crystal balls")
+	assert_true(rebound_orbs[0].speed <= 190.0, "Phase 6 REBOUND HELL speed further slowed ~10% (<= 190)")
+	var reb_fb := rebound_orbs[0]
 	reb_fb.direction = Vector2(-0.7, 0.7).normalized()
 	reb_fb.global_position = Vector2(540.0, 811.0)
 	for _rb in range(4):
 		await get_tree().physics_frame
 	assert_true(is_instance_valid(reb_fb) and reb_fb.bounce_count >= 1 and reb_fb.direction.y < 0.0, "Phase 6 REBOUND fireball reflects cleanly off expanded 820px floor")
 
-	# Kill #6 -> Phase 7 (METEOR RAIN, extended >=0.90s telegraph warning & non-overlapping columns)
+	# Kill #6 -> Phase 7 (METEOR RAIN, extended >=1.10s telegraph warning & non-overlapping columns)
 	var d6 := level.force_spawn_next_mini_dragon_for_test()
+	if d6 == null and level.active_mega_drakes.size() > 0:
+		d6 = level.active_mega_drakes[0]
 	level.player.current_ammo -= 1
 	d6.take_hit(1)
 	await get_tree().physics_frame
 	assert_eq(level.giant_dragon.current_phase, 7, "Kill #6 transitions to Phase 7")
 	assert_eq(level.giant_dragon.current_phase_name, "METEOR RAIN", "Phase 7 name == METEOR RAIN")
-	var corner_cols := level.giant_dragon._compute_safe_meteor_columns(70.0, 175.0, 3)
+	var corner_cols := level.giant_dragon._compute_safe_meteor_columns(70.0, 185.0, 3)
 	assert_true(corner_cols[1] - corner_cols[0] >= 140.0 and corner_cols[2] - corner_cols[1] >= 140.0, "Meteor columns maintain >=140px escape gaps even near arena walls")
 	level._clear_active_projectiles()
 	level.giant_dragon.execute_fireball_pattern()
-	assert_true(level.giant_dragon._last_meteor_delay >= 0.90, "Phase 7 Meteor Rain telegraph delay >= 0.90s")
-	for _mearly in range(42):
+	assert_true(level.giant_dragon._last_meteor_delay >= 1.12, "Phase 7 Meteor Rain telegraph warning extended >= 1.12s")
+	for _mearly in range(58):
 		await get_tree().physics_frame
 	var early_meteors := 0
 	for fb in level.get_tree().get_nodes_in_group("mega_fireballs"):
 		if is_instance_valid(fb) and fb.motion_mode == BulletBetrayalMegaFireball.MotionMode.METEOR:
 			early_meteors += 1
-	assert_eq(early_meteors, 0, "Phase 7 meteors stay in warning telegraph at 0.70s before impact")
-	for _mwait in range(28):
+	assert_eq(early_meteors, 0, "Phase 7 meteors remain in extended warning telegraph at 0.96s before launch")
+	for _mwait in range(22):
 		await get_tree().physics_frame
 	var p7_fbs := level.get_tree().get_nodes_in_group("mega_fireballs")
 	var meteor_speed_ok := false
@@ -8548,11 +8591,13 @@ func test_level_20_the_last_inferno() -> void:
 	for fb in p7_fbs:
 		if is_instance_valid(fb) and fb.motion_mode == BulletBetrayalMegaFireball.MotionMode.METEOR:
 			has_meteor = true
-			meteor_speed_ok = fb.speed <= 295.0
-	assert_true(has_meteor and meteor_speed_ok, "Phase 7 METEOR RAIN spawns slower falling meteors after full >=0.90s warning")
+			meteor_speed_ok = fb.speed <= 272.0
+	assert_true(has_meteor and meteor_speed_ok, "Phase 7 METEOR RAIN spawns falling meteors cleanly after extended >=1.12s warning")
 
-	# Kill #7 -> Phase 8 (CROSSFIRE, staggered portal timing & preserved vertical escape lane)
+	# Kill #7 -> Phase 8 (CROSSFIRE, wider staggered portal timing & preserved vertical escape lane)
 	var d7 := level.force_spawn_next_mini_dragon_for_test()
+	if d7 == null and level.active_mega_drakes.size() > 0:
+		d7 = level.active_mega_drakes[0]
 	level.player.current_ammo -= 1
 	d7.take_hit(1)
 	await get_tree().physics_frame
@@ -8567,19 +8612,21 @@ func test_level_20_the_last_inferno() -> void:
 			cross_speeds.append(float(fb.speed))
 	level.giant_dragon.firewave_launched.connect(cross_cb)
 	level.giant_dragon.execute_fireball_pattern()
-	assert_true(level.giant_dragon._last_crossfire_delays.size() == 2 and level.giant_dragon._last_crossfire_delays[0] >= 0.65 and level.giant_dragon._last_crossfire_delays[1] >= 1.05, "Phase 8 CROSSFIRE schedules wider staggered portal delays (>=0.65s, >=1.05s)")
+	assert_true(level.giant_dragon._last_crossfire_delays.size() == 2 and level.giant_dragon._last_crossfire_delays[0] >= 0.85 and level.giant_dragon._last_crossfire_delays[1] >= 1.38, "Phase 8 CROSSFIRE widens staggered portal delays (>=0.85s, >=1.38s)")
 	for _cearly in range(20):
 		await get_tree().physics_frame
 	assert_eq(cross_launched[0], 2, "Phase 8 fires boss twin shots before flank portals open")
-	for _cwait in range(60):
+	for _cwait in range(78):
 		await get_tree().physics_frame
 	if level.giant_dragon.firewave_launched.is_connected(cross_cb):
 		level.giant_dragon.firewave_launched.disconnect(cross_cb)
-	assert_true(cross_launched[0] >= 4, "Phase 8 CROSSFIRE launches boss & staggered flank opposing projectiles")
-	assert_true(cross_speeds.size() >= 4 and cross_speeds[0] <= 232.0 and cross_speeds[2] <= 215.0, "Phase 8 CROSSFIRE slows boss and staggered portal projectile speeds ~15%")
+	assert_true(cross_launched[0] >= 4, "Phase 8 CROSSFIRE launches boss & wider-staggered flank opposing projectiles")
+	assert_true(cross_speeds.size() >= 4 and cross_speeds[0] <= 218.0 and cross_speeds[2] <= 198.0, "Phase 8 CROSSFIRE maintains reduced projectile speeds cleanly")
 
-	# Kill #8 -> Phase 9 (DRAGON'S VORTEX, slower rotation & radial expansion)
+	# Kill #8 -> Phase 9 (DRAGON'S VORTEX, slower radial expansion <=128 & rotation <=0.90)
 	var d8 := level.force_spawn_next_mini_dragon_for_test()
+	if d8 == null and level.active_mega_drakes.size() > 0:
+		d8 = level.active_mega_drakes[0]
 	level.player.current_ammo -= 1
 	d8.take_hit(1)
 	await get_tree().physics_frame
@@ -8591,7 +8638,7 @@ func test_level_20_the_last_inferno() -> void:
 	var p9_fbs := level.get_tree().get_nodes_in_group("mega_fireballs")
 	var vortex_fb: BulletBetrayalMegaFireball = p9_fbs[0] as BulletBetrayalMegaFireball
 	assert_true(p9_fbs.size() >= 6 and vortex_fb.motion_mode == BulletBetrayalMegaFireball.MotionMode.VORTEX, "Phase 9 spawns 6-orb swirling VORTEX ring")
-	assert_true(vortex_fb.vortex_radial_speed <= 148.0 and absf(vortex_fb.angular_turn_rate) <= 1.10, "Phase 9 VORTEX slows radial expansion and tangential rotation cleanly")
+	assert_true(vortex_fb.vortex_radial_speed <= 128.0 and absf(vortex_fb.angular_turn_rate) <= 0.90, "Phase 9 VORTEX slows radial expansion (<=128) and rotation (<=0.90) to preserve gaps")
 	var v_rad_0 := vortex_fb.vortex_radius
 	var v_ang_0 := vortex_fb.vortex_angle
 	for _vw in range(10):
@@ -8600,6 +8647,8 @@ func test_level_20_the_last_inferno() -> void:
 
 	# Kill #9 -> Phase 10 (LAST INFERNO) — Pickup MUST STILL BE LOCKED at 9/10!
 	var d9 := level.force_spawn_next_mini_dragon_for_test()
+	if d9 == null and level.active_mega_drakes.size() > 0:
+		d9 = level.active_mega_drakes[0]
 	level.player.current_ammo -= 1
 	d9.take_hit(1)
 	await get_tree().physics_frame
@@ -8763,6 +8812,30 @@ func test_level_20_the_last_inferno() -> void:
 	SaveManager.record_bb_level_stars(20, 3)
 	run_d.hud.complete_and_record_stage(20, "THE LAST INFERNO CONQUERED — FINAL VICTORY!", 0)
 	assert_eq(SaveManager.get_bb_level_stars(20), 3, "Best 3-star record never downgraded by revived re-clear")
+
+	# 5B. Verify Level Select Navigation Fix from Stage 20 Pause, Death & Victory Overlays
+	assert_eq(run_d.MENU_SCENE, "res://scenes/bullet_betrayal/bullet_betrayal_menu.tscn", "Stage 20 MENU_SCENE targets valid bullet_betrayal_menu.tscn")
+	assert_eq(run_d.ARCADE_SCENE, "res://scenes/ui/main_menu.tscn", "Stage 20 ARCADE_SCENE targets valid main_menu.tscn")
+	assert_true(ResourceLoader.exists(run_d.MENU_SCENE) and ResourceLoader.exists(run_d.ARCADE_SCENE), "Stage 20 navigation target scenes both exist in project")
+	var menu_requests := [0]
+	run_d.hud.menu_requested.connect(func(): menu_requests[0] += 1)
+	run_d.hud.show_pause()
+	assert_true(get_tree().paused and run_d.hud.pause_overlay.visible, "Pause opens overlay and pauses tree")
+	run_d.hud.pause_level_select_btn.pressed.emit()
+	await get_tree().physics_frame
+	assert_true(not get_tree().paused and not run_d.hud.pause_overlay.visible, "Pause Level Select closes overlay and restores unpaused state")
+	assert_eq(menu_requests[0], 1, "Pause Level Select emits menu_requested")
+	run_d.hud.death_overlay.visible = true
+	run_d.hud.death_level_select_btn.pressed.emit()
+	assert_eq(menu_requests[0], 2, "Death Level Select emits menu_requested")
+	run_d.hud.victory_overlay.visible = true
+	run_d.hud.victory_level_select_btn.pressed.emit()
+	assert_eq(menu_requests[0], 3, "Victory Level Select emits menu_requested")
+	var dest_menu: BulletBetrayalMenu = load(run_d.MENU_SCENE).instantiate()
+	add_child(dest_menu)
+	await get_tree().physics_frame
+	assert_eq(SaveManager.get_bb_level_stars(20), 3, "Returning to BulletBetrayalMenu preserves best 3-star record on Stage 20")
+	dest_menu.queue_free()
 	run_d.queue_free()
 	await get_tree().physics_frame
 

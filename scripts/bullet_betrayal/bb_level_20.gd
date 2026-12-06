@@ -16,8 +16,8 @@ const ARENA_HEIGHT := 920.0
 const FLOOR_TOP_Y := 820.0
 const VOID_KILL_Y := 940.0
 
-const MENU_SCENE := "res://scenes/bullet_betrayal/bb_menu.tscn"
-const ARCADE_SCENE := "res://scenes/arcade_hub.tscn"
+const MENU_SCENE := "res://scenes/bullet_betrayal/bullet_betrayal_menu.tscn"
+const ARCADE_SCENE := "res://scenes/ui/main_menu.tscn"
 const MEGA_DRAKE_SCENE: PackedScene = preload("res://scenes/bullet_betrayal/bb_mega_drake.tscn")
 const SLAYER_BULLET_SCENE: PackedScene = preload("res://scenes/bullet_betrayal/bb_slayer_bullet.tscn")
 const SLAYER_PICKUP_SCENE: PackedScene = preload("res://scenes/bullet_betrayal/bb_slayer_pickup.tscn")
@@ -194,7 +194,8 @@ func _update_camera_framing() -> void:
 	cam.limit_left = 0
 	cam.limit_right = int(ARENA_WIDTH)
 	cam.limit_top = 0
-	cam.limit_bottom = int(ARENA_HEIGHT - 20.0)
+	# Reserve bottom sub-floor apron (820..978) as dedicated safe control gutter so touch buttons do not hide walkable deck/platforms
+	cam.limit_bottom = int(FLOOR_TOP_Y + 158.0)
 	cam.position_smoothing_enabled = true
 	cam.position_smoothing_speed = 6.5
 
@@ -301,6 +302,12 @@ func _build_stage20_boss_overlay_ui() -> void:
 	_center_alert_label.add_theme_constant_override("shadow_offset_x", 2)
 	_center_alert_label.add_theme_constant_override("shadow_offset_y", 2)
 	hud.add_child(_center_alert_label)
+
+	var overlays_node := hud.get_node_or_null("Overlays")
+	if overlays_node:
+		var overlay_idx := overlays_node.get_index()
+		hud.move_child(_center_alert_label, overlay_idx)
+		hud.move_child(_boss_strip_panel, overlay_idx)
 
 func _physics_process(delta: float) -> void:
 	_ambient_time += delta * 3.0

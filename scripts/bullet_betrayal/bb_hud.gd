@@ -200,12 +200,13 @@ func apply_responsive_touch_layout(force_web: bool = false, metrics_override: Di
 		vis_size = Vector2(960.0, 540.0)
 
 	var btn_size := 104.0
-	var gap := 20.0
-	var left_edge := 20.0
-	var right_edge := 32.0
-	var bottom_edge := 20.0
+	var gap := 14.0
+	var left_edge := 16.0
+	var right_edge := 16.0
+	var bottom_edge := 10.0
 	var touch_pad := 16.0
 	var drag_pad := 40.0
+	var rest_opacity := 0.62
 	var profile := "native"
 
 	if is_web:
@@ -214,20 +215,21 @@ func apply_responsive_touch_layout(force_web: bool = false, metrics_override: Di
 		var css_h := float(metrics.get("css_height", vis_size.y))
 		var is_coarse := bool(metrics.get("is_coarse", false))
 		var is_mobile_web := is_coarse or css_h <= 540.0 or minf(css_w, css_h) <= 500.0
-		var target_btn := 140.0 if is_mobile_web else 120.0
-		gap = 22.0 if is_mobile_web else 20.0
-		left_edge = 22.0
-		right_edge = 22.0
-		bottom_edge = 16.0 if is_mobile_web else 18.0
+		var target_btn := 132.0 if is_mobile_web else 120.0
+		gap = 12.0 if is_mobile_web else 14.0
+		left_edge = 12.0 if is_mobile_web else 16.0
+		right_edge = 12.0 if is_mobile_web else 16.0
+		bottom_edge = 8.0 if is_mobile_web else 10.0
 		touch_pad = 24.0 if is_mobile_web else 20.0
 		drag_pad = 52.0 if is_mobile_web else 46.0
+		rest_opacity = 0.58 if is_mobile_web else 0.64
 		profile = "web_mobile" if is_mobile_web else "web_desktop"
 
-		# Keep controls comfortably inside visible bounds with >=24% unobstructed center lane and below TopBar.
-		var max_cluster_w := vis_size.x * 0.38
+		# Keep controls tucked into extreme bottom corners with wide unobstructed center and clear platform visibility.
+		var max_cluster_w := vis_size.x * 0.36
 		var max_w_btn := (max_cluster_w - left_edge - gap) * 0.5
 		var max_h_btn := maxf(84.0, vis_size.y - 96.0)
-		btn_size = clampf(minf(target_btn, minf(max_w_btn, max_h_btn)), 88.0, 146.0)
+		btn_size = clampf(minf(target_btn, minf(max_w_btn, max_h_btn)), 88.0, 140.0)
 
 	if left_btn:
 		left_btn.offset_left = left_edge
@@ -239,6 +241,8 @@ func apply_responsive_touch_layout(force_web: bool = false, metrics_override: Di
 			left_btn.touch_margin = touch_pad
 		if "drag_margin" in left_btn:
 			left_btn.drag_margin = drag_pad
+		if left_btn.has_method("set_base_opacity"):
+			left_btn.set_base_opacity(rest_opacity)
 	if right_btn:
 		right_btn.offset_left = left_edge + btn_size + gap
 		right_btn.offset_right = left_edge + btn_size * 2.0 + gap
@@ -249,6 +253,8 @@ func apply_responsive_touch_layout(force_web: bool = false, metrics_override: Di
 			right_btn.touch_margin = touch_pad
 		if "drag_margin" in right_btn:
 			right_btn.drag_margin = drag_pad
+		if right_btn.has_method("set_base_opacity"):
+			right_btn.set_base_opacity(rest_opacity)
 	if shoot_btn:
 		shoot_btn.offset_left = -(right_edge + btn_size * 2.0 + gap)
 		shoot_btn.offset_right = -(right_edge + btn_size + gap)
@@ -259,6 +265,8 @@ func apply_responsive_touch_layout(force_web: bool = false, metrics_override: Di
 			shoot_btn.touch_margin = touch_pad
 		if "drag_margin" in shoot_btn:
 			shoot_btn.drag_margin = drag_pad
+		if shoot_btn.has_method("set_base_opacity"):
+			shoot_btn.set_base_opacity(rest_opacity)
 	if jump_btn:
 		jump_btn.offset_left = -(right_edge + btn_size)
 		jump_btn.offset_right = -right_edge
@@ -269,11 +277,15 @@ func apply_responsive_touch_layout(force_web: bool = false, metrics_override: Di
 			jump_btn.touch_margin = touch_pad
 		if "drag_margin" in jump_btn:
 			jump_btn.drag_margin = drag_pad
+		if jump_btn.has_method("set_base_opacity"):
+			jump_btn.set_base_opacity(rest_opacity)
 
 	return {
 		"profile": profile,
 		"button_size": btn_size,
 		"gap": gap,
+		"bottom_edge": bottom_edge,
+		"opacity": rest_opacity,
 		"touch_margin": touch_pad,
 		"drag_margin": drag_pad,
 		"center_clearance": vis_size.x - ((left_edge + btn_size * 2.0 + gap) + (right_edge + btn_size * 2.0 + gap)),

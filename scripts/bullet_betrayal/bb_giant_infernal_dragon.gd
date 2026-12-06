@@ -40,8 +40,10 @@ const PHASE_NAMES: Dictionary = {
 @export var arena_max_y: float = 755.0
 @export var floor_surface_y: float = 820.0
 @export var base_hunt_speed: float = 205.0
-@export var windup_duration: float = 0.62
-@export var attack_cooldown_duration: float = 2.25
+@export var min_standoff_distance: float = 294.0
+@export var max_standoff_distance: float = 372.0
+@export var windup_duration: float = 0.66
+@export var attack_cooldown_duration: float = 2.35
 
 var state: int = BossState.HUNTING
 var current_phase: int = 1
@@ -57,17 +59,18 @@ var _flight_time: float = 0.0
 var _flap_timer: float = 0.0
 var _wing_beat_step: int = 0
 var _attack_subphase: int = 0 # 0 = hunting cooldown, 1 = windup telegraph
-var _state_timer: float = 1.35
+var _state_timer: float = 1.40
 var _attack_index: int = 0
 var _hunt_side: int = 1 # +1 hovers right of player, -1 hovers left
 var _swoop_reposition_timer: float = 0.0
+var _recovery_reposition_timer: float = 0.0
 var _roar_pose_timer: float = 0.0
 var _hurt_pose_timer: float = 0.0
 var _home_spawn_pos: Vector2 = Vector2(1140.0, 560.0)
 var _velocity: Vector2 = Vector2.ZERO
 var _post_launch_busy_timer: float = 0.0
 var _last_volley_aim_dir: Vector2 = Vector2.LEFT
-var _last_meteor_delay: float = 0.96
+var _last_meteor_delay: float = 1.18
 var _last_crossfire_delays: Array[float] = []
 
 # Delta-driven internal queues cleanly cancellable on revive/defeat
@@ -137,6 +140,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	_flight_time += delta
 	_post_launch_busy_timer = maxf(0.0, _post_launch_busy_timer - delta)
+	_recovery_reposition_timer = maxf(0.0, _recovery_reposition_timer - delta)
 	_process_hatchling_arcs(delta)
 	_process_pending_events(delta)
 
@@ -186,6 +190,10 @@ func _update_visual_animation(delta: float) -> void:
 			sprite.modulate = Color.WHITE
 		sprite.position.y = sin(_flight_time * 3.8) * 3.5
 
+func get_desired_standoff_distance(phase_num: int = -1) -> float:
+	var p := current_phase if phase_num < 0 else phase_num
+	return lerpf(max_standoff_distance, min_standoff_distance, float(clampi(p, 1, 10) - 1) / 9.0)
+
 func _update_hunting_movement(delta: float) -> void:
 	var active_player := _get_active_player()
 	if not active_player or not ("is_alive" in active_player and bool(active_player.is_alive)):
@@ -194,31 +202,34 @@ func _update_hunting_movement(delta: float) -> void:
 	var p_pos := active_player.global_position
 	_swoop_reposition_timer = maxf(0.0, _swoop_reposition_timer - delta)
 	var dist_x := absf(global_position.x - p_pos.x)
-	if dist_x < 170.0 and _swoop_reposition_timer <= 0.0:
+	if dist_x < 205.0 and _swoop_reposition_timer <= 0.0:
 		_hunt_side = -1 if p_pos.x > 740.0 else 1
 		_swoop_reposition_timer = 1.10
-	elif global_position.x >= arena_max_x - 24.0 and p_pos.x > 960.0 and _swoop_reposition_timer <= 0.0:
+	elif global_position.x >= arena_max_x - 24.0 and p_pos.x > 920.0 and _swoop_reposition_timer <= 0.0:
 		_hunt_side = -1
 		_swoop_reposition_timer = 1.10
-	elif global_position.x <= arena_min_x + 24.0 and p_pos.x < 520.0 and _swoop_reposition_timer <= 0.0:
+	elif global_position.x <= arena_min_x + 24.0 and p_pos.x < 560.0 and _swoop_reposition_timer <= 0.0:
 		_hunt_side = 1
 		_swoop_reposition_timer = 1.10
 	else:
 		var desired_side := 1 if (arena_max_x - p_pos.x) >= (p_pos.x - arena_min_x) - 120.0 else -1
-		if _hunt_side != desired_side and absf(global_position.x - (p_pos.x + float(desired_side) * 280.0)) > 90.0:
+		if _hunt_side != desired_side and absf(global_position.x - (p_pos.x + float(desired_side) * 332.0)) > 90.0:
 			_hunt_side = desired_side
 
-	var standoff := lerpf(315.0, 248.0, float(current_phase - 1) / 9.0)
+	var standoff := get_desired_standoff_distance()
+	if _recovery_reposition_timer > 0.0:
+		standoff += 38.0
 	var target_x := clampf(p_pos.x + float(_hunt_side) * standoff, arena_min_x, arena_max_x)
-	if absf(target_x - p_pos.x) < 200.0:
+	if absf(target_x - p_pos.x) < 245.0:
 		target_x = clampf(p_pos.x - float(_hunt_side) * standoff, arena_min_x, arena_max_x)
 
 	var target_y: float
 	if _swoop_reposition_timer > 0.40:
 		# Arc overhead smoothly when swapping flanks across the expanded sky
-		target_y = clampf(p_pos.y - 160.0, arena_min_y + 10.0, arena_max_y - 40.0)
+		target_y = clampf(p_pos.y - 165.0, arena_min_y + 10.0, arena_max_y - 40.0)
 	else:
-		var track_y := clampf(p_pos.y - 54.0, arena_min_y + 18.0, arena_max_y - 16.0)
+		var hover_lift := 74.0 if _recovery_reposition_timer > 0.0 else 56.0
+		var track_y := clampf(p_pos.y - hover_lift, arena_min_y + 18.0, arena_max_y - 16.0)
 		target_y = clampf(track_y + sin(_flight_time * 1.40) * 30.0, arena_min_y, arena_max_y)
 
 	var target_pos := Vector2(target_x, target_y)
@@ -288,9 +299,14 @@ func _update_attack_cycle(delta: float) -> void:
 func _start_attack_telegraph() -> void:
 	_attack_subphase = 1
 	_state_timer = windup_duration
+	var active_player := _get_active_player()
+	if active_player and absf(global_position.x - active_player.global_position.x) < 235.0 and _swoop_reposition_timer <= 0.0:
+		_hunt_side = -1 if active_player.global_position.x > 740.0 else 1
+		_swoop_reposition_timer = 0.85
 	if throat_particles:
+		throat_particles.color = Color(1.0, 0.24, 0.62, 0.98) if current_phase == 5 else Color(1.0, 0.62, 0.14, 0.95)
 		throat_particles.emitting = true
-	_update_aim_telegraph_visuals(_get_active_player())
+	_update_aim_telegraph_visuals(active_player)
 	attack_telegraph_started.emit(current_phase_name)
 
 func _build_aim_telegraph_root() -> void:
@@ -310,17 +326,19 @@ func _get_telegraph_angles_for_phase() -> Array[float]:
 	match current_phase:
 		3:
 			var sweep_dir := 1.0 if (_attack_index % 2 == 0) else -1.0
-			return [-0.36 * sweep_dir, -0.14 * sweep_dir, 0.14 * sweep_dir, 0.36 * sweep_dir]
+			return [-0.38 * sweep_dir, -0.15 * sweep_dir, 0.15 * sweep_dir, 0.38 * sweep_dir]
 		4:
-			return [-0.32, 0.0, 0.32]
+			return [-0.40, 0.0, 0.40]
+		5:
+			return [-0.26, 0.0, 0.26]
 		6:
-			return [-0.48, -0.06, 0.46]
+			return [-0.50, -0.05, 0.48]
 		8:
 			return [-0.11, 0.11]
 		9:
 			return [-0.55, 0.0, 0.55]
 		10:
-			return [-0.30, 0.0, 0.30] if (_attack_index % 2 == 0) else [-0.45, 0.0, 0.45]
+			return [-0.34, 0.0, 0.36] if (_attack_index % 2 == 0) else [-0.45, 0.0, 0.45]
 		_:
 			return [0.0]
 
@@ -338,52 +356,64 @@ func _update_aim_telegraph_visuals(active_player: Node2D) -> void:
 	var progress := clampf(1.0 - (_state_timer / maxf(0.1, windup_duration)), 0.0, 1.0)
 	var pulse := 0.55 + 0.45 * sin(_flight_time * 24.0)
 	var line_color := Color(1.0, 0.58 - 0.18 * progress, 0.16, 0.24 + 0.36 * progress * pulse)
+	var ray_len := 125.0 + 75.0 * progress
 	if current_phase == 5:
-		line_color = Color(1.0, 0.24, 0.62, 0.26 + 0.38 * progress * pulse)
+		line_color = Color(1.0, 0.22, 0.66, 0.38 + 0.48 * progress * pulse)
+		ray_len = 165.0 + 95.0 * progress
 
 	var angles := _get_telegraph_angles_for_phase()
 	_aim_telegraph_root.global_position = mouth_pos
 	for ang in angles:
 		var ray := Line2D.new()
-		ray.width = 2.0 + 1.5 * progress
+		ray.width = (2.8 if current_phase == 5 else 2.0) + 1.6 * progress
 		ray.default_color = line_color
-		ray.points = PackedVector2Array([Vector2.ZERO, base_dir.rotated(ang) * (120.0 + 70.0 * progress)])
+		ray.points = PackedVector2Array([Vector2.ZERO, base_dir.rotated(ang) * ray_len])
 		_aim_telegraph_root.add_child(ray)
+
+	if current_phase == 5:
+		var lock_diamond := Line2D.new()
+		lock_diamond.width = 2.0
+		lock_diamond.default_color = Color(1.0, 0.42, 0.78, 0.42 + 0.42 * pulse)
+		var r := lerpf(28.0, 12.0, progress)
+		lock_diamond.points = PackedVector2Array([
+			Vector2(-r, 0.0), Vector2(0.0, -r), Vector2(r, 0.0), Vector2(0.0, r), Vector2(-r, 0.0)
+		])
+		_aim_telegraph_root.add_child(lock_diamond)
 
 	_aim_telegraph_root.visible = true
 
 func _apply_phase_tuning(phase_num: int) -> void:
 	match phase_num:
 		1:
-			windup_duration = 0.62
-			attack_cooldown_duration = 2.25
+			windup_duration = 0.66
+			attack_cooldown_duration = 2.35
 		2:
-			windup_duration = 0.60
-			attack_cooldown_duration = 2.15
+			windup_duration = 0.64
+			attack_cooldown_duration = 2.25
 		3:
+			windup_duration = 0.62
+			attack_cooldown_duration = 2.20
+		4:
+			windup_duration = 0.60
+			attack_cooldown_duration = 2.12
+		5:
+			windup_duration = 0.60
+			attack_cooldown_duration = 2.10
+		6:
 			windup_duration = 0.58
 			attack_cooldown_duration = 2.10
-		4:
+		7:
+			windup_duration = 0.58
+			attack_cooldown_duration = 2.08
+		8:
 			windup_duration = 0.56
 			attack_cooldown_duration = 2.02
-		5:
-			windup_duration = 0.55
-			attack_cooldown_duration = 2.00
-		6:
-			windup_duration = 0.54
-			attack_cooldown_duration = 2.02
-		7:
-			windup_duration = 0.54
-			attack_cooldown_duration = 1.98
-		8:
-			windup_duration = 0.52
-			attack_cooldown_duration = 1.92
 		9:
-			windup_duration = 0.52
-			attack_cooldown_duration = 1.92
+			windup_duration = 0.56
+			attack_cooldown_duration = 2.02
 		_:
-			windup_duration = 0.48
-			attack_cooldown_duration = 1.78 if is_shield_broken else 1.86
+			windup_duration = 0.52
+			attack_cooldown_duration = 1.88 if is_shield_broken else 1.96
 
 func set_fireball_phase(new_phase: int, announce: bool = true) -> void:
 	var clamped_phase := clampi(new_phase, 1, 10)
@@ -399,7 +429,9 @@ func set_fireball_phase(new_phase: int, announce: bool = true) -> void:
 			throat_particles.emitting = false
 		_clear_aim_telegraph()
 		_attack_subphase = 0
-		_state_timer = maxf(0.55, minf(_state_timer, 0.72)) if changed else minf(_state_timer, 0.65)
+		_state_timer = maxf(0.65, minf(_state_timer, 0.85)) if changed else minf(_state_timer, 0.72)
+		if changed:
+			_recovery_reposition_timer = 0.55
 		if changed and AudioManager:
 			AudioManager.play_sfx("dragon_roar")
 		phase_changed.emit(current_phase, current_phase_name)
@@ -432,7 +464,8 @@ func execute_fireball_pattern() -> void:
 		throat_particles.emitting = false
 	_clear_aim_telegraph()
 	_roar_pose_timer = 0.28
-	_post_launch_busy_timer = 0.58
+	_post_launch_busy_timer = 0.62
+	_recovery_reposition_timer = 0.68 if current_phase >= 3 else 0.50
 
 	var mouth_pos: Vector2 = mouth_anchor.global_position if mouth_anchor else global_position + Vector2(68.0 * float(facing_direction), 4.0)
 	var active_player := _get_active_player()
@@ -443,131 +476,139 @@ func execute_fireball_pattern() -> void:
 
 	match current_phase:
 		1:
-			# Introductory straight shot (~15% slower: 250 -> 212)
-			_spawn_pattern_fireball(BulletBetrayalMegaFireball.MotionMode.STRAIGHT, aim_dir, mouth_pos, {"speed": 212.0})
+			# Introductory straight shot (~10% additional slowdown: 212 -> 190)
+			_spawn_pattern_fireball(BulletBetrayalMegaFireball.MotionMode.STRAIGHT, aim_dir, mouth_pos, {"speed": 190.0})
 		2:
-			# Twin Zigzag (~18% slower: 238 -> 196, wider stagger & smoother oscillation)
+			# Twin Zigzag (10-12% additional slowdown: 196 -> 174, wider wave stagger)
 			_spawn_pattern_fireball(BulletBetrayalMegaFireball.MotionMode.ZIGZAG, aim_dir, mouth_pos, {
-				"speed": 196.0, "wave_amplitude": 52.0, "wave_frequency": 4.8, "wave_phase": 0.0
+				"speed": 174.0, "wave_amplitude": 48.0, "wave_frequency": 4.4, "wave_phase": 0.0
 			})
-			_queue_delayed_event(0.34, func():
+			_queue_delayed_event(0.40, func():
 				var m := mouth_anchor.global_position if mouth_anchor else global_position
 				_spawn_pattern_fireball(BulletBetrayalMegaFireball.MotionMode.ZIGZAG, aim_dir, m, {
-					"speed": 196.0, "wave_amplitude": 52.0, "wave_frequency": 4.8, "wave_phase": PI
+					"speed": 174.0, "wave_amplitude": 48.0, "wave_frequency": 4.4, "wave_phase": PI
 				})
 			)
 		3:
-			# Spiral Inferno (~15% slower: 236 -> 200, wider center gap & stagger)
-			var offsets: Array[float] = [-0.36, -0.14, 0.14, 0.36]
+			# Spiral Inferno (~10% additional slowdown: 200 -> 180, wider center gap & stagger)
+			var offsets: Array[float] = [-0.38, -0.15, 0.15, 0.38]
 			var sweep_dir := 1.0 if (_attack_index % 2 == 0) else -1.0
 			for i in range(offsets.size()):
 				var ang := offsets[i] * sweep_dir
-				var turn := -0.28 * sweep_dir if i % 2 == 0 else 0.28 * sweep_dir
-				_queue_delayed_event(0.14 * float(i), func():
+				var turn := -0.25 * sweep_dir if i % 2 == 0 else 0.25 * sweep_dir
+				_queue_delayed_event(0.16 * float(i), func():
 					var m := mouth_anchor.global_position if mouth_anchor else global_position
 					_spawn_pattern_fireball(BulletBetrayalMegaFireball.MotionMode.SPIRAL, aim_dir.rotated(ang), m, {
-						"speed": 200.0, "angular_turn_rate": turn
+						"speed": 180.0, "angular_turn_rate": turn
 					})
 				)
 		4:
-			# Triple Burst (~15% slower: 265 -> 225, wider jump/duck lanes between bolts)
-			for ang in [-0.32, 0.0, 0.32]:
-				_spawn_pattern_fireball(BulletBetrayalMegaFireball.MotionMode.STRAIGHT, aim_dir.rotated(ang), mouth_pos, {"speed": 225.0})
+			# Triple Burst: noticeably wider spacing between projectiles ([-0.40, 0.0, 0.40])
+			for ang in [-0.40, 0.0, 0.40]:
+				_spawn_pattern_fireball(BulletBetrayalMegaFireball.MotionMode.STRAIGHT, aim_dir.rotated(ang), mouth_pos, {"speed": 212.0})
 		5:
-			# Hunter Flames (~15% slower: 218 -> 185, gentler steering: 1.25 -> 0.90 rad/s)
-			_spawn_pattern_fireball(BulletBetrayalMegaFireball.MotionMode.HOMING, aim_dir.rotated(-0.24), mouth_pos, {
-				"speed": 185.0, "target": active_player, "homing_turn_rate": 0.90, "homing_duration": 1.50
+			# Hunter Flames: reduced steering (0.90 -> 0.72 rad/s), 172 speed & wider twin stagger
+			_spawn_pattern_fireball(BulletBetrayalMegaFireball.MotionMode.HOMING, aim_dir.rotated(-0.26), mouth_pos, {
+				"speed": 172.0, "target": active_player, "homing_turn_rate": 0.72, "homing_duration": 1.38
 			})
-			_queue_delayed_event(0.36, func():
+			_queue_delayed_event(0.44, func():
 				var p := _get_active_player()
 				var m := mouth_anchor.global_position if mouth_anchor else global_position
 				var d := (p.global_position - m).normalized() if p else aim_dir
-				_spawn_pattern_fireball(BulletBetrayalMegaFireball.MotionMode.HOMING, d.rotated(0.24), m, {
-					"speed": 185.0, "target": p, "homing_turn_rate": 0.90, "homing_duration": 1.50
+				_spawn_pattern_fireball(BulletBetrayalMegaFireball.MotionMode.HOMING, d.rotated(0.26), m, {
+					"speed": 172.0, "target": p, "homing_turn_rate": 0.72, "homing_duration": 1.38
 				})
 			)
 		6:
-			# Rebound Hell (~15% slower: 244 -> 207, predictable bounce lifetime)
-			for ang in [-0.48, -0.06, 0.46]:
-				_spawn_pattern_fireball(BulletBetrayalMegaFireball.MotionMode.REBOUND, aim_dir.rotated(ang), mouth_pos, {
-					"speed": 207.0, "max_bounces": 2, "max_lifetime": 4.5
+			# Rebound Hell (~10% additional slowdown: 207 -> 186, outer orb slightly staggered)
+			_spawn_pattern_fireball(BulletBetrayalMegaFireball.MotionMode.REBOUND, aim_dir.rotated(-0.50), mouth_pos, {
+				"speed": 186.0, "max_bounces": 2, "max_lifetime": 4.3
+			})
+			_spawn_pattern_fireball(BulletBetrayalMegaFireball.MotionMode.REBOUND, aim_dir.rotated(-0.05), mouth_pos, {
+				"speed": 186.0, "max_bounces": 2, "max_lifetime": 4.3
+			})
+			_queue_delayed_event(0.14, func():
+				var m := mouth_anchor.global_position if mouth_anchor else global_position
+				_spawn_pattern_fireball(BulletBetrayalMegaFireball.MotionMode.REBOUND, aim_dir.rotated(0.48), m, {
+					"speed": 186.0, "max_bounces": 2, "max_lifetime": 4.3
 				})
+			)
 		7:
-			# Meteor Rain (~15% slower: 240 -> 204, longer 0.96s pillar warning & non-overlapping lane gaps)
-			_spawn_pattern_fireball(BulletBetrayalMegaFireball.MotionMode.STRAIGHT, aim_dir, mouth_pos, {"speed": 204.0})
+			# Meteor Rain: extended 1.18s warning telegraph & readable 268 meteor / 192 straight shot
+			_spawn_pattern_fireball(BulletBetrayalMegaFireball.MotionMode.STRAIGHT, aim_dir, mouth_pos, {"speed": 192.0})
 			var base_px: float = active_player.global_position.x if active_player else 680.0
-			_last_meteor_delay = 0.96
-			for strike_x in _compute_safe_meteor_columns(base_px, 175.0, 3):
-				_spawn_telegraphed_meteor(strike_x, 0.96, 285.0)
+			_last_meteor_delay = 1.18
+			for strike_x in _compute_safe_meteor_columns(base_px, 185.0, 3):
+				_spawn_telegraphed_meteor(strike_x, 1.18, 268.0)
 		8:
-			# Crossfire (~15% slower: 268 -> 228 boss / 248 -> 210 portal, wider stagger so shots don't pinch simultaneously)
-			_spawn_pattern_fireball(BulletBetrayalMegaFireball.MotionMode.STRAIGHT, aim_dir.rotated(-0.11), mouth_pos, {"speed": 228.0})
-			_spawn_pattern_fireball(BulletBetrayalMegaFireball.MotionMode.STRAIGHT, aim_dir.rotated(0.11), mouth_pos, {"speed": 228.0})
+			# Crossfire: increased stagger between boss shots -> Portal 1 (0.88s) -> Portal 2 (1.42s)
+			_spawn_pattern_fireball(BulletBetrayalMegaFireball.MotionMode.STRAIGHT, aim_dir.rotated(-0.11), mouth_pos, {"speed": 214.0})
+			_spawn_pattern_fireball(BulletBetrayalMegaFireball.MotionMode.STRAIGHT, aim_dir.rotated(0.11), mouth_pos, {"speed": 214.0})
 			var px: float = active_player.global_position.x if active_player else 680.0
 			var py: float = clampf(active_player.global_position.y if active_player else 760.0, 220.0, floor_surface_y - 16.0)
-			var flank_x: float = clampf(px - 310.0 if px > global_position.x else (px + 310.0 if px < 1060.0 else px - 310.0), 86.0, 1394.0)
-			if absf(flank_x - global_position.x) < 260.0:
+			var flank_x: float = clampf(px - 335.0 if px > global_position.x else (px + 335.0 if px < 1035.0 else px - 335.0), 86.0, 1394.0)
+			if absf(flank_x - global_position.x) < 280.0:
 				flank_x = 1380.0 if global_position.x < 740.0 else 96.0
 			var portal_dir := Vector2(signf(px - flank_x), 0.0)
 			if portal_dir.x == 0.0:
 				portal_dir = Vector2.LEFT
 			var low_lane_y := clampf(py - 12.0, 160.0, floor_surface_y - 26.0)
-			var alt_lane_y := clampf(low_lane_y - 98.0, 110.0, floor_surface_y - 124.0)
-			if low_lane_y - alt_lane_y < 88.0:
-				alt_lane_y = clampf(low_lane_y + 98.0, 160.0, floor_surface_y - 24.0)
-			_last_crossfire_delays = [0.72, 1.16]
-			_spawn_crossfire_portal(Vector2(flank_x, low_lane_y), portal_dir, 0.72, 210.0)
-			_spawn_crossfire_portal(Vector2(flank_x, alt_lane_y), portal_dir, 1.16, 210.0)
+			var alt_lane_y := clampf(low_lane_y - 108.0, 110.0, floor_surface_y - 134.0)
+			if low_lane_y - alt_lane_y < 100.0:
+				alt_lane_y = clampf(low_lane_y + 108.0, 160.0, floor_surface_y - 24.0)
+			_last_crossfire_delays = [0.88, 1.42]
+			_spawn_crossfire_portal(Vector2(flank_x, low_lane_y), portal_dir, 0.88, 194.0)
+			_spawn_crossfire_portal(Vector2(flank_x, alt_lane_y), portal_dir, 1.42, 194.0)
 		9:
-			# Dragon's Vortex (slower swirl 1.35 -> 1.05 & radial expansion 172 -> 142, cleaner center corridor)
+			# Dragon's Vortex: slower expansion (142 -> 124) & rotation (1.05 -> 0.86) to preserve open gaps
 			var vortex_center := mouth_pos
 			for k in range(6):
 				var angle_k := (TAU / 6.0) * float(k)
 				_spawn_pattern_fireball(BulletBetrayalMegaFireball.MotionMode.VORTEX, Vector2.from_angle(angle_k), vortex_center, {
 					"vortex_origin": vortex_center,
-					"vortex_radius": 30.0,
-					"vortex_radial_speed": 142.0,
-					"angular_turn_rate": 1.05,
+					"vortex_radius": 34.0,
+					"vortex_radial_speed": 124.0,
+					"angular_turn_rate": 0.86,
 					"vortex_angle": angle_k,
-					"max_lifetime": 4.4
+					"max_lifetime": 4.5
 				})
-			_queue_delayed_event(0.56, func():
+			_queue_delayed_event(0.68, func():
 				var p := _get_active_player()
 				var m := mouth_anchor.global_position if mouth_anchor else global_position
-				var d := (p.global_position - m).normalized() if p else aim_dir
-				_spawn_pattern_fireball(BulletBetrayalMegaFireball.MotionMode.STRAIGHT, d, m, {"speed": 232.0})
+				var d := ((p.global_position - m).normalized() if p else aim_dir).rotated(0.18)
+				_spawn_pattern_fireball(BulletBetrayalMegaFireball.MotionMode.STRAIGHT, d, m, {"speed": 214.0})
 			)
 		10:
-			# Last Inferno — intense layered survival with readable telegraphs and fair escape lanes
+			# Last Inferno: complex multi-layer finale with clear warnings & wide visible escape lanes
 			if _attack_index % 2 == 0:
 				_spawn_pattern_fireball(BulletBetrayalMegaFireball.MotionMode.ZIGZAG, aim_dir, mouth_pos, {
-					"speed": 214.0, "wave_amplitude": 52.0, "wave_frequency": 5.0, "wave_phase": 0.0
+					"speed": 194.0, "wave_amplitude": 48.0, "wave_frequency": 4.6, "wave_phase": 0.0
 				})
-				_spawn_pattern_fireball(BulletBetrayalMegaFireball.MotionMode.HOMING, aim_dir.rotated(0.36), mouth_pos, {
-					"speed": 190.0, "target": active_player, "homing_turn_rate": 0.92, "homing_duration": 1.48
+				_spawn_pattern_fireball(BulletBetrayalMegaFireball.MotionMode.HOMING, aim_dir.rotated(0.38), mouth_pos, {
+					"speed": 176.0, "target": active_player, "homing_turn_rate": 0.75, "homing_duration": 1.38
 				})
 				var p_x: float = active_player.global_position.x if active_player else 680.0
-				_last_meteor_delay = 0.90
-				for m_x in _compute_safe_meteor_columns(p_x, 165.0, 2):
-					_spawn_telegraphed_meteor(m_x, 0.90, 292.0)
+				_last_meteor_delay = 1.10
+				for m_x in _compute_safe_meteor_columns(p_x, 185.0, 2):
+					_spawn_telegraphed_meteor(m_x, 1.10, 272.0)
 			else:
 				var vortex_center := mouth_pos
 				for k in range(5):
 					var angle_k := (TAU / 5.0) * float(k) + float(_attack_index) * 0.25
 					_spawn_pattern_fireball(BulletBetrayalMegaFireball.MotionMode.VORTEX, Vector2.from_angle(angle_k), vortex_center, {
 						"vortex_origin": vortex_center,
-						"vortex_radius": 28.0,
-						"vortex_radial_speed": 146.0,
-						"angular_turn_rate": -1.02,
+						"vortex_radius": 32.0,
+						"vortex_radial_speed": 128.0,
+						"angular_turn_rate": -0.84,
 						"vortex_angle": angle_k,
-						"max_lifetime": 4.2
+						"max_lifetime": 4.3
 					})
-				_queue_delayed_event(0.46, func():
+				_queue_delayed_event(0.56, func():
 					var p := _get_active_player()
 					var m := mouth_anchor.global_position if mouth_anchor else global_position
 					var d := (p.global_position - m).normalized() if p else aim_dir
-					_spawn_pattern_fireball(BulletBetrayalMegaFireball.MotionMode.REBOUND, d.rotated(0.42), m, {
-						"speed": 210.0, "max_bounces": 2, "max_lifetime": 4.4
+					_spawn_pattern_fireball(BulletBetrayalMegaFireball.MotionMode.REBOUND, d.rotated(0.44), m, {
+						"speed": 190.0, "max_bounces": 2, "max_lifetime": 4.2
 					})
 				)
 
@@ -886,6 +927,7 @@ func clear_active_attacks() -> void:
 		throat_particles.emitting = false
 	_clear_aim_telegraph()
 	_post_launch_busy_timer = 0.0
+	_recovery_reposition_timer = 0.0
 	_pending_events.clear()
 	for node in _telegraph_nodes:
 		if is_instance_valid(node):
@@ -898,17 +940,17 @@ func clear_active_attacks() -> void:
 	_hatchling_arcs.clear()
 	_attack_subphase = 0
 	if not is_defeated:
-		_state_timer = 1.35
+		_state_timer = 1.40
 
 func reset_for_revive() -> void:
 	clear_active_attacks()
 	if is_defeated:
 		return
 	var active_player := _get_active_player()
-	if active_player and global_position.distance_to(active_player.global_position) < 280.0:
+	if active_player and global_position.distance_to(active_player.global_position) < 330.0:
 		global_position = _home_spawn_pos
 	_velocity = Vector2.ZERO
-	_state_timer = 1.35
+	_state_timer = 1.40
 
 func _on_armor_shield_area_entered(area: Area2D) -> void:
 	if not area or is_defeated:
