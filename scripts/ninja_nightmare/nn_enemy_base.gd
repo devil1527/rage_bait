@@ -27,6 +27,7 @@ const ENEMY_SHURIKEN_SCENE: PackedScene = preload("res://scenes/ninja_nightmare/
 @export var allow_diagonal_aim: bool = false
 @export var max_diagonal_deg: float = 34.0
 @export var allow_airborne_throw: bool = true
+@export var use_custom_combat_stats: bool = false
 
 # Rooftop jump / navigation parameters
 @export var jump_enabled: bool = false

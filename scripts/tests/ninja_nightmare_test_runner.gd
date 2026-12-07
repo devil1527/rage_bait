@@ -740,7 +740,7 @@ func test_star_rating_policy_without_checkpoints() -> void:
 	await _settle_frames(4)
 
 
-func _simulate_jump_arc(p: NinjaNightmarePlayer, start_pos: Vector2, use_double_jump: bool, dj_frame: int = 23, total_frames: int = 85) -> Vector2:
+func _simulate_jump_arc(p: NinjaNightmarePlayer, start_pos: Vector2, use_double_jump: bool, dj_frame: int = 23, run_before: int = 8, hold_right_after_jump: int = 55, total_frames: int = 92) -> Vector2:
 	p.global_position = start_pos
 	p.velocity = Vector2.ZERO
 	p.air_jumps_remaining = 1
@@ -752,7 +752,7 @@ func _simulate_jump_arc(p: NinjaNightmarePlayer, start_pos: Vector2, use_double_
 	await _settle_frames(4)
 
 	_press_action("move_right")
-	await _settle_frames(8)
+	await _settle_frames(run_before)
 	_press_action("jump")
 	var dj_fired := false
 
@@ -762,6 +762,8 @@ func _simulate_jump_arc(p: NinjaNightmarePlayer, start_pos: Vector2, use_double_
 			await get_tree().physics_frame
 			_press_action("jump")
 			dj_fired = true
+		if f == hold_right_after_jump:
+			_release_action("move_right")
 		await get_tree().physics_frame
 		if f > dj_frame + 6 and p.is_on_floor():
 			break
@@ -771,6 +773,44 @@ func _simulate_jump_arc(p: NinjaNightmarePlayer, start_pos: Vector2, use_double_
 	var result := p.global_position
 	await _settle_frames(2)
 	return result
+
+
+func _verify_jumpshot_kills_ambusher(p: NinjaNightmarePlayer, enemy: NinjaEnemyAmbusher, stand_pos: Vector2) -> bool:
+	p.global_position = stand_pos
+	p.facing_direction = 1
+	p._update_facing()
+	p.velocity = Vector2.ZERO
+	p.air_jumps_remaining = 1
+	p._shuriken_timer = 0.0
+	await _settle_frames(4)
+
+	# Flat standing shot MUST be blocked by the stone CoverWall (0 damage)
+	_press_action("shoot")
+	await _settle_frames(2)
+	_release_action("shoot")
+	for _i in range(18):
+		await get_tree().physics_frame
+	if enemy.is_dead:
+		return false
+
+	# Short-hop tap Jump + horizontal throw clears CoverWall and hits exposed face
+	p.shuriken_ammo = 10
+	p._shuriken_timer = 0.0
+	_press_action("jump")
+	for f in range(8):
+		if f == 2:
+			_release_action("jump")
+		if f == 5:
+			_press_action("shoot")
+			await get_tree().physics_frame
+			_release_action("shoot")
+		await get_tree().physics_frame
+	_release_action("jump")
+	for _i in range(28):
+		await get_tree().physics_frame
+		if enemy.is_dead:
+			break
+	return enemy.is_dead and p.shuriken_ammo == 9
 
 
 func test_stage2_platforming_double_jump_and_enemy_restrictions() -> void:
@@ -813,7 +853,7 @@ func test_stage2_platforming_double_jump_and_enemy_restrictions() -> void:
 	# Stress-test Stage 2 enemies across 180 physics frames -> zero jumping, zero gap falls, zero fallback teleports
 	for e in enemies:
 		(e as NinjaEnemyBase)._peace_timer = 0.2
-	for x_view in [200.0, 520.0, 820.0, 1620.0, 2000.0, 3110.0]:
+	for x_view in [160.0, 840.0, 1280.0, 2000.0, 3140.0, 3750.0]:
 		p.global_position = Vector2(x_view, 280.0)
 		await _settle_frames(30)
 	var all_stayed_put := true
@@ -821,41 +861,63 @@ func test_stage2_platforming_double_jump_and_enemy_restrictions() -> void:
 		var en := e as NinjaEnemyBase
 		if en.is_dead or not en.is_on_floor() or en.recovery_count > 0 or en._is_airborne_jump:
 			all_stayed_put = false
-	assert_true(all_stayed_put, "Across 180 active frames in Stage 2, ALL 10 enemies stay strictly on assigned roofs with 0 jumps & 0 falls")
+	assert_true(all_stayed_put, "Across 180 active frames in Medium-Hard Stage 2, ALL 10 enemies stay strictly on assigned roofs with 0 jumps & 0 falls")
 
 	for e in enemies:
 		(e as NinjaEnemyBase)._peace_timer = 999.0
 		(e as NinjaEnemyBase).global_position = (e as NinjaEnemyBase)._spawn_pos
 
-	# Challenge 1: High Stone Wall #1 (Bldg2 top=398 -> Bldg3 top=266, Δy=132px)
-	var fail1 := await _simulate_jump_arc(p, Vector2(540.0, 381.0), false, 23, 60)
-	assert_true(fail1.y > 260.0 and fail1.x < 690.0, "High Wall #1 cannot be cleared with single jump alone (pos=%s)" % str(fail1))
-	var pass1 := await _simulate_jump_arc(p, Vector2(540.0, 381.0), true, 23, 90)
-	assert_true(p.is_on_floor() and pass1.x >= 690.0 and pass1.y <= 255.0, "High Wall #1 clears cleanly onto Bldg3 with double jump (pos=%s)" % str(pass1))
+	# Challenge 1: Wall #1 (Bldg1 top=414 -> Bldg2a 288..418, top=292, +122px UP)
+	var fail1 := await _simulate_jump_arc(p, Vector2(170.0, 397.0), false, 23, 8, 50, 60)
+	assert_true(not (p.is_on_floor() and fail1.x >= 288.0 and fail1.y <= 280.0), "Wall #1 cannot be cleared with single jump (pos=%s)" % str(fail1))
+	var pass1 := await _simulate_jump_arc(p, Vector2(165.0, 397.0), true, 23, 8, 36, 90)
+	assert_true(p.is_on_floor() and pass1.x >= 288.0 and pass1.x <= 418.0 and pass1.y <= 280.0, "Wall #1 double jump lands on Bldg2a (pos=%s)" % str(pass1))
 
-	# Challenge 2: Shattered Broken-Span Gap (Bldg3 top=266, right=950 -> narrow Bldg4a 1184..1276, top=238, Δx=234px)
-	var fail2 := await _simulate_jump_arc(p, Vector2(880.0, 249.0), false, 23, 70)
-	assert_true(not (p.is_on_floor() and fail2.x >= 1180.0 and fail2.y <= 228.0), "Broken Span gap (234px) unreachable with single jump (pos=%s)" % str(fail2))
-	var pass2 := await _simulate_jump_arc(p, Vector2(860.0, 249.0), true, 24, 95)
-	assert_true(p.is_on_floor() and pass2.x >= 1180.0 and pass2.x <= 1280.0 and pass2.y <= 228.0, "Double jump lands accurately onto narrow Bldg4a_BrokenSpan (pos=%s)" % str(pass2))
+	# Challenge 2: Consecutive Narrow Fracture #2 (Bldg2a -> Bldg2b 598..680, top=260, 180px gap + 32px up)
+	var fail2 := await _simulate_jump_arc(p, Vector2(360.0, 275.0), false, 23, 8, 55, 70)
+	assert_true(not (p.is_on_floor() and fail2.x >= 598.0 and fail2.x <= 680.0 and fail2.y <= 250.0), "Consecutive Fracture #2 unreachable on single jump (pos=%s)" % str(fail2))
+	var pass2 := await _simulate_jump_arc(p, Vector2(365.0, 275.0), true, 23, 8, 56, 95)
+	assert_true(p.is_on_floor() and pass2.x >= 598.0 and pass2.x <= 680.0 and pass2.y <= 250.0, "Double jump lands cleanly on 82px Narrow Fracture (pos=%s)" % str(pass2))
 
-	# Challenge 3: Tall Watchtower Stone Wall #2 (Bldg6 top=344 -> Bldg7 top=212, Δy=132px)
-	var fail3 := await _simulate_jump_arc(p, Vector2(2025.0, 327.0), false, 23, 60)
-	assert_true(fail3.y > 210.0 and fail3.x < 2137.0, "High Wall #2 cannot be cleared with single jump (pos=%s)" % str(fail3))
-	var pass3 := await _simulate_jump_arc(p, Vector2(2015.0, 327.0), true, 23, 90)
-	assert_true(p.is_on_floor() and pass3.x >= 2137.0 and pass3.y <= 200.0, "High Wall #2 clears cleanly onto Bldg7 with double jump (pos=%s)" % str(pass3))
+	# Challenge 3: Broken Spire #3 (Bldg5 -> Bldg6a 1584..1658, top=304) + Wall #2 (Bldg6b 1720..1850, top=178)
+	var fail3 := await _simulate_jump_arc(p, Vector2(1335.0, 335.0), false, 23, 8, 55, 70)
+	assert_true(not (p.is_on_floor() and fail3.x >= 1584.0 and fail3.y <= 292.0), "Broken Spire #3 unreachable on single jump (pos=%s)" % str(fail3))
+	var pass3 := await _simulate_jump_arc(p, Vector2(1335.0, 335.0), true, 23, 8, 60, 95)
+	assert_true(p.is_on_floor() and pass3.x >= 1584.0 and pass3.x <= 1658.0 and pass3.y <= 292.0, "Double jump sticks narrow 74px Broken Spire #3 (pos=%s)" % str(pass3))
 
-	# Challenge 4: Narrow Perch to Broken Ridge Climb (Bldg8a top=326 -> Bldg8b 2826..2938, top=200, Δy=126px, Δx=134px)
-	var fail4 := await _simulate_jump_arc(p, Vector2(2614.0, 309.0), false, 22, 65)
-	assert_true(not (p.is_on_floor() and fail4.x >= 2820.0 and fail4.y <= 188.0), "Broken Ridge climb from narrow perch unreachable on single jump (pos=%s)" % str(fail4))
-	var pass4 := await _simulate_jump_arc(p, Vector2(2614.0, 309.0), true, 22, 95)
-	assert_true(p.is_on_floor() and pass4.x >= 2822.0 and pass4.x <= 2942.0 and pass4.y <= 190.0, "Double jump lands safely onto narrow Bldg8b_BrokenRidge (pos=%s)" % str(pass4))
+	var fail4 := await _simulate_jump_arc(p, Vector2(1612.0, 287.0), false, 22, 6, 45, 65)
+	assert_true(not (p.is_on_floor() and fail4.x >= 1720.0 and fail4.y <= 168.0), "Consecutive Wall #2 unreachable on single jump (pos=%s)" % str(fail4))
+	var pass4 := await _simulate_jump_arc(p, Vector2(1605.0, 287.0), true, 22, 6, 36, 92)
+	assert_true(p.is_on_floor() and pass4.x >= 1720.0 and pass4.x <= 1850.0 and pass4.y <= 168.0, "Consecutive double jump scales High Tower Wall #2 off narrow spire (pos=%s)" % str(pass4))
 
-	# Challenge 5: Citadel Wall #3 (Bldg9b top=360 -> Bldg10 top=240, Δy=120px)
-	var fail5 := await _simulate_jump_arc(p, Vector2(3370.0, 343.0), false, 23, 60)
-	assert_true(fail5.y > 235.0 and fail5.x < 3485.0, "Citadel Wall #3 cannot be cleared with single jump (pos=%s)" % str(fail5))
-	var pass5 := await _simulate_jump_arc(p, Vector2(3370.0, 343.0), true, 23, 90)
-	assert_true(p.is_on_floor() and pass5.x >= 3485.0 and pass5.y <= 228.0, "Citadel Wall #3 clears cleanly onto Bldg10 with double jump (pos=%s)" % str(pass5))
+	# Challenge 4: Courtyard climb to Bldg7c_FiringSpur (2149..2235, top=236)
+	var pass5 := await _simulate_jump_arc(p, Vector2(2096.0, 309.0), true, 18, 2, 26, 85)
+	assert_true(p.is_on_floor() and pass5.x >= 2149.0 and pass5.x <= 2235.0 and pass5.y <= 225.0, "Player scales onto elevated Bldg7c_FiringSpur cleanly (pos=%s)" % str(pass5))
+
+	# Challenge 5: SplitBeam (206px gap) -> SkyWall #3 (+126px climb)
+	var fail6 := await _simulate_jump_arc(p, Vector2(2360.0, 237.0), false, 23, 6, 60, 75)
+	assert_true(not (p.is_on_floor() and fail6.x >= 2606.0 and fail6.y <= 275.0), "206px SplitBeam chasm unreachable on single jump (pos=%s)" % str(fail6))
+	var pass6 := await _simulate_jump_arc(p, Vector2(2355.0, 237.0), true, 24, 8, 60, 95)
+	assert_true(p.is_on_floor() and pass6.x >= 2606.0 and pass6.x <= 2682.0 and pass6.y <= 275.0, "Double jump lands cleanly on narrow 76px SplitBeam (pos=%s)" % str(pass6))
+
+	var fail7 := await _simulate_jump_arc(p, Vector2(2626.0, 269.0), false, 22, 6, 45, 65)
+	assert_true(not (p.is_on_floor() and fail7.x >= 2780.0 and fail7.y <= 150.0), "SkyWall #3 unreachable on single jump (pos=%s)" % str(fail7))
+	var pass7 := await _simulate_jump_arc(p, Vector2(2616.0, 269.0), true, 22, 7, 45, 92)
+	assert_true(p.is_on_floor() and pass7.x >= 2780.0 and pass7.x <= 2928.0 and pass7.y <= 150.0, "Consecutive double jump scales SkyWall #3 off 76px beam (pos=%s)" % str(pass7))
+
+	# Challenge 6: BrokenArch (78px) + CitadelBastion Wall #4 (+120px climb)
+	var fail8 := await _simulate_jump_arc(p, Vector2(3258.0, 313.0), false, 23, 6, 55, 70)
+	assert_true(not (p.is_on_floor() and fail8.x >= 3469.0 and fail8.y <= 254.0), "BrokenArch leap unreachable on single jump (pos=%s)" % str(fail8))
+	var pass8 := await _simulate_jump_arc(p, Vector2(3254.0, 313.0), true, 23, 7, 54, 95)
+	assert_true(p.is_on_floor() and pass8.x >= 3469.0 and pass8.x <= 3547.0 and pass8.y <= 254.0, "Double jump lands cleanly on 78px BrokenArch (pos=%s)" % str(pass8))
+
+	var fail9 := await _simulate_jump_arc(p, Vector2(3770.0, 295.0), false, 23, 7, 45, 65)
+	assert_true(not (p.is_on_floor() and fail9.x >= 3869.0 and fail9.y <= 182.0), "CitadelBastion Wall #4 unreachable on single jump (pos=%s)" % str(fail9))
+	var pass9 := await _simulate_jump_arc(p, Vector2(3755.0, 295.0), true, 23, 8, 42, 92)
+	assert_true(p.is_on_floor() and pass9.x >= 3869.0 and pass9.x <= 4019.0 and pass9.y <= 182.0, "CitadelBastion Wall #4 double jump scales cleanly (pos=%s)" % str(pass9))
+
+	var pass10 := await _simulate_jump_arc(p, Vector2(4145.0, 247.0), false, 23, 7, 42, 70)
+	assert_true(p.is_on_floor() and pass10.x >= 4259.0 and pass10.x <= 4340.0 and pass10.y <= 190.0, "Ascent onto final Bldg12_ElevatedShrineKeep succeeds (pos=%s)" % str(pass10))
 
 	lvl.queue_free()
 	await _settle_frames(4)
@@ -880,7 +942,7 @@ func test_stage2_shadow_ambusher_states_and_face_vulnerability() -> void:
 	assert_true(amb1.cover_hint != null and amb1.cover_hint.visible, "HIDDEN state reveals subtle cover clue to player")
 
 	# 2. Fair start & full automated 4-state cycle over real physics frames (HIDDEN -> PEEKING -> ATTACKING -> DUCKING -> HIDDEN)
-	p.global_position = Vector2(1476.0, 309.0)
+	p.global_position = Vector2(1054.0, 317.0)
 	amb1._peace_timer = 0.0
 	var seen_states: Array[int] = [amb1.current_state]
 	var proj_stats := {"shots": 0, "last_y": 999.0}
@@ -902,7 +964,14 @@ func test_stage2_shadow_ambusher_states_and_face_vulnerability() -> void:
 	assert_true(seen_states.has(NinjaEnemyAmbusher.AmbusherState.PEEKING), "Shadow Ambusher transitions cleanly to State B (PEEKING)")
 	assert_true(seen_states.has(NinjaEnemyAmbusher.AmbusherState.ATTACKING), "Shadow Ambusher transitions cleanly to State C (ATTACKING)")
 	assert_true(seen_states.has(NinjaEnemyAmbusher.AmbusherState.DUCKING), "Shadow Ambusher transitions cleanly to State D (DUCKING)")
-	assert_true(int(proj_stats["shots"]) >= 1 and float(proj_stats["last_y"]) < 320.0, "Shadow Ambusher fires visible projectile cleanly above cover during ATTACKING cycle")
+	assert_true(int(proj_stats["shots"]) >= 1 and float(proj_stats["last_y"]) < 328.0, "Shadow Ambusher fires visible projectile cleanly above cover during ATTACKING cycle")
+	assert_true(amb1.hidden_duration_jitter > 0.0 and amb1.peek_duration <= 0.72 and amb1.attack_duration <= 0.65, "Stage 2 Ambushers use tightened & varied Medium-Hard timing cycles")
+
+	# Verify Elevated Ambusher_2 downward cover aim cleanly fires when approached from courtyard below
+	var amb2 := lvl.enemies_container.get_node("EnemyAmbusher_2") as NinjaEnemyAmbusher
+	assert_true(amb2.elevated_aim_enabled, "Elevated Ambusher_2 enables bounded downward turret aim")
+	var elev_aim := amb2._compute_ambusher_aim_direction(p)
+	assert_true(elev_aim.y >= 0.0 and elev_aim.length() > 0.9, "Elevated aim produces valid clear downward vector above parapet")
 
 	# Wait to confirm cycle repeats (HIDDEN -> PEEKING again)
 	var repeated := false
@@ -920,7 +989,7 @@ func test_stage2_shadow_ambusher_states_and_face_vulnerability() -> void:
 	await _settle_frames(2)
 	var wall_shot := shur_scene.instantiate() as NinjaShuriken
 	lvl.add_child(wall_shot)
-	wall_shot.setup(Vector2.RIGHT, Vector2(1540.0, 332.0)) # level of CoverWall_1 (1606, 332)
+	wall_shot.setup(Vector2.RIGHT, Vector2(1210.0, 340.0)) # level of CoverWall_1 (1280, 340)
 	for _f in range(20):
 		await get_tree().physics_frame
 		if not is_instance_valid(wall_shot):
@@ -945,43 +1014,45 @@ func test_stage2_shadow_ambusher_states_and_face_vulnerability() -> void:
 	await _settle_frames(2)
 	var high_miss := shur_scene.instantiate() as NinjaShuriken
 	lvl.add_child(high_miss)
-	high_miss.setup(Vector2.RIGHT, Vector2(1494.0, 309.0))
+	high_miss.setup(Vector2.RIGHT, Vector2(1180.0, 317.0))
 	for _f in range(20):
 		await get_tree().physics_frame
 	assert_true(not amb1.is_dead, "Shot over wall while HIDDEN causes 0 damage")
 
-	# 6. Exposed face shots during PEEKING / ATTACKING from all 5 Stage 2 vantage points each kill in 1 hit!
-	var firing_pairs := [
-		["EnemyAmbusher_1", Vector2(1476.0, 309.0)],
-		["EnemyAmbusher_2", Vector2(2280.0, 195.0)],
-		["EnemyAmbusher_3", Vector2(3210.0, 325.0)],
-		["EnemyAmbusher_4", Vector2(3630.0, 223.0)],
-		["EnemyAmbusher_5", Vector2(3920.0, 193.0)],
-	]
-	for pair_idx in range(firing_pairs.size()):
-		var a_name: String = firing_pairs[pair_idx][0]
-		var fire_pos: Vector2 = firing_pairs[pair_idx][1]
+	# 6. Exposed face shots during PEEKING / ATTACKING from ALL 5 Ambushers (narrow ledge + elevated spur + Jump-Shots)
+	for pair_cfg in [
+		["EnemyAmbusher_1", Vector2(1054.0, 317.0), false],
+		["EnemyAmbusher_2", Vector2(2192.0, 219.0), false],
+		["EnemyAmbusher_3", Vector2(3170.0, 313.0), true],
+		["EnemyAmbusher_4", Vector2(4115.0, 247.0), true],
+		["EnemyAmbusher_5", Vector2(4304.0, 183.0), true],
+	]:
+		var a_name: String = pair_cfg[0]
+		var fire_pos: Vector2 = pair_cfg[1]
+		var needs_jump_shot: bool = pair_cfg[2]
 		var enemy_amb := lvl.enemies_container.get_node(a_name) as NinjaEnemyAmbusher
 		enemy_amb.set_physics_process(false)
-		var state_mode := NinjaEnemyAmbusher.AmbusherState.PEEKING if pair_idx % 2 == 0 else NinjaEnemyAmbusher.AmbusherState.ATTACKING
-		enemy_amb.advance_state_for_test(state_mode, p)
+		enemy_amb.advance_state_for_test(NinjaEnemyAmbusher.AmbusherState.PEEKING if not needs_jump_shot else NinjaEnemyAmbusher.AmbusherState.ATTACKING, p)
 		enemy_amb.facing_direction = -1
 		enemy_amb._update_facing()
 		await _settle_frames(2)
 
-		p.global_position = fire_pos
-		p.facing_direction = 1
-		p._update_facing()
-		p.shuriken_ammo = 10
-		p._shuriken_timer = 0.0
-		_press_action("shoot")
-		await get_tree().physics_frame
-		_release_action("shoot")
-		for _f in range(32):
+		if needs_jump_shot:
+			assert_true(await _verify_jumpshot_kills_ambusher(p, enemy_amb, fire_pos), "%s blocks flat shot on CoverWall & dies in 1 timed Jump-Shot" % a_name)
+		else:
+			p.global_position = fire_pos
+			p.facing_direction = 1
+			p._update_facing()
+			p.shuriken_ammo = 10
+			p._shuriken_timer = 0.0
+			_press_action("shoot")
 			await get_tree().physics_frame
-			if enemy_amb.is_dead:
-				break
-		assert_true(enemy_amb.is_dead and p.shuriken_ammo == 9, "%s exposed face killed cleanly in 1 standing shuriken hit from vantage %s" % [a_name, str(fire_pos)])
+			_release_action("shoot")
+			for _f in range(32):
+				await get_tree().physics_frame
+				if enemy_amb.is_dead:
+					break
+			assert_true(enemy_amb.is_dead and p.shuriken_ammo == 9, "%s exposed face killed cleanly in 1 standing shuriken hit from vantage %s" % [a_name, str(fire_pos)])
 
 	lvl.queue_free()
 	await _settle_frames(4)
@@ -1055,10 +1126,10 @@ func test_stage2_death_revive_full_retry_and_progression() -> void:
 	amb1.take_hit(1)
 	lvl.enemies_container.get_node("EnemyPatrol_1").take_hit(1)
 
-	# Anchor safely at Bldg4a_BrokenSpan or Bldg4_SniperLedge then die
-	p.global_position = Vector2(1440.0, 309.0)
+	# Anchor safely at Bldg4_CrackedLedge then die
+	p.global_position = Vector2(1054.0, 317.0)
 	await _settle_frames(12)
-	p.global_position = Vector2(1800.0, 505.0)
+	p.global_position = Vector2(1480.0, 505.0)
 	p.take_damage(1)
 	await get_tree().create_timer(0.45).timeout
 	assert_true(hud.death_overlay.visible, "Stage 2 DeathOverlay opens immediately after death (no checkpoints)")

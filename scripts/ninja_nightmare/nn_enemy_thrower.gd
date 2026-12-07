@@ -17,9 +17,10 @@ var _tex_windup: Texture2D
 
 func _ready() -> void:
 	throw_enabled = true
-	throw_cooldown = 1.90
-	throw_windup_duration = 0.42
-	shuriken_speed = 250.0
+	if not use_custom_combat_stats:
+		throw_cooldown = 1.90
+		throw_windup_duration = 0.42
+		shuriken_speed = 250.0
 	allow_diagonal_aim = true
 	max_diagonal_deg = 38.0
 	allow_airborne_throw = true

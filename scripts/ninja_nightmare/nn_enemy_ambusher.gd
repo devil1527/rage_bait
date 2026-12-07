@@ -20,18 +20,24 @@ enum AmbusherState {
 
 @export var initial_hidden_delay: float = 0.75
 @export var hidden_duration: float = 1.45
+@export var hidden_duration_jitter: float = 0.0
 @export var peek_duration: float = 0.95
+@export var peek_duration_jitter: float = 0.0
 @export var attack_duration: float = 0.85
 @export var duck_duration: float = 0.26
 @export var throw_release_delay: float = 0.16
 @export var rise_transition_time: float = 0.28
 @export var telegraph_lead_time: float = 0.36
+@export var elevated_aim_enabled: bool = false
 @export var standby_aggro_when_out_of_range: bool = false
 
 var current_state: AmbusherState = AmbusherState.HIDDEN
 var peek_progress: float = 0.0
+var last_hidden_wait: float = 0.0
+var last_peek_duration: float = 0.95
 
 var _state_timer: float = 0.0
+var _active_peek_duration: float = 0.95
 var _attack_has_fired: bool = false
 var _hidden_hint_pulse: float = 0.0
 var _has_engaged_once: bool = false
@@ -52,10 +58,15 @@ func _ready() -> void:
 	jump_enabled = false
 	throw_enabled = false
 	allow_airborne_throw = false
-	allow_diagonal_aim = false
-	shuriken_speed = 228.0
-	detection_range = 340.0
-	vertical_aggro_tolerance = 110.0
+	allow_diagonal_aim = elevated_aim_enabled
+	if max_diagonal_deg == 34.0:
+		max_diagonal_deg = 24.0
+	if shuriken_speed == 240.0:
+		shuriken_speed = 228.0
+	if detection_range == 360.0:
+		detection_range = 340.0
+	if vertical_aggro_tolerance == 145.0:
+		vertical_aggro_tolerance = 128.0
 	super._ready()
 
 	_tex_hidden = load("res://assets/sprites/nn_enemy_ambusher_hidden.png")
@@ -199,12 +210,12 @@ func _step_state_machine(delta: float, player: Node2D, player_in_zone: bool) -> 
 			_sync_face_hurtbox_position()
 			_set_face_vulnerable(peek_progress >= 0.50)
 
-			var time_left := peek_duration - _state_timer
+			var time_left := _active_peek_duration - _state_timer
 			if alert_icon:
 				alert_icon.visible = (time_left <= telegraph_lead_time)
 				alert_icon.position.y = sprite.position.y - 26.0 if sprite else -29.0
 
-			if _state_timer >= peek_duration:
+			if _state_timer >= _active_peek_duration:
 				_enter_attacking_state(player)
 
 		AmbusherState.ATTACKING:
@@ -220,7 +231,7 @@ func _step_state_machine(delta: float, player: Node2D, player_in_zone: bool) -> 
 				if alert_icon:
 					alert_icon.visible = false
 				if player and is_instance_valid(player) and player.get("is_alive") == true:
-					var aim_dir := Vector2(1.0 if player.global_position.x >= global_position.x else -1.0, 0.0)
+					var aim_dir := _compute_ambusher_aim_direction(player)
 					_fire_enemy_shuriken(aim_dir)
 				else:
 					_fire_enemy_shuriken(Vector2(float(facing_direction), 0.0))
@@ -239,13 +250,32 @@ func _step_state_machine(delta: float, player: Node2D, player_in_zone: bool) -> 
 			# Protect face as soon as head drops back down behind cover rim
 			_set_face_vulnerable(peek_progress >= 0.55)
 			if frac >= 1.0:
-				_enter_hidden_state(hidden_duration)
+				var next_wait := hidden_duration
+				if hidden_duration_jitter > 0.0:
+					next_wait = maxf(0.45, hidden_duration + randf_range(-hidden_duration_jitter, hidden_duration_jitter))
+				_enter_hidden_state(next_wait)
+
+
+func _compute_ambusher_aim_direction(player: Node2D) -> Vector2:
+	var origin := _get_throw_origin()
+	var diff := player.global_position - origin
+	var horiz_dir := 1.0 if diff.x >= 0.0 else -1.0
+	if not elevated_aim_enabled or absf(diff.x) < 36.0:
+		return Vector2(horiz_dir, 0.0)
+	# Aim fairly across cover parapet without dipping steeply into the parapet coping
+	var max_down := deg_to_rad(max_diagonal_deg)
+	var raw_ang := clampf(atan2(diff.y, absf(diff.x)), -0.10, max_down)
+	var candidate := Vector2(cos(raw_ang) * horiz_dir, sin(raw_ang)).normalized()
+	if _has_clear_throw_corridor(candidate):
+		return candidate
+	return Vector2(horiz_dir, 0.0)
 
 
 func _enter_hidden_state(wait_seconds: float) -> void:
 	current_state = AmbusherState.HIDDEN
 	peek_progress = 0.0
-	_state_timer = maxf(0.1, wait_seconds)
+	last_hidden_wait = maxf(0.1, wait_seconds)
+	_state_timer = last_hidden_wait
 	_attack_has_fired = false
 	_set_face_vulnerable(false)
 	if sprite:
@@ -263,6 +293,11 @@ func _enter_peeking_state() -> void:
 	current_state = AmbusherState.PEEKING
 	peek_progress = 0.0
 	_state_timer = 0.0
+	var p_dur := peek_duration
+	if peek_duration_jitter > 0.0:
+		p_dur = maxf(0.40, peek_duration + randf_range(-peek_duration_jitter, peek_duration_jitter))
+	_active_peek_duration = p_dur
+	last_peek_duration = p_dur
 	_attack_has_fired = false
 	_set_face_vulnerable(false)
 	if sprite:
