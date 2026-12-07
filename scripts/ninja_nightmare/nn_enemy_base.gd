@@ -367,12 +367,16 @@ func _compute_aim_direction(player: Node2D) -> Vector2:
 	return Vector2(cos(clamped_rad) * horiz_dir, sin(clamped_rad)).normalized()
 
 
+func _get_throw_origin() -> Vector2:
+	return global_position + Vector2(0.0, -4.0)
+
+
 func _has_clear_throw_corridor(aim_dir: Vector2) -> bool:
 	var space := get_world_2d().direct_space_state if get_world_2d() else null
 	if not space:
 		return true
 	var horiz := 1.0 if aim_dir.x >= 0.0 else -1.0
-	var shoulder := global_position + Vector2(0.0, -4.0)
+	var shoulder := _get_throw_origin()
 	var spawn_world := shoulder + Vector2(18.0 * horiz, 0.0)
 	var wall_check := PhysicsRayQueryParameters2D.create(shoulder, spawn_world + aim_dir * 20.0, 2)
 	var hit := space.intersect_ray(wall_check)
@@ -401,7 +405,7 @@ func _fire_enemy_shuriken(aim_dir: Vector2) -> Area2D:
 		facing_direction = horiz
 		_update_facing()
 
-	var spawn_pos: Vector2 = global_position + Vector2(18.0 * horiz, -4.0)
+	var spawn_pos: Vector2 = _get_throw_origin() + Vector2(18.0 * horiz, 0.0)
 	if not _has_clear_throw_corridor(aim_dir):
 		return null
 
@@ -671,6 +675,14 @@ func _finalize_enemy_movement(delta: float) -> void:
 	_enforce_grounded_rooftop_containment(delta)
 	move_and_slide()
 	_check_and_recover_from_unexpected_fall()
+
+
+func try_receive_shuriken_hit(damage: int = 1, _hit_part: Node = null) -> int:
+	## Return codes: 1 = hit/killed enemy, 0 = blocked by cover/protected armor (stop shuriken), -1 = pass through.
+	if is_dead:
+		return -1
+	take_hit(damage)
+	return 1
 
 
 func take_hit(damage: int = 1) -> void:

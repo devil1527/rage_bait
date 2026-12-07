@@ -530,10 +530,156 @@ def create_environment_and_props() -> None:
 	pg.save(SPRITES_DIR / "nn_pagoda_mid.png")
 
 
+def _draw_ambusher_frame(mode: str) -> Image.Image:
+	"""28x40 Shadow Ambusher facing RIGHT (mirrors cleanly via flip_h = facing < 0).
+	Cover parapet top sits cleanly at PNG y=16 (when Sprite2D is at (0, -3) and node at roof_y-17).
+	In 'peek' and 'attack', the exposed head/face box spans x=8..19, y=2..13 matching 10x10 FaceHurtbox.
+	In 'hidden' and 'duck', body/head crouch safely below cover at y=20..39.
+	"""
+	img = Image.new("RGBA", (28, 40), (0, 0, 0, 0))
+	d = ImageDraw.Draw(img)
+
+	outline = (10, 10, 18, 255)
+	cowl = (28, 22, 48, 255)
+	armor = (44, 34, 72, 255)
+	trim = (214, 46, 98, 255)
+	trim_hi = (255, 110, 152, 255)
+	skin = (224, 178, 148, 255)
+	eye_glow = (255, 72, 134, 255) if mode != "attack" else (255, 220, 96, 255)
+
+	if mode == "hidden":
+		# Crouched deep behind 24px cover wall (y=20..39), plus faint headband tail whisper at y=15..19
+		d.line([(6, 15), (10, 19)], fill=(190, 42, 82, 210), width=2)
+		d.line([(4, 17), (8, 20)], fill=(138, 28, 62, 190), width=1)
+		d.rectangle([8, 21, 19, 31], fill=cowl, outline=outline)
+		d.rectangle([8, 23, 19, 25], fill=trim)
+		d.rectangle([7, 30, 20, 39], fill=armor, outline=outline)
+		return img
+
+	if mode == "duck":
+		# Dropping quickly down into cover with trailing scarf blur
+		d.line([(9, 10), (4, 16)], fill=trim_hi, width=2)
+		d.line([(12, 12), (8, 18)], fill=trim, width=2)
+		d.rectangle([8, 18, 19, 28], fill=cowl, outline=outline)
+		d.rectangle([8, 20, 19, 22], fill=trim)
+		d.rectangle([13, 23, 18, 25], fill=(24, 14, 24, 255))
+		d.point((16, 24), fill=eye_glow)
+		d.rectangle([7, 28, 20, 39], fill=armor, outline=outline)
+		return img
+
+	# PEEK & ATTACK poses: head & exposed face cleanly risen above cover (x=8..19, y=2..13)
+	d.line([(8, 6), (3, 9 if mode == "peek" else 7)], fill=trim, width=2)
+	d.line([(7, 8), (2, 12 if mode == "peek" else 9)], fill=trim_hi, width=1)
+
+	d.rectangle([8, 2, 19, 13], fill=cowl, outline=outline)
+	d.rectangle([8, 4, 19, 6], fill=trim)
+	d.rectangle([11, 7, 18, 11], fill=skin if mode == "attack" else (196, 152, 128, 255))
+	d.rectangle([12, 8, 18, 10], fill=(28, 18, 34, 255))
+	d.point((15, 9), fill=eye_glow)
+	d.point((16, 9), fill=eye_glow)
+	d.point((17, 9), fill=(255, 244, 210, 255) if mode == "attack" else eye_glow)
+	d.rectangle([9, 11, 19, 13], fill=armor)
+
+	# Protected armored torso & crouched lower legs behind parapet cover (y=14..39)
+	d.rectangle([8, 14, 19, 28], fill=armor, outline=outline)
+	d.rectangle([8, 24, 19, 26], fill=trim)
+	d.rectangle([9, 28, 13, 39], fill=cowl, outline=outline)
+	d.rectangle([15, 28, 19, 39], fill=cowl, outline=outline)
+
+	if mode == "attack":
+		d.rectangle([17, 9, 22, 14], fill=armor, outline=outline)
+		d.ellipse([20, 4, 26, 10], fill=(255, 92, 82, 255), outline=(255, 228, 148, 255))
+		d.point((23, 7), fill=(255, 252, 220, 255))
+	else:
+		d.rectangle([16, 15, 21, 18], fill=cowl, outline=outline)
+		d.rectangle([19, 15, 21, 17], fill=trim_hi)
+
+	return img
+
+
+def create_stage2_broken_rooftops_assets() -> None:
+	# 1. Shadow Ambusher 4-state sprites (28x40)
+	_draw_ambusher_frame("hidden").save(SPRITES_DIR / "nn_enemy_ambusher_hidden.png")
+	_draw_ambusher_frame("peek").save(SPRITES_DIR / "nn_enemy_ambusher_peek.png")
+	_draw_ambusher_frame("attack").save(SPRITES_DIR / "nn_enemy_ambusher_attack.png")
+	_draw_ambusher_frame("duck").save(SPRITES_DIR / "nn_enemy_ambusher_duck.png")
+
+	# 2. Broken / Cracked Kawara Rooftop Tile (64x28)
+	bt = Image.new("RGBA", (64, 28), (0, 0, 0, 0))
+	dbt = ImageDraw.Draw(bt)
+	dbt.rectangle([0, 3, 63, 21], fill=(26, 31, 52, 255), outline=(11, 13, 24, 255))
+	dbt.rectangle([0, 0, 63, 4], fill=(54, 68, 100, 255))
+	dbt.line([(0, 0), (63, 0)], fill=(148, 208, 242, 255))
+	dbt.line([(0, 1), (22, 1)], fill=(92, 140, 186, 255))
+	dbt.rectangle([23, 0, 27, 4], fill=(20, 24, 42, 255))
+	dbt.line([(28, 1), (63, 1)], fill=(92, 140, 186, 255))
+	for x in range(0, 64, 16):
+		dbt.arc([x, 2, x + 15, 11], start=0, end=180, fill=(14, 18, 32, 255), width=2)
+		dbt.line([(x + 8, 4), (x + 8, 19)], fill=(16, 20, 34, 255))
+		if x != 32:
+			dbt.ellipse([x + 3, 14, x + 13, 22], fill=(42, 52, 80, 255), outline=(14, 18, 30, 255))
+			dbt.rectangle([x + 4, 22, x + 12, 27], fill=(78, 50, 38, 255), outline=(22, 14, 14, 255))
+		else:
+			dbt.rectangle([x + 3, 10, x + 13, 21], fill=(64, 40, 30, 255), outline=(18, 12, 14, 255))
+			dbt.polygon([(x + 4, 22), (x + 12, 22), (x + 9, 27), (x + 5, 25)], fill=(88, 58, 44, 255))
+	dbt.line([(18, 4), (24, 11), (21, 18)], fill=(12, 14, 24, 255), width=1)
+	dbt.line([(46, 5), (42, 13), (48, 20)], fill=(12, 14, 24, 255), width=1)
+	dbt.line([(0, 21), (63, 21)], fill=(98, 64, 48, 255))
+	bt.save(SPRITES_DIR / "nn_rooftop_broken_tile.png")
+
+	# 3. Shattered Roof Snap End Cap (24x32)
+	be = Image.new("RGBA", (24, 32), (0, 0, 0, 0))
+	dbe = ImageDraw.Draw(be)
+	dbe.polygon([(6, 2), (23, 0), (23, 21), (10, 21), (8, 12), (4, 12)], fill=(28, 35, 58, 255), outline=(11, 13, 24, 255))
+	dbe.line([(7, 2), (23, 0)], fill=(150, 210, 244, 255), width=2)
+	dbe.polygon([(1, 14), (12, 14), (12, 19), (3, 19)], fill=(92, 60, 44, 255), outline=(22, 14, 14, 255))
+	dbe.polygon([(3, 21), (23, 21), (23, 27), (6, 27)], fill=(76, 48, 36, 255), outline=(22, 14, 14, 255))
+	dbe.line([(5, 16), (11, 16)], fill=(126, 86, 64, 255))
+	be.save(SPRITES_DIR / "nn_rooftop_broken_end.png")
+
+	# 4. Tall Feudal Ishigaki Masonry Wall (32x64 tileable)
+	sw = Image.new("RGBA", (32, 64), (24, 28, 44, 255))
+	dsw = ImageDraw.Draw(sw)
+	mortar = (13, 15, 26, 255)
+	hi_edge = (96, 124, 162, 255)
+	stone_a = (42, 49, 74, 255)
+	stone_b = (34, 40, 62, 255)
+	for row_idx, y0 in enumerate(range(0, 64, 16)):
+		col_a = stone_a if row_idx % 2 == 0 else stone_b
+		col_b = stone_b if row_idx % 2 == 0 else stone_a
+		offset = 0 if row_idx % 2 == 0 else 8
+		dsw.rectangle([0, y0, 31, y0 + 15], fill=mortar)
+		dsw.rectangle([1, y0 + 1, 14 + offset // 2, y0 + 14], fill=col_a)
+		dsw.rectangle([16 + offset // 2, y0 + 1, 30, y0 + 14], fill=col_b)
+		dsw.line([(1, y0 + 1), (30, y0 + 1)], fill=hi_edge, width=1)
+	dsw.line([(0, 0), (0, 63)], fill=hi_edge, width=1)
+	dsw.line([(31, 0), (31, 63)], fill=mortar, width=1)
+	sw.save(SPRITES_DIR / "nn_wall_stone.png")
+
+	# 5. Parapet Cover Wall (24x24)
+	pw = Image.new("RGBA", (24, 24), (0, 0, 0, 0))
+	dpw = ImageDraw.Draw(pw)
+	dpw.rectangle([1, 5, 22, 23], fill=(38, 45, 70, 255), outline=(12, 14, 24, 255))
+	dpw.line([(1, 14), (22, 14)], fill=(14, 16, 28, 255))
+	dpw.line([(12, 6), (12, 14)], fill=(14, 16, 28, 255))
+	dpw.line([(7, 14), (7, 23)], fill=(14, 16, 28, 255))
+	dpw.line([(17, 14), (17, 23)], fill=(14, 16, 28, 255))
+	dpw.rectangle([0, 1, 23, 6], fill=(64, 78, 114, 255), outline=(12, 14, 24, 255))
+	dpw.line([(1, 1), (22, 1)], fill=(154, 212, 244, 255))
+	dpw.rectangle([9, 8, 14, 12], fill=(164, 34, 64, 230), outline=(44, 10, 22, 255))
+	pw.save(SPRITES_DIR / "nn_wall_parapet.png")
+
+
 if __name__ == "__main__":
-	create_touch_buttons()
-	create_ninja_player()
-	create_projectiles()
-	create_enemies()
-	create_environment_and_props()
-	print("Ninja Nightmare Stage 1 revised Japanese rooftop assets generated cleanly.")
+	import sys
+	if "--stage2-only" in sys.argv:
+		create_stage2_broken_rooftops_assets()
+		print("Ninja Nightmare Stage 2 assets generated cleanly.")
+	else:
+		create_touch_buttons()
+		create_ninja_player()
+		create_projectiles()
+		create_enemies()
+		create_environment_and_props()
+		create_stage2_broken_rooftops_assets()
+		print("Ninja Nightmare Stage 1 & Stage 2 assets generated cleanly.")

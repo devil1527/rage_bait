@@ -13,7 +13,8 @@ signal menu_requested
 signal arcade_requested
 
 @export var current_stage_id: int = 1
-const HIGHEST_IMPLEMENTED_STAGE: int = 1
+const HIGHEST_IMPLEMENTED_STAGE: int = 2
+const LEVEL_2_SCENE: String = "res://scenes/ninja_nightmare/nn_level_2.tscn"
 
 @onready var top_bar_panel: PanelContainer = $TopBar
 @onready var health_label: Label = $TopBar/Margin/HBox/HealthBox/HealthLabel
@@ -65,6 +66,7 @@ var _last_shuriken_ammo: int = 10
 var _last_enemies_eliminated: int = 0
 var _last_total_enemies: int = 10
 var _stage_cleared: bool = false
+var _stage_clear_subtitle: String = "MOONLIT ROOFTOPS COMPLETE"
 
 
 func _ready() -> void:
@@ -113,6 +115,11 @@ func set_session_token(token: int) -> void:
 func set_stage_title(title_text: String) -> void:
 	if stage_label:
 		stage_label.text = title_text
+	var parts := title_text.split(":")
+	if parts.size() >= 2:
+		_stage_clear_subtitle = "%s COMPLETE" % parts[1].strip_edges()
+	elif not title_text.strip_edges().is_empty():
+		_stage_clear_subtitle = "%s COMPLETE" % title_text.strip_edges()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -572,8 +579,8 @@ func show_victory_overlay(stars: int, shurikens_left: int, _bursts_left: int, en
 
 	if victory_stats_label:
 		var rating_txt := "PERFECT CLEAR! (NO REVIVES)" if stars >= 3 else "REVIVED CLEAR (2 STARS)"
-		victory_stats_label.text = "MOONLIT ROOFTOPS COMPLETE\nTARGETS: %d / %d  |  SHURIKENS: %d\n%s" % [
-			enemies_killed, total_enemies, shurikens_left, rating_txt
+		victory_stats_label.text = "%s\nTARGETS: %d / %d  |  SHURIKENS: %d\n%s" % [
+			_stage_clear_subtitle, enemies_killed, total_enemies, shurikens_left, rating_txt
 		]
 	victory_overlay.visible = true
 
@@ -586,8 +593,20 @@ func _on_next_stage_pressed() -> void:
 		if victory_modal_title:
 			victory_modal_title.text = "STAGE %d IN PROGRESS" % next_stage
 		if victory_modal_label:
-			victory_modal_label.text = "Stage %d is planned for future milestones. Replay Stage %d for now!" % [next_stage, current_stage_id]
+			victory_modal_label.text = "Stage %d is planned for future milestones. Replay Stages 1–%d for now!" % [next_stage, HIGHEST_IMPLEMENTED_STAGE]
 		victory_message_modal.visible = true
+		return
+
+	if next_stage == 2:
+		var tree := get_tree()
+		if tree and tree.current_scene and ("TestRunner" in tree.current_scene.name):
+			return
+		if AdManager:
+			AdManager.cancel_current_transaction()
+		hide_all_overlays()
+		if tree:
+			tree.paused = false
+			tree.change_scene_to_file(LEVEL_2_SCENE)
 
 
 func _on_victory_modal_ok_pressed() -> void:

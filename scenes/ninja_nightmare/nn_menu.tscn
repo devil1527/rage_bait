@@ -163,7 +163,7 @@ text = "NINJA NIGHTMARE"
 layout_mode = 2
 theme_override_colors/font_color = Color(0.32, 0.92, 1, 1)
 theme_override_font_sizes/font_size = 12
-text = "Shadow Shinobi Infiltration — World 1 Stage 1 Live"
+text = "Shadow Shinobi Infiltration — World 1 Stages 1–2 Live"
 
 [node name="Spacer" type="Control" parent="MarginContainer/VBox/HeaderBar"]
 layout_mode = 2

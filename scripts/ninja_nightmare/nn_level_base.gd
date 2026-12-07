@@ -18,6 +18,10 @@ const STAGE_SFX_PALETTE: Array[String] = [
 @export var stage_id: int = 1
 @export var stage_title: String = "W1-1: MOONLIT ROOFTOPS"
 @export var void_kill_y: float = 540.0
+@export var enemies_allow_rooftop_jumps: bool = true
+@export var camera_limit_top: float = 0.0
+@export var camera_limit_right: float = 3060.0
+@export var camera_limit_bottom: float = 540.0
 
 var total_enemies: int = 0
 var enemies_eliminated: int = 0
@@ -44,8 +48,16 @@ func _ready() -> void:
 
 	_setup_enemies()
 
-	if player and not player.player_died.is_connected(_on_player_died):
-		player.player_died.connect(_on_player_died)
+	if player:
+		player.revive_max_x = maxf(player.revive_max_x, camera_limit_right - 20.0)
+		player.revive_min_y = minf(player.revive_min_y, camera_limit_top - 20.0)
+		var cam := player.get_node_or_null("Camera2D") as Camera2D
+		if cam:
+			cam.limit_top = int(camera_limit_top)
+			cam.limit_right = int(camera_limit_right)
+			cam.limit_bottom = int(camera_limit_bottom)
+		if not player.player_died.is_connected(_on_player_died):
+			player.player_died.connect(_on_player_died)
 
 	if hud:
 		hud.current_stage_id = stage_id
@@ -101,6 +113,8 @@ func _setup_enemies() -> void:
 		return
 	for child in enemies_container.get_children():
 		if child is NinjaEnemyBase:
+			if not enemies_allow_rooftop_jumps:
+				child.jump_enabled = false
 			total_enemies += 1
 			if not child.eliminated.is_connected(_on_enemy_eliminated):
 				child.eliminated.connect(_on_enemy_eliminated)

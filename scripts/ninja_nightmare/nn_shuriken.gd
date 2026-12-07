@@ -41,38 +41,57 @@ func _physics_process(delta: float) -> void:
 		sprite.rotation += 22.0 * dir_sign * delta
 
 
-func _resolve_living_enemy(node: Node) -> Node:
+func _resolve_enemy_and_part(node: Node) -> Array:
 	if not is_instance_valid(node):
-		return null
+		return [null, null]
 	var candidate: Node = node
-	if candidate.is_in_group("enemy_hurtbox") and candidate.get_parent():
+	var hit_part: Node = node
+	if (candidate.is_in_group("enemy_hurtbox") or candidate.is_in_group("ambusher_face_hurtbox") or candidate.is_in_group("ambusher_protected_body")) and candidate.get_parent():
 		candidate = candidate.get_parent()
 	if candidate and is_instance_valid(candidate) and candidate.is_in_group("enemies"):
 		if "is_dead" in candidate and candidate.is_dead:
-			return null
-		if candidate.has_method("take_hit"):
-			return candidate
-	return null
+			return [null, null]
+		if candidate.has_method("try_receive_shuriken_hit") or candidate.has_method("take_hit"):
+			return [candidate, hit_part]
+	return [null, null]
 
 
 func _on_area_entered(area: Area2D) -> void:
 	if _has_impacted:
 		return
-	var enemy := _resolve_living_enemy(area)
+	var resolved := _resolve_enemy_and_part(area)
+	var enemy: Node = resolved[0]
+	var hit_part: Node = resolved[1]
 	if enemy:
-		_has_impacted = true
-		enemy.take_hit(damage)
-		queue_free()
+		if enemy.has_method("try_receive_shuriken_hit"):
+			var res: int = enemy.try_receive_shuriken_hit(damage, hit_part)
+			if res < 0:
+				return
+			_has_impacted = true
+			queue_free()
+		else:
+			_has_impacted = true
+			enemy.take_hit(damage)
+			queue_free()
 
 
 func _on_body_entered(body: Node) -> void:
 	if _has_impacted:
 		return
-	var enemy := _resolve_living_enemy(body)
+	var resolved := _resolve_enemy_and_part(body)
+	var enemy: Node = resolved[0]
+	var hit_part: Node = resolved[1]
 	if enemy:
-		_has_impacted = true
-		enemy.take_hit(damage)
-		queue_free()
+		if enemy.has_method("try_receive_shuriken_hit"):
+			var res: int = enemy.try_receive_shuriken_hit(damage, hit_part)
+			if res < 0:
+				return
+			_has_impacted = true
+			queue_free()
+		else:
+			_has_impacted = true
+			enemy.take_hit(damage)
+			queue_free()
 		return
 
 	if body is StaticBody2D or body is TileMapLayer or body is TileMap:

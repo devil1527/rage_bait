@@ -1,7 +1,7 @@
 class_name NinjaNightmareTestRunner
 extends Node
 
-## Automated test suite for Ninja Nightmare — Stage 1 Bug Fixes & UI Consistency Pass.
+## Automated test suite for Ninja Nightmare — Stage 1 & Stage 2 ("Broken Rooftops").
 
 var passed_count: int = 0
 var failed_count: int = 0
@@ -12,7 +12,7 @@ func _ready() -> void:
 	if not auto_quit:
 		return
 	print("\n============================================================")
-	print("   NINJA NIGHTMARE — STAGE 1 FIXES & UI CONSISTENCY SUITE   ")
+	print("   NINJA NIGHTMARE — STAGE 1 & STAGE 2 TEST SUITE   ")
 	print("============================================================\n")
 
 	await run_all_tests()
@@ -59,6 +59,10 @@ func run_all_tests() -> void:
 	await test_reference_matched_pause_death_and_victory_overlays()
 	await test_ammunition_balance_and_out_of_ammo_banner()
 	await test_star_rating_policy_without_checkpoints()
+	await test_stage2_platforming_double_jump_and_enemy_restrictions()
+	await test_stage2_shadow_ambusher_states_and_face_vulnerability()
+	await test_stage2_ammunition_balance_10_shurikens_10_enemies()
+	await test_stage2_death_revive_full_retry_and_progression()
 
 
 func test_save_manager_isolation_and_schema_v2() -> void:
@@ -156,8 +160,10 @@ func test_bullet_betrayal_matched_menus() -> void:
 	nn_menu._select_world_tab(1)
 	await get_tree().process_frame
 	assert_eq(nn_menu.back_button.text, "◀ WORLDS", "Selecting World 1 switches BackButton to ◀ WORLDS")
-	nn_menu._on_level_tile_pressed(2)
-	assert_true(nn_menu.message_modal.visible, "Pressing Stage 2 opens Planned modal without launching unbuilt stage")
+	var btn2_title := (btn_2.get_child(0).get_child(1) as Label).text
+	assert_eq(btn2_title, "Broken Rooftops", "Stage 2 card displays approved title 'Broken Rooftops'")
+	nn_menu._on_level_tile_pressed(3)
+	assert_true(nn_menu.message_modal.visible, "Pressing Stage 3 opens Planned modal without launching unbuilt stage")
 	nn_menu._on_back_pressed()
 	assert_eq(nn_menu.current_selected_world, 0, "BackButton from World 1 returns to All Worlds view first")
 	nn_menu.queue_free()
@@ -616,10 +622,12 @@ func test_reference_matched_pause_death_and_victory_overlays() -> void:
 	await _settle_frames(2)
 	assert_true(hud.victory_overlay.visible, "Defeating all 10 enemies & entering Torii Gate opens VictoryOverlay")
 	assert_eq(hud.victory_stars_label.text, "★ ★ ★", "VictoryOverlay displays clear 3-star rating badge")
+	hud.current_stage_id = 2
 	hud.victory_next_stage_btn.pressed.emit()
-	assert_true(hud.victory_message_modal.visible, "NextStageBtn opens Coin Hell-style In Progress modal for unbuilt Stage 2")
+	assert_true(hud.victory_message_modal.visible, "NextStageBtn on Stage 2 opens Coin Hell-style In Progress modal for unbuilt Stage 3")
 	hud.victory_modal_ok_btn.pressed.emit()
 	assert_true(not hud.victory_message_modal.visible, "Modal OkButton closes MessageModal cleanly")
+	hud.current_stage_id = 1
 
 	hud.victory_replay_btn.pressed.emit()
 	await _settle_frames(2)
@@ -730,3 +738,382 @@ func test_star_rating_policy_without_checkpoints() -> void:
 	SaveManager.save_data()
 	lvl.queue_free()
 	await _settle_frames(4)
+
+
+func _simulate_jump_arc(p: NinjaNightmarePlayer, start_pos: Vector2, use_double_jump: bool, dj_frame: int = 23, total_frames: int = 85) -> Vector2:
+	p.global_position = start_pos
+	p.velocity = Vector2.ZERO
+	p.air_jumps_remaining = 1
+	p._coyote_timer = 0.0
+	p._jump_buffer_timer = 0.0
+	_release_action("move_left")
+	_release_action("move_right")
+	_release_action("jump")
+	await _settle_frames(4)
+
+	_press_action("move_right")
+	await _settle_frames(8)
+	_press_action("jump")
+	var dj_fired := false
+
+	for f in range(total_frames):
+		if use_double_jump and not dj_fired and f == dj_frame:
+			_release_action("jump")
+			await get_tree().physics_frame
+			_press_action("jump")
+			dj_fired = true
+		await get_tree().physics_frame
+		if f > dj_frame + 6 and p.is_on_floor():
+			break
+
+	_release_action("jump")
+	_release_action("move_right")
+	var result := p.global_position
+	await _settle_frames(2)
+	return result
+
+
+func test_stage2_platforming_double_jump_and_enemy_restrictions() -> void:
+	print("\n--- TEST: Stage 2 Broken Rooftops Platforming, Double Jump & Enemy Stay-on-Roof ---")
+	var lvl: NinjaNightmareLevelBase = load("res://scenes/ninja_nightmare/nn_level_2.tscn").instantiate()
+	add_child(lvl)
+	await _settle_frames(5)
+
+	assert_eq(lvl.stage_id, 2, "Stage 2 scene sets stage_id = 2")
+	assert_eq(lvl.stage_title, "W1-2: BROKEN ROOFTOPS", "Stage 2 sets approved title W1-2: BROKEN ROOFTOPS")
+	assert_true(lvl.get_node_or_null("Checkpoints") == null, "Stage 2 contains zero Checkpoints container")
+	var cp_count := 0
+	for child in lvl.find_children("*", "", true, false):
+		if child is NinjaCheckpoint:
+			cp_count += 1
+	assert_eq(cp_count, 0, "Zero NinjaCheckpoint instances exist anywhere in Stage 2")
+	assert_eq(lvl.hud.touch_controls.get_child_count(), 4, "Stage 2 preserves 4-button touch HUD")
+	assert_true(lvl.hud.get_node_or_null("TopBar/Margin/HBox/CheckpointLabel") == null, "Stage 2 HUD contains no CheckpointLabel")
+
+	# Confirm ZERO rooftop-jumping enemies exist in Stage 2
+	var enemies := lvl.enemies_container.get_children()
+	assert_eq(enemies.size(), 10, "Stage 2 defines strictly 10 enemies")
+	var amb_count := 0
+	var ord_count := 0
+	for e in enemies:
+		var en := e as NinjaEnemyBase
+		assert_true(not en.jump_enabled, "Stage 2 enforces jump_enabled == false on %s" % en.name)
+		if en is NinjaEnemyAmbusher:
+			amb_count += 1
+		else:
+			ord_count += 1
+	assert_true(amb_count >= 4 and ord_count >= 4, "Stage 2 balances ordinary shuriken ninjas (%d) and Shadow Ambushers (%d)" % [ord_count, amb_count])
+
+	# Freeze/guard player and neutralize enemy attacks while testing exact platforming arcs
+	var p := lvl.player
+	p.is_invulnerable = true
+	for e in enemies:
+		(e as NinjaEnemyBase)._peace_timer = 99.0
+
+	# Stress-test Stage 2 enemies across 180 physics frames -> zero jumping, zero gap falls, zero fallback teleports
+	for e in enemies:
+		(e as NinjaEnemyBase)._peace_timer = 0.2
+	for x_view in [200.0, 520.0, 820.0, 1620.0, 2000.0, 3110.0]:
+		p.global_position = Vector2(x_view, 280.0)
+		await _settle_frames(30)
+	var all_stayed_put := true
+	for e in enemies:
+		var en := e as NinjaEnemyBase
+		if en.is_dead or not en.is_on_floor() or en.recovery_count > 0 or en._is_airborne_jump:
+			all_stayed_put = false
+	assert_true(all_stayed_put, "Across 180 active frames in Stage 2, ALL 10 enemies stay strictly on assigned roofs with 0 jumps & 0 falls")
+
+	for e in enemies:
+		(e as NinjaEnemyBase)._peace_timer = 999.0
+		(e as NinjaEnemyBase).global_position = (e as NinjaEnemyBase)._spawn_pos
+
+	# Challenge 1: High Stone Wall #1 (Bldg2 top=398 -> Bldg3 top=266, Δy=132px)
+	var fail1 := await _simulate_jump_arc(p, Vector2(540.0, 381.0), false, 23, 60)
+	assert_true(fail1.y > 260.0 and fail1.x < 690.0, "High Wall #1 cannot be cleared with single jump alone (pos=%s)" % str(fail1))
+	var pass1 := await _simulate_jump_arc(p, Vector2(540.0, 381.0), true, 23, 90)
+	assert_true(p.is_on_floor() and pass1.x >= 690.0 and pass1.y <= 255.0, "High Wall #1 clears cleanly onto Bldg3 with double jump (pos=%s)" % str(pass1))
+
+	# Challenge 2: Shattered Broken-Span Gap (Bldg3 top=266, right=950 -> narrow Bldg4a 1184..1276, top=238, Δx=234px)
+	var fail2 := await _simulate_jump_arc(p, Vector2(880.0, 249.0), false, 23, 70)
+	assert_true(not (p.is_on_floor() and fail2.x >= 1180.0 and fail2.y <= 228.0), "Broken Span gap (234px) unreachable with single jump (pos=%s)" % str(fail2))
+	var pass2 := await _simulate_jump_arc(p, Vector2(860.0, 249.0), true, 24, 95)
+	assert_true(p.is_on_floor() and pass2.x >= 1180.0 and pass2.x <= 1280.0 and pass2.y <= 228.0, "Double jump lands accurately onto narrow Bldg4a_BrokenSpan (pos=%s)" % str(pass2))
+
+	# Challenge 3: Tall Watchtower Stone Wall #2 (Bldg6 top=344 -> Bldg7 top=212, Δy=132px)
+	var fail3 := await _simulate_jump_arc(p, Vector2(2025.0, 327.0), false, 23, 60)
+	assert_true(fail3.y > 210.0 and fail3.x < 2137.0, "High Wall #2 cannot be cleared with single jump (pos=%s)" % str(fail3))
+	var pass3 := await _simulate_jump_arc(p, Vector2(2015.0, 327.0), true, 23, 90)
+	assert_true(p.is_on_floor() and pass3.x >= 2137.0 and pass3.y <= 200.0, "High Wall #2 clears cleanly onto Bldg7 with double jump (pos=%s)" % str(pass3))
+
+	# Challenge 4: Narrow Perch to Broken Ridge Climb (Bldg8a top=326 -> Bldg8b 2826..2938, top=200, Δy=126px, Δx=134px)
+	var fail4 := await _simulate_jump_arc(p, Vector2(2614.0, 309.0), false, 22, 65)
+	assert_true(not (p.is_on_floor() and fail4.x >= 2820.0 and fail4.y <= 188.0), "Broken Ridge climb from narrow perch unreachable on single jump (pos=%s)" % str(fail4))
+	var pass4 := await _simulate_jump_arc(p, Vector2(2614.0, 309.0), true, 22, 95)
+	assert_true(p.is_on_floor() and pass4.x >= 2822.0 and pass4.x <= 2942.0 and pass4.y <= 190.0, "Double jump lands safely onto narrow Bldg8b_BrokenRidge (pos=%s)" % str(pass4))
+
+	# Challenge 5: Citadel Wall #3 (Bldg9b top=360 -> Bldg10 top=240, Δy=120px)
+	var fail5 := await _simulate_jump_arc(p, Vector2(3370.0, 343.0), false, 23, 60)
+	assert_true(fail5.y > 235.0 and fail5.x < 3485.0, "Citadel Wall #3 cannot be cleared with single jump (pos=%s)" % str(fail5))
+	var pass5 := await _simulate_jump_arc(p, Vector2(3370.0, 343.0), true, 23, 90)
+	assert_true(p.is_on_floor() and pass5.x >= 3485.0 and pass5.y <= 228.0, "Citadel Wall #3 clears cleanly onto Bldg10 with double jump (pos=%s)" % str(pass5))
+
+	lvl.queue_free()
+	await _settle_frames(4)
+
+
+func test_stage2_shadow_ambusher_states_and_face_vulnerability() -> void:
+	print("\n--- TEST: Shadow Ambusher 4-State Cycle, Cover Protection & Face-Only 1-Hit Kill ---")
+	var lvl: NinjaNightmareLevelBase = load("res://scenes/ninja_nightmare/nn_level_2.tscn").instantiate()
+	add_child(lvl)
+	await _settle_frames(5)
+
+	var p := lvl.player
+	p.is_invulnerable = true
+	var amb1 := lvl.enemies_container.get_node("EnemyAmbusher_1") as NinjaEnemyAmbusher
+	var shur_scene := load("res://scenes/ninja_nightmare/nn_shuriken.tscn") as PackedScene
+
+	# 1. Hitbox visual match check: 10x10 FaceHurtbox strictly <= 12x12 visual face/head
+	var face_rect := amb1.face_col.shape as RectangleShape2D
+	assert_eq(face_rect.size, Vector2(10, 10), "Shadow Ambusher FaceHurtbox matches 10x10 exposed face size")
+	assert_eq(amb1.current_state, NinjaEnemyAmbusher.AmbusherState.HIDDEN, "Shadow Ambusher initializes cleanly in HIDDEN state behind cover")
+	assert_true(not amb1.is_face_vulnerable() and amb1.face_col.disabled, "HIDDEN state disables face hurtbox protection")
+	assert_true(amb1.cover_hint != null and amb1.cover_hint.visible, "HIDDEN state reveals subtle cover clue to player")
+
+	# 2. Fair start & full automated 4-state cycle over real physics frames (HIDDEN -> PEEKING -> ATTACKING -> DUCKING -> HIDDEN)
+	p.global_position = Vector2(1476.0, 309.0)
+	amb1._peace_timer = 0.0
+	var seen_states: Array[int] = [amb1.current_state]
+	var proj_stats := {"shots": 0, "last_y": 999.0}
+	amb1.shuriken_thrown.connect(func(pr):
+		proj_stats["shots"] = int(proj_stats["shots"]) + 1
+		if is_instance_valid(pr):
+			proj_stats["last_y"] = pr.global_position.y
+	)
+	assert_eq(int(proj_stats["shots"]), 0, "Shadow Ambusher does NOT fire instantaneously on area entry")
+
+	for _f in range(260):
+		await get_tree().physics_frame
+		if not seen_states.has(amb1.current_state):
+			seen_states.append(amb1.current_state)
+		if amb1.current_state == NinjaEnemyAmbusher.AmbusherState.HIDDEN and seen_states.size() >= 4:
+			break
+
+	assert_true(seen_states.has(NinjaEnemyAmbusher.AmbusherState.HIDDEN), "Shadow Ambusher enters State A (HIDDEN)")
+	assert_true(seen_states.has(NinjaEnemyAmbusher.AmbusherState.PEEKING), "Shadow Ambusher transitions cleanly to State B (PEEKING)")
+	assert_true(seen_states.has(NinjaEnemyAmbusher.AmbusherState.ATTACKING), "Shadow Ambusher transitions cleanly to State C (ATTACKING)")
+	assert_true(seen_states.has(NinjaEnemyAmbusher.AmbusherState.DUCKING), "Shadow Ambusher transitions cleanly to State D (DUCKING)")
+	assert_true(int(proj_stats["shots"]) >= 1 and float(proj_stats["last_y"]) < 320.0, "Shadow Ambusher fires visible projectile cleanly above cover during ATTACKING cycle")
+
+	# Wait to confirm cycle repeats (HIDDEN -> PEEKING again)
+	var repeated := false
+	for _f in range(130):
+		await get_tree().physics_frame
+		if amb1.current_state == NinjaEnemyAmbusher.AmbusherState.PEEKING:
+			repeated = true
+			break
+	assert_true(repeated, "Shadow Ambusher repeats peek-attack cycle after hiding again")
+	amb1.set_physics_process(false)
+	lvl._clear_active_projectiles()
+
+	# 3. Shuriken hitting cover wall collides and stops without damaging Ambusher
+	amb1.advance_state_for_test(NinjaEnemyAmbusher.AmbusherState.HIDDEN, p)
+	await _settle_frames(2)
+	var wall_shot := shur_scene.instantiate() as NinjaShuriken
+	lvl.add_child(wall_shot)
+	wall_shot.setup(Vector2.RIGHT, Vector2(1540.0, 332.0)) # level of CoverWall_1 (1606, 332)
+	for _f in range(20):
+		await get_tree().physics_frame
+		if not is_instance_valid(wall_shot):
+			break
+	assert_true(not is_instance_valid(wall_shot) or wall_shot._has_impacted, "Shuriken colliding with CoverWall stops cleanly on wall instead of passing through")
+	assert_true(not amb1.is_dead, "Cover wall shields Ambusher behind it")
+
+	# 4. Protected torso/lower body shot even during ATTACKING does NOT kill Ambusher
+	amb1.advance_state_for_test(NinjaEnemyAmbusher.AmbusherState.ATTACKING, p)
+	await _settle_frames(2)
+	var body_shot := shur_scene.instantiate() as NinjaShuriken
+	lvl.add_child(body_shot)
+	body_shot.setup(Vector2.LEFT, amb1.global_position + Vector2(36.0, 8.0))
+	for _f in range(18):
+		await get_tree().physics_frame
+		if not is_instance_valid(body_shot):
+			break
+	assert_true(not amb1.is_dead, "Shuriken hitting protected lower torso/body does NOT kill Ambusher")
+
+	# 5. HIDDEN state shot above cover does NOT kill hidden enemy
+	amb1.advance_state_for_test(NinjaEnemyAmbusher.AmbusherState.HIDDEN, p)
+	await _settle_frames(2)
+	var high_miss := shur_scene.instantiate() as NinjaShuriken
+	lvl.add_child(high_miss)
+	high_miss.setup(Vector2.RIGHT, Vector2(1494.0, 309.0))
+	for _f in range(20):
+		await get_tree().physics_frame
+	assert_true(not amb1.is_dead, "Shot over wall while HIDDEN causes 0 damage")
+
+	# 6. Exposed face shots during PEEKING / ATTACKING from all 5 Stage 2 vantage points each kill in 1 hit!
+	var firing_pairs := [
+		["EnemyAmbusher_1", Vector2(1476.0, 309.0)],
+		["EnemyAmbusher_2", Vector2(2280.0, 195.0)],
+		["EnemyAmbusher_3", Vector2(3210.0, 325.0)],
+		["EnemyAmbusher_4", Vector2(3630.0, 223.0)],
+		["EnemyAmbusher_5", Vector2(3920.0, 193.0)],
+	]
+	for pair_idx in range(firing_pairs.size()):
+		var a_name: String = firing_pairs[pair_idx][0]
+		var fire_pos: Vector2 = firing_pairs[pair_idx][1]
+		var enemy_amb := lvl.enemies_container.get_node(a_name) as NinjaEnemyAmbusher
+		enemy_amb.set_physics_process(false)
+		var state_mode := NinjaEnemyAmbusher.AmbusherState.PEEKING if pair_idx % 2 == 0 else NinjaEnemyAmbusher.AmbusherState.ATTACKING
+		enemy_amb.advance_state_for_test(state_mode, p)
+		enemy_amb.facing_direction = -1
+		enemy_amb._update_facing()
+		await _settle_frames(2)
+
+		p.global_position = fire_pos
+		p.facing_direction = 1
+		p._update_facing()
+		p.shuriken_ammo = 10
+		p._shuriken_timer = 0.0
+		_press_action("shoot")
+		await get_tree().physics_frame
+		_release_action("shoot")
+		for _f in range(32):
+			await get_tree().physics_frame
+			if enemy_amb.is_dead:
+				break
+		assert_true(enemy_amb.is_dead and p.shuriken_ammo == 9, "%s exposed face killed cleanly in 1 standing shuriken hit from vantage %s" % [a_name, str(fire_pos)])
+
+	lvl.queue_free()
+	await _settle_frames(4)
+
+
+func test_stage2_ammunition_balance_10_shurikens_10_enemies() -> void:
+	print("\n--- TEST: Stage 2 10-Shuriken Balance, Out-of-Ammo Warning & 10-Enemy Unlock ---")
+	var lvl: NinjaNightmareLevelBase = load("res://scenes/ninja_nightmare/nn_level_2.tscn").instantiate()
+	add_child(lvl)
+	await _settle_frames(4)
+
+	var p := lvl.player
+	var hud := lvl.hud
+	assert_eq(lvl.total_enemies, 10, "Stage 2 has strictly 10 mandatory enemies")
+	assert_eq(p.shuriken_ammo, 10, "Fresh Stage 2 run starts with strictly 10 Shurikens")
+	assert_eq(get_tree().get_nodes_in_group("ammo_pickups").size(), 0, "Zero ammunition pickups exist in Stage 2")
+
+	p.shuriken_ammo = 1
+	p._shuriken_timer = 0.0
+	_press_action("shoot")
+	await _settle_frames(2)
+	_release_action("shoot")
+	assert_eq(p.shuriken_ammo, 0, "Stage 2 ammo hits 0 cleanly")
+	assert_true(hud.out_of_ammo_banner.visible, "Stage 2 Out-of-Ammo warning shows immediately at 0 ammo with targets remaining")
+
+	for child in lvl.enemies_container.get_children():
+		(child as NinjaEnemyBase).take_hit(1)
+	await _settle_frames(2)
+	assert_eq(lvl.enemies_eliminated, 10, "All 10 Stage 2 enemies counted cleanly")
+	assert_true(not hud.out_of_ammo_banner.visible, "Stage 2 Out-of-Ammo warning hides once all 10 enemies are eliminated")
+	assert_true(lvl.extraction_gate.is_unlocked, "Stage 2 ExtractionGate unlocks strictly at 10/10 eliminated")
+
+	lvl.queue_free()
+	await _settle_frames(3)
+
+
+func test_stage2_death_revive_full_retry_and_progression() -> void:
+	print("\n--- TEST: Stage 2 No Checkpoints, Rewarded Revive, Full Retry, Stars & Progression ---")
+	if AdManager:
+		AdManager.enable_mock_mode(true)
+
+	var orig_ch_comp := SaveManager.completed_levels.duplicate()
+	var orig_bb_comp := SaveManager.bb_completed_levels.duplicate()
+	var orig_nn_high := SaveManager.nn_highest_unlocked_level
+	var orig_nn_comp := SaveManager.nn_completed_levels.duplicate()
+	var orig_nn_stars := SaveManager.nn_stage_stars.duplicate()
+
+	SaveManager.nn_completed_levels.clear()
+	SaveManager.nn_stage_stars.clear()
+	SaveManager.nn_highest_unlocked_level = 1
+
+	# 1. Stage 2 locked before Stage 1 complete; Stage 1 clear unlocks Stage 2
+	var menu_pre: NinjaNightmareMenu = load("res://scenes/ninja_nightmare/nn_menu.tscn").instantiate()
+	add_child(menu_pre)
+	await _settle_frames(2)
+	menu_pre._on_level_tile_pressed(2)
+	assert_true(menu_pre.message_modal.visible and ("LOCKED" in menu_pre.modal_title.text), "Stage 2 stays LOCKED before Stage 1 completion")
+	menu_pre.queue_free()
+
+	SaveManager.complete_nn_level(1, 3)
+	assert_eq(SaveManager.nn_highest_unlocked_level, 2, "Completing Stage 1 unlocks Stage 2 in nn_*")
+
+	var lvl: NinjaNightmareLevelBase = load("res://scenes/ninja_nightmare/nn_level_2.tscn").instantiate()
+	add_child(lvl)
+	await _settle_frames(5)
+
+	var p := lvl.player
+	var hud := lvl.hud
+	p.shuriken_ammo = 6
+	var amb1 := lvl.enemies_container.get_node("EnemyAmbusher_1") as NinjaEnemyAmbusher
+	amb1.take_hit(1)
+	lvl.enemies_container.get_node("EnemyPatrol_1").take_hit(1)
+
+	# Anchor safely at Bldg4a_BrokenSpan or Bldg4_SniperLedge then die
+	p.global_position = Vector2(1440.0, 309.0)
+	await _settle_frames(12)
+	p.global_position = Vector2(1800.0, 505.0)
+	p.take_damage(1)
+	await get_tree().create_timer(0.45).timeout
+	assert_true(hud.death_overlay.visible, "Stage 2 DeathOverlay opens immediately after death (no checkpoints)")
+
+	# Failed ad preserves 1/run revive allowance
+	hud._on_revive_ad_pressed()
+	AdManager.cancel_current_transaction()
+	hud._on_revive_ad_failed("Cancelled.")
+	await _settle_frames(2)
+	assert_true(GameManager.can_revive_this_run(), "Failed/cancelled ad does NOT consume Stage 2 revive allowance")
+
+	# Successful revive rescues at safe anchor with 3.0s invuln, preserves kills & ammo, caps 2 stars
+	AdManager.enable_mock_mode(true)
+	hud._update_death_ad_status()
+	hud.death_revive_btn.pressed.emit()
+	AdManager.simulate_mock_reward()
+	await _settle_frames(3)
+	assert_true(p.is_alive and p.is_invulnerable and p._invulnerability_timer >= 2.85, "Stage 2 revive grants ~3.0s invulnerability")
+	assert_eq(p.shuriken_ammo, 6, "Stage 2 revive preserves remaining Shurikens")
+	assert_eq(lvl.enemies_eliminated, 2, "Stage 2 revive preserves eliminated targets")
+	assert_true(not GameManager.can_revive_this_run(), "Stage 2 revive restricted to 1 per run")
+	assert_eq(lvl.calculate_earned_stars(), 2, "Stage 2 revived completion caps stars at 2")
+
+	# Full Retry wipes all progress & resets Shadow Ambushers cleanly to HIDDEN
+	lvl.full_retry_level()
+	await _settle_frames(3)
+	assert_eq(p.shuriken_ammo, 10, "Stage 2 full retry restores 10 Shurikens")
+	assert_eq(lvl.enemies_eliminated, 0, "Stage 2 full retry restores all 10 enemies")
+	assert_true(not amb1.is_dead and amb1.current_state == NinjaEnemyAmbusher.AmbusherState.HIDDEN,
+		"Stage 2 full retry resets Shadow Ambusher alive in HIDDEN state behind cover")
+	assert_true(GameManager.can_revive_this_run(), "Stage 2 full retry resets revive allowance")
+	assert_eq(lvl.calculate_earned_stars(), 3, "Stage 2 full retry restores fresh 3-star evaluation")
+
+	# Complete Stage 2 deathless -> 3 stars + Stage 2 marked completed, Stages 3-20 locked/planned
+	for child in lvl.enemies_container.get_children():
+		(child as NinjaEnemyBase).take_hit(1)
+	await _settle_frames(2)
+	lvl.extraction_gate._on_body_entered(p)
+	await _settle_frames(2)
+	assert_true(hud.victory_overlay.visible, "Stage 2 VictoryOverlay opens on gate completion")
+	assert_eq(SaveManager.get_nn_level_stars(2), 3, "Stage 2 clean completion awards and saves 3 stars")
+	assert_true(SaveManager.is_nn_level_completed(2), "Stage 2 recorded completed in SaveManager")
+	assert_eq(SaveManager.completed_levels, orig_ch_comp, "Coin Hell progression completely isolated")
+	assert_eq(SaveManager.bb_completed_levels, orig_bb_comp, "Bullet Betrayal progression completely isolated")
+
+	hud.victory_next_stage_btn.pressed.emit()
+	assert_true(hud.victory_message_modal.visible and ("STAGE 3 IN PROGRESS" in hud.victory_modal_title.text),
+		"NextStageBtn on Stage 2 Victory opens Stage 3 In Progress modal cleanly")
+
+	if AdManager:
+		AdManager.disable_mock_mode()
+	SaveManager.nn_highest_unlocked_level = orig_nn_high
+	SaveManager.nn_completed_levels.assign(orig_nn_comp)
+	SaveManager.nn_stage_stars = orig_nn_stars
+	SaveManager.save_data()
+	lvl.queue_free()
+	await _settle_frames(4)
+

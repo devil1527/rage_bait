@@ -7,7 +7,8 @@ extends Control
 ## SaveManager's isolated nn_* progression state.
 
 const LEVEL_1_SCENE: String = "res://scenes/ninja_nightmare/nn_level_1.tscn"
-const HIGHEST_IMPLEMENTED_STAGE: int = 1
+const LEVEL_2_SCENE: String = "res://scenes/ninja_nightmare/nn_level_2.tscn"
+const HIGHEST_IMPLEMENTED_STAGE: int = 2
 const TOTAL_STAGES: int = 20
 const ARCADE_MAIN_MENU: String = "res://scenes/ui/main_menu.tscn"
 
@@ -77,7 +78,7 @@ const WORLD_NAMES: Dictionary = {
 
 const STAGE_NAMES: Dictionary = {
 	1: "Moonlit Rooftops",
-	2: "Pagoda Eaves",
+	2: "Broken Rooftops",
 	3: "Lantern Crossing",
 	4: "Shadow Gauntlet",
 	5: "Night Watchtower",
@@ -533,7 +534,7 @@ func _on_level_tile_pressed(level_id: int) -> void:
 			AudioManager.play_sfx("warning")
 		var stage_name: String = STAGE_NAMES.get(level_id, "Stage %d" % level_id)
 		modal_title.text = "STAGE %d PLANNED" % level_id
-		modal_label.text = "Stage %d (%s) is planned for future milestones. Replay Stage 1 (Moonlit Rooftops) while Stage 1 review is underway." % [level_id, stage_name]
+		modal_label.text = "Stage %d (%s) is planned for future milestones. Replay Stages 1–2 for now!" % [level_id, stage_name]
 		message_modal.visible = true
 		return
 
@@ -549,8 +550,13 @@ func _on_level_tile_pressed(level_id: int) -> void:
 
 	if AudioManager:
 		AudioManager.play_sfx("click")
+	var tree := get_tree()
+	if tree and tree.current_scene and ("TestRunner" in tree.current_scene.name):
+		return
 	if level_id == 1:
-		get_tree().change_scene_to_file(LEVEL_1_SCENE)
+		tree.change_scene_to_file(LEVEL_1_SCENE)
+	elif level_id == 2:
+		tree.change_scene_to_file(LEVEL_2_SCENE)
 
 
 func _on_back_pressed() -> void:
