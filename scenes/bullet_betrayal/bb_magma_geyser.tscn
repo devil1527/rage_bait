@@ -1,0 +1,56 @@
+[gd_scene load_steps=5 format=3 uid="uid://bbmagmageyser01"]
+
+[ext_resource type="Script" path="res://scripts/bullet_betrayal/bb_magma_geyser.gd" id="1_mgys"]
+[ext_resource type="Texture2D" path="res://assets/sprites/inferno_emitter.png" id="2_iemt"]
+[ext_resource type="Texture2D" path="res://assets/sprites/inferno_flame.png" id="3_iflm"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_geyser"]
+size = Vector2(18, 115)
+
+[node name="MagmaGeyser" type="Area2D"]
+z_index = 2
+collision_layer = 4
+collision_mask = 1
+script = ExtResource("1_mgys")
+
+[node name="EmitterRig" type="Node2D" parent="."]
+
+[node name="WarningLine" type="ColorRect" parent="EmitterRig"]
+visible = false
+offset_left = -2.0
+offset_top = -125.0
+offset_right = 2.0
+offset_bottom = -10.0
+mouse_filter = 2
+color = Color(1, 0.45, 0.14, 0.55)
+
+[node name="PlumeSprite" type="Sprite2D" parent="EmitterRig"]
+visible = false
+texture_repeat = 2
+position = Vector2(0, -67.5)
+texture = ExtResource("3_iflm")
+region_enabled = true
+region_rect = Rect2(0, 0, 36, 115)
+
+[node name="MagmaParticles" type="CPUParticles2D" parent="EmitterRig"]
+position = Vector2(0, -10)
+emitting = false
+amount = 24
+lifetime = 0.78
+direction = Vector2(0, -1)
+spread = 14.0
+gravity = Vector2(0, 20)
+initial_velocity_min = 95.0
+initial_velocity_max = 135.0
+scale_amount_min = 1.6
+scale_amount_max = 3.2
+color = Color(1, 0.52, 0.16, 0.9)
+
+[node name="NozzleSprite" type="Sprite2D" parent="EmitterRig"]
+position = Vector2(0, -5)
+texture = ExtResource("2_iemt")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -67.5)
+shape = SubResource("RectangleShape2D_geyser")
+disabled = true

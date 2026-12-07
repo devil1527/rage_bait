@@ -1,0 +1,64 @@
+[gd_scene load_steps=4 format=3 uid="uid://bbcrumbleledge01"]
+
+[ext_resource type="Script" path="res://scripts/bullet_betrayal/bb_crumbling_ledge.gd" id="1_crbl"]
+[ext_resource type="Texture2D" path="res://assets/sprites/crumbling_tile.png" id="2_ctil"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_solid"]
+size = Vector2(90, 20)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_step"]
+size = Vector2(86, 16)
+
+[node name="CrumblingLedge" type="StaticBody2D"]
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("1_crbl")
+
+[node name="GhostOutline" type="ColorRect" parent="."]
+visible = false
+offset_left = -45.0
+offset_top = -10.0
+offset_right = 45.0
+offset_bottom = 10.0
+mouse_filter = 2
+color = Color(1, 0.35, 0.15, 0.25)
+
+[node name="DeckSprite" type="Sprite2D" parent="."]
+texture_repeat = 2
+texture = ExtResource("2_ctil")
+region_enabled = true
+region_rect = Rect2(0, 0, 90, 20)
+
+[node name="FissureGlow" type="ColorRect" parent="."]
+offset_left = -42.0
+offset_top = -9.0
+offset_right = 42.0
+offset_bottom = -6.0
+mouse_filter = 2
+color = Color(1, 0.36, 0.12, 0.55)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_solid")
+
+[node name="StepArea" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="StepArea"]
+position = Vector2(0, -14)
+shape = SubResource("RectangleShape2D_step")
+
+[node name="DebrisParticles" type="CPUParticles2D" parent="."]
+emitting = false
+amount = 14
+lifetime = 0.55
+emission_shape = 3
+emission_rect_extents = Vector2(40, 4)
+direction = Vector2(0, 1)
+spread = 35.0
+gravity = Vector2(0, 180)
+initial_velocity_min = 18.0
+initial_velocity_max = 45.0
+scale_amount_min = 1.5
+scale_amount_max = 3.0
+color = Color(1, 0.48, 0.14, 0.9)

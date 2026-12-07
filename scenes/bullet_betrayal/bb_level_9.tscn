@@ -1,0 +1,758 @@
+[gd_scene load_steps=33 format=3 uid="uid://bblevel9minefield"]
+
+[ext_resource type="Script" path="res://scripts/bullet_betrayal/bb_level_9.gd" id="1_lev9"]
+[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_player.tscn" id="2_play"]
+[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_hud.tscn" id="3_hud"]
+[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_enemy_soldier.tscn" id="4_esol"]
+[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_extraction_beacon.tscn" id="5_beac"]
+[ext_resource type="PackedScene" uid="uid://bbdesertworm001" path="res://scenes/bullet_betrayal/bb_desert_worm.tscn" id="6_worm"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_desert_dunes_far.png" id="7_dfar"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_desert_dunes_mid.png" id="8_dmid"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_desert_sand_top.png" id="9_dsand"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_desert_subsurface.png" id="10_drock"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_sandbag.png" id="11_sbag"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_crate.png" id="12_crate"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_sign_danger.png" id="13_sign"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_bunker.png" id="14_bunk"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_desert_cactus.png" id="15_cact"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_desert_rock.png" id="16_drok"]
+
+[sub_resource type="Gradient" id="Gradient_sky"]
+offsets = PackedFloat32Array(0, 0.25, 0.50, 0.72, 1)
+colors = PackedColorArray(0.16, 0.08, 0.14, 1, 0.44, 0.17, 0.14, 1, 0.74, 0.34, 0.16, 1, 0.94, 0.56, 0.24, 1, 0.86, 0.48, 0.24, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_sky"]
+gradient = SubResource("Gradient_sky")
+width = 16
+height = 256
+fill_to = Vector2(0, 1)
+
+[sub_resource type="Gradient" id="Gradient_sun"]
+offsets = PackedFloat32Array(0, 0.22, 0.26, 0.58, 1)
+colors = PackedColorArray(1, 0.88, 0.62, 0.92, 1, 0.72, 0.36, 0.82, 0.96, 0.48, 0.20, 0.36, 0.94, 0.38, 0.16, 0.10, 0.94, 0.38, 0.16, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_sun"]
+gradient = SubResource("Gradient_sun")
+width = 160
+height = 160
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wall"]
+size = Vector2(40, 700)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ground1"]
+size = Vector2(320, 220)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ground2"]
+size = Vector2(280, 220)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ground3"]
+size = Vector2(310, 220)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ground4"]
+size = Vector2(100, 220)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ground5"]
+size = Vector2(430, 220)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ground6"]
+size = Vector2(100, 220)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ground7"]
+size = Vector2(320, 220)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ground8"]
+size = Vector2(340, 220)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ground9"]
+size = Vector2(84, 220)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ground10"]
+size = Vector2(400, 220)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_banner"]
+bg_color = Color(0.16, 0.08, 0.05, 0.94)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.58, 0.24, 0.95)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[node name="BulletBetrayalLevel9" type="Node2D"]
+script = ExtResource("1_lev9")
+
+[node name="DesertSkyCanvas" type="CanvasLayer" parent="."]
+layer = -20
+
+[node name="SkyGradient" type="TextureRect" parent="DesertSkyCanvas"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_sky")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="ParallaxBackground" type="ParallaxBackground" parent="."]
+layer = -10
+
+[node name="SunLayer" type="ParallaxLayer" parent="ParallaxBackground"]
+motion_scale = Vector2(0.04, 1)
+
+[node name="DesertSun" type="Sprite2D" parent="ParallaxBackground/SunLayer"]
+position = Vector2(560, 178)
+texture = SubResource("GradientTexture2D_sun")
+
+[node name="FarMesas" type="ParallaxLayer" parent="ParallaxBackground"]
+modulate = Color(0.92, 0.80, 0.76, 1)
+motion_scale = Vector2(0.18, 1)
+motion_mirroring = Vector2(1024, 0)
+
+[node name="MesaTile1" type="Sprite2D" parent="ParallaxBackground/FarMesas"]
+position = Vector2(256, 250)
+texture = ExtResource("7_dfar")
+
+[node name="MesaTile2" type="Sprite2D" parent="ParallaxBackground/FarMesas"]
+position = Vector2(768, 250)
+texture = ExtResource("7_dfar")
+
+[node name="MesaBaseFill" type="ColorRect" parent="ParallaxBackground/FarMesas"]
+offset_top = 328.0
+offset_right = 1024.0
+offset_bottom = 900.0
+mouse_filter = 2
+color = Color(0.49, 0.25, 0.145, 1)
+
+[node name="MidDunes" type="ParallaxLayer" parent="ParallaxBackground"]
+motion_scale = Vector2(0.42, 1)
+motion_mirroring = Vector2(1024, 0)
+
+[node name="DuneTile1" type="Sprite2D" parent="ParallaxBackground/MidDunes"]
+position = Vector2(256, 316)
+texture = ExtResource("8_dmid")
+
+[node name="DuneTile2" type="Sprite2D" parent="ParallaxBackground/MidDunes"]
+position = Vector2(768, 316)
+texture = ExtResource("8_dmid")
+
+[node name="DuneBaseFill" type="ColorRect" parent="ParallaxBackground/MidDunes"]
+offset_top = 378.0
+offset_right = 1024.0
+offset_bottom = 900.0
+mouse_filter = 2
+color = Color(0.58, 0.33, 0.16, 1)
+
+[node name="EnvironmentProps" type="Node2D" parent="."]
+
+[node name="DesertRock1" type="Sprite2D" parent="EnvironmentProps"]
+position = Vector2(145, 401)
+texture = ExtResource("16_drok")
+
+[node name="Sandbag1" type="Sprite2D" parent="EnvironmentProps"]
+position = Vector2(215, 398)
+texture = ExtResource("11_sbag")
+
+[node name="Sign1_WormWarning" type="Sprite2D" parent="EnvironmentProps"]
+position = Vector2(285, 395)
+texture = ExtResource("13_sign")
+
+[node name="Sandbag2" type="Sprite2D" parent="EnvironmentProps"]
+position = Vector2(428, 353)
+texture = ExtResource("11_sbag")
+
+[node name="Cactus1" type="Sprite2D" parent="EnvironmentProps"]
+position = Vector2(850, 422)
+texture = ExtResource("15_cact")
+
+[node name="DesertRock2" type="Sprite2D" parent="EnvironmentProps"]
+position = Vector2(1118, 431)
+texture = ExtResource("16_drok")
+
+[node name="Sign2_AbyssCaution" type="Sprite2D" parent="EnvironmentProps"]
+position = Vector2(1245, 365)
+texture = ExtResource("13_sign")
+
+[node name="Sandbag3" type="Sprite2D" parent="EnvironmentProps"]
+position = Vector2(1430, 313)
+texture = ExtResource("11_sbag")
+
+[node name="Cactus2" type="Sprite2D" parent="EnvironmentProps"]
+position = Vector2(1822, 307)
+texture = ExtResource("15_cact")
+
+[node name="DesertRock3" type="Sprite2D" parent="EnvironmentProps"]
+position = Vector2(2004, 426)
+texture = ExtResource("16_drok")
+
+[node name="Sign3_MinefieldAhead" type="Sprite2D" parent="EnvironmentProps"]
+position = Vector2(2210, 375)
+texture = ExtResource("13_sign")
+
+[node name="Crates1" type="Sprite2D" parent="EnvironmentProps"]
+position = Vector2(2618, 320)
+texture = ExtResource("12_crate")
+
+[node name="DesertRock4" type="Sprite2D" parent="EnvironmentProps"]
+position = Vector2(2922, 326)
+texture = ExtResource("16_drok")
+
+[node name="BunkerCheckpoint" type="Sprite2D" parent="EnvironmentProps"]
+z_index = -1
+position = Vector2(3538, 359)
+texture = ExtResource("14_bunk")
+
+[node name="DesertRock5" type="Sprite2D" parent="EnvironmentProps"]
+position = Vector2(3642, 371)
+texture = ExtResource("16_drok")
+
+[node name="Platforms" type="Node2D" parent="."]
+
+[node name="LeftWall" type="StaticBody2D" parent="Platforms"]
+position = Vector2(-20, 260)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/LeftWall"]
+shape = SubResource("RectangleShape2D_wall")
+
+[node name="RightWall" type="StaticBody2D" parent="Platforms"]
+position = Vector2(3675, 260)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/RightWall"]
+shape = SubResource("RectangleShape2D_wall")
+
+[node name="Ground1_EntryPad" type="StaticBody2D" parent="Platforms"]
+position = Vector2(160, 520)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Ground1_EntryPad"]
+shape = SubResource("RectangleShape2D_ground1")
+
+[node name="SandTop" type="Sprite2D" parent="Platforms/Ground1_EntryPad"]
+texture_repeat = 2
+position = Vector2(0, -94)
+texture = ExtResource("9_dsand")
+region_enabled = true
+region_rect = Rect2(0, 0, 320, 32)
+
+[node name="SandRock" type="Sprite2D" parent="Platforms/Ground1_EntryPad"]
+texture_repeat = 2
+position = Vector2(0, 62)
+texture = ExtResource("10_drock")
+region_enabled = true
+region_rect = Rect2(0, 0, 320, 280)
+
+[node name="Ground2_RaisedMesa" type="StaticBody2D" parent="Platforms"]
+position = Vector2(550, 475)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Ground2_RaisedMesa"]
+shape = SubResource("RectangleShape2D_ground2")
+
+[node name="SandTop" type="Sprite2D" parent="Platforms/Ground2_RaisedMesa"]
+texture_repeat = 2
+position = Vector2(0, -94)
+texture = ExtResource("9_dsand")
+region_enabled = true
+region_rect = Rect2(0, 0, 280, 32)
+
+[node name="SandRock" type="Sprite2D" parent="Platforms/Ground2_RaisedMesa"]
+texture_repeat = 2
+position = Vector2(0, 62)
+texture = ExtResource("10_drock")
+region_enabled = true
+region_rect = Rect2(0, 0, 280, 280)
+
+[node name="Ground3_SunkenCanyon" type="StaticBody2D" parent="Platforms"]
+position = Vector2(980, 550)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Ground3_SunkenCanyon"]
+shape = SubResource("RectangleShape2D_ground3")
+
+[node name="SandTop" type="Sprite2D" parent="Platforms/Ground3_SunkenCanyon"]
+texture_repeat = 2
+position = Vector2(0, -94)
+texture = ExtResource("9_dsand")
+region_enabled = true
+region_rect = Rect2(0, 0, 310, 32)
+
+[node name="SandRock" type="Sprite2D" parent="Platforms/Ground3_SunkenCanyon"]
+texture_repeat = 2
+position = Vector2(0, 62)
+texture = ExtResource("10_drock")
+region_enabled = true
+region_rect = Rect2(0, 0, 310, 280)
+
+[node name="Ground4_PillarOne" type="StaticBody2D" parent="Platforms"]
+position = Vector2(1275, 490)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Ground4_PillarOne"]
+shape = SubResource("RectangleShape2D_ground4")
+
+[node name="SandTop" type="Sprite2D" parent="Platforms/Ground4_PillarOne"]
+texture_repeat = 2
+position = Vector2(0, -94)
+texture = ExtResource("9_dsand")
+region_enabled = true
+region_rect = Rect2(0, 0, 100, 32)
+
+[node name="SandRock" type="Sprite2D" parent="Platforms/Ground4_PillarOne"]
+texture_repeat = 2
+position = Vector2(0, 62)
+texture = ExtResource("10_drock")
+region_enabled = true
+region_rect = Rect2(0, 0, 100, 280)
+
+[node name="Ground5_HighRidgeBasin" type="StaticBody2D" parent="Platforms"]
+position = Vector2(1625, 435)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Ground5_HighRidgeBasin"]
+shape = SubResource("RectangleShape2D_ground5")
+
+[node name="SandTop" type="Sprite2D" parent="Platforms/Ground5_HighRidgeBasin"]
+texture_repeat = 2
+position = Vector2(0, -94)
+texture = ExtResource("9_dsand")
+region_enabled = true
+region_rect = Rect2(0, 0, 430, 32)
+
+[node name="SandRock" type="Sprite2D" parent="Platforms/Ground5_HighRidgeBasin"]
+texture_repeat = 2
+position = Vector2(0, 62)
+texture = ExtResource("10_drock")
+region_enabled = true
+region_rect = Rect2(0, 0, 430, 280)
+
+[node name="Ground6_DropIsland" type="StaticBody2D" parent="Platforms"]
+position = Vector2(2035, 545)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Ground6_DropIsland"]
+shape = SubResource("RectangleShape2D_ground6")
+
+[node name="SandTop" type="Sprite2D" parent="Platforms/Ground6_DropIsland"]
+texture_repeat = 2
+position = Vector2(0, -94)
+texture = ExtResource("9_dsand")
+region_enabled = true
+region_rect = Rect2(0, 0, 100, 32)
+
+[node name="SandRock" type="Sprite2D" parent="Platforms/Ground6_DropIsland"]
+texture_repeat = 2
+position = Vector2(0, 62)
+texture = ExtResource("10_drock")
+region_enabled = true
+region_rect = Rect2(0, 0, 100, 280)
+
+[node name="Ground7_NightmareShelf" type="StaticBody2D" parent="Platforms"]
+position = Vector2(2350, 500)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Ground7_NightmareShelf"]
+shape = SubResource("RectangleShape2D_ground7")
+
+[node name="SandTop" type="Sprite2D" parent="Platforms/Ground7_NightmareShelf"]
+texture_repeat = 2
+position = Vector2(0, -94)
+texture = ExtResource("9_dsand")
+region_enabled = true
+region_rect = Rect2(0, 0, 320, 32)
+
+[node name="SandRock" type="Sprite2D" parent="Platforms/Ground7_NightmareShelf"]
+texture_repeat = 2
+position = Vector2(0, 62)
+texture = ExtResource("10_drock")
+region_enabled = true
+region_rect = Rect2(0, 0, 320, 280)
+
+[node name="Ground8_NightmareCrest" type="StaticBody2D" parent="Platforms"]
+position = Vector2(2770, 445)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Ground8_NightmareCrest"]
+shape = SubResource("RectangleShape2D_ground8")
+
+[node name="SandTop" type="Sprite2D" parent="Platforms/Ground8_NightmareCrest"]
+texture_repeat = 2
+position = Vector2(0, -94)
+texture = ExtResource("9_dsand")
+region_enabled = true
+region_rect = Rect2(0, 0, 340, 32)
+
+[node name="SandRock" type="Sprite2D" parent="Platforms/Ground8_NightmareCrest"]
+texture_repeat = 2
+position = Vector2(0, 62)
+texture = ExtResource("10_drock")
+region_enabled = true
+region_rect = Rect2(0, 0, 340, 280)
+
+[node name="Ground9_AbyssPillar" type="StaticBody2D" parent="Platforms"]
+position = Vector2(3117, 530)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Ground9_AbyssPillar"]
+shape = SubResource("RectangleShape2D_ground9")
+
+[node name="SandTop" type="Sprite2D" parent="Platforms/Ground9_AbyssPillar"]
+texture_repeat = 2
+position = Vector2(0, -94)
+texture = ExtResource("9_dsand")
+region_enabled = true
+region_rect = Rect2(0, 0, 84, 32)
+
+[node name="SandRock" type="Sprite2D" parent="Platforms/Ground9_AbyssPillar"]
+texture_repeat = 2
+position = Vector2(0, 62)
+texture = ExtResource("10_drock")
+region_enabled = true
+region_rect = Rect2(0, 0, 84, 280)
+
+[node name="Ground10_StrongholdTerrace" type="StaticBody2D" parent="Platforms"]
+position = Vector2(3455, 490)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Ground10_StrongholdTerrace"]
+shape = SubResource("RectangleShape2D_ground10")
+
+[node name="SandTop" type="Sprite2D" parent="Platforms/Ground10_StrongholdTerrace"]
+texture_repeat = 2
+position = Vector2(0, -94)
+texture = ExtResource("9_dsand")
+region_enabled = true
+region_rect = Rect2(0, 0, 400, 32)
+
+[node name="SandRock" type="Sprite2D" parent="Platforms/Ground10_StrongholdTerrace"]
+texture_repeat = 2
+position = Vector2(0, 62)
+texture = ExtResource("10_drock")
+region_enabled = true
+region_rect = Rect2(0, 0, 400, 280)
+
+[node name="WormMines" type="Node2D" parent="."]
+
+[node name="Worms" type="Node2D" parent="."]
+
+[node name="Worm1_MesaIntro" parent="Worms" instance=ExtResource("6_worm")]
+position = Vector2(545, 365)
+territory_min_x = 468.0
+territory_max_x = 628.0
+surface_y = 365.0
+crawl_speed = 136.0
+underground_time_min = 0.85
+underground_time_max = 2.1
+warning_duration = 0.48
+emerge_duration = 0.2
+crawl_time_min = 1.2
+crawl_time_max = 2.3
+submerge_duration = 0.21
+initial_delay = 0.25
+unpredictable_intervals = true
+crawl_distance_min = 75.0
+crawl_distance_max = 135.0
+unpredictable_crawl_turns = true
+require_exit_validation = true
+
+[node name="Worm2_CanyonProwler" parent="Worms" instance=ExtResource("6_worm")]
+position = Vector2(990, 440)
+territory_min_x = 885.0
+territory_max_x = 1075.0
+surface_y = 440.0
+crawl_speed = 144.0
+underground_time_min = 0.8
+underground_time_max = 2.05
+warning_duration = 0.46
+emerge_duration = 0.19
+crawl_time_min = 1.3
+crawl_time_max = 2.5
+submerge_duration = 0.2
+initial_delay = 0.35
+unpredictable_intervals = true
+crawl_distance_min = 80.0
+crawl_distance_max = 155.0
+unpredictable_crawl_turns = true
+require_exit_validation = true
+
+[node name="Worm3_RidgeWest" parent="Worms" instance=ExtResource("6_worm")]
+position = Vector2(1555, 325)
+territory_min_x = 1465.0
+territory_max_x = 1655.0
+surface_y = 325.0
+crawl_speed = 148.0
+underground_time_min = 0.8
+underground_time_max = 1.95
+warning_duration = 0.44
+emerge_duration = 0.18
+crawl_time_min = 1.3
+crawl_time_max = 2.5
+submerge_duration = 0.2
+initial_delay = 0.25
+unpredictable_intervals = true
+crawl_distance_min = 85.0
+crawl_distance_max = 165.0
+ambush_ahead_of_player = true
+require_player_in_zone = true
+trigger_range_x = 460.0
+ambush_lead_min = 90.0
+ambush_lead_max = 150.0
+unpredictable_crawl_turns = true
+require_exit_validation = true
+
+[node name="Worm4_RidgeEast" parent="Worms" instance=ExtResource("6_worm")]
+position = Vector2(1710, 325)
+territory_min_x = 1620.0
+territory_max_x = 1790.0
+surface_y = 325.0
+crawl_speed = 154.0
+underground_time_min = 0.8
+underground_time_max = 1.95
+warning_duration = 0.43
+emerge_duration = 0.18
+crawl_time_min = 1.3
+crawl_time_max = 2.6
+submerge_duration = 0.2
+initial_delay = 0.85
+unpredictable_intervals = true
+crawl_distance_min = 85.0
+crawl_distance_max = 160.0
+require_player_in_zone = true
+trigger_range_x = 460.0
+unpredictable_crawl_turns = true
+require_exit_validation = true
+
+[node name="Worm5_ShelfStalker" parent="Worms" instance=ExtResource("6_worm")]
+position = Vector2(2345, 390)
+territory_min_x = 2245.0
+territory_max_x = 2450.0
+surface_y = 390.0
+crawl_speed = 156.0
+underground_time_min = 0.78
+underground_time_max = 1.85
+warning_duration = 0.42
+emerge_duration = 0.18
+crawl_time_min = 1.3
+crawl_time_max = 2.5
+submerge_duration = 0.19
+initial_delay = 0.25
+unpredictable_intervals = true
+crawl_distance_min = 90.0
+crawl_distance_max = 175.0
+ambush_ahead_of_player = true
+require_player_in_zone = true
+trigger_range_x = 460.0
+ambush_lead_min = 95.0
+ambush_lead_max = 150.0
+unpredictable_crawl_turns = true
+require_exit_validation = true
+
+[node name="Worm6_CrestWest" parent="Worms" instance=ExtResource("6_worm")]
+position = Vector2(2720, 335)
+territory_min_x = 2648.0
+territory_max_x = 2805.0
+surface_y = 335.0
+crawl_speed = 160.0
+underground_time_min = 0.75
+underground_time_max = 1.85
+warning_duration = 0.41
+emerge_duration = 0.17
+crawl_time_min = 1.4
+crawl_time_max = 2.6
+submerge_duration = 0.19
+initial_delay = 0.2
+unpredictable_intervals = true
+crawl_distance_min = 85.0
+crawl_distance_max = 150.0
+ambush_ahead_of_player = true
+require_player_in_zone = true
+trigger_range_x = 460.0
+ambush_lead_min = 95.0
+ambush_lead_max = 145.0
+unpredictable_crawl_turns = true
+require_exit_validation = true
+
+[node name="Worm7_CrestEast" parent="Worms" instance=ExtResource("6_worm")]
+position = Vector2(2830, 335)
+territory_min_x = 2755.0
+territory_max_x = 2892.0
+surface_y = 335.0
+crawl_speed = 164.0
+underground_time_min = 0.78
+underground_time_max = 1.9
+warning_duration = 0.41
+emerge_duration = 0.17
+crawl_time_min = 1.4
+crawl_time_max = 2.6
+submerge_duration = 0.19
+initial_delay = 0.7
+unpredictable_intervals = true
+crawl_distance_min = 85.0
+crawl_distance_max = 150.0
+require_player_in_zone = true
+trigger_range_x = 460.0
+unpredictable_crawl_turns = true
+require_exit_validation = true
+
+[node name="Worm8_StrongholdGatekeeper" parent="Worms" instance=ExtResource("6_worm")]
+position = Vector2(3390, 380)
+territory_min_x = 3305.0
+territory_max_x = 3485.0
+surface_y = 380.0
+crawl_speed = 164.0
+underground_time_min = 0.75
+underground_time_max = 1.85
+warning_duration = 0.4
+emerge_duration = 0.17
+crawl_time_min = 1.3
+crawl_time_max = 2.5
+submerge_duration = 0.19
+initial_delay = 0.22
+unpredictable_intervals = true
+crawl_distance_min = 85.0
+crawl_distance_max = 165.0
+ambush_ahead_of_player = true
+require_player_in_zone = true
+trigger_range_x = 460.0
+ambush_lead_min = 95.0
+ambush_lead_max = 150.0
+unpredictable_crawl_turns = true
+require_exit_validation = true
+
+[node name="SpawnPoint" type="Marker2D" parent="."]
+position = Vector2(85, 394)
+
+[node name="Player" parent="." instance=ExtResource("2_play")]
+position = Vector2(85, 394)
+
+[node name="Enemies" type="Node2D" parent="."]
+
+[node name="Enemy1_MesaGuard" parent="Enemies" instance=ExtResource("4_esol")]
+position = Vector2(662, 348)
+patrol_distance = 0.0
+
+[node name="Enemy2_CanyonScout" parent="Enemies" instance=ExtResource("4_esol")]
+position = Vector2(1098, 423)
+patrol_distance = 0.0
+
+[node name="Enemy3_RidgeScout" parent="Enemies" instance=ExtResource("4_esol")]
+position = Vector2(1600, 308)
+patrol_distance = 15.0
+
+[node name="Enemy4_RidgeSentinel" parent="Enemies" instance=ExtResource("4_esol")]
+position = Vector2(1798, 308)
+patrol_distance = 0.0
+
+[node name="Enemy5_ShelfTrooper" parent="Enemies" instance=ExtResource("4_esol")]
+position = Vector2(2350, 373)
+patrol_distance = 12.0
+
+[node name="Enemy6_ShelfEdge" parent="Enemies" instance=ExtResource("4_esol")]
+position = Vector2(2482, 373)
+patrol_distance = 0.0
+
+[node name="Enemy7_CrestScout" parent="Enemies" instance=ExtResource("4_esol")]
+position = Vector2(2745, 318)
+patrol_distance = 12.0
+
+[node name="Enemy8_CrestGunner" parent="Enemies" instance=ExtResource("4_esol")]
+position = Vector2(2905, 318)
+patrol_distance = 0.0
+
+[node name="Enemy9_GateSentry" parent="Enemies" instance=ExtResource("4_esol")]
+position = Vector2(3498, 363)
+patrol_distance = 0.0
+
+[node name="Enemy10_StrongholdCaptain" parent="Enemies" instance=ExtResource("4_esol")]
+position = Vector2(3568, 363)
+patrol_distance = 12.0
+
+[node name="ExtractionBeacon" parent="." instance=ExtResource("5_beac")]
+position = Vector2(3618, 348)
+required_enemies = 10
+
+[node name="HUD" parent="." instance=ExtResource("3_hud")]
+current_stage_id = 9
+
+[node name="IntroBanner" type="Control" parent="HUD"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Panel" type="Panel" parent="HUD/IntroBanner"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -245.0
+offset_top = -65.0
+offset_right = 245.0
+offset_bottom = 65.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_banner")
+
+[node name="VBox" type="VBoxContainer" parent="HUD/IntroBanner/Panel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+alignment = 1
+
+[node name="WorldTitle" type="Label" parent="HUD/IntroBanner/Panel/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.58, 0.24, 1)
+theme_override_font_sizes/font_size = 18
+text = "WORLD 2 — DESERT OUTPOST"
+horizontal_alignment = 1
+
+[node name="StageTitle" type="Label" parent="HUD/IntroBanner/Panel/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.95, 0.9, 1)
+theme_override_font_sizes/font_size = 14
+text = "STAGE 9: WORM MINEFIELD"
+horizontal_alignment = 1
+
+[node name="Briefing" type="Label" parent="HUD/IntroBanner/Panel/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.92, 0.85, 0.82, 0.9)
+theme_override_font_sizes/font_size = 11
+text = "Fast desert worms mine every unique retreat spot. Conquer uneven cliffs with no overhead bars."
+horizontal_alignment = 1

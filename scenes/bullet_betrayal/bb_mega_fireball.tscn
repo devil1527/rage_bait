@@ -1,0 +1,41 @@
+[gd_scene load_steps=4 format=3 uid="uid://bbmegafireball20"]
+
+[ext_resource type="Script" path="res://scripts/bullet_betrayal/bb_mega_fireball.gd" id="1_mfb"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_mega_fireball.png" id="2_tex"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_core"]
+radius = 15.5
+
+[node name="BulletBetrayalMegaFireball" type="Area2D"]
+z_index = 2
+collision_layer = 256
+collision_mask = 3
+script = ExtResource("1_mfb")
+
+[node name="GlowAura" type="ColorRect" parent="."]
+offset_left = -22.0
+offset_top = -18.0
+offset_right = 28.0
+offset_bottom = 18.0
+mouse_filter = 2
+color = Color(1, 0.42, 0.08, 0.14)
+
+[node name="TrailParticles" type="CPUParticles2D" parent="."]
+emitting = true
+amount = 14
+lifetime = 0.28
+local_coords = false
+direction = Vector2(-1, 0)
+spread = 28.0
+gravity = Vector2(0, -16)
+initial_velocity_min = 24.0
+initial_velocity_max = 58.0
+scale_amount_min = 2.2
+scale_amount_max = 4.5
+color = Color(1, 0.52, 0.14, 0.88)
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture = ExtResource("2_tex")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_core")

@@ -1,0 +1,77 @@
+[gd_scene load_steps=6 format=3 uid="uid://bbartillerystrike001"]
+
+[ext_resource type="Script" path="res://scripts/bullet_betrayal/bb_artillery_strike.gd" id="1_str"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_artillery_reticle.png" id="2_ret"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_shockwave_ring.png" id="3_ring"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_led_glow.png" id="4_glow"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_artillery_shell.png" id="5_shell"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_explosion_fire.png" id="6_fire"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_blast_scorch.png" id="7_scorch"]
+
+[node name="ArtilleryStrike" type="Node2D"]
+z_index = 2
+script = ExtResource("1_str")
+
+[node name="DangerBeam" type="ColorRect" parent="."]
+visible = false
+offset_left = -16.0
+offset_top = -200.0
+offset_right = 16.0
+mouse_filter = 2
+color = Color(1, 0.32, 0.16, 0.18)
+
+[node name="ReticlePlate" type="Sprite2D" parent="."]
+position = Vector2(0, -6)
+texture = ExtResource("2_ret")
+
+[node name="BlastRing" type="Sprite2D" parent="."]
+visible = false
+position = Vector2(0, -8)
+scale = Vector2(1.2, 0.5)
+texture = ExtResource("3_ring")
+
+[node name="WarningGlow" type="Sprite2D" parent="."]
+visible = false
+position = Vector2(0, -8)
+texture = ExtResource("4_glow")
+
+[node name="IncomingShell" type="Sprite2D" parent="."]
+visible = false
+z_index = 3
+position = Vector2(0, -180)
+rotation = 1.5708
+texture = ExtResource("5_shell")
+
+[node name="ExplosionFX" type="Node2D" parent="."]
+visible = false
+z_index = 4
+
+[node name="ScorchMark" type="Sprite2D" parent="ExplosionFX"]
+position = Vector2(0, -3)
+scale = Vector2(1.3, 0.7)
+texture = ExtResource("7_scorch")
+
+[node name="FireCore" type="Sprite2D" parent="ExplosionFX"]
+position = Vector2(0, -22)
+scale = Vector2(1.4, 1.4)
+texture = ExtResource("6_fire")
+
+[node name="Shockwave" type="Sprite2D" parent="ExplosionFX"]
+position = Vector2(0, -14)
+texture = ExtResource("3_ring")
+
+[node name="ShrapnelParticles" type="CPUParticles2D" parent="ExplosionFX"]
+position = Vector2(0, -8)
+emitting = false
+amount = 18
+lifetime = 0.45
+one_shot = true
+explosiveness = 0.94
+direction = Vector2(0, -1)
+spread = 110.0
+gravity = Vector2(0, 480)
+initial_velocity_min = 70.0
+initial_velocity_max = 190.0
+scale_amount_min = 2.0
+scale_amount_max = 4.2
+color = Color(1, 0.64, 0.22, 0.95)

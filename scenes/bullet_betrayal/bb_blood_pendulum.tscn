@@ -1,0 +1,68 @@
+[gd_scene load_steps=6 format=3 uid="uid://bbbloodpend01"]
+
+[ext_resource type="Script" path="res://scripts/bullet_betrayal/bb_blood_pendulum.gd" id="1_pend"]
+[ext_resource type="Texture2D" path="res://assets/sprites/chain_link.png" id="2_chain"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_blood_pendulum_blade.png" id="3_blade"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_blade"]
+radius = 15.0
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_guard"]
+size = Vector2(92, 60)
+
+[node name="BloodPendulum" type="Node2D"]
+z_index = 2
+script = ExtResource("1_pend")
+
+[node name="SwingArcGuide" type="Line2D" parent="."]
+z_index = -1
+width = 2.0
+default_color = Color(0.85, 0.16, 0.28, 0.28)
+
+[node name="AnchorBoss" type="ColorRect" parent="."]
+offset_left = -8.0
+offset_top = -6.0
+offset_right = 8.0
+offset_bottom = 6.0
+mouse_filter = 2
+color = Color(0.48, 0.28, 0.18, 1)
+
+[node name="AnchorCore" type="ColorRect" parent="."]
+offset_left = -3.0
+offset_top = -3.0
+offset_right = 3.0
+offset_bottom = 3.0
+mouse_filter = 2
+color = Color(0.95, 0.22, 0.34, 1)
+
+[node name="ArmPivot" type="Node2D" parent="."]
+
+[node name="ChainRect" type="TextureRect" parent="ArmPivot"]
+texture_repeat = 2
+offset_left = -4.0
+offset_right = 4.0
+offset_bottom = 132.0
+mouse_filter = 2
+texture = ExtResource("2_chain")
+stretch_mode = 1
+
+[node name="BladeSprite" type="Sprite2D" parent="ArmPivot"]
+position = Vector2(0, 140)
+texture = ExtResource("3_blade")
+
+[node name="BladeArea" type="Area2D" parent="ArmPivot" groups=["hazards"]]
+position = Vector2(0, 144)
+collision_layer = 4
+collision_mask = 1
+
+[node name="BladeCol" type="CollisionShape2D" parent="ArmPivot/BladeArea"]
+shape = SubResource("CircleShape2D_blade")
+
+[node name="ReviveGuardArea" type="Area2D" parent="."]
+position = Vector2(0, 144)
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+
+[node name="GuardCol" type="CollisionShape2D" parent="ReviveGuardArea"]
+shape = SubResource("RectangleShape2D_guard")

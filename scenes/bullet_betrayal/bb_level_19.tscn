@@ -1,0 +1,1031 @@
+[gd_scene load_steps=48 format=3 uid="uid://bblevel190001"]
+
+[ext_resource type="Script" path="res://scripts/bullet_betrayal/bb_level_19.gd" id="1_lvl19"]
+[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_player.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_hud.tscn" id="3_hud"]
+[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_extraction_beacon.tscn" id="4_beacon"]
+[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_infernal_gunner.tscn" id="5_gunner"]
+[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_fire_drake.tscn" id="6_drake"]
+[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_wyrm_meteor.tscn" id="7_meteor"]
+[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_siege_flame_jet.tscn" id="8_jet"]
+[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_siege_span.tscn" id="9_span"]
+[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_chain_hoist.tscn" id="10_hoist"]
+[ext_resource type="PackedScene" path="res://scenes/bullet_betrayal/bb_hanging_bar.tscn" id="11_hbar"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_citadel_spires_far.png" id="12_far"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_citadel_spans_mid.png" id="13_mid"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_citadel_stone_top.png" id="14_top"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_citadel_subsurface.png" id="15_sub"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_citadel_banner.png" id="16_banner"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_dragon_skull_prop.png" id="17_skull"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bb_sign_danger.png" id="18_sign"]
+
+[sub_resource type="RectangleShape2D" id="Rect_GateApp"]
+size = Vector2(260, 100)
+
+[sub_resource type="RectangleShape2D" id="Rect_GateOuter"]
+size = Vector2(330, 120)
+
+[sub_resource type="RectangleShape2D" id="Rect_GateWatch"]
+size = Vector2(130, 20)
+
+[sub_resource type="RectangleShape2D" id="Rect_BarbW"]
+size = Vector2(120, 120)
+
+[sub_resource type="RectangleShape2D" id="Rect_BarbE"]
+size = Vector2(200, 140)
+
+[sub_resource type="RectangleShape2D" id="Rect_Z2Entry"]
+size = Vector2(160, 140)
+
+[sub_resource type="RectangleShape2D" id="Rect_TowerWBase"]
+size = Vector2(200, 100)
+
+[sub_resource type="RectangleShape2D" id="Rect_TowerWMid"]
+size = Vector2(160, 20)
+
+[sub_resource type="RectangleShape2D" id="Rect_TowerWUp"]
+size = Vector2(170, 20)
+
+[sub_resource type="RectangleShape2D" id="Rect_TowerWCrown"]
+size = Vector2(245, 20)
+
+[sub_resource type="RectangleShape2D" id="Rect_TowerEBast"]
+size = Vector2(285, 20)
+
+[sub_resource type="RectangleShape2D" id="Rect_SkyArchW"]
+size = Vector2(170, 20)
+
+[sub_resource type="RectangleShape2D" id="Rect_SkyMid"]
+size = Vector2(220, 20)
+
+[sub_resource type="RectangleShape2D" id="Rect_SkyEast"]
+size = Vector2(130, 20)
+
+[sub_resource type="RectangleShape2D" id="Rect_RampWCourt"]
+size = Vector2(270, 120)
+
+[sub_resource type="RectangleShape2D" id="Rect_RampCrater"]
+size = Vector2(200, 120)
+
+[sub_resource type="RectangleShape2D" id="Rect_RampEStep"]
+size = Vector2(140, 120)
+
+[sub_resource type="RectangleShape2D" id="Rect_KeepApp"]
+size = Vector2(230, 150)
+
+[sub_resource type="RectangleShape2D" id="Rect_KeepPivot"]
+size = Vector2(140, 170)
+
+[sub_resource type="RectangleShape2D" id="Rect_KeepUpper"]
+size = Vector2(170, 20)
+
+[sub_resource type="RectangleShape2D" id="Rect_KeepLow"]
+size = Vector2(280, 110)
+
+[sub_resource type="RectangleShape2D" id="Rect_ArenaW"]
+size = Vector2(280, 150)
+
+[sub_resource type="RectangleShape2D" id="Rect_ThroneDais"]
+size = Vector2(215, 160)
+
+[sub_resource type="RectangleShape2D" id="Rect_AmbushCrown"]
+size = Vector2(110, 90)
+
+[node name="BBLevel19" type="Node2D"]
+script = ExtResource("1_lvl19")
+
+[node name="ParallaxBackground" type="ParallaxBackground" parent="."]
+
+[node name="SkyLayer" type="ParallaxLayer" parent="ParallaxBackground"]
+motion_scale = Vector2(0, 0)
+
+[node name="DeepSky" type="ColorRect" parent="ParallaxBackground/SkyLayer"]
+offset_right = 2048.0
+offset_bottom = 800.0
+mouse_filter = 2
+color = Color(0.036, 0.02, 0.044, 1)
+
+[node name="UpperSkyHaze" type="ColorRect" parent="ParallaxBackground/SkyLayer"]
+offset_top = 75.0
+offset_right = 2048.0
+offset_bottom = 260.0
+mouse_filter = 2
+color = Color(0.11, 0.032, 0.035, 0.42)
+
+[node name="EmberHorizonMist" type="ColorRect" parent="ParallaxBackground/SkyLayer"]
+offset_top = 185.0
+offset_right = 2048.0
+offset_bottom = 395.0
+mouse_filter = 2
+color = Color(0.18, 0.052, 0.025, 0.50)
+
+[node name="MagmaChasmGlow" type="ColorRect" parent="ParallaxBackground/SkyLayer"]
+offset_top = 375.0
+offset_right = 2048.0
+offset_bottom = 800.0
+mouse_filter = 2
+color = Color(0.36, 0.08, 0.02, 0.72)
+
+[node name="FarSpiresLayer" type="ParallaxLayer" parent="ParallaxBackground"]
+motion_scale = Vector2(0.16, 0.04)
+motion_mirroring = Vector2(512, 0)
+
+[node name="SpiresFar1" type="Sprite2D" parent="ParallaxBackground/FarSpiresLayer"]
+position = Vector2(256, 290)
+texture = ExtResource("12_far")
+
+[node name="SpiresFar2" type="Sprite2D" parent="ParallaxBackground/FarSpiresLayer"]
+position = Vector2(768, 290)
+texture = ExtResource("12_far")
+
+[node name="SpiresFar3" type="Sprite2D" parent="ParallaxBackground/FarSpiresLayer"]
+position = Vector2(1280, 290)
+texture = ExtResource("12_far")
+
+[node name="SpiresFar4" type="Sprite2D" parent="ParallaxBackground/FarSpiresLayer"]
+position = Vector2(1792, 290)
+texture = ExtResource("12_far")
+
+[node name="SpansBgLayer" type="ParallaxLayer" parent="ParallaxBackground"]
+motion_scale = Vector2(0.35, 0.08)
+motion_mirroring = Vector2(512, 0)
+
+[node name="SpansBg1" type="Sprite2D" parent="ParallaxBackground/SpansBgLayer"]
+position = Vector2(256, 336)
+texture = ExtResource("13_mid")
+
+[node name="SpansBg2" type="Sprite2D" parent="ParallaxBackground/SpansBgLayer"]
+position = Vector2(768, 336)
+texture = ExtResource("13_mid")
+
+[node name="SpansBg3" type="Sprite2D" parent="ParallaxBackground/SpansBgLayer"]
+position = Vector2(1280, 336)
+texture = ExtResource("13_mid")
+
+[node name="SpansBg4" type="Sprite2D" parent="ParallaxBackground/SpansBgLayer"]
+position = Vector2(1792, 336)
+texture = ExtResource("13_mid")
+
+[node name="WorldAtmosphere" type="Node2D" parent="."]
+z_index = -3
+
+[node name="AbyssMagmaTrench" type="ColorRect" parent="WorldAtmosphere"]
+offset_left = -80.0
+offset_top = 482.0
+offset_right = 5740.0
+offset_bottom = 610.0
+mouse_filter = 2
+color = Color(0.48, 0.11, 0.03, 0.90)
+
+[node name="AbyssMagmaCore" type="ColorRect" parent="WorldAtmosphere"]
+offset_left = -80.0
+offset_top = 502.0
+offset_right = 5740.0
+offset_bottom = 610.0
+mouse_filter = 2
+color = Color(0.86, 0.24, 0.04, 0.95)
+
+[node name="AbyssEmberBloom" type="ColorRect" parent="WorldAtmosphere"]
+offset_left = -80.0
+offset_top = 446.0
+offset_right = 5740.0
+offset_bottom = 484.0
+mouse_filter = 2
+color = Color(0.95, 0.34, 0.08, 0.22)
+
+[node name="Banner_Z1" type="Sprite2D" parent="WorldAtmosphere"]
+modulate = Color(1, 0.62, 0.32, 0.84)
+position = Vector2(1275, 290)
+texture = ExtResource("16_banner")
+
+[node name="Skull_Z1" type="Sprite2D" parent="WorldAtmosphere"]
+modulate = Color(0.85, 0.72, 0.68, 0.75)
+position = Vector2(1525, 290)
+texture = ExtResource("17_skull")
+
+[node name="Banner_Z2" type="Sprite2D" parent="WorldAtmosphere"]
+modulate = Color(1, 0.56, 0.28, 0.82)
+position = Vector2(2020, 140)
+texture = ExtResource("16_banner")
+
+[node name="Banner_Z2E" type="Sprite2D" parent="WorldAtmosphere"]
+modulate = Color(1, 0.56, 0.28, 0.82)
+position = Vector2(2640, 150)
+texture = ExtResource("16_banner")
+
+[node name="Skull_Z3" type="Sprite2D" parent="WorldAtmosphere"]
+modulate = Color(0.85, 0.72, 0.68, 0.75)
+position = Vector2(3405, 165)
+texture = ExtResource("17_skull")
+
+[node name="Banner_Z4A" type="Sprite2D" parent="WorldAtmosphere"]
+modulate = Color(1, 0.50, 0.24, 0.86)
+position = Vector2(5090, 270)
+texture = ExtResource("16_banner")
+
+[node name="Banner_Z4B" type="Sprite2D" parent="WorldAtmosphere"]
+modulate = Color(1, 0.50, 0.24, 0.88)
+position = Vector2(5520, 260)
+texture = ExtResource("16_banner")
+
+[node name="Skull_Throne" type="Sprite2D" parent="WorldAtmosphere"]
+modulate = Color(0.92, 0.76, 0.70, 0.85)
+position = Vector2(5535, 232)
+texture = ExtResource("17_skull")
+
+[node name="DangerSign_Z1" type="Sprite2D" parent="WorldAtmosphere"]
+position = Vector2(220, 386)
+texture = ExtResource("18_sign")
+
+[node name="DangerSign_Z4" type="Sprite2D" parent="WorldAtmosphere"]
+position = Vector2(5060, 336)
+texture = ExtResource("18_sign")
+
+[node name="Platforms" type="Node2D" parent="."]
+
+[node name="Gate_Approach" type="StaticBody2D" parent="Platforms"]
+position = Vector2(130, 450)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Body" type="Sprite2D" parent="Platforms/Gate_Approach"]
+texture_repeat = 2
+texture = ExtResource("15_sub")
+region_enabled = true
+region_rect = Rect2(0, 0, 260, 100)
+
+[node name="Top" type="Sprite2D" parent="Platforms/Gate_Approach"]
+texture_repeat = 2
+position = Vector2(0, -40)
+texture = ExtResource("14_top")
+region_enabled = true
+region_rect = Rect2(0, 0, 260, 20)
+
+[node name="Col" type="CollisionShape2D" parent="Platforms/Gate_Approach"]
+shape = SubResource("Rect_GateApp")
+
+[node name="Gate_OuterSpan" type="StaticBody2D" parent="Platforms"]
+position = Vector2(530, 452)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Body" type="Sprite2D" parent="Platforms/Gate_OuterSpan"]
+texture_repeat = 2
+texture = ExtResource("15_sub")
+region_enabled = true
+region_rect = Rect2(0, 0, 330, 120)
+
+[node name="Top" type="Sprite2D" parent="Platforms/Gate_OuterSpan"]
+texture_repeat = 2
+position = Vector2(0, -50)
+texture = ExtResource("14_top")
+region_enabled = true
+region_rect = Rect2(0, 0, 330, 20)
+
+[node name="Col" type="CollisionShape2D" parent="Platforms/Gate_OuterSpan"]
+shape = SubResource("Rect_GateOuter")
+
+[node name="Gate_WatchtowerPerch" type="StaticBody2D" parent="Platforms"]
+position = Vector2(525, 334)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Top" type="Sprite2D" parent="Platforms/Gate_WatchtowerPerch"]
+texture_repeat = 2
+texture = ExtResource("14_top")
+region_enabled = true
+region_rect = Rect2(0, 0, 130, 20)
+
+[node name="Col" type="CollisionShape2D" parent="Platforms/Gate_WatchtowerPerch"]
+shape = SubResource("Rect_GateWatch")
+
+[node name="Gate_BarbicanWest" type="StaticBody2D" parent="Platforms"]
+position = Vector2(1025, 436)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Body" type="Sprite2D" parent="Platforms/Gate_BarbicanWest"]
+texture_repeat = 2
+texture = ExtResource("15_sub")
+region_enabled = true
+region_rect = Rect2(0, 0, 120, 120)
+
+[node name="Top" type="Sprite2D" parent="Platforms/Gate_BarbicanWest"]
+texture_repeat = 2
+position = Vector2(0, -50)
+texture = ExtResource("14_top")
+region_enabled = true
+region_rect = Rect2(0, 0, 120, 20)
+
+[node name="Col" type="CollisionShape2D" parent="Platforms/Gate_BarbicanWest"]
+shape = SubResource("Rect_BarbW")
+
+[node name="Gate_BarbicanEast" type="StaticBody2D" parent="Platforms"]
+position = Vector2(1275, 438)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Body" type="Sprite2D" parent="Platforms/Gate_BarbicanEast"]
+texture_repeat = 2
+texture = ExtResource("15_sub")
+region_enabled = true
+region_rect = Rect2(0, 0, 200, 140)
+
+[node name="Top" type="Sprite2D" parent="Platforms/Gate_BarbicanEast"]
+texture_repeat = 2
+position = Vector2(0, -60)
+texture = ExtResource("14_top")
+region_enabled = true
+region_rect = Rect2(0, 0, 200, 20)
+
+[node name="Col" type="CollisionShape2D" parent="Platforms/Gate_BarbicanEast"]
+shape = SubResource("Rect_BarbE")
+
+[node name="Zone2_EntryBridge" type="StaticBody2D" parent="Platforms"]
+position = Vector2(1525, 428)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Body" type="Sprite2D" parent="Platforms/Zone2_EntryBridge"]
+texture_repeat = 2
+texture = ExtResource("15_sub")
+region_enabled = true
+region_rect = Rect2(0, 0, 160, 140)
+
+[node name="Top" type="Sprite2D" parent="Platforms/Zone2_EntryBridge"]
+texture_repeat = 2
+position = Vector2(0, -60)
+texture = ExtResource("14_top")
+region_enabled = true
+region_rect = Rect2(0, 0, 160, 20)
+
+[node name="Col" type="CollisionShape2D" parent="Platforms/Zone2_EntryBridge"]
+shape = SubResource("Rect_Z2Entry")
+
+[node name="TowerW_Base" type="StaticBody2D" parent="Platforms"]
+position = Vector2(1755, 456)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Body" type="Sprite2D" parent="Platforms/TowerW_Base"]
+texture_repeat = 2
+texture = ExtResource("15_sub")
+region_enabled = true
+region_rect = Rect2(0, 0, 200, 100)
+
+[node name="Top" type="Sprite2D" parent="Platforms/TowerW_Base"]
+texture_repeat = 2
+position = Vector2(0, -40)
+texture = ExtResource("14_top")
+region_enabled = true
+region_rect = Rect2(0, 0, 200, 20)
+
+[node name="Col" type="CollisionShape2D" parent="Platforms/TowerW_Base"]
+shape = SubResource("Rect_TowerWBase")
+
+[node name="TowerW_MidEast" type="StaticBody2D" parent="Platforms"]
+position = Vector2(1975, 352)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Top" type="Sprite2D" parent="Platforms/TowerW_MidEast"]
+texture_repeat = 2
+texture = ExtResource("14_top")
+region_enabled = true
+region_rect = Rect2(0, 0, 160, 20)
+
+[node name="Col" type="CollisionShape2D" parent="Platforms/TowerW_MidEast"]
+shape = SubResource("Rect_TowerWMid")
+
+[node name="TowerW_UpperWest" type="StaticBody2D" parent="Platforms"]
+position = Vector2(1760, 286)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Top" type="Sprite2D" parent="Platforms/TowerW_UpperWest"]
+texture_repeat = 2
+texture = ExtResource("14_top")
+region_enabled = true
+region_rect = Rect2(0, 0, 170, 20)
+
+[node name="Col" type="CollisionShape2D" parent="Platforms/TowerW_UpperWest"]
+shape = SubResource("Rect_TowerWUp")
+
+[node name="TowerW_Crown" type="StaticBody2D" parent="Platforms"]
+position = Vector2(2022.5, 222)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Top" type="Sprite2D" parent="Platforms/TowerW_Crown"]
+texture_repeat = 2
+texture = ExtResource("14_top")
+region_enabled = true
+region_rect = Rect2(0, 0, 245, 20)
+
+[node name="Col" type="CollisionShape2D" parent="Platforms/TowerW_Crown"]
+shape = SubResource("Rect_TowerWCrown")
+
+[node name="TowerE_Bastion" type="StaticBody2D" parent="Platforms"]
+position = Vector2(2637.5, 232)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Top" type="Sprite2D" parent="Platforms/TowerE_Bastion"]
+texture_repeat = 2
+texture = ExtResource("14_top")
+region_enabled = true
+region_rect = Rect2(0, 0, 285, 20)
+
+[node name="Col" type="CollisionShape2D" parent="Platforms/TowerE_Bastion"]
+shape = SubResource("Rect_TowerEBast")
+
+[node name="Skyway_ArchWest" type="StaticBody2D" parent="Platforms"]
+position = Vector2(2940, 236)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Top" type="Sprite2D" parent="Platforms/Skyway_ArchWest"]
+texture_repeat = 2
+texture = ExtResource("14_top")
+region_enabled = true
+region_rect = Rect2(0, 0, 170, 20)
+
+[node name="Col" type="CollisionShape2D" parent="Platforms/Skyway_ArchWest"]
+shape = SubResource("Rect_SkyArchW")
+
+[node name="Skyway_MidBastion" type="StaticBody2D" parent="Platforms"]
+position = Vector2(3405, 236)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Top" type="Sprite2D" parent="Platforms/Skyway_MidBastion"]
+texture_repeat = 2
+texture = ExtResource("14_top")
+region_enabled = true
+region_rect = Rect2(0, 0, 220, 20)
+
+[node name="Col" type="CollisionShape2D" parent="Platforms/Skyway_MidBastion"]
+shape = SubResource("Rect_SkyMid")
+
+[node name="Skyway_EastBastion" type="StaticBody2D" parent="Platforms"]
+position = Vector2(3850, 236)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Top" type="Sprite2D" parent="Platforms/Skyway_EastBastion"]
+texture_repeat = 2
+texture = ExtResource("14_top")
+region_enabled = true
+region_rect = Rect2(0, 0, 130, 20)
+
+[node name="Col" type="CollisionShape2D" parent="Platforms/Skyway_EastBastion"]
+shape = SubResource("Rect_SkyEast")
+
+[node name="Rampart_WestCourt" type="StaticBody2D" parent="Platforms"]
+position = Vector2(2980, 450)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Body" type="Sprite2D" parent="Platforms/Rampart_WestCourt"]
+texture_repeat = 2
+texture = ExtResource("15_sub")
+region_enabled = true
+region_rect = Rect2(0, 0, 270, 120)
+
+[node name="Top" type="Sprite2D" parent="Platforms/Rampart_WestCourt"]
+texture_repeat = 2
+position = Vector2(0, -50)
+texture = ExtResource("14_top")
+region_enabled = true
+region_rect = Rect2(0, 0, 270, 20)
+
+[node name="Col" type="CollisionShape2D" parent="Platforms/Rampart_WestCourt"]
+shape = SubResource("Rect_RampWCourt")
+
+[node name="Rampart_CraterSpan" type="StaticBody2D" parent="Platforms"]
+position = Vector2(3295, 448)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Body" type="Sprite2D" parent="Platforms/Rampart_CraterSpan"]
+texture_repeat = 2
+texture = ExtResource("15_sub")
+region_enabled = true
+region_rect = Rect2(0, 0, 200, 120)
+
+[node name="Top" type="Sprite2D" parent="Platforms/Rampart_CraterSpan"]
+texture_repeat = 2
+position = Vector2(0, -50)
+texture = ExtResource("14_top")
+region_enabled = true
+region_rect = Rect2(0, 0, 200, 20)
+
+[node name="Col" type="CollisionShape2D" parent="Platforms/Rampart_CraterSpan"]
+shape = SubResource("Rect_RampCrater")
+
+[node name="Rampart_EastStep" type="StaticBody2D" parent="Platforms"]
+position = Vector2(3845, 444)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Body" type="Sprite2D" parent="Platforms/Rampart_EastStep"]
+texture_repeat = 2
+texture = ExtResource("15_sub")
+region_enabled = true
+region_rect = Rect2(0, 0, 140, 120)
+
+[node name="Top" type="Sprite2D" parent="Platforms/Rampart_EastStep"]
+texture_repeat = 2
+position = Vector2(0, -50)
+texture = ExtResource("14_top")
+region_enabled = true
+region_rect = Rect2(0, 0, 140, 20)
+
+[node name="Col" type="CollisionShape2D" parent="Platforms/Rampart_EastStep"]
+shape = SubResource("Rect_RampEStep")
+
+[node name="Keep_ApproachGate" type="StaticBody2D" parent="Platforms"]
+position = Vector2(4250, 411)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Body" type="Sprite2D" parent="Platforms/Keep_ApproachGate"]
+texture_repeat = 2
+texture = ExtResource("15_sub")
+region_enabled = true
+region_rect = Rect2(0, 0, 230, 150)
+
+[node name="Top" type="Sprite2D" parent="Platforms/Keep_ApproachGate"]
+texture_repeat = 2
+position = Vector2(0, -65)
+texture = ExtResource("14_top")
+region_enabled = true
+region_rect = Rect2(0, 0, 230, 20)
+
+[node name="Col" type="CollisionShape2D" parent="Platforms/Keep_ApproachGate"]
+shape = SubResource("Rect_KeepApp")
+
+[node name="Keep_PivotCrag" type="StaticBody2D" parent="Platforms"]
+position = Vector2(4500, 399)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Body" type="Sprite2D" parent="Platforms/Keep_PivotCrag"]
+texture_repeat = 2
+texture = ExtResource("15_sub")
+region_enabled = true
+region_rect = Rect2(0, 0, 140, 170)
+
+[node name="Top" type="Sprite2D" parent="Platforms/Keep_PivotCrag"]
+texture_repeat = 2
+position = Vector2(0, -75)
+texture = ExtResource("14_top")
+region_enabled = true
+region_rect = Rect2(0, 0, 140, 20)
+
+[node name="Col" type="CollisionShape2D" parent="Platforms/Keep_PivotCrag"]
+shape = SubResource("Rect_KeepPivot")
+
+[node name="Keep_UpperParapet" type="StaticBody2D" parent="Platforms"]
+position = Vector2(4850, 238)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Top" type="Sprite2D" parent="Platforms/Keep_UpperParapet"]
+texture_repeat = 2
+texture = ExtResource("14_top")
+region_enabled = true
+region_rect = Rect2(0, 0, 170, 20)
+
+[node name="Col" type="CollisionShape2D" parent="Platforms/Keep_UpperParapet"]
+shape = SubResource("Rect_KeepUpper")
+
+[node name="Keep_LowBridge" type="StaticBody2D" parent="Platforms"]
+position = Vector2(4805, 459)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Body" type="Sprite2D" parent="Platforms/Keep_LowBridge"]
+texture_repeat = 2
+texture = ExtResource("15_sub")
+region_enabled = true
+region_rect = Rect2(0, 0, 280, 110)
+
+[node name="Top" type="Sprite2D" parent="Platforms/Keep_LowBridge"]
+texture_repeat = 2
+position = Vector2(0, -45)
+texture = ExtResource("14_top")
+region_enabled = true
+region_rect = Rect2(0, 0, 280, 20)
+
+[node name="Col" type="CollisionShape2D" parent="Platforms/Keep_LowBridge"]
+shape = SubResource("Rect_KeepLow")
+
+[node name="Overlord_ArenaWest" type="StaticBody2D" parent="Platforms"]
+position = Vector2(5165, 425)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Body" type="Sprite2D" parent="Platforms/Overlord_ArenaWest"]
+texture_repeat = 2
+texture = ExtResource("15_sub")
+region_enabled = true
+region_rect = Rect2(0, 0, 280, 150)
+
+[node name="Top" type="Sprite2D" parent="Platforms/Overlord_ArenaWest"]
+texture_repeat = 2
+position = Vector2(0, -65)
+texture = ExtResource("14_top")
+region_enabled = true
+region_rect = Rect2(0, 0, 280, 20)
+
+[node name="Col" type="CollisionShape2D" parent="Platforms/Overlord_ArenaWest"]
+shape = SubResource("Rect_ArenaW")
+
+[node name="Overlord_ThroneDais" type="StaticBody2D" parent="Platforms"]
+position = Vector2(5517.5, 422)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Body" type="Sprite2D" parent="Platforms/Overlord_ThroneDais"]
+texture_repeat = 2
+texture = ExtResource("15_sub")
+region_enabled = true
+region_rect = Rect2(0, 0, 215, 160)
+
+[node name="Top" type="Sprite2D" parent="Platforms/Overlord_ThroneDais"]
+texture_repeat = 2
+position = Vector2(0, -70)
+texture = ExtResource("14_top")
+region_enabled = true
+region_rect = Rect2(0, 0, 215, 20)
+
+[node name="Col" type="CollisionShape2D" parent="Platforms/Overlord_ThroneDais"]
+shape = SubResource("Rect_ThroneDais")
+
+[node name="SiegeSpans" type="Node2D" parent="."]
+
+[node name="Gate_DestructibleBridge" parent="SiegeSpans" instance=ExtResource("9_span")]
+position = Vector2(835, 394)
+span_width = 100.0
+collapse_delay = 0.48
+regen_delay = 2.8
+
+[node name="SiegeSpan_Sky1" parent="SiegeSpans" instance=ExtResource("9_span")]
+position = Vector2(3160, 236)
+span_width = 110.0
+collapse_delay = 0.50
+regen_delay = 2.8
+
+[node name="SiegeSpan_Sky2" parent="SiegeSpans" instance=ExtResource("9_span")]
+position = Vector2(3650, 236)
+span_width = 110.0
+collapse_delay = 0.50
+regen_delay = 2.8
+
+[node name="SiegeSpan_HighStep" parent="SiegeSpans" instance=ExtResource("9_span")]
+position = Vector2(4657.5, 260)
+span_width = 95.0
+collapse_delay = 0.48
+regen_delay = 2.8
+
+[node name="ChainHoists" type="Node2D" parent="."]
+
+[node name="SiegeHoist_ChasmShuttle" parent="ChainHoists" instance=ExtResource("10_hoist")]
+position = Vector2(2245, 232)
+move_direction = Vector2(1, 0)
+travel_distance = 135.0
+move_speed = 92.0
+dwell_duration = 0.5
+platform_width = 128.0
+chain_height = 148.0
+
+[node name="Rampart_ChainShuttle" parent="ChainHoists" instance=ExtResource("10_hoist")]
+position = Vector2(3520, 396)
+move_direction = Vector2(1, 0)
+travel_distance = 130.0
+move_speed = 92.0
+dwell_duration = 0.5
+platform_width = 128.0
+chain_height = 70.0
+
+[node name="SiegeHoist_EastLift" parent="ChainHoists" instance=ExtResource("10_hoist")]
+position = Vector2(4015, 378)
+move_direction = Vector2(0, -1)
+travel_distance = 140.0
+move_speed = 64.0
+dwell_duration = 0.65
+platform_width = 130.0
+chain_height = 120.0
+show_guide_rail = false
+
+[node name="HangingRails" type="Node2D" parent="."]
+
+[node name="SiegeChain_SkyRail" parent="HangingRails" instance=ExtResource("11_hbar")]
+position = Vector2(2360, 128)
+bar_width = 165.0
+accent_color = Color(1, 0.48, 0.16, 1)
+
+[node name="WyrmMeteors" type="Node2D" parent="."]
+
+[node name="Meteor_Gate1" parent="WyrmMeteors" instance=ExtResource("7_meteor")]
+position = Vector2(425, 392)
+strike_width = 66.0
+dormant_duration = 1.25
+warn_duration = 0.72
+impact_duration = 0.20
+linger_duration = 0.25
+phase_offset = 0.0
+
+[node name="Meteor_Gate2" parent="WyrmMeteors" instance=ExtResource("7_meteor")]
+position = Vector2(540, 392)
+strike_width = 66.0
+dormant_duration = 1.25
+warn_duration = 0.72
+impact_duration = 0.20
+linger_duration = 0.25
+phase_offset = 1.21
+
+[node name="Meteor_Barbican" parent="WyrmMeteors" instance=ExtResource("7_meteor")]
+position = Vector2(1235, 368)
+strike_width = 66.0
+dormant_duration = 1.25
+warn_duration = 0.72
+impact_duration = 0.20
+linger_duration = 0.25
+phase_offset = 0.85
+
+[node name="Meteor_ChasmShuttle" parent="WyrmMeteors" instance=ExtResource("7_meteor")]
+position = Vector2(2315, 222)
+strike_width = 68.0
+dormant_duration = 1.25
+warn_duration = 0.72
+impact_duration = 0.20
+linger_duration = 0.25
+phase_offset = 0.40
+
+[node name="Meteor_BastionFloor" parent="WyrmMeteors" instance=ExtResource("7_meteor")]
+position = Vector2(2580, 222)
+strike_width = 68.0
+dormant_duration = 1.25
+warn_duration = 0.72
+impact_duration = 0.20
+linger_duration = 0.25
+phase_offset = 1.10
+
+[node name="Meteor_Skyway1" parent="WyrmMeteors" instance=ExtResource("7_meteor")]
+position = Vector2(3160, 226)
+strike_width = 68.0
+dormant_duration = 1.25
+warn_duration = 0.72
+impact_duration = 0.20
+linger_duration = 0.25
+phase_offset = 0.25
+
+[node name="Meteor_Skyway2" parent="WyrmMeteors" instance=ExtResource("7_meteor")]
+position = Vector2(3650, 226)
+strike_width = 68.0
+dormant_duration = 1.25
+warn_duration = 0.72
+impact_duration = 0.20
+linger_duration = 0.25
+phase_offset = 1.25
+
+[node name="Meteor_RampartWest" parent="WyrmMeteors" instance=ExtResource("7_meteor")]
+position = Vector2(2980, 390)
+strike_width = 68.0
+dormant_duration = 1.25
+warn_duration = 0.72
+impact_duration = 0.20
+linger_duration = 0.25
+phase_offset = 0.55
+
+[node name="Meteor_ShuttleCenter" parent="WyrmMeteors" instance=ExtResource("7_meteor")]
+position = Vector2(3585, 386)
+strike_width = 68.0
+dormant_duration = 1.25
+warn_duration = 0.72
+impact_duration = 0.20
+linger_duration = 0.25
+phase_offset = 0.95
+
+[node name="Meteor_LowBridge" parent="WyrmMeteors" instance=ExtResource("7_meteor")]
+position = Vector2(4745, 404)
+strike_width = 66.0
+dormant_duration = 1.25
+warn_duration = 0.70
+impact_duration = 0.20
+linger_duration = 0.25
+phase_offset = 0.65
+
+[node name="Meteor_OverlordFuryA" parent="WyrmMeteors" instance=ExtResource("7_meteor")]
+position = Vector2(5135, 350)
+strike_width = 68.0
+dormant_duration = 1.25
+warn_duration = 0.70
+impact_duration = 0.20
+linger_duration = 0.25
+phase_offset = 0.0
+
+[node name="Meteor_OverlordFuryC" parent="WyrmMeteors" instance=ExtResource("7_meteor")]
+position = Vector2(5245, 350)
+strike_width = 68.0
+dormant_duration = 1.25
+warn_duration = 0.70
+impact_duration = 0.20
+linger_duration = 0.25
+phase_offset = 1.20
+
+[node name="Meteor_OverlordFuryB" parent="WyrmMeteors" instance=ExtResource("7_meteor")]
+position = Vector2(5465, 342)
+strike_width = 64.0
+dormant_duration = 1.25
+warn_duration = 0.70
+impact_duration = 0.20
+linger_duration = 0.25
+phase_offset = 0.55
+
+[node name="SiegeFlameJets" type="Node2D" parent="."]
+
+[node name="FlameJet_BarbicanGap" parent="SiegeFlameJets" instance=ExtResource("8_jet")]
+position = Vector2(1085, 368)
+jet_direction = 0
+jet_length = 90.0
+cooldown_duration = 0.95
+warn_duration = 0.68
+active_duration = 0.82
+phase_offset = 0.0
+
+[node name="FlameJet_TowerBase" parent="SiegeFlameJets" instance=ExtResource("8_jet")]
+position = Vector2(1845, 390)
+jet_direction = 1
+jet_length = 115.0
+cooldown_duration = 0.90
+warn_duration = 0.68
+active_duration = 0.85
+phase_offset = 0.0
+
+[node name="FlameJet_TowerUpper" parent="SiegeFlameJets" instance=ExtResource("8_jet")]
+position = Vector2(1682, 258)
+jet_direction = 0
+jet_length = 100.0
+cooldown_duration = 0.90
+warn_duration = 0.68
+active_duration = 0.85
+phase_offset = 1.15
+
+[node name="FlameJet_SkyWest" parent="SiegeFlameJets" instance=ExtResource("8_jet")]
+position = Vector2(3020, 210)
+jet_direction = 1
+jet_length = 95.0
+cooldown_duration = 0.90
+warn_duration = 0.68
+active_duration = 0.85
+phase_offset = 0.40
+
+[node name="FlameJet_SkyEast" parent="SiegeFlameJets" instance=ExtResource("8_jet")]
+position = Vector2(3910, 210)
+jet_direction = 1
+jet_length = 95.0
+cooldown_duration = 0.90
+warn_duration = 0.68
+active_duration = 0.85
+phase_offset = 1.20
+
+[node name="FlameJet_RampartWest" parent="SiegeFlameJets" instance=ExtResource("8_jet")]
+position = Vector2(3105, 374)
+jet_direction = 1
+jet_length = 110.0
+cooldown_duration = 0.90
+warn_duration = 0.68
+active_duration = 0.85
+phase_offset = 0.20
+
+[node name="FlameJet_KeepArch" parent="SiegeFlameJets" instance=ExtResource("8_jet")]
+position = Vector2(4145, 320)
+jet_direction = 0
+jet_length = 95.0
+cooldown_duration = 0.90
+warn_duration = 0.68
+active_duration = 0.85
+phase_offset = 0.35
+
+[node name="FlameJet_ThroneGuard" parent="SiegeFlameJets" instance=ExtResource("8_jet")]
+position = Vector2(5495, 326)
+jet_direction = 1
+jet_length = 85.0
+cooldown_duration = 0.85
+warn_duration = 0.65
+active_duration = 0.85
+phase_offset = 0.80
+
+[node name="AmbushZones" type="Node2D" parent="."]
+
+[node name="Ambush_TowerCrown" type="Area2D" parent="AmbushZones"]
+position = Vector2(1935, 196)
+collision_layer = 0
+collision_mask = 1
+metadata/ambush_type = 4
+metadata/target_enemy = "Sentinel2_VaultAmbush"
+
+[node name="Col" type="CollisionShape2D" parent="AmbushZones/Ambush_TowerCrown"]
+shape = SubResource("Rect_AmbushCrown")
+
+[node name="Enemies" type="Node2D" parent="."]
+
+[node name="FireDrake1_GateSentry" parent="Enemies" instance=ExtResource("6_drake")]
+position = Vector2(645, 378)
+patrol_distance = 22.0
+detection_range = 490.0
+fireball_speed = 320.0
+windup_duration = 0.37
+cooldown_duration = 0.95
+
+[node name="Sentinel1_BarbicanGunner" parent="Enemies" instance=ExtResource("5_gunner")]
+position = Vector2(1315, 351)
+patrol_distance = 18.0
+shoot_interval = 1.52
+detection_range = 490.0
+burst_delay = 0.24
+
+[node name="FireDrake2_ArchonWhelp" parent="Enemies" instance=ExtResource("6_drake")]
+position = Vector2(1535, 344)
+patrol_distance = 14.0
+detection_range = 510.0
+fireball_speed = 330.0
+detection_vertical_range = 160.0
+windup_duration = 0.36
+cooldown_duration = 0.92
+
+[node name="Sentinel2_VaultAmbush" parent="Enemies" instance=ExtResource("5_gunner")]
+position = Vector2(2095, 195)
+patrol_distance = 0.0
+shoot_interval = 1.48
+detection_range = 480.0
+is_ambush = true
+ambush_type = 4
+burst_delay = 0.24
+
+[node name="FireDrake3_BastionKeeper" parent="Enemies" instance=ExtResource("6_drake")]
+position = Vector2(2665, 208)
+patrol_distance = 20.0
+detection_range = 540.0
+fireball_speed = 335.0
+detection_vertical_range = 155.0
+windup_duration = 0.35
+cooldown_duration = 0.88
+
+[node name="FireDrake4_SkywaySentry" parent="Enemies" instance=ExtResource("6_drake")]
+position = Vector2(3445, 212)
+patrol_distance = 16.0
+detection_range = 520.0
+fireball_speed = 335.0
+detection_vertical_range = 135.0
+windup_duration = 0.35
+cooldown_duration = 0.88
+
+[node name="FireDrake5_RampartStalker" parent="Enemies" instance=ExtResource("6_drake")]
+position = Vector2(3335, 374)
+patrol_distance = 16.0
+detection_range = 520.0
+fireball_speed = 340.0
+detection_vertical_range = 135.0
+windup_duration = 0.35
+cooldown_duration = 0.86
+
+[node name="FireDrake6_KeepHerald" parent="Enemies" instance=ExtResource("6_drake")]
+position = Vector2(4315, 322)
+patrol_distance = 14.0
+detection_range = 520.0
+fireball_speed = 340.0
+detection_vertical_range = 145.0
+windup_duration = 0.35
+cooldown_duration = 0.86
+
+[node name="Sentinel3_CitadelCaptain" parent="Enemies" instance=ExtResource("5_gunner")]
+position = Vector2(4865, 387)
+patrol_distance = 16.0
+shoot_interval = 1.40
+detection_range = 510.0
+burst_delay = 0.22
+
+[node name="FireDrake7_WyrmOverlord" parent="Enemies" instance=ExtResource("6_drake")]
+position = Vector2(5535, 324)
+patrol_distance = 10.0
+detection_range = 620.0
+fireball_speed = 365.0
+detection_vertical_range = 180.0
+windup_duration = 0.32
+cooldown_duration = 0.76
+is_alpha_matriarch = true
+
+[node name="SpawnPoint" type="Marker2D" parent="."]
+position = Vector2(65, 384)
+
+[node name="ExtractionBeacon" parent="." instance=ExtResource("4_beacon")]
+position = Vector2(5585, 326)
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+position = Vector2(65, 384)
+
+[node name="HUD" parent="." instance=ExtResource("3_hud")]

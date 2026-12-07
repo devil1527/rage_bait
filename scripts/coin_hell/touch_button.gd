@@ -27,6 +27,12 @@ func _ready() -> void:
 	_base_pressed_tex = texture_pressed
 	_base_modulate = modulate
 
+func set_base_opacity(alpha: float) -> void:
+	var clamped_a := clampf(alpha, 0.25, 1.0)
+	_base_modulate = Color(1.0, 1.0, 1.0, clamped_a)
+	if not is_active_pressed:
+		modulate = _base_modulate
+
 func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
 		return
@@ -117,7 +123,7 @@ func _set_pressed(pressed: bool) -> void:
 	var tween := create_tween()
 	if pressed:
 		tween.tween_property(self, "scale", Vector2(0.92, 0.92), 0.04).set_trans(Tween.TRANS_QUAD)
-		var pressed_col := Color(_base_modulate.r * 1.2, _base_modulate.g * 1.2, _base_modulate.b * 1.2, _base_modulate.a)
+		var pressed_col := Color(_base_modulate.r * 1.2, _base_modulate.g * 1.2, _base_modulate.b * 1.2, clampf(_base_modulate.a + 0.34, _base_modulate.a, 1.0))
 		tween.parallel().tween_property(self, "modulate", pressed_col, 0.04)
 	else:
 		tween.tween_property(self, "scale", Vector2.ONE, 0.06).set_trans(Tween.TRANS_QUAD)
