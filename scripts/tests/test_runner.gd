@@ -1939,32 +1939,46 @@ func test_developer_only_level_access() -> void:
 	lsel._on_level_tile_pressed(20)
 	assert_eq(GameManager.current_level_id, 20, "Developer mode allows direct launch into Level 20 when explicitly enabled")
 	
-	# Release mode simulation: verify that when is_debug_mode is false, bypass cannot be activated
-	lsel.dev_bypass_active = false
-	lsel.is_debug_mode = false
-	lsel._on_dev_toggle_pressed()
-	assert_true(not lsel.dev_bypass_active, "In release mode (is_debug_mode == false), dev toggle cannot activate bypass")
-	GameManager.current_level_id = 1
-	lsel._on_level_tile_pressed(6)
-	assert_eq(GameManager.current_level_id, 1, "In release mode, locked level cannot be launched")
-	assert_true(lsel.message_modal.visible, "Locked modal dialog displayed in release mode")
+	# Secret developer tap unlock: in debug builds, 5 taps activates dev bypass convenience
 	lsel.message_modal.visible = false
-
-	# Secret developer tap unlock: 5 taps activates dev mode even from release mode
+	lsel._on_dev_toggle_pressed() # toggle bypass back off first while staying in debug mode
+	assert_true(not lsel.dev_bypass_active, "Dev bypass toggled back off before secret tap debug check")
 	var tap_event := InputEventMouseButton.new()
 	tap_event.pressed = true
 	tap_event.button_index = MOUSE_BUTTON_LEFT
 	for i in range(5):
 		lsel._on_secret_tap_input(tap_event)
-	assert_true(lsel.is_debug_mode, "Secret 5-tap gesture activates debug mode")
-	assert_true(lsel.dev_bypass_active, "Secret 5-tap gesture activates dev bypass")
-	assert_true(lsel.message_modal.visible, "Dev mode unlocked modal displayed")
-	assert_eq(lsel.modal_title.text, "🛠 DEV MODE UNLOCKED", "Modal title confirms dev mode unlocked")
+	assert_true(lsel.is_developer_tools_enabled(), "In debug build, secret 5-tap keeps developer tools enabled")
+	assert_true(lsel.dev_bypass_active, "In debug build, secret 5-tap gesture activates dev bypass")
+	assert_true(lsel.message_modal.visible, "Dev mode unlocked modal displayed in debug build")
+	assert_eq(lsel.modal_title.text, "🛠 DEV MODE UNLOCKED", "Modal title confirms dev mode unlocked in debug build")
 	lsel.message_modal.visible = false
-
-	# With bypass active from secret gesture, Level 11 can now be launched!
 	lsel._on_level_tile_pressed(11)
-	assert_eq(GameManager.current_level_id, 11, "Level 11 launches directly after secret dev unlock")
+	assert_eq(GameManager.current_level_id, 11, "Level 11 launches directly after debug 5-tap dev unlock")
+
+	# Release mode protection: when is_debug_mode is false (Play Store production build), neither toggle nor 5-tap nor direct call can activate dev bypass
+	lsel.dev_bypass_active = false
+	lsel.is_debug_mode = false
+	lsel._on_dev_toggle_pressed()
+	assert_true(not lsel.dev_bypass_active, "In release mode (is_debug_mode == false), dev toggle cannot activate bypass")
+	for i in range(5):
+		lsel._on_secret_tap_input(tap_event)
+	assert_true(not lsel.is_debug_mode, "In release mode, 5-tap gesture cannot escalate is_debug_mode")
+	assert_true(not lsel.dev_bypass_active, "In release mode, 5-tap gesture cannot activate dev bypass")
+	lsel._activate_dev_mode_secret()
+	assert_true(not lsel.is_debug_mode, "In release mode, direct _activate_dev_mode_secret() cannot escalate is_debug_mode")
+	assert_true(not lsel.dev_bypass_active, "In release mode, direct _activate_dev_mode_secret() cannot activate dev bypass")
+	assert_true(not lsel.message_modal.visible, "In release mode, dev unlock modal does not open")
+
+	GameManager.current_level_id = 1
+	lsel._on_level_tile_pressed(6)
+	assert_eq(GameManager.current_level_id, 1, "In release mode, locked Level 6 cannot be launched")
+	assert_true(lsel.message_modal.visible, "Locked modal dialog displayed in release mode for Level 6")
+	lsel.message_modal.visible = false
+	lsel._on_level_tile_pressed(11)
+	assert_eq(GameManager.current_level_id, 1, "In release mode, locked Level 11 cannot be launched even after 5-tap attempt")
+	assert_true(lsel.message_modal.visible, "Locked modal dialog displayed in release mode for Level 11")
+	lsel.message_modal.visible = false
 	
 	lsel.queue_free()
 
@@ -4666,9 +4680,14 @@ func test_android_package_identity_and_version_code() -> void:
 	preset_file.close()
 
 	assert_true(content.contains('package/unique_name="com.antigravity.retroragearcade"'), "Package Identity: Canonical package ID is com.antigravity.retroragearcade")
-	assert_true(content.contains('version/code=12'), "Version Monotonicity: version/code is 12 (monotonically increased)")
-	assert_true(content.contains('version/name="0.12.0"'), "Version Name: version/name is 0.12.0")
+	assert_true(content.contains('version/code=17'), "Version Monotonicity: version/code is 17 (monotonically increased)")
+	assert_true(content.contains('version/name="0.16.0"'), "Version Name: version/name is 0.16.0")
 	assert_true(content.contains('package/retain_data_on_uninstall=true'), "Package Config: retain_data_on_uninstall is enabled")
+	var proj_file = FileAccess.open("res://project.godot", FileAccess.READ)
+	assert_true(proj_file != null, "Project Config: project.godot is readable")
+	var proj_content = proj_file.get_as_text()
+	proj_file.close()
+	assert_true(proj_content.contains('config/version="0.16.0"'), "Project Version: project.godot config/version is 0.16.0")
 
 func test_ui_redesign_and_world_navigation() -> void:
 	print("\n--- TEST: UI Redesign & World Navigation ---")
@@ -4686,7 +4705,7 @@ func test_ui_redesign_and_world_navigation() -> void:
 	assert_eq(sub_lbl.text, "Four games. One very bad idea.", "UI Redesign: Subtitle preserved")
 
 	var ver_lbl: Label = menu.get_node("MarginContainer/VBoxContainer/HeaderBar/VersionLabel")
-	assert_true(ver_lbl.text.contains("0.12.0"), "UI Redesign: Version label reflects v0.12.0")
+	assert_true(ver_lbl.text.contains("0.16.0"), "UI Redesign: Version label reflects v0.16.0")
 
 	var card_chel = menu.get_node("MarginContainer/VBoxContainer/CardsGrid/CardCoinHell")
 	var card_bbet = menu.get_node("MarginContainer/VBoxContainer/CardsGrid/CardBulletBetrayal")

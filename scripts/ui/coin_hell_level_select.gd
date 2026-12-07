@@ -120,14 +120,17 @@ func _create_card_style(bg: Color, border: Color, b_width: int, shadow: Color = 
 		sb.shadow_size = s_size
 	return sb
 
+func is_developer_tools_enabled() -> bool:
+	return OS.is_debug_build() and is_debug_mode
+
 func _ready() -> void:
 	back_button.pressed.connect(_on_back_pressed)
 	modal_ok_btn.pressed.connect(_on_modal_close)
 	message_modal.visible = false
 	SaveManager.progress_updated.connect(_update_ui)
 
-	# Developer-only level access widget (strictly debug builds only)
-	if is_debug_mode:
+	# Developer-only level access widget and secret tap gesture (strictly debug builds only)
+	if is_developer_tools_enabled():
 		var header_bar: HBoxContainer = $MarginContainer/VBox/HeaderBar
 		dev_toggle_btn = Button.new()
 		dev_toggle_btn.name = "DevBypassToggle"
@@ -136,8 +139,7 @@ func _ready() -> void:
 		_update_dev_button_text()
 		dev_toggle_btn.pressed.connect(_on_dev_toggle_pressed)
 		header_bar.add_child(dev_toggle_btn)
-
-	_setup_secret_developer_tap()
+		_setup_secret_developer_tap()
 	_build_world_navigation_cards()
 	_build_level_tiles()
 	_update_ui()
@@ -147,6 +149,8 @@ var _secret_tap_count: int = 0
 var _secret_tap_last_time: float = 0.0
 
 func _setup_secret_developer_tap() -> void:
+	if not is_developer_tools_enabled():
+		return
 	var title_box: VBoxContainer = get_node_or_null("MarginContainer/VBox/HeaderBar/TitleBox")
 	if title_box:
 		title_box.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -164,6 +168,9 @@ func _setup_secret_developer_tap() -> void:
 				child.mouse_filter = Control.MOUSE_FILTER_PASS
 
 func _on_secret_tap_input(event: InputEvent) -> void:
+	if not is_developer_tools_enabled():
+		_secret_tap_count = 0
+		return
 	var is_tap: bool = false
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		is_tap = true
@@ -182,7 +189,10 @@ func _on_secret_tap_input(event: InputEvent) -> void:
 			_activate_dev_mode_secret()
 
 func _activate_dev_mode_secret() -> void:
-	is_debug_mode = true
+	if not is_developer_tools_enabled():
+		dev_bypass_active = false
+		_secret_tap_count = 0
+		return
 	dev_bypass_active = true
 
 	if not dev_toggle_btn:
@@ -213,7 +223,7 @@ func _update_dev_button_text() -> void:
 		dev_toggle_btn.modulate = Color(0.7, 0.7, 0.7)
 
 func _on_dev_toggle_pressed() -> void:
-	if not is_debug_mode:
+	if not is_developer_tools_enabled():
 		dev_bypass_active = false
 		return
 	dev_bypass_active = !dev_bypass_active
@@ -486,7 +496,7 @@ func _refresh_tile_states() -> void:
 		var is_unlocked: bool = SaveManager.is_level_unlocked(lvl_id)
 		var is_completed: bool = SaveManager.is_level_completed(lvl_id)
 		var is_implemented: bool = GameManager.can_play_level(lvl_id)
-		var can_dev_access: bool = is_debug_mode and dev_bypass_active and is_implemented
+		var can_dev_access: bool = is_developer_tools_enabled() and dev_bypass_active and is_implemented
 		var star_rating: int = SaveManager.get_level_stars(lvl_id)
 		var world_id: int = GameManager.get_world_id_for_stage(lvl_id)
 
@@ -612,7 +622,7 @@ func _on_level_tile_pressed(level_id: int) -> void:
 		message_modal.visible = true
 		return
 
-	if not is_unlocked and not (is_debug_mode and dev_bypass_active):
+	if not is_unlocked and not (is_developer_tools_enabled() and dev_bypass_active):
 		AudioManager.play_sfx("warning")
 		modal_title.text = "LEVEL %d IS LOCKED" % level_id
 		modal_label.text = "Locked! Beat the previous level first. The developer has enough problems already."
