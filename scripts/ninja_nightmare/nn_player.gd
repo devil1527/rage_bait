@@ -3,8 +3,10 @@ extends CharacterBody2D
 
 ## Independent player controller for Ninja Nightmare (World 1: Moonlit Rooftops).
 ## Features responsive horizontal movement, coyote time, jump buffering, variable jump height,
-## 1 mid-air double jump (same Jump input), 10 Shurikens, 2 independent horizontal Shadow Bursts,
-## 1-hit death, safe-anchor sampling near death, and 3.0s rewarded revive invulnerability.
+## 1 mid-air double jump (same Jump input), 10 Shurikens (standing, running, or jumping),
+## consistent animations (idle, run, jump, double jump, throw, land), 1-hit death,
+## safe-anchor sampling near death, and 3.0s rewarded revive invulnerability.
+## Shadow Burst remains reserved for future dragon encounters (disabled by default).
 
 signal shuriken_ammo_updated(current: int, max_amount: int)
 signal shadow_burst_ammo_updated(current: int, max_amount: int)
@@ -35,16 +37,18 @@ const REVIVE_INVULN_DURATION: float = 3.0
 @export var shuriken_cooldown: float = 0.18
 @export var shadow_burst_cooldown: float = 0.25
 @export var max_air_jumps: int = 1
+## Reserved strictly for future dragon boss encounters; disabled in ordinary gameplay.
+@export var allow_shadow_burst: bool = false
 
 @export var max_health: int = 1
 @export var revive_min_x: float = 40.0
-@export var revive_max_x: float = 3100.0
-@export var revive_min_y: float = 20.0
-@export var revive_max_y: float = 505.0
+@export var revive_max_x: float = 3200.0
+@export var revive_min_y: float = -40.0
+@export var revive_max_y: float = 510.0
 
 var current_health: int = 1
 var shuriken_ammo: int = INITIAL_SHURIKENS
-var shadow_burst_ammo: int = INITIAL_SHADOW_BURSTS
+var shadow_burst_ammo: int = 0
 var air_jumps_remaining: int = 1
 var facing_direction: int = 1
 var is_alive: bool = true
@@ -73,6 +77,11 @@ var _invulnerability_timer: float = 0.0
 var _grounded_safety_timer: float = 0.0
 var _anim_timer: float = 0.0
 var _run_frame: int = 1
+var _throw_anim_timer: float = 0.0
+var _double_jump_anim_timer: float = 0.0
+var _land_anim_timer: float = 0.0
+var _was_on_floor: bool = true
+var _pre_move_y_vel: float = 0.0
 var _safe_anchors: Array[Vector2] = []
 
 @onready var sprite: Sprite2D = $Sprite2D
@@ -85,6 +94,9 @@ var _tex_idle: Texture2D
 var _tex_run1: Texture2D
 var _tex_run2: Texture2D
 var _tex_jump: Texture2D
+var _tex_double_jump: Texture2D
+var _tex_throw: Texture2D
+var _tex_land: Texture2D
 
 
 func _ready() -> void:
@@ -96,6 +108,9 @@ func _ready() -> void:
 	_tex_run1 = load("res://assets/sprites/nn_ninja_run_1.png")
 	_tex_run2 = load("res://assets/sprites/nn_ninja_run_2.png")
 	_tex_jump = load("res://assets/sprites/nn_ninja_jump.png")
+	_tex_double_jump = load("res://assets/sprites/nn_ninja_double_jump.png")
+	_tex_throw = load("res://assets/sprites/nn_ninja_throw.png")
+	_tex_land = load("res://assets/sprites/nn_ninja_land.png")
 
 	if hurtbox:
 		if not hurtbox.area_entered.is_connected(_on_hurtbox_area_entered):
@@ -105,8 +120,9 @@ func _ready() -> void:
 
 	current_health = max_health
 	shuriken_ammo = INITIAL_SHURIKENS
-	shadow_burst_ammo = INITIAL_SHADOW_BURSTS
+	shadow_burst_ammo = INITIAL_SHADOW_BURSTS if allow_shadow_burst else 0
 	air_jumps_remaining = max_air_jumps
+	_was_on_floor = true
 	_update_facing()
 	_safe_anchors.clear()
 	call_deferred("_emit_initial_stats")
@@ -116,7 +132,7 @@ func _ready() -> void:
 func _emit_initial_stats() -> void:
 	health_updated.emit(current_health, max_health)
 	shuriken_ammo_updated.emit(shuriken_ammo, INITIAL_SHURIKENS)
-	shadow_burst_ammo_updated.emit(shadow_burst_ammo, INITIAL_SHADOW_BURSTS)
+	shadow_burst_ammo_updated.emit(shadow_burst_ammo, INITIAL_SHADOW_BURSTS if allow_shadow_burst else 0)
 
 
 func _record_initial_anchor() -> void:
@@ -133,6 +149,9 @@ func _physics_process(delta: float) -> void:
 	_shuriken_timer = maxf(0.0, _shuriken_timer - delta)
 	_shadow_burst_timer = maxf(0.0, _shadow_burst_timer - delta)
 	_jump_buffer_timer = maxf(0.0, _jump_buffer_timer - delta)
+	_throw_anim_timer = maxf(0.0, _throw_anim_timer - delta)
+	_double_jump_anim_timer = maxf(0.0, _double_jump_anim_timer - delta)
+	_land_anim_timer = maxf(0.0, _land_anim_timer - delta)
 
 	if is_on_floor():
 		_coyote_timer = coyote_time_duration
@@ -148,10 +167,22 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, friction * delta)
 
+	_pre_move_y_vel = velocity.y
 	move_and_slide()
-	if is_on_floor():
+
+	var on_floor_now := is_on_floor()
+	if on_floor_now:
+		if not _was_on_floor and _pre_move_y_vel > 120.0:
+			_land_anim_timer = 0.11
+			if sprite:
+				sprite.scale = Vector2(1.12, 0.88)
+			if AudioManager and _pre_move_y_vel > 240.0:
+				AudioManager.play_sfx("land")
 		_coyote_timer = coyote_time_duration
 		air_jumps_remaining = max_air_jumps
+		_double_jump_anim_timer = 0.0
+	_was_on_floor = on_floor_now
+
 	_check_and_record_safe_anchor(delta)
 	_update_animation(delta)
 
@@ -224,10 +255,10 @@ func _handle_input(delta: float) -> void:
 	if holding_shuriken and _shuriken_timer <= 0.0:
 		_attempt_throw_shuriken()
 
-	# Shadow Burst attack (independent piercing horizontal special)
+	# Shadow Burst reserved strictly for future dragon encounters (disabled in ordinary combat)
 	var fresh_shadow_burst := Input.is_action_just_pressed("nn_shadow_burst") or touch_shadow_burst_just_pressed
 	touch_shadow_burst_just_pressed = false
-	if fresh_shadow_burst and _shadow_burst_timer <= 0.0:
+	if allow_shadow_burst and fresh_shadow_burst and _shadow_burst_timer <= 0.0:
 		_attempt_shadow_burst()
 
 
@@ -235,7 +266,11 @@ func _execute_ground_jump() -> void:
 	velocity.y = jump_velocity
 	_coyote_timer = 0.0
 	_jump_buffer_timer = 0.0
+	_double_jump_anim_timer = 0.0
+	_land_anim_timer = 0.0
 	air_jumps_remaining = max_air_jumps
+	if sprite:
+		sprite.scale = Vector2(0.92, 1.10)
 	if AudioManager:
 		AudioManager.play_sfx("jump")
 
@@ -244,10 +279,12 @@ func _execute_double_jump() -> void:
 	velocity.y = double_jump_velocity
 	air_jumps_remaining = maxi(0, air_jumps_remaining - 1)
 	_jump_buffer_timer = 0.0
+	_land_anim_timer = 0.0
+	_double_jump_anim_timer = 0.30
 	if AudioManager:
 		AudioManager.play_sfx("nn_double_jump")
 	if sprite:
-		sprite.scale = Vector2(1.16, 0.86)
+		sprite.scale = Vector2(1.14, 0.88)
 
 
 func _attempt_throw_shuriken() -> void:
@@ -260,6 +297,9 @@ func _attempt_throw_shuriken() -> void:
 
 	shuriken_ammo -= 1
 	shuriken_ammo_updated.emit(shuriken_ammo, INITIAL_SHURIKENS)
+	_throw_anim_timer = 0.16
+	if sprite:
+		sprite.scale = Vector2(1.10, 0.94)
 	var proj := _spawn_projectile(SHURIKEN_SCENE)
 	if AudioManager:
 		AudioManager.play_sfx("nn_shuriken")
@@ -268,6 +308,8 @@ func _attempt_throw_shuriken() -> void:
 
 
 func _attempt_shadow_burst() -> void:
+	if not allow_shadow_burst:
+		return
 	_shadow_burst_timer = shadow_burst_cooldown
 	if shadow_burst_ammo <= 0:
 		if AudioManager:
@@ -311,10 +353,19 @@ func _update_facing() -> void:
 func _update_animation(delta: float) -> void:
 	if not sprite:
 		return
+	sprite.scale = sprite.scale.lerp(Vector2.ONE, minf(1.0, delta * 15.0))
+
+	if _throw_anim_timer > 0.0 and _tex_throw:
+		sprite.texture = _tex_throw
+		return
+
 	if not is_on_floor():
-		if _tex_jump:
+		if _double_jump_anim_timer > 0.0 and _tex_double_jump:
+			sprite.texture = _tex_double_jump
+		elif _tex_jump:
 			sprite.texture = _tex_jump
-		sprite.scale = sprite.scale.lerp(Vector2.ONE, minf(1.0, delta * 14.0))
+	elif _land_anim_timer > 0.0 and absf(velocity.x) < 90.0 and _tex_land:
+		sprite.texture = _tex_land
 	elif absf(velocity.x) > 15.0:
 		_anim_timer += delta
 		if _anim_timer >= 0.12:
@@ -323,11 +374,9 @@ func _update_animation(delta: float) -> void:
 		var tex := _tex_run2 if _run_frame == 2 else _tex_run1
 		if tex:
 			sprite.texture = tex
-		sprite.scale = sprite.scale.lerp(Vector2.ONE, minf(1.0, delta * 16.0))
 	else:
 		if _tex_idle:
 			sprite.texture = _tex_idle
-		sprite.scale = sprite.scale.lerp(Vector2.ONE, minf(1.0, delta * 16.0))
 
 
 func _on_hurtbox_area_entered(area: Area2D) -> void:
@@ -371,6 +420,9 @@ func die() -> void:
 	velocity = Vector2.ZERO
 	last_death_position = global_position
 	_grounded_safety_timer = 0.0
+	_throw_anim_timer = 0.0
+	_double_jump_anim_timer = 0.0
+	_land_anim_timer = 0.0
 	reset_touch_inputs()
 
 	if AudioManager:
@@ -390,7 +442,7 @@ func die() -> void:
 
 
 func respawn_at_checkpoint(checkpoint_pos: Vector2) -> void:
-	## Respawns cleanly at the latest activated checkpoint, preserving remaining Shurikens & Shadow Bursts.
+	## Respawns cleanly at the latest activated checkpoint, preserving remaining Shurikens.
 	global_position = checkpoint_pos
 	_restore_living_state(0.0)
 
@@ -406,10 +458,10 @@ func revive_near_death(safe_position: Vector2 = Vector2.ZERO, invuln_seconds: fl
 
 
 func reset_full_run(spawn_pos: Vector2) -> void:
-	## Full stage retry: restores position, 10 Shurikens, 2 Shadow Bursts, and clears anchor history.
+	## Full stage retry: restores position, 10 Shurikens, and clears anchor history.
 	global_position = spawn_pos
 	shuriken_ammo = INITIAL_SHURIKENS
-	shadow_burst_ammo = INITIAL_SHADOW_BURSTS
+	shadow_burst_ammo = INITIAL_SHADOW_BURSTS if allow_shadow_burst else 0
 	_safe_anchors.clear()
 	facing_direction = 1
 	_update_facing()
@@ -428,6 +480,10 @@ func _restore_living_state(invuln_seconds: float) -> void:
 	_jump_buffer_timer = 0.0
 	_shuriken_timer = 0.0
 	_shadow_burst_timer = 0.0
+	_throw_anim_timer = 0.0
+	_double_jump_anim_timer = 0.0
+	_land_anim_timer = 0.0
+	_was_on_floor = false
 	reset_touch_inputs()
 
 	if sprite:
@@ -451,7 +507,7 @@ func _restore_living_state(invuln_seconds: float) -> void:
 
 	health_updated.emit(current_health, max_health)
 	shuriken_ammo_updated.emit(shuriken_ammo, INITIAL_SHURIKENS)
-	shadow_burst_ammo_updated.emit(shadow_burst_ammo, INITIAL_SHADOW_BURSTS)
+	shadow_burst_ammo_updated.emit(shadow_burst_ammo, INITIAL_SHADOW_BURSTS if allow_shadow_burst else 0)
 
 
 func apply_spawn_protection(duration: float = REVIVE_INVULN_DURATION) -> void:
@@ -564,7 +620,6 @@ func is_position_safe_for_rescue(pos: Vector2) -> bool:
 
 
 func get_safe_rescue_position_near(death_pos: Vector2) -> Vector2:
-	# Priority 1: Pick the safe recorded anchor nearest the death spot (fallback newest safe anchor)
 	var best_anchor := Vector2.ZERO
 	var best_dist := INF
 	for i in range(_safe_anchors.size() - 1, -1, -1):
@@ -577,14 +632,12 @@ func get_safe_rescue_position_near(death_pos: Vector2) -> Vector2:
 	if best_anchor != Vector2.ZERO:
 		return best_anchor
 
-	# Priority 2: Probe safe rooftop ledges horizontally near death_pos
 	for dx in [0.0, -32.0, 32.0, -64.0, 64.0, -96.0, 96.0]:
 		for dy in [0.0, -24.0, 24.0]:
 			var probe := Vector2(death_pos.x + dx, death_pos.y + dy)
 			if is_position_safe_for_rescue(probe):
 				return probe
 
-	# Priority 3: Level SpawnPoint or safe fallback
 	if get_parent():
 		var spawn_node := get_parent().get_node_or_null("SpawnPoint") as Node2D
 		if spawn_node and is_position_safe_for_rescue(spawn_node.global_position):

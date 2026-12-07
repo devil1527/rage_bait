@@ -1,42 +1,37 @@
 class_name NinjaEnemyThrower
 extends NinjaEnemyBase
 
-## Ordinary Ranged Thrower archetype for Ninja Nightmare.
-## Watches rooftop lanes, raises a clear windup telegraph before throwing an enemy shuriken,
-## and respects fair cooldowns without firing on the first frame.
+## Ordinary Gable Marksman / Thrower archetype for Ninja Nightmare.
+## Holds tactical rooftop perches or subtly repositions across roof ridges,
+## aims fair horizontal & bounded diagonal crimson shurikens (zero swords),
+## and clearly telegraphs every shot with raised glowing shuriken pose & "!".
 
-const ENEMY_SHURIKEN_SCENE: PackedScene = preload("res://scenes/ninja_nightmare/nn_enemy_shuriken.tscn")
+@export var move_speed: float = 52.0
+@export var patrol_distance: float = 24.0
 
-@export var throw_cooldown: float = 2.0
-@export var windup_duration: float = 0.42
-@export var vertical_aggro_tolerance: float = 95.0
-
-var _cooldown_timer: float = 1.1
-var _windup_timer: float = 0.0
-var _is_winding_up: bool = false
-
+var _anim_timer: float = 0.0
 var _tex_idle: Texture2D
+var _tex_run1: Texture2D
+var _tex_jump: Texture2D
 var _tex_windup: Texture2D
-
-@onready var muzzle_pos: Marker2D = get_node_or_null("MuzzlePos")
 
 
 func _ready() -> void:
+	throw_enabled = true
+	throw_cooldown = 1.90
+	throw_windup_duration = 0.42
+	shuriken_speed = 250.0
+	allow_diagonal_aim = true
+	max_diagonal_deg = 38.0
+	allow_airborne_throw = true
 	super._ready()
 	_tex_idle = load("res://assets/sprites/nn_enemy_thrower_idle.png")
+	_tex_run1 = load("res://assets/sprites/nn_enemy_thrower_run_1.png")
+	_tex_jump = load("res://assets/sprites/nn_enemy_thrower_jump.png")
 	_tex_windup = load("res://assets/sprites/nn_enemy_thrower_windup.png")
 
 
-func _update_facing() -> void:
-	super._update_facing()
-	if muzzle_pos:
-		muzzle_pos.position.x = 18.0 * facing_direction
-
-
 func _on_alive_respawn_reset() -> void:
-	_is_winding_up = false
-	_windup_timer = 0.0
-	_cooldown_timer = 1.1
 	if sprite and _tex_idle:
 		sprite.texture = _tex_idle
 
@@ -49,68 +44,64 @@ func _physics_process(delta: float) -> void:
 	if is_dead:
 		return
 
-	if not is_on_floor():
-		velocity.y += gravity * delta
-	else:
-		velocity.y = 0.0
-	velocity.x = 0.0
-	move_and_slide()
-
+	var on_floor_now := _tick_shared_timers(delta)
 	var player := _get_active_player()
-	if not player:
-		_cancel_windup()
-		return
+	_process_shuriken_combat(delta, player)
 
-	var diff: Vector2 = player.global_position - global_position
-	var in_range: bool = absf(diff.x) <= detection_range and absf(diff.y) <= vertical_aggro_tolerance
-	if not in_range and not _is_winding_up:
-		_cooldown_timer = maxf(0.55, _cooldown_timer - delta)
-		return
-
-	var target_dir := 1 if diff.x >= 0.0 else -1
-	if target_dir != facing_direction:
-		facing_direction = target_dir
-		_update_facing()
-
-	if _is_winding_up:
-		_windup_timer -= delta
-		if _windup_timer <= 0.0:
-			_fire_shuriken()
+	if _is_throw_winding_up:
+		if on_floor_now:
+			velocity.x = 0.0
+	elif _step_planned_jump_windup(delta):
+		pass
+	elif _is_airborne_jump:
+		_maintain_airborne_arc()
+	elif _landing_settle_timer > 0.0:
+		velocity.x = 0.0
 	else:
-		_cooldown_timer -= delta
-		if _cooldown_timer <= 0.0:
-			_begin_windup()
+		if patrol_distance > 4.0 and on_floor_now:
+			if ledge_check and is_instance_valid(ledge_check):
+				ledge_check.force_raycast_update()
+				if not ledge_check.is_colliding():
+					_turn_around()
+			var offset := global_position.x - _patrol_center_x
+			if facing_direction > 0 and offset >= patrol_distance and _turn_lock_timer <= 0.0:
+				facing_direction = -1
+				_turn_lock_timer = 0.16
+				_update_facing()
+			elif facing_direction < 0 and offset <= -patrol_distance and _turn_lock_timer <= 0.0:
+				facing_direction = 1
+				_turn_lock_timer = 0.16
+				_update_facing()
+			if is_on_wall():
+				_turn_around()
+			velocity.x = facing_direction * move_speed
+		else:
+			velocity.x = 0.0
+			if player and on_floor_now:
+				var desired := 1 if player.global_position.x >= global_position.x else -1
+				if desired != facing_direction and _turn_lock_timer <= 0.0:
+					facing_direction = desired
+					_turn_lock_timer = 0.18
+					_update_facing()
+
+	move_and_slide()
+	_update_anim(delta)
 
 
-func _begin_windup() -> void:
-	_is_winding_up = true
-	_windup_timer = windup_duration
-	if alert_icon:
-		alert_icon.visible = true
-	if sprite and _tex_windup:
+func _update_anim(delta: float) -> void:
+	if not sprite:
+		return
+	if _is_throw_winding_up and _tex_windup:
 		sprite.texture = _tex_windup
-
-
-func _cancel_windup() -> void:
-	_is_winding_up = false
-	_windup_timer = 0.0
-	if alert_icon:
-		alert_icon.visible = false
-	if sprite and _tex_idle:
+	elif not is_on_floor() and _tex_jump:
+		sprite.texture = _tex_jump
+	elif absf(velocity.x) > 10.0:
+		_anim_timer += delta
+		if _anim_timer >= 0.18:
+			_anim_timer = 0.0
+		if _tex_run1 and int(Time.get_ticks_msec() / 180) % 2 == 0:
+			sprite.texture = _tex_run1
+		elif _tex_idle:
+			sprite.texture = _tex_idle
+	elif _tex_idle:
 		sprite.texture = _tex_idle
-
-
-func _fire_shuriken() -> void:
-	_cancel_windup()
-	_cooldown_timer = throw_cooldown
-	if is_dead or not ENEMY_SHURIKEN_SCENE or not get_parent():
-		return
-	var proj := ENEMY_SHURIKEN_SCENE.instantiate() as Area2D
-	if not proj:
-		return
-	var spawn_pos: Vector2 = muzzle_pos.global_position if muzzle_pos else global_position + Vector2(18.0 * facing_direction, 0.0)
-	get_parent().add_child(proj)
-	if proj.has_method("setup"):
-		proj.setup(Vector2(facing_direction, 0.0), spawn_pos)
-	if AudioManager:
-		AudioManager.play_sfx("nn_enemy_shuriken")

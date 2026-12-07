@@ -1,4 +1,4 @@
-[gd_scene load_steps=20 format=3 uid="uid://nnlevel001"]
+[gd_scene load_steps=33 format=3 uid="uid://nnlevel001"]
 
 [ext_resource type="Script" path="res://scripts/ninja_nightmare/nn_level_base.gd" id="1_lvl"]
 [ext_resource type="PackedScene" path="res://scenes/ninja_nightmare/nn_player.tscn" id="2_player"]
@@ -9,33 +9,52 @@
 [ext_resource type="PackedScene" path="res://scenes/ninja_nightmare/nn_enemy_thrower.tscn" id="7_thrower"]
 [ext_resource type="PackedScene" path="res://scenes/ninja_nightmare/nn_enemy_leaper.tscn" id="8_leaper"]
 [ext_resource type="Texture2D" path="res://assets/sprites/nn_moon_bg.png" id="9_moon"]
-[ext_resource type="Texture2D" path="res://assets/sprites/nn_pagoda_mid.png" id="10_pagoda"]
-[ext_resource type="Texture2D" path="res://assets/sprites/nn_rooftop_tile.png" id="11_tile"]
-[ext_resource type="Texture2D" path="res://assets/sprites/nn_rooftop_spikes.png" id="12_spike"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nn_skyline_far.png" id="10_far"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nn_pagoda_mid.png" id="11_pagoda"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nn_rooftop_tile.png" id="12_tile"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nn_roof_eave_cap.png" id="13_cap"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nn_building_facade_shoji.png" id="14_shoji"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nn_building_facade_dark.png" id="15_darkwall"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nn_lantern_wall.png" id="16_walllamp"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nn_crimson_banner.png" id="17_banner"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nn_roof_gable.png" id="18_gable"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nn_rooftop_spikes.png" id="19_spike"]
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_r1"]
-size = Vector2(420, 28)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_b1"]
+size = Vector2(332, 28)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_r2"]
-size = Vector2(420, 28)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_b2"]
+size = Vector2(312, 28)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_r3"]
-size = Vector2(290, 28)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_b2_up"]
+size = Vector2(172, 28)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_r4"]
-size = Vector2(300, 28)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_b3"]
+size = Vector2(312, 28)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_r5"]
-size = Vector2(330, 28)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_b3_up"]
+size = Vector2(252, 28)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_r6"]
-size = Vector2(450, 28)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_b4_keep"]
+size = Vector2(262, 28)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_r7"]
-size = Vector2(200, 28)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_b5_shrine"]
+size = Vector2(332, 28)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_r8"]
-size = Vector2(550, 28)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_b6_court"]
+size = Vector2(392, 28)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_b6_west"]
+size = Vector2(164, 28)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_b7_bell"]
+size = Vector2(192, 28)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_b8_approach"]
+size = Vector2(282, 28)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_b9_finale"]
+size = Vector2(352, 28)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_spike"]
 size = Vector2(30, 12)
@@ -63,195 +82,508 @@ stretch_mode = 6
 [node name="ParallaxBackground" type="ParallaxBackground" parent="."]
 layer = -5
 
+[node name="FarSkylineLayer" type="ParallaxLayer" parent="ParallaxBackground"]
+motion_scale = Vector2(0.14, 0.04)
+motion_mirroring = Vector2(960, 0)
+
+[node name="CastleHorizon" type="Sprite2D" parent="ParallaxBackground/FarSkylineLayer"]
+position = Vector2(480, 320)
+texture = ExtResource("10_far")
+
 [node name="PagodaLayer" type="ParallaxLayer" parent="ParallaxBackground"]
-motion_scale = Vector2(0.28, 0)
+motion_scale = Vector2(0.32, 0.08)
 motion_mirroring = Vector2(960, 0)
 
 [node name="Sil1" type="Sprite2D" parent="ParallaxBackground/PagodaLayer"]
-position = Vector2(240, 410)
-texture = ExtResource("10_pagoda")
+position = Vector2(240, 412)
+texture = ExtResource("11_pagoda")
 
 [node name="Sil2" type="Sprite2D" parent="ParallaxBackground/PagodaLayer"]
-position = Vector2(720, 410)
-texture = ExtResource("10_pagoda")
+position = Vector2(720, 412)
+texture = ExtResource("11_pagoda")
+
+[node name="BuildingSupportsAndAccents" type="Node2D" parent="."]
+z_index = -2
+
+[node name="BgAlleyTower_1" type="Sprite2D" parent="BuildingSupportsAndAccents"]
+modulate = Color(0.55, 0.62, 0.85, 0.9)
+texture_repeat = 2
+position = Vector2(388, 498)
+texture = ExtResource("15_darkwall")
+region_enabled = true
+region_rect = Rect2(0, 0, 110, 160)
+
+[node name="BgGable_1" type="Sprite2D" parent="BuildingSupportsAndAccents"]
+modulate = Color(0.6, 0.68, 0.9, 0.92)
+position = Vector2(388, 398)
+texture = ExtResource("18_gable")
+
+[node name="UpperTeaSupport" type="Sprite2D" parent="BuildingSupportsAndAccents"]
+texture_repeat = 2
+position = Vector2(645, 326)
+texture = ExtResource("15_darkwall")
+region_enabled = true
+region_rect = Rect2(0, 0, 136, 76)
+
+[node name="BgAlleyTower_2" type="Sprite2D" parent="BuildingSupportsAndAccents"]
+modulate = Color(0.52, 0.6, 0.84, 0.9)
+texture_repeat = 2
+position = Vector2(772, 488)
+texture = ExtResource("15_darkwall")
+region_enabled = true
+region_rect = Rect2(0, 0, 120, 180)
+
+[node name="BgGable_2" type="Sprite2D" parent="BuildingSupportsAndAccents"]
+modulate = Color(0.6, 0.68, 0.9, 0.92)
+position = Vector2(772, 378)
+texture = ExtResource("18_gable")
+
+[node name="UpperEaveSupport" type="Sprite2D" parent="BuildingSupportsAndAccents"]
+texture_repeat = 2
+position = Vector2(1060, 386)
+texture = ExtResource("15_darkwall")
+region_enabled = true
+region_rect = Rect2(0, 0, 180, 92)
+
+[node name="PagodaKeepCoreWall" type="Sprite2D" parent="BuildingSupportsAndAccents"]
+texture_repeat = 2
+position = Vector2(1225, 424)
+texture = ExtResource("14_shoji")
+region_enabled = true
+region_rect = Rect2(0, 0, 224, 344)
+
+[node name="BgAlleyTower_3" type="Sprite2D" parent="BuildingSupportsAndAccents"]
+modulate = Color(0.54, 0.62, 0.86, 0.9)
+texture_repeat = 2
+position = Vector2(1395, 486)
+texture = ExtResource("15_darkwall")
+region_enabled = true
+region_rect = Rect2(0, 0, 120, 180)
+
+[node name="WestEaveSupport" type="Sprite2D" parent="BuildingSupportsAndAccents"]
+texture_repeat = 2
+position = Vector2(1935, 395)
+texture = ExtResource("15_darkwall")
+region_enabled = true
+region_rect = Rect2(0, 0, 128, 90)
+
+[node name="HighBellCoreWall" type="Sprite2D" parent="BuildingSupportsAndAccents"]
+texture_repeat = 2
+position = Vector2(2165, 434)
+texture = ExtResource("14_shoji")
+region_enabled = true
+region_rect = Rect2(0, 0, 152, 316)
+
+[node name="Lantern_B1_L" type="Sprite2D" parent="BuildingSupportsAndAccents"]
+z_index = 1
+position = Vector2(42, 444)
+texture = ExtResource("16_walllamp")
+
+[node name="Lantern_B1_R" type="Sprite2D" parent="BuildingSupportsAndAccents"]
+z_index = 1
+position = Vector2(336, 444)
+texture = ExtResource("16_walllamp")
+
+[node name="Banner_B2_L" type="Sprite2D" parent="BuildingSupportsAndAccents"]
+z_index = 1
+position = Vector2(452, 390)
+texture = ExtResource("17_banner")
+
+[node name="Lantern_B2_C" type="Sprite2D" parent="BuildingSupportsAndAccents"]
+z_index = 1
+position = Vector2(575, 382)
+texture = ExtResource("16_walllamp")
+
+[node name="Banner_B4_L" type="Sprite2D" parent="BuildingSupportsAndAccents"]
+z_index = 1
+position = Vector2(1118, 278)
+texture = ExtResource("17_banner")
+
+[node name="Lantern_B4_R" type="Sprite2D" parent="BuildingSupportsAndAccents"]
+z_index = 1
+position = Vector2(1328, 272)
+texture = ExtResource("16_walllamp")
+
+[node name="Lantern_B5_L" type="Sprite2D" parent="BuildingSupportsAndAccents"]
+z_index = 1
+position = Vector2(1462, 398)
+texture = ExtResource("16_walllamp")
+
+[node name="Banner_B5_R" type="Sprite2D" parent="BuildingSupportsAndAccents"]
+z_index = 1
+position = Vector2(1742, 404)
+texture = ExtResource("17_banner")
+
+[node name="Lantern_B7_C" type="Sprite2D" parent="BuildingSupportsAndAccents"]
+z_index = 1
+position = Vector2(2165, 294)
+texture = ExtResource("16_walllamp")
+
+[node name="Banner_B9_L" type="Sprite2D" parent="BuildingSupportsAndAccents"]
+z_index = 1
+position = Vector2(2692, 336)
+texture = ExtResource("17_banner")
+
+[node name="Lantern_B9_R" type="Sprite2D" parent="BuildingSupportsAndAccents"]
+z_index = 1
+position = Vector2(2996, 328)
+texture = ExtResource("16_walllamp")
 
 [node name="Terrain" type="Node2D" parent="."]
 
-[node name="Roof_1" type="StaticBody2D" parent="Terrain"]
-position = Vector2(210, 426)
+[node name="Bldg1_Townhouse" type="StaticBody2D" parent="Terrain"]
+position = Vector2(190, 428)
 collision_layer = 2
 collision_mask = 0
 
-[node name="Facade" type="ColorRect" parent="Terrain/Roof_1"]
-offset_left = -204.0
+[node name="Facade" type="TextureRect" parent="Terrain/Bldg1_Townhouse"]
+offset_left = -156.0
 offset_top = 12.0
-offset_right = 204.0
-offset_bottom = 130.0
-color = Color(0.08, 0.09, 0.16, 1)
+offset_right = 156.0
+offset_bottom = 172.0
+texture = ExtResource("14_shoji")
+stretch_mode = 1
 
-[node name="TileSprite" type="Sprite2D" parent="Terrain/Roof_1"]
+[node name="TileSprite" type="Sprite2D" parent="Terrain/Bldg1_Townhouse"]
 texture_repeat = 2
-texture = ExtResource("11_tile")
+texture = ExtResource("12_tile")
 region_enabled = true
-region_rect = Rect2(0, 0, 420, 28)
+region_rect = Rect2(0, 0, 284, 28)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Roof_1"]
-shape = SubResource("RectangleShape2D_r1")
+[node name="EaveCapL" type="Sprite2D" parent="Terrain/Bldg1_Townhouse"]
+position = Vector2(-156, 2)
+texture = ExtResource("13_cap")
 
-[node name="Roof_2" type="StaticBody2D" parent="Terrain"]
-position = Vector2(710, 394)
+[node name="EaveCapR" type="Sprite2D" parent="Terrain/Bldg1_Townhouse"]
+position = Vector2(156, 2)
+texture = ExtResource("13_cap")
+flip_h = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Bldg1_Townhouse"]
+shape = SubResource("RectangleShape2D_b1")
+
+[node name="Bldg2_TeaHouse" type="StaticBody2D" parent="Terrain"]
+position = Vector2(575, 364)
 collision_layer = 2
 collision_mask = 0
 
-[node name="Facade" type="ColorRect" parent="Terrain/Roof_2"]
-offset_left = -204.0
+[node name="Facade" type="TextureRect" parent="Terrain/Bldg2_TeaHouse"]
+offset_left = -146.0
 offset_top = 12.0
-offset_right = 204.0
-offset_bottom = 160.0
-color = Color(0.08, 0.09, 0.16, 1)
+offset_right = 146.0
+offset_bottom = 226.0
+texture = ExtResource("14_shoji")
+stretch_mode = 1
 
-[node name="TileSprite" type="Sprite2D" parent="Terrain/Roof_2"]
+[node name="TileSprite" type="Sprite2D" parent="Terrain/Bldg2_TeaHouse"]
 texture_repeat = 2
-texture = ExtResource("11_tile")
+texture = ExtResource("12_tile")
 region_enabled = true
-region_rect = Rect2(0, 0, 420, 28)
+region_rect = Rect2(0, 0, 264, 28)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Roof_2"]
-shape = SubResource("RectangleShape2D_r2")
+[node name="EaveCapL" type="Sprite2D" parent="Terrain/Bldg2_TeaHouse"]
+position = Vector2(-146, 2)
+texture = ExtResource("13_cap")
 
-[node name="Roof_3_Low" type="StaticBody2D" parent="Terrain"]
-position = Vector2(1135, 422)
+[node name="EaveCapR" type="Sprite2D" parent="Terrain/Bldg2_TeaHouse"]
+position = Vector2(146, 2)
+texture = ExtResource("13_cap")
+flip_h = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Bldg2_TeaHouse"]
+shape = SubResource("RectangleShape2D_b2")
+
+[node name="Bldg2_UpperTea" type="StaticBody2D" parent="Terrain"]
+position = Vector2(645, 288)
 collision_layer = 2
 collision_mask = 0
 
-[node name="Facade" type="ColorRect" parent="Terrain/Roof_3_Low"]
-offset_left = -140.0
+[node name="TileSprite" type="Sprite2D" parent="Terrain/Bldg2_UpperTea"]
+texture_repeat = 2
+texture = ExtResource("12_tile")
+region_enabled = true
+region_rect = Rect2(0, 0, 124, 28)
+
+[node name="EaveCapL" type="Sprite2D" parent="Terrain/Bldg2_UpperTea"]
+position = Vector2(-76, 2)
+texture = ExtResource("13_cap")
+
+[node name="EaveCapR" type="Sprite2D" parent="Terrain/Bldg2_UpperTea"]
+position = Vector2(76, 2)
+texture = ExtResource("13_cap")
+flip_h = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Bldg2_UpperTea"]
+shape = SubResource("RectangleShape2D_b2_up")
+
+[node name="Bldg3_Guardhouse" type="StaticBody2D" parent="Terrain"]
+position = Vector2(970, 432)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Facade" type="TextureRect" parent="Terrain/Bldg3_Guardhouse"]
+offset_left = -146.0
 offset_top = 12.0
-offset_right = 140.0
-offset_bottom = 135.0
-color = Color(0.08, 0.09, 0.16, 1)
+offset_right = 146.0
+offset_bottom = 172.0
+texture = ExtResource("15_darkwall")
+stretch_mode = 1
 
-[node name="TileSprite" type="Sprite2D" parent="Terrain/Roof_3_Low"]
+[node name="TileSprite" type="Sprite2D" parent="Terrain/Bldg3_Guardhouse"]
 texture_repeat = 2
-texture = ExtResource("11_tile")
+texture = ExtResource("12_tile")
 region_enabled = true
-region_rect = Rect2(0, 0, 290, 28)
+region_rect = Rect2(0, 0, 264, 28)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Roof_3_Low"]
-shape = SubResource("RectangleShape2D_r3")
+[node name="EaveCapL" type="Sprite2D" parent="Terrain/Bldg3_Guardhouse"]
+position = Vector2(-146, 2)
+texture = ExtResource("13_cap")
 
-[node name="Roof_4_High" type="StaticBody2D" parent="Terrain"]
-position = Vector2(1235, 280)
+[node name="EaveCapR" type="Sprite2D" parent="Terrain/Bldg3_Guardhouse"]
+position = Vector2(146, 2)
+texture = ExtResource("13_cap")
+flip_h = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Bldg3_Guardhouse"]
+shape = SubResource("RectangleShape2D_b3")
+
+[node name="Bldg3_UpperEave" type="StaticBody2D" parent="Terrain"]
+position = Vector2(1060, 340)
 collision_layer = 2
 collision_mask = 0
 
-[node name="TileSprite" type="Sprite2D" parent="Terrain/Roof_4_High"]
+[node name="TileSprite" type="Sprite2D" parent="Terrain/Bldg3_UpperEave"]
 texture_repeat = 2
-texture = ExtResource("11_tile")
+texture = ExtResource("12_tile")
 region_enabled = true
-region_rect = Rect2(0, 0, 300, 28)
+region_rect = Rect2(0, 0, 204, 28)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Roof_4_High"]
-shape = SubResource("RectangleShape2D_r4")
+[node name="EaveCapL" type="Sprite2D" parent="Terrain/Bldg3_UpperEave"]
+position = Vector2(-116, 2)
+texture = ExtResource("13_cap")
 
-[node name="Roof_5_Check" type="StaticBody2D" parent="Terrain"]
-position = Vector2(1515, 382)
+[node name="EaveCapR" type="Sprite2D" parent="Terrain/Bldg3_UpperEave"]
+position = Vector2(116, 2)
+texture = ExtResource("13_cap")
+flip_h = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Bldg3_UpperEave"]
+shape = SubResource("RectangleShape2D_b3_up")
+
+[node name="Bldg4_PagodaKeep" type="StaticBody2D" parent="Terrain"]
+position = Vector2(1225, 252)
 collision_layer = 2
 collision_mask = 0
 
-[node name="Facade" type="ColorRect" parent="Terrain/Roof_5_Check"]
-offset_left = -158.0
+[node name="TileSprite" type="Sprite2D" parent="Terrain/Bldg4_PagodaKeep"]
+texture_repeat = 2
+texture = ExtResource("12_tile")
+region_enabled = true
+region_rect = Rect2(0, 0, 214, 28)
+
+[node name="EaveCapL" type="Sprite2D" parent="Terrain/Bldg4_PagodaKeep"]
+position = Vector2(-121, 2)
+texture = ExtResource("13_cap")
+
+[node name="EaveCapR" type="Sprite2D" parent="Terrain/Bldg4_PagodaKeep"]
+position = Vector2(121, 2)
+texture = ExtResource("13_cap")
+flip_h = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Bldg4_PagodaKeep"]
+shape = SubResource("RectangleShape2D_b4_keep")
+
+[node name="Bldg5_ShrineHall" type="StaticBody2D" parent="Terrain"]
+position = Vector2(1600, 380)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Facade" type="TextureRect" parent="Terrain/Bldg5_ShrineHall"]
+offset_left = -156.0
 offset_top = 12.0
-offset_right = 158.0
-offset_bottom = 175.0
-color = Color(0.08, 0.09, 0.16, 1)
+offset_right = 156.0
+offset_bottom = 212.0
+texture = ExtResource("14_shoji")
+stretch_mode = 1
 
-[node name="TileSprite" type="Sprite2D" parent="Terrain/Roof_5_Check"]
+[node name="TileSprite" type="Sprite2D" parent="Terrain/Bldg5_ShrineHall"]
 texture_repeat = 2
-texture = ExtResource("11_tile")
+texture = ExtResource("12_tile")
 region_enabled = true
-region_rect = Rect2(0, 0, 330, 28)
+region_rect = Rect2(0, 0, 284, 28)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Roof_5_Check"]
-shape = SubResource("RectangleShape2D_r5")
+[node name="EaveCapL" type="Sprite2D" parent="Terrain/Bldg5_ShrineHall"]
+position = Vector2(-156, 2)
+texture = ExtResource("13_cap")
 
-[node name="Roof_6_Long" type="StaticBody2D" parent="Terrain"]
-position = Vector2(2015, 406)
+[node name="EaveCapR" type="Sprite2D" parent="Terrain/Bldg5_ShrineHall"]
+position = Vector2(156, 2)
+texture = ExtResource("13_cap")
+flip_h = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Bldg5_ShrineHall"]
+shape = SubResource("RectangleShape2D_b5_shrine")
+
+[node name="Bldg6_LowerCourt" type="StaticBody2D" parent="Terrain"]
+position = Vector2(2035, 440)
 collision_layer = 2
 collision_mask = 0
 
-[node name="Facade" type="ColorRect" parent="Terrain/Roof_6_Long"]
-offset_left = -218.0
+[node name="Facade" type="TextureRect" parent="Terrain/Bldg6_LowerCourt"]
+offset_left = -186.0
 offset_top = 12.0
-offset_right = 218.0
-offset_bottom = 150.0
-color = Color(0.08, 0.09, 0.16, 1)
+offset_right = 186.0
+offset_bottom = 172.0
+texture = ExtResource("15_darkwall")
+stretch_mode = 1
 
-[node name="TileSprite" type="Sprite2D" parent="Terrain/Roof_6_Long"]
+[node name="TileSprite" type="Sprite2D" parent="Terrain/Bldg6_LowerCourt"]
 texture_repeat = 2
-texture = ExtResource("11_tile")
+texture = ExtResource("12_tile")
 region_enabled = true
-region_rect = Rect2(0, 0, 450, 28)
+region_rect = Rect2(0, 0, 344, 28)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Roof_6_Long"]
-shape = SubResource("RectangleShape2D_r6")
+[node name="EaveCapL" type="Sprite2D" parent="Terrain/Bldg6_LowerCourt"]
+position = Vector2(-186, 2)
+texture = ExtResource("13_cap")
 
-[node name="Roof_7_Upper" type="StaticBody2D" parent="Terrain"]
-position = Vector2(2110, 262)
+[node name="EaveCapR" type="Sprite2D" parent="Terrain/Bldg6_LowerCourt"]
+position = Vector2(186, 2)
+texture = ExtResource("13_cap")
+flip_h = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Bldg6_LowerCourt"]
+shape = SubResource("RectangleShape2D_b6_court")
+
+[node name="Bldg6_WestEave" type="StaticBody2D" parent="Terrain"]
+position = Vector2(1935, 350)
 collision_layer = 2
 collision_mask = 0
 
-[node name="TileSprite" type="Sprite2D" parent="Terrain/Roof_7_Upper"]
+[node name="TileSprite" type="Sprite2D" parent="Terrain/Bldg6_WestEave"]
 texture_repeat = 2
-texture = ExtResource("11_tile")
+texture = ExtResource("12_tile")
 region_enabled = true
-region_rect = Rect2(0, 0, 200, 28)
+region_rect = Rect2(0, 0, 114, 28)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Roof_7_Upper"]
-shape = SubResource("RectangleShape2D_r7")
+[node name="EaveCapL" type="Sprite2D" parent="Terrain/Bldg6_WestEave"]
+position = Vector2(-71, 2)
+texture = ExtResource("13_cap")
 
-[node name="Roof_8_Finale" type="StaticBody2D" parent="Terrain"]
-position = Vector2(2565, 370)
+[node name="EaveCapR" type="Sprite2D" parent="Terrain/Bldg6_WestEave"]
+position = Vector2(71, 2)
+texture = ExtResource("13_cap")
+flip_h = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Bldg6_WestEave"]
+shape = SubResource("RectangleShape2D_b6_west")
+
+[node name="Bldg7_HighBell" type="StaticBody2D" parent="Terrain"]
+position = Vector2(2165, 276)
 collision_layer = 2
 collision_mask = 0
 
-[node name="Facade" type="ColorRect" parent="Terrain/Roof_8_Finale"]
-offset_left = -268.0
+[node name="TileSprite" type="Sprite2D" parent="Terrain/Bldg7_HighBell"]
+texture_repeat = 2
+texture = ExtResource("12_tile")
+region_enabled = true
+region_rect = Rect2(0, 0, 144, 28)
+
+[node name="EaveCapL" type="Sprite2D" parent="Terrain/Bldg7_HighBell"]
+position = Vector2(-86, 2)
+texture = ExtResource("13_cap")
+
+[node name="EaveCapR" type="Sprite2D" parent="Terrain/Bldg7_HighBell"]
+position = Vector2(86, 2)
+texture = ExtResource("13_cap")
+flip_h = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Bldg7_HighBell"]
+shape = SubResource("RectangleShape2D_b7_bell")
+
+[node name="Bldg8_Approach" type="StaticBody2D" parent="Terrain"]
+position = Vector2(2470, 368)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Facade" type="TextureRect" parent="Terrain/Bldg8_Approach"]
+offset_left = -132.0
 offset_top = 12.0
-offset_right = 268.0
-offset_bottom = 185.0
-color = Color(0.08, 0.09, 0.16, 1)
+offset_right = 132.0
+offset_bottom = 226.0
+texture = ExtResource("14_shoji")
+stretch_mode = 1
 
-[node name="TileSprite" type="Sprite2D" parent="Terrain/Roof_8_Finale"]
+[node name="TileSprite" type="Sprite2D" parent="Terrain/Bldg8_Approach"]
 texture_repeat = 2
-texture = ExtResource("11_tile")
+texture = ExtResource("12_tile")
 region_enabled = true
-region_rect = Rect2(0, 0, 550, 28)
+region_rect = Rect2(0, 0, 234, 28)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Roof_8_Finale"]
-shape = SubResource("RectangleShape2D_r8")
+[node name="EaveCapL" type="Sprite2D" parent="Terrain/Bldg8_Approach"]
+position = Vector2(-131, 2)
+texture = ExtResource("13_cap")
+
+[node name="EaveCapR" type="Sprite2D" parent="Terrain/Bldg8_Approach"]
+position = Vector2(131, 2)
+texture = ExtResource("13_cap")
+flip_h = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Bldg8_Approach"]
+shape = SubResource("RectangleShape2D_b8_approach")
+
+[node name="Bldg9_FinalShrine" type="StaticBody2D" parent="Terrain"]
+position = Vector2(2845, 310)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Facade" type="TextureRect" parent="Terrain/Bldg9_FinalShrine"]
+offset_left = -166.0
+offset_top = 12.0
+offset_right = 166.0
+offset_bottom = 286.0
+texture = ExtResource("14_shoji")
+stretch_mode = 1
+
+[node name="TileSprite" type="Sprite2D" parent="Terrain/Bldg9_FinalShrine"]
+texture_repeat = 2
+texture = ExtResource("12_tile")
+region_enabled = true
+region_rect = Rect2(0, 0, 304, 28)
+
+[node name="EaveCapL" type="Sprite2D" parent="Terrain/Bldg9_FinalShrine"]
+position = Vector2(-166, 2)
+texture = ExtResource("13_cap")
+
+[node name="EaveCapR" type="Sprite2D" parent="Terrain/Bldg9_FinalShrine"]
+position = Vector2(166, 2)
+texture = ExtResource("13_cap")
+flip_h = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Bldg9_FinalShrine"]
+shape = SubResource("RectangleShape2D_b9_finale")
 
 [node name="Hazards" type="Node2D" parent="."]
 
 [node name="SpikeTrap_1" type="Area2D" parent="Hazards" groups=["hazard"]]
-position = Vector2(1135, 400)
+position = Vector2(970, 410)
 collision_layer = 4
 collision_mask = 1
 
 [node name="Sprite2D" type="Sprite2D" parent="Hazards/SpikeTrap_1"]
-texture = ExtResource("12_spike")
+texture = ExtResource("19_spike")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Hazards/SpikeTrap_1"]
 position = Vector2(0, 2)
 shape = SubResource("RectangleShape2D_spike")
 
 [node name="SpikeTrap_2" type="Area2D" parent="Hazards" groups=["hazard"]]
-position = Vector2(2015, 384)
+position = Vector2(2035, 418)
 collision_layer = 4
 collision_mask = 1
 
 [node name="Sprite2D" type="Sprite2D" parent="Hazards/SpikeTrap_2"]
-texture = ExtResource("12_spike")
+texture = ExtResource("19_spike")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Hazards/SpikeTrap_2"]
 position = Vector2(0, 2)
@@ -260,57 +592,60 @@ shape = SubResource("RectangleShape2D_spike")
 [node name="Checkpoints" type="Node2D" parent="."]
 
 [node name="Checkpoint_1" parent="Checkpoints" instance=ExtResource("4_cp")]
-position = Vector2(1420, 350)
+position = Vector2(1505, 348)
 
 [node name="Checkpoint_2" parent="Checkpoints" instance=ExtResource("4_cp")]
-position = Vector2(2335, 338)
+position = Vector2(2385, 336)
 
 [node name="SpawnPoint" type="Marker2D" parent="."]
-position = Vector2(90, 392)
+position = Vector2(78, 395)
 
 [node name="ExtractionGate" parent="." instance=ExtResource("5_gate")]
-position = Vector2(2795, 327)
+position = Vector2(2940, 267)
 
 [node name="Enemies" type="Node2D" parent="."]
 
 [node name="EnemyPatrol_1" parent="Enemies" instance=ExtResource("6_patrol")]
-position = Vector2(320, 394)
-patrol_distance = 55.0
+position = Vector2(258, 396)
+patrol_distance = 52.0
 
 [node name="EnemyPatrol_2" parent="Enemies" instance=ExtResource("6_patrol")]
-position = Vector2(640, 362)
+position = Vector2(490, 332)
 patrol_distance = 45.0
 
 [node name="EnemyThrower_1" parent="Enemies" instance=ExtResource("7_thrower")]
-position = Vector2(860, 362)
-
-[node name="EnemyThrower_2" parent="Enemies" instance=ExtResource("7_thrower")]
-position = Vector2(1150, 248)
+position = Vector2(660, 256)
+patrol_distance = 22.0
 
 [node name="EnemyLeaper_1" parent="Enemies" instance=ExtResource("8_leaper")]
-position = Vector2(1300, 248)
-patrol_distance = 38.0
+position = Vector2(1030, 308)
+patrol_distance = 52.0
+
+[node name="EnemyThrower_2" parent="Enemies" instance=ExtResource("7_thrower")]
+position = Vector2(1250, 220)
+patrol_distance = 28.0
 
 [node name="EnemyPatrol_3" parent="Enemies" instance=ExtResource("6_patrol")]
-position = Vector2(1600, 350)
-patrol_distance = 45.0
+position = Vector2(1690, 348)
+patrol_distance = 50.0
 
 [node name="EnemyLeaper_2" parent="Enemies" instance=ExtResource("8_leaper")]
-position = Vector2(1910, 374)
-patrol_distance = 48.0
-
-[node name="EnemyPatrol_4" parent="Enemies" instance=ExtResource("6_patrol")]
-position = Vector2(2120, 374)
-patrol_distance = 42.0
-
-[node name="EnemyLeaper_3" parent="Enemies" instance=ExtResource("8_leaper")]
-position = Vector2(2515, 338)
-patrol_distance = 45.0
+position = Vector2(1935, 318)
+patrol_distance = 40.0
 
 [node name="EnemyThrower_3" parent="Enemies" instance=ExtResource("7_thrower")]
-position = Vector2(2695, 338)
+position = Vector2(2175, 244)
+patrol_distance = 24.0
+
+[node name="EnemyPatrol_4" parent="Enemies" instance=ExtResource("6_patrol")]
+position = Vector2(2530, 336)
+patrol_distance = 45.0
+
+[node name="EnemyLeaper_3" parent="Enemies" instance=ExtResource("8_leaper")]
+position = Vector2(2745, 278)
+patrol_distance = 45.0
 
 [node name="Player" parent="." instance=ExtResource("2_player")]
-position = Vector2(90, 392)
+position = Vector2(78, 395)
 
 [node name="HUD" parent="." instance=ExtResource("3_hud")]

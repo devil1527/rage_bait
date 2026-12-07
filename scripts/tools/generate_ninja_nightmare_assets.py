@@ -1,6 +1,8 @@
 """Asset generator for Ninja Nightmare - World 1: Moonlit Rooftops.
-Generates crisp retro pixel-art sprites for player, weapons, enemies,
-check-point shrines, torii extraction gates, rooftop tiles, backdrop, and touch buttons.
+Generates crisp retro pixel-art sprites for the player shinobi (consistent across
+all animation states), shuriken-only enemy clans, Japanese night rooftop architecture,
+multi-depth skyline layers, warm lanterns & subtle crimson banner accents, checkpoints,
+torii extraction gates, and touch controls.
 """
 
 from pathlib import Path
@@ -25,7 +27,6 @@ def create_touch_buttons() -> None:
 		cx, cy = 32, 32
 		star_col = (240, 252, 255, 255) if pressed else (205, 238, 255, 255)
 		edge_col = (70, 195, 240, 255)
-		# 4-point star
 		pts = [
 			(cx, cy - 16), (cx + 5, cy - 5),
 			(cx + 16, cy), (cx + 5, cy + 5),
@@ -37,7 +38,7 @@ def create_touch_buttons() -> None:
 		suffix = "_pressed" if pressed else ""
 		img.save(SPRITES_DIR / f"btn_nn_shuriken{suffix}.png")
 
-	# 2. Shadow Burst Special Button (64x64) - Violet/Cyan Energy Crescent
+	# 2. Shadow Burst Special Button (64x64) - Reserved for future dragon encounters
 	for pressed in (False, True):
 		img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
 		d = ImageDraw.Draw(img)
@@ -47,8 +48,6 @@ def create_touch_buttons() -> None:
 		ring_col = (225, 160, 255, 255) if pressed else (188, 96, 255, 255)
 		d.ellipse([inset, inset, 63 - inset, 63 - inset], fill=ring_fill, outline=ring_col, width=3)
 		d.ellipse([inset + 4, inset + 4, 59 - inset, 59 - inset], fill=inner_fill, outline=(120, 230, 255, 210), width=2)
-
-		# Crescent energy slash motif
 		d.polygon([(18, 17), (35, 21), (45, 32), (35, 43), (18, 47), (30, 32)], fill=(196, 128, 255, 255), outline=(240, 248, 255, 255))
 		d.polygon([(26, 21), (37, 26), (43, 32), (37, 38), (26, 43), (33, 32)], fill=(110, 242, 255, 255))
 		d.line([(16, 32), (24, 32)], fill=(160, 245, 255, 255), width=2)
@@ -56,50 +55,101 @@ def create_touch_buttons() -> None:
 		img.save(SPRITES_DIR / f"btn_nn_shadow_burst{suffix}.png")
 
 
-def _draw_ninja_base(scarf_dy: int = 0, stride: int = 0, jump_pose: bool = False) -> Image.Image:
-	# 28x34 pixel art midnight shinobi facing RIGHT by default
+def _draw_ninja_base(
+	scarf_dy: int = 0,
+	stride: int = 0,
+	pose: str = "idle",
+) -> Image.Image:
+	"""Consistent 28x34 midnight shinobi across idle, run, jump, double_jump, throw, and land."""
 	img = Image.new("RGBA", (28, 34), (0, 0, 0, 0))
 	d = ImageDraw.Draw(img)
 
 	body_dark = (22, 26, 44, 255)
 	body_mid = (36, 44, 74, 255)
+	outline = (10, 12, 22, 255)
 	trim_cyan = (68, 224, 255, 255)
 	scarf_col = (235, 48, 86, 255)
 	scarf_hi = (255, 108, 134, 255)
 	skin = (232, 186, 152, 255)
 
-	# Katana sheath across back (tilted from top-left toward hip)
-	d.line([(6, 8), (18, 22)], fill=(28, 30, 38, 255), width=3)
-	d.line([(5, 7), (8, 10)], fill=(224, 188, 84, 255), width=2)
+	# Vertical body shift for crouch/land/double-jump compactness
+	by = 0
+	if pose == "land":
+		by = 3
+	elif pose == "jump":
+		by = -1
 
-	# Trailing headband scarf
-	d.line([(10, 7), (4, 8 + scarf_dy)], fill=scarf_col, width=2)
-	d.line([(9, 9), (2, 11 + scarf_dy)], fill=scarf_hi, width=2)
+	# Decorative sheathed back scabbard (consistent costume identity)
+	d.line([(6, 8 + by), (18, 22 + by)], fill=(28, 30, 38, 255), width=3)
+	d.line([(5, 7 + by), (8, 10 + by)], fill=(224, 188, 84, 255), width=2)
 
-	# Head + cowl
-	d.rectangle([10, 3, 19, 12], fill=body_dark, outline=(10, 12, 22, 255))
-	d.rectangle([10, 5, 19, 7], fill=scarf_col)
-	# Eye slit + glowing cyan iris
-	d.rectangle([13, 8, 18, 10], fill=skin)
-	d.point((16, 9), fill=trim_cyan)
-	d.point((17, 9), fill=(220, 252, 255, 255))
+	# Trailing crimson headband scarf (coherent silhouette & physics motion)
+	if pose == "double_jump":
+		# Tucked somersault spin aura & spiraling scarf arc
+		d.arc([3, 3, 24, 28], start=130, end=330, fill=(92, 232, 255, 225), width=2)
+		d.line([(9, 7), (2, 14)], fill=scarf_col, width=2)
+		d.line([(8, 9), (1, 18)], fill=scarf_hi, width=2)
+	elif pose == "throw":
+		d.line([(10, 7 + by), (1, 6 + by)], fill=scarf_col, width=2)
+		d.line([(9, 9 + by), (2, 9 + by)], fill=scarf_hi, width=2)
+	else:
+		d.line([(10, 7 + by), (4, 8 + scarf_dy + by)], fill=scarf_col, width=2)
+		d.line([(9, 9 + by), (2, 11 + scarf_dy + by)], fill=scarf_hi, width=2)
 
-	# Shinobi torso + sash belt
-	d.rectangle([10, 13, 18, 22], fill=body_mid, outline=(12, 14, 26, 255))
-	d.line([(11, 14), (17, 20)], fill=trim_cyan, width=1)
-	d.rectangle([10, 20, 18, 22], fill=scarf_col)
+	# Head + cowl (forward lean on run/throw)
+	hx = 1 if (stride in (1, 2) or pose == "throw") else 0
+	d.rectangle([10 + hx, 3 + by, 19 + hx, 12 + by], fill=body_dark, outline=outline)
+	d.rectangle([10 + hx, 5 + by, 19 + hx, 7 + by], fill=scarf_col)
+	# Crisp visor eye slit + cyan shinobi gleam
+	d.rectangle([13 + hx, 8 + by, 18 + hx, 10 + by], fill=skin)
+	d.point((16 + hx, 9 + by), fill=trim_cyan)
+	d.point((17 + hx, 9 + by), fill=(220, 252, 255, 255))
 
-	# Forward throwing arm
-	d.rectangle([15, 14, 22, 17], fill=body_dark)
-	d.rectangle([20, 15, 22, 17], fill=skin)
+	# Shinobi torso + diagonal trim + crimson waist obi
+	tx = 1 if pose == "throw" else 0
+	d.rectangle([10 + tx, 13 + by, 18 + tx, 22 + by], fill=body_mid, outline=outline)
+	d.line([(11 + tx, 14 + by), (17 + tx, 20 + by)], fill=trim_cyan, width=1)
+	d.rectangle([10 + tx, 20 + by, 18 + tx, 22 + by], fill=scarf_col)
+
+	# Arm & throw pose
+	if pose == "throw":
+		# Distinct horizontal extended shuriken release pose + cyan release streak
+		d.rectangle([6, 14 + by, 11, 17 + by], fill=body_dark)  # back balance arm
+		d.rectangle([16, 13 + by, 25, 16 + by], fill=body_mid, outline=outline)
+		d.rectangle([23, 13 + by, 26, 16 + by], fill=skin)
+		d.line([(20, 12 + by), (27, 12 + by)], fill=(180, 248, 255, 255), width=1)
+	elif pose == "double_jump":
+		# Raised spinning guard arm
+		d.rectangle([15, 12, 21, 15], fill=body_dark)
+		d.rectangle([20, 11, 22, 13], fill=skin)
+	elif pose == "land":
+		# Low brace arms
+		d.rectangle([15, 15 + by, 21, 18 + by], fill=body_dark)
+		d.rectangle([19, 16 + by, 21, 18 + by], fill=skin)
+	else:
+		d.rectangle([15, 14 + by, 22, 17 + by], fill=body_dark)
+		d.rectangle([20, 15 + by, 22, 17 + by], fill=skin)
 
 	# Legs
-	if jump_pose:
-		# Tucked aerial shinobi pose
-		d.rectangle([9, 23, 13, 28], fill=body_dark)
-		d.rectangle([15, 22, 20, 27], fill=body_mid)
-		d.rectangle([8, 28, 13, 30], fill=trim_cyan)
-		d.rectangle([16, 27, 21, 29], fill=trim_cyan)
+	if pose == "double_jump":
+		# Crisp mid-air tucked vault/kick pose distinct from standard jump
+		d.rectangle([9, 21, 14, 26], fill=body_dark, outline=outline)
+		d.rectangle([15, 19, 23, 24], fill=body_mid, outline=outline)
+		d.rectangle([21, 20, 24, 23], fill=trim_cyan)
+		d.line([(7, 25), (15, 29)], fill=(110, 240, 255, 220), width=2)
+	elif pose == "jump":
+		d.rectangle([9, 22, 13, 27], fill=body_dark)
+		d.rectangle([15, 21, 20, 26], fill=body_mid)
+		d.rectangle([8, 27, 13, 29], fill=trim_cyan)
+		d.rectangle([16, 26, 21, 28], fill=trim_cyan)
+	elif pose == "land":
+		# Bent squat knees landing directly at footline y=33
+		d.rectangle([8, 25, 13, 30], fill=body_dark)
+		d.rectangle([15, 25, 20, 30], fill=body_mid)
+		d.rectangle([7, 30, 13, 33], fill=(16, 18, 30, 255))
+		d.rectangle([15, 30, 21, 33], fill=(16, 18, 30, 255))
+		d.point((9, 31), fill=trim_cyan)
+		d.point((18, 31), fill=trim_cyan)
 	elif stride == 1:
 		d.rectangle([7, 23, 11, 30], fill=body_dark)
 		d.rectangle([16, 23, 20, 29], fill=body_mid)
@@ -110,6 +160,12 @@ def _draw_ninja_base(scarf_dy: int = 0, stride: int = 0, jump_pose: bool = False
 		d.rectangle([14, 23, 18, 31], fill=body_dark)
 		d.rectangle([10, 30, 14, 33], fill=trim_cyan)
 		d.rectangle([14, 31, 19, 33], fill=(16, 18, 30, 255))
+	elif pose == "throw":
+		# Grounded planted brace stance for throwing
+		d.rectangle([8, 23, 12, 30], fill=body_dark)
+		d.rectangle([16, 23, 20, 30], fill=body_mid)
+		d.rectangle([7, 30, 12, 33], fill=(16, 18, 30, 255))
+		d.rectangle([16, 30, 21, 33], fill=trim_cyan)
 	else:
 		d.rectangle([10, 23, 13, 30], fill=body_dark)
 		d.rectangle([15, 23, 18, 30], fill=body_mid)
@@ -122,10 +178,13 @@ def _draw_ninja_base(scarf_dy: int = 0, stride: int = 0, jump_pose: bool = False
 
 
 def create_ninja_player() -> None:
-	_draw_ninja_base(scarf_dy=0, stride=0).save(SPRITES_DIR / "nn_ninja_idle.png")
-	_draw_ninja_base(scarf_dy=-1, stride=1).save(SPRITES_DIR / "nn_ninja_run_1.png")
-	_draw_ninja_base(scarf_dy=1, stride=2).save(SPRITES_DIR / "nn_ninja_run_2.png")
-	_draw_ninja_base(scarf_dy=-2, jump_pose=True).save(SPRITES_DIR / "nn_ninja_jump.png")
+	_draw_ninja_base(scarf_dy=0, stride=0, pose="idle").save(SPRITES_DIR / "nn_ninja_idle.png")
+	_draw_ninja_base(scarf_dy=-1, stride=1, pose="run").save(SPRITES_DIR / "nn_ninja_run_1.png")
+	_draw_ninja_base(scarf_dy=1, stride=2, pose="run").save(SPRITES_DIR / "nn_ninja_run_2.png")
+	_draw_ninja_base(scarf_dy=-2, stride=0, pose="jump").save(SPRITES_DIR / "nn_ninja_jump.png")
+	_draw_ninja_base(scarf_dy=-2, stride=0, pose="double_jump").save(SPRITES_DIR / "nn_ninja_double_jump.png")
+	_draw_ninja_base(scarf_dy=0, stride=0, pose="throw").save(SPRITES_DIR / "nn_ninja_throw.png")
+	_draw_ninja_base(scarf_dy=1, stride=0, pose="land").save(SPRITES_DIR / "nn_ninja_land.png")
 
 
 def create_projectiles() -> None:
@@ -136,7 +195,7 @@ def create_projectiles() -> None:
 	d.rectangle([6, 6, 7, 7], fill=(20, 35, 56, 255))
 	img.save(SPRITES_DIR / "nn_shuriken.png")
 
-	# 2. Player Shadow Burst (36x24) - Piercing violet/cyan crescent energy wave
+	# 2. Player Shadow Burst (36x24) - Reserved projectile asset
 	sb = Image.new("RGBA", (36, 24), (0, 0, 0, 0))
 	ds = ImageDraw.Draw(sb)
 	ds.polygon([(2, 2), (24, 5), (35, 12), (24, 19), (2, 22), (14, 12)], fill=(158, 72, 255, 215), outline=(228, 178, 255, 255))
@@ -144,93 +203,230 @@ def create_projectiles() -> None:
 	ds.polygon([(21, 9), (32, 12), (21, 15)], fill=(242, 252, 255, 255))
 	sb.save(SPRITES_DIR / "nn_shadow_burst.png")
 
-	# 3. Enemy Crimson Shuriken (12x12)
-	es = Image.new("RGBA", (12, 12), (0, 0, 0, 0))
+	# 3. Enemy Crimson Shuriken (14x14) - High-visibility glowing crimson-gold throwing star
+	es = Image.new("RGBA", (14, 14), (0, 0, 0, 0))
 	de = ImageDraw.Draw(es)
-	de.polygon([(6, 0), (8, 4), (11, 6), (8, 8), (6, 11), (4, 8), (0, 6), (4, 4)], fill=(255, 92, 72, 255), outline=(145, 18, 24, 255))
-	de.rectangle([5, 5, 6, 6], fill=(255, 225, 140, 255))
+	de.polygon([(7, 0), (9, 4), (13, 7), (9, 9), (7, 13), (4, 9), (0, 7), (4, 4)], fill=(255, 84, 72, 255), outline=(48, 8, 16, 255))
+	de.polygon([(7, 3), (8, 6), (10, 7), (8, 8), (7, 10), (5, 8), (3, 7), (5, 6)], fill=(255, 186, 98, 255))
+	de.rectangle([6, 6, 7, 7], fill=(255, 246, 195, 255))
 	es.save(SPRITES_DIR / "nn_enemy_shuriken.png")
 
 
-def _draw_enemy_clan(main_col, trim_col, eye_col, stride: int = 0, windup: bool = False, jump_pose: bool = False) -> Image.Image:
+def _draw_enemy_clan(
+	main_col,
+	trim_col,
+	eye_col,
+	stride: int = 0,
+	windup: bool = False,
+	jump_pose: bool = False,
+	has_kasa_hat: bool = False,
+) -> Image.Image:
+	"""Shuriken-wielding enemy shinobi (ZERO swords or melee blades)."""
 	img = Image.new("RGBA", (28, 34), (0, 0, 0, 0))
 	d = ImageDraw.Draw(img)
 	outline = (14, 8, 14, 255)
 
-	# Hood/head (facing RIGHT by default, sprite flips cleanly when facing_direction < 0)
-	d.rectangle([10, 4, 19, 12], fill=main_col, outline=outline)
+	# Head / optional bamboo kasa hat for Gable Thrower archetype
+	if has_kasa_hat:
+		d.polygon([(4, 6), (14, 1), (24, 6), (22, 8), (6, 8)], fill=(48, 36, 70, 255), outline=outline)
+		d.line([(6, 6), (22, 6)], fill=trim_col, width=1)
+	d.rectangle([10, 5, 19, 12], fill=main_col, outline=outline)
 	d.rectangle([10, 6, 19, 7], fill=trim_col)
 	d.rectangle([14, 8, 18, 10], fill=(24, 16, 20, 255))
 	d.point((16, 9), fill=eye_col)
 	d.point((17, 9), fill=eye_col)
 
-	# Armor torso
+	# Flowing short clan scarf (zero katana/blade)
+	d.line([(9, 7), (4, 9 if stride != 1 else 7)], fill=trim_col, width=2)
+
+	# Armored shinobi torso
 	d.rectangle([9, 13, 19, 22], fill=main_col, outline=outline)
 	d.rectangle([9, 19, 19, 21], fill=trim_col)
 
+	# Hands: ONLY shuriken / clenched throwing hand (never a sword blade)
 	if windup:
-		# Raised arm glowing with ranged telegraph
-		d.rectangle([16, 9, 23, 13], fill=trim_col)
-		d.ellipse([21, 7, 26, 12], fill=(255, 120, 72, 255))
+		# Raised throwing hand holding glowing crimson star
+		d.rectangle([15, 9, 21, 13], fill=main_col, outline=outline)
+		d.ellipse([20, 6, 26, 12], fill=(255, 126, 78, 255), outline=(255, 224, 150, 255))
+		d.point((23, 9), fill=(255, 250, 220, 255))
 	else:
-		# Blade/guard arm forward
-		d.rectangle([17, 15, 25, 17], fill=(195, 205, 215, 255))
+		# Guard hand poised near chest with small concealed shuriken glint (no extended bar/blade)
+		d.rectangle([16, 14, 21, 17], fill=main_col, outline=outline)
+		d.rectangle([19, 15, 21, 16], fill=trim_col)
 
 	if jump_pose:
 		d.rectangle([8, 23, 13, 28], fill=main_col, outline=outline)
 		d.rectangle([15, 22, 20, 27], fill=main_col, outline=outline)
+		d.rectangle([8, 27, 13, 29], fill=trim_col)
+		d.rectangle([16, 26, 21, 28], fill=trim_col)
 	elif stride == 1:
 		d.rectangle([8, 23, 12, 31], fill=main_col, outline=outline)
 		d.rectangle([16, 23, 20, 29], fill=main_col, outline=outline)
+		d.rectangle([7, 30, 12, 33], fill=(16, 10, 18, 255))
 	elif stride == 2:
 		d.rectangle([11, 23, 15, 29], fill=main_col, outline=outline)
 		d.rectangle([15, 23, 19, 31], fill=main_col, outline=outline)
+		d.rectangle([15, 30, 20, 33], fill=(16, 10, 18, 255))
 	else:
 		d.rectangle([10, 23, 13, 31], fill=main_col, outline=outline)
 		d.rectangle([15, 23, 18, 31], fill=main_col, outline=outline)
+		d.rectangle([9, 31, 13, 33], fill=(16, 10, 18, 255))
+		d.rectangle([15, 31, 19, 33], fill=(16, 10, 18, 255))
 
 	return img
 
 
 def create_enemies() -> None:
-	# Patrol Shinobi (crimson armor, glowing red eyes)
-	_draw_enemy_clan((96, 24, 34, 255), (196, 48, 56, 255), (255, 86, 72, 255), stride=0).save(SPRITES_DIR / "nn_enemy_patrol_idle.png")
-	_draw_enemy_clan((96, 24, 34, 255), (196, 48, 56, 255), (255, 86, 72, 255), stride=1).save(SPRITES_DIR / "nn_enemy_patrol_run_1.png")
-	_draw_enemy_clan((96, 24, 34, 255), (196, 48, 56, 255), (255, 86, 72, 255), stride=2).save(SPRITES_DIR / "nn_enemy_patrol_run_2.png")
+	# 1. Crimson Patrol/Runner Clan (shuriken-only skirmisher)
+	p_m, p_t, p_e = (104, 26, 38, 255), (218, 56, 68, 255), (255, 96, 82, 255)
+	_draw_enemy_clan(p_m, p_t, p_e, stride=0).save(SPRITES_DIR / "nn_enemy_patrol_idle.png")
+	_draw_enemy_clan(p_m, p_t, p_e, stride=1).save(SPRITES_DIR / "nn_enemy_patrol_run_1.png")
+	_draw_enemy_clan(p_m, p_t, p_e, stride=2).save(SPRITES_DIR / "nn_enemy_patrol_run_2.png")
+	_draw_enemy_clan(p_m, p_t, p_e, jump_pose=True).save(SPRITES_DIR / "nn_enemy_patrol_jump.png")
+	_draw_enemy_clan(p_m, p_t, p_e, windup=True).save(SPRITES_DIR / "nn_enemy_patrol_windup.png")
 
-	# Rooftop Leaper (emerald-slate agile stalker, bright amber eyes)
-	_draw_enemy_clan((34, 72, 62, 255), (235, 168, 42, 255), (255, 220, 64, 255), stride=0).save(SPRITES_DIR / "nn_enemy_leaper_idle.png")
-	_draw_enemy_clan((34, 72, 62, 255), (235, 168, 42, 255), (255, 220, 64, 255), jump_pose=True).save(SPRITES_DIR / "nn_enemy_leaper_jump.png")
+	# 2. Emerald-Amber Rooftop Acrobat / Leaper Clan (rooftop vaulting shuriken shinobi)
+	l_m, l_t, l_e = (34, 76, 64, 255), (242, 172, 46, 255), (255, 224, 68, 255)
+	_draw_enemy_clan(l_m, l_t, l_e, stride=0).save(SPRITES_DIR / "nn_enemy_leaper_idle.png")
+	_draw_enemy_clan(l_m, l_t, l_e, stride=1).save(SPRITES_DIR / "nn_enemy_leaper_run_1.png")
+	_draw_enemy_clan(l_m, l_t, l_e, stride=2).save(SPRITES_DIR / "nn_enemy_leaper_run_2.png")
+	_draw_enemy_clan(l_m, l_t, l_e, jump_pose=True).save(SPRITES_DIR / "nn_enemy_leaper_jump.png")
+	_draw_enemy_clan(l_m, l_t, l_e, windup=True).save(SPRITES_DIR / "nn_enemy_leaper_windup.png")
 
-	# Ranged Thrower (royal purple kunoichi/acolyte, magenta telegraph glare)
-	_draw_enemy_clan((74, 34, 108, 255), (212, 84, 235, 255), (255, 128, 255, 255), stride=0).save(SPRITES_DIR / "nn_enemy_thrower_idle.png")
-	_draw_enemy_clan((74, 34, 108, 255), (212, 84, 235, 255), (255, 128, 255, 255), windup=True).save(SPRITES_DIR / "nn_enemy_thrower_windup.png")
+	# 3. Violet-Kasa Gable Marksman / Thrower Clan (distinct silhouette w/ kasa hat)
+	t_m, t_t, t_e = (78, 36, 114, 255), (222, 86, 240, 255), (255, 134, 255, 255)
+	_draw_enemy_clan(t_m, t_t, t_e, stride=0, has_kasa_hat=True).save(SPRITES_DIR / "nn_enemy_thrower_idle.png")
+	_draw_enemy_clan(t_m, t_t, t_e, stride=1, has_kasa_hat=True).save(SPRITES_DIR / "nn_enemy_thrower_run_1.png")
+	_draw_enemy_clan(t_m, t_t, t_e, jump_pose=True, has_kasa_hat=True).save(SPRITES_DIR / "nn_enemy_thrower_jump.png")
+	_draw_enemy_clan(t_m, t_t, t_e, windup=True, has_kasa_hat=True).save(SPRITES_DIR / "nn_enemy_thrower_windup.png")
 
 
 def create_environment_and_props() -> None:
-	# 1. Rooftop Tile (64x28) - Curved night slate tiles with moonlight silver top edge
+	# 1. Traditional Japanese Kawara Rooftop Tile (64x28)
+	# Walkable surface sits cleanly at y=0 (high-contrast silver-cyan moonlit edge)
 	rt = Image.new("RGBA", (64, 28), (0, 0, 0, 0))
 	dr = ImageDraw.Draw(rt)
-	dr.rectangle([0, 4, 63, 27], fill=(26, 30, 48, 255), outline=(12, 14, 24, 255))
-	dr.rectangle([0, 0, 63, 6], fill=(48, 58, 86, 255))
-	dr.line([(0, 0), (63, 0)], fill=(138, 198, 235, 255))
-	dr.line([(0, 1), (63, 1)], fill=(86, 126, 168, 255))
+	dr.rectangle([0, 3, 63, 21], fill=(28, 34, 56, 255), outline=(12, 14, 26, 255))
+	dr.rectangle([0, 0, 63, 4], fill=(56, 72, 106, 255))
+	dr.line([(0, 0), (63, 0)], fill=(154, 218, 248, 255))
+	dr.line([(0, 1), (63, 1)], fill=(96, 146, 192, 255))
+	# Overlapping scalloped eave end-tiles + deep timber rafter bracketry (tokyō) below
 	for x in range(0, 64, 16):
-		dr.arc([x, 1, x + 15, 11], start=0, end=180, fill=(20, 24, 38, 255), width=2)
-		dr.line([(x + 8, 8), (x + 8, 26)], fill=(18, 20, 34, 255))
-	dr.rectangle([0, 24, 63, 27], fill=(16, 18, 30, 255))
+		dr.arc([x, 2, x + 15, 11], start=0, end=180, fill=(16, 20, 34, 255), width=2)
+		dr.line([(x + 8, 4), (x + 8, 19)], fill=(18, 22, 38, 255))
+		dr.ellipse([x + 3, 14, x + 13, 22], fill=(44, 56, 86, 255), outline=(14, 18, 32, 255))
+		dr.point((x + 8, 18), fill=(116, 152, 198, 255))  # moonlit circular eave boss
+		dr.rectangle([x + 4, 22, x + 12, 27], fill=(74, 48, 38, 255), outline=(24, 16, 16, 255))
+	dr.line([(0, 21), (63, 21)], fill=(104, 70, 54, 255))
 	rt.save(SPRITES_DIR / "nn_rooftop_tile.png")
 
-	# 2. Lantern Checkpoint Unlit & Lit (24x36)
+	# 2. Curved Japanese Corner Eave Cap (28x32) — flared upward corner + walkable top lip matching y=0
+	cap = Image.new("RGBA", (28, 32), (0, 0, 0, 0))
+	dc = ImageDraw.Draw(cap)
+	# Flared upturned Japanese roof corner wing (flip_h for right side of roof)
+	dc.polygon([(1, 3), (27, 0), (27, 22), (8, 22), (1, 10)], fill=(32, 40, 66, 255), outline=(12, 14, 26, 255))
+	dc.line([(1, 3), (12, 2), (27, 0)], fill=(160, 222, 250, 255), width=2)
+	dc.polygon([(0, 0), (8, 0), (7, 9), (1, 9)], fill=(176, 206, 232, 255), outline=(24, 30, 46, 255))  # ornate onigawara finial
+	dc.rectangle([10, 22, 27, 28], fill=(76, 50, 38, 255), outline=(24, 16, 16, 255))
+	dc.line([(11, 22), (27, 22)], fill=(108, 74, 56, 255))
+	cap.save(SPRITES_DIR / "nn_roof_eave_cap.png")
+
+	# 3. Sloping Decorative Pagoda Gable / Tiered Crown (128x44)
+	gb = Image.new("RGBA", (128, 44), (0, 0, 0, 0))
+	dg = ImageDraw.Draw(gb)
+	dg.polygon([(2, 34), (24, 16), (64, 6), (104, 16), (126, 34), (118, 42), (10, 42)], fill=(28, 34, 56, 255), outline=(12, 14, 26, 255))
+	dg.line([(2, 34), (24, 16), (64, 6), (104, 16), (126, 34)], fill=(138, 198, 238, 255), width=2)
+	dg.rectangle([52, 2, 76, 8], fill=(48, 58, 86, 255), outline=(16, 20, 34, 255))
+	dg.rectangle([61, 0, 67, 5], fill=(235, 192, 78, 255))
+	for rx in range(18, 114, 12):
+		top_y = int(6 + abs(rx - 64) * 0.42)
+		dg.line([(rx, top_y), (rx, 38)], fill=(18, 22, 38, 255), width=2)
+	dg.rectangle([12, 36, 116, 43], fill=(78, 52, 42, 255), outline=(26, 16, 16, 255))
+	gb.save(SPRITES_DIR / "nn_roof_gable.png")
+
+	# 4. Japanese Building Facades (128x160 tileable)
+	# 4a: Dark Timber & Traditional Namako Plaster Facade (moody Edo silhouette)
+	fd = Image.new("RGBA", (128, 160), (16, 19, 36, 255))
+	dfd = ImageDraw.Draw(fd)
+	for py in range(0, 160, 80):
+		dfd.rectangle([4, py + 4, 123, py + 75], fill=(20, 24, 44, 255), outline=(12, 14, 24, 255))
+		dfd.rectangle([0, py, 127, py + 5], fill=(58, 40, 34, 255))
+		dfd.rectangle([0, py, 8, py + 79], fill=(52, 36, 32, 255))
+		dfd.rectangle([119, py, 127, py + 79], fill=(52, 36, 32, 255))
+		dfd.rectangle([60, py + 5, 67, py + 79], fill=(42, 30, 28, 255))
+		# Vertical wooden siding planks & subtle dark lattice transom
+		for sx in range(16, 116, 14):
+			dfd.line([(sx, py + 6), (sx, py + 74)], fill=(15, 18, 34, 255), width=1)
+		# Traditional white/slate namako diamond baseboard strip
+		dfd.rectangle([8, py + 54, 119, py + 74], fill=(24, 29, 52, 255))
+		for nx in range(18, 116, 24):
+			dfd.polygon([(nx, py + 57), (nx + 8, py + 64), (nx, py + 71), (nx - 8, py + 64)], outline=(52, 64, 96, 175))
+	fd.save(SPRITES_DIR / "nn_building_facade_dark.png")
+
+	# 4b: Nocturnal Shoji Lattice Townhouse Facade (128x160 - restrained warm interior windows!)
+	fs = Image.new("RGBA", (128, 160), (17, 20, 38, 255))
+	dfs = ImageDraw.Draw(fs)
+	for floor_idx, py in enumerate((0, 80)):
+		dfs.rectangle([0, py, 127, py + 5], fill=(64, 44, 36, 255))
+		dfs.rectangle([0, py, 8, py + 79], fill=(54, 36, 32, 255))
+		dfs.rectangle([119, py, 127, py + 79], fill=(54, 36, 32, 255))
+		dfs.rectangle([60, py + 5, 67, py + 79], fill=(44, 30, 28, 255))
+		for sx in range(14, 116, 12):
+			dfs.line([(sx, py + 6), (sx, py + 74)], fill=(13, 16, 30, 255), width=1)
+
+		# Selective asymmetrical windows: only 1 warm glowing shoji per 2 storeys + 1 dark closed wooden shutter!
+		lit_side = 0 if floor_idx == 0 else 1
+		for w_idx, wx in enumerate((16, 74)):
+			dfs.rectangle([wx - 2, py + 16, wx + 40, py + 58], fill=(44, 30, 26, 255), outline=(14, 12, 20, 255))
+			if w_idx == lit_side:
+				# Soft warm candlelit paper shoji (subdued nocturnal glow, never neon bright checkerboard)
+				dfs.rectangle([wx, py + 18, wx + 38, py + 56], fill=(168, 114, 52, 235))
+				dfs.rectangle([wx + 5, py + 22, wx + 33, py + 52], fill=(214, 152, 74, 240))
+			else:
+				# Dark night wooden slatted amado storm shutter
+				dfs.rectangle([wx, py + 18, wx + 38, py + 56], fill=(24, 26, 44, 255))
+			for gx in range(wx + 12, wx + 36, 13):
+				dfs.line([(gx, py + 18), (gx, py + 56)], fill=(48, 32, 28, 255), width=2)
+			for gy in (py + 30, py + 43):
+				dfs.line([(wx, gy), (wx + 38, gy)], fill=(48, 32, 28, 255), width=2)
+
+		# Balcony railing detail
+		dfs.rectangle([4, py + 63, 123, py + 75], fill=(38, 28, 28, 255))
+		dfs.line([(4, py + 63), (123, py + 63)], fill=(104, 68, 52, 255))
+		for rx in range(12, 120, 14):
+			dfs.line([(rx, py + 64), (rx, py + 74)], fill=(74, 48, 38, 255), width=2)
+	fs.save(SPRITES_DIR / "nn_building_facade_shoji.png")
+
+	# 5. Decorative Warm Hanging Chochin Lantern (24x32)
+	wl = Image.new("RGBA", (24, 32), (0, 0, 0, 0))
+	dwl = ImageDraw.Draw(wl)
+	dwl.ellipse([2, 4, 21, 27], fill=(255, 178, 64, 48))  # subtle warm halo
+	dwl.rectangle([11, 0, 12, 6], fill=(32, 24, 28, 255))
+	dwl.rectangle([8, 6, 15, 8], fill=(28, 22, 26, 255))
+	dwl.ellipse([6, 8, 17, 23], fill=(255, 176, 62, 255), outline=(142, 62, 24, 255))
+	dwl.ellipse([8, 10, 15, 21], fill=(255, 228, 146, 255))
+	for ry in (12, 16, 19):
+		dwl.line([(7, ry), (16, ry)], fill=(184, 86, 32, 220), width=1)
+	dwl.rectangle([8, 23, 15, 25], fill=(28, 22, 26, 255))
+	dwl.line([(11, 25), (11, 30)], fill=(235, 72, 72, 230), width=2)
+	wl.save(SPRITES_DIR / "nn_lantern_wall.png")
+
+	# 6. Subtle Red Clan Banner / Nobori (24x48)
+	bn = Image.new("RGBA", (24, 48), (0, 0, 0, 0))
+	dbn = ImageDraw.Draw(bn)
+	dbn.rectangle([3, 1, 20, 4], fill=(92, 62, 48, 255))  # crossbeam
+	dbn.polygon([(5, 4), (18, 4), (18, 44), (12, 38), (5, 44)], fill=(154, 24, 42, 242), outline=(48, 10, 18, 255))
+	dbn.ellipse([8, 14, 15, 21], fill=(242, 198, 86, 230))  # gold crest dot
+	dbn.line([(6, 6), (17, 6)], fill=(235, 186, 84, 220), width=1)
+	bn.save(SPRITES_DIR / "nn_crimson_banner.png")
+
+	# 7. Checkpoint Shrine Lantern Unlit & Lit (24x36) - Crisp cyan interaction identity
 	for lit in (False, True):
 		ln = Image.new("RGBA", (24, 36), (0, 0, 0, 0))
 		dl = ImageDraw.Draw(ln)
-		# Wooden post
 		dl.rectangle([10, 18, 13, 35], fill=(56, 38, 34, 255), outline=(22, 14, 16, 255))
 		dl.rectangle([7, 32, 16, 35], fill=(42, 46, 62, 255))
-		# Lantern roof
 		dl.polygon([(3, 8), (12, 1), (21, 8)], fill=(36, 42, 66, 255), outline=(16, 18, 30, 255))
-		# Lantern glass core
 		core_col = (110, 246, 255, 255) if lit else (42, 50, 72, 220)
 		rim_col = (245, 212, 92, 255) if lit else (72, 82, 110, 255)
 		dl.rectangle([6, 8, 17, 19], fill=core_col, outline=rim_col, width=2)
@@ -238,7 +434,7 @@ def create_environment_and_props() -> None:
 			dl.rectangle([9, 11, 14, 16], fill=(240, 254, 255, 255))
 		ln.save(SPRITES_DIR / ("nn_lantern_on.png" if lit else "nn_lantern_off.png"))
 
-	# 3. Torii Extraction Gate Locked & Open (48x58)
+	# 8. Torii Extraction Gate Locked & Open (48x58)
 	for open_state in (False, True):
 		tr = Image.new("RGBA", (48, 58), (0, 0, 0, 0))
 		dt = ImageDraw.Draw(tr)
@@ -256,15 +452,15 @@ def create_environment_and_props() -> None:
 			dt.line([(33, 24), (14, 52)], fill=(195, 58, 92, 255), width=2)
 		tr.save(SPRITES_DIR / ("nn_torii_open.png" if open_state else "nn_torii_locked.png"))
 
-	# 4. Rooftop Spikes (32x16)
+	# 9. Rooftop Spikes (32x16)
 	sp = Image.new("RGBA", (32, 16), (0, 0, 0, 0))
 	dsp = ImageDraw.Draw(sp)
 	for x in range(0, 32, 8):
 		dsp.polygon([(x + 1, 15), (x + 4, 2), (x + 7, 15)], fill=(175, 195, 215, 255), outline=(28, 34, 48, 255))
-		dsp.point((x + 4, 3), fill=(255, 115, 130, 255))
+		dsp.point((x + 4, 3), fill=(255, 92, 104, 255))
 	sp.save(SPRITES_DIR / "nn_rooftop_spikes.png")
 
-	# 5. Moonlit Sky Backdrop (960x540)
+	# 10. Preserved Moonlit Sky Backdrop (960x540) — Large luminous moon & deep blue night sky
 	bg = Image.new("RGBA", (960, 540), (10, 12, 28, 255))
 	dbg = ImageDraw.Draw(bg)
 	for y in range(540):
@@ -273,26 +469,64 @@ def create_environment_and_props() -> None:
 		g = int(14 + 26 * t)
 		b = int(34 + 44 * t)
 		dbg.line([(0, y), (959, y)], fill=(r, g, b, 255))
-	# Glowing full moon in upper-right sky
 	dbg.ellipse([690, 44, 830, 184], fill=(168, 208, 248, 34))
 	dbg.ellipse([712, 66, 808, 162], fill=(224, 240, 255, 235))
 	dbg.ellipse([728, 82, 748, 102], fill=(198, 222, 245, 150))
-	# Crisp stars
 	for sx, sy in [(85, 58), (160, 112), (245, 42), (340, 90), (420, 54), (530, 76), (620, 38), (890, 96), (920, 48)]:
 		dbg.rectangle([sx, sy, sx + 1, sy + 1], fill=(225, 242, 255, 210))
 	bg.save(SPRITES_DIR / "nn_moon_bg.png")
 
-	# 6. Distant Pagoda Silhouettes Tile (480x220)
-	pg = Image.new("RGBA", (480, 220), (0, 0, 0, 0))
+	# 11. Distant Japanese Castle & Mountain Ridge Skyline (960x300)
+	far = Image.new("RGBA", (960, 300), (0, 0, 0, 0))
+	df = ImageDraw.Draw(far)
+	mist_col = (15, 22, 48, 225)
+	castle_col = (19, 28, 60, 240)
+	roof_col = (26, 38, 76, 245)
+	# Rolling mountain silhouettes
+	df.polygon([(0, 300), (0, 210), (110, 175), (235, 215), (360, 162), (490, 204), (620, 155), (760, 198), (880, 170), (960, 196), (960, 300)], fill=mist_col)
+	# Distant feudal tenshukaku castle keep at x=540 + 5-tier pagoda at x=210
+	cx = 540
+	for lvl, w in enumerate([104, 82, 62, 44]):
+		ry = 188 - lvl * 34
+		df.rectangle([cx - w // 2 + 10, ry + 10, cx + w // 2 - 10, ry + 34], fill=castle_col)
+		df.polygon([(cx - w // 2, ry + 10), (cx, ry), (cx + w // 2, ry + 10), (cx + w // 2 - 6, ry + 15), (cx - w // 2 + 6, ry + 15)], fill=roof_col)
+		# Tiny faint amber watchtower slit windows
+		df.rectangle([cx - 5, ry + 18, cx - 2, ry + 24], fill=(238, 172, 82, 165))
+		df.rectangle([cx + 2, ry + 18, cx + 5, ry + 24], fill=(238, 172, 82, 165))
+	df.line([(cx, 74), (cx, 88)], fill=(120, 168, 225, 190), width=2)
+	# Distant pagoda spire at x=210
+	px = 210
+	for tier, w in enumerate([64, 52, 42, 32, 22]):
+		ry = 200 - tier * 24
+		df.rectangle([px - w // 3, ry + 8, px + w // 3, ry + 24], fill=castle_col)
+		df.polygon([(px - w // 2, ry + 8), (px, ry), (px + w // 2, ry + 8), (px + w // 2 - 4, ry + 12), (px - w // 2 + 4, ry + 12)], fill=roof_col)
+	df.line([(px, 78), (px, 104)], fill=(120, 168, 225, 190), width=2)
+	far.save(SPRITES_DIR / "nn_skyline_far.png")
+
+	# 12. Midground Japanese City Rooftops & Lit Machiya Townhouses (480x260)
+	pg = Image.new("RGBA", (480, 260), (0, 0, 0, 0))
 	dpg = ImageDraw.Draw(pg)
-	sil = (16, 22, 46, 230)
-	# Pagoda tower silhouettes
-	dpg.polygon([(0, 220), (0, 135), (65, 125), (120, 140), (190, 118), (270, 136), (340, 110), (420, 132), (480, 126), (480, 220)], fill=sil)
-	for tx in (86, 285, 412):
-		for tier, w in enumerate([52, 40, 28]):
-			y = 115 - tier * 24
-			dpg.polygon([(tx - w // 2, y), (tx, y - 10), (tx + w // 2, y), (tx + w // 2 - 4, y + 6), (tx - w // 2 + 4, y + 6)], fill=(20, 28, 58, 245))
-			dpg.rectangle([tx - w // 4, y + 6, tx + w // 4, y + 20], fill=(14, 18, 40, 245))
+	bldg_dark = (14, 18, 40, 242)
+	bldg_mid = (20, 26, 54, 245)
+	roof_edge = (34, 48, 86, 250)
+	# Packed background neighborhood houses at varying heights with gables & warm windows
+	houses = [
+		(8, 130, 88),
+		(88, 92, 98),
+		(178, 146, 82),
+		(254, 72, 112),
+		(358, 122, 116),
+	]
+	for hx, hy, hw in houses:
+		# Body
+		dpg.rectangle([hx + 6, hy + 14, hx + hw - 6, 259], fill=bldg_dark)
+		# Gable roof
+		dpg.polygon([(hx, hy + 14), (hx + hw // 2, hy), (hx + hw, hy + 14), (hx + hw - 4, hy + 20), (hx + 4, hy + 20)], fill=bldg_mid, outline=roof_edge)
+		# Dim warm glowing windows & subtle red lantern dots
+		for wy in range(hy + 32, 225, 32):
+			for wx in range(hx + 18, hx + hw - 22, 26):
+				dpg.rectangle([wx, wy, wx + 10, wy + 14], fill=(224, 152, 68, 135))
+		dpg.ellipse([hx + 10, hy + 22, hx + 15, hy + 28], fill=(215, 64, 74, 175))
 	pg.save(SPRITES_DIR / "nn_pagoda_mid.png")
 
 
@@ -302,4 +536,4 @@ if __name__ == "__main__":
 	create_projectiles()
 	create_enemies()
 	create_environment_and_props()
-	print("Ninja Nightmare World 1 Moonlit Rooftops sprites generated cleanly.")
+	print("Ninja Nightmare Stage 1 revised Japanese rooftop assets generated cleanly.")

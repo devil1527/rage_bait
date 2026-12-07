@@ -2,9 +2,10 @@ class_name NinjaNightmareHUD
 extends CanvasLayer
 
 ## Self-contained mobile-first gameplay HUD for Ninja Nightmare.
-## Tracks LIFE, SHURIKENS, SHADOW BURST, TARGETS, CHECKPOINT, and PAUSE,
-## manages the ergonomic 5-button touch layout, and enforces strict run/session validation
-## across Checkpoint Respawn, Rewarded-Ad Revive, and Full Stage Retry.
+## Displays strictly LIFE, SHURIKENS, TARGETS, CHECKPOINT, STAGE, and PAUSE,
+## manages the clean 4-button touch layout (Left, Right, Shuriken, Jump),
+## updates the Out-of-Ammo banner strictly from Shuriken ammo & remaining targets,
+## and enforces run/session validation across Respawn, Revive, and Retry.
 
 signal checkpoint_respawn_requested
 signal rewarded_revive_requested
@@ -15,7 +16,7 @@ signal arcade_requested
 @onready var top_bar_panel: PanelContainer = $TopBar
 @onready var health_label: Label = $TopBar/Margin/HBox/HealthLabel
 @onready var shuriken_label: Label = $TopBar/Margin/HBox/ShurikenLabel
-@onready var shadow_burst_label: Label = $TopBar/Margin/HBox/ShadowBurstLabel
+@onready var shadow_burst_label: Label = get_node_or_null("TopBar/Margin/HBox/ShadowBurstLabel")
 @onready var targets_label: Label = $TopBar/Margin/HBox/TargetsLabel
 @onready var checkpoint_label: Label = $TopBar/Margin/HBox/CheckpointLabel
 @onready var stage_label: Label = $TopBar/Margin/HBox/StageLabel
@@ -23,12 +24,12 @@ signal arcade_requested
 @onready var out_of_ammo_banner: PanelContainer = get_node_or_null("OutOfAmmoBanner")
 @onready var out_of_ammo_label: Label = get_node_or_null("OutOfAmmoBanner/WarningLabel")
 
-# Touch Controls (5 buttons: Left, Right, Shuriken, ShadowBurst, Jump)
+# 4-button virtual touch controls (Left, Right, Shuriken, Jump)
 @onready var touch_controls: Control = $TouchControls
 @onready var left_btn: TouchButton = $TouchControls/LeftBtn
 @onready var right_btn: TouchButton = $TouchControls/RightBtn
 @onready var shuriken_btn: TouchButton = $TouchControls/ShurikenBtn
-@onready var shadow_burst_btn: TouchButton = $TouchControls/ShadowBurstBtn
+@onready var shadow_burst_btn: TouchButton = get_node_or_null("TouchControls/ShadowBurstBtn")
 @onready var jump_btn: TouchButton = $TouchControls/JumpBtn
 
 # Overlays
@@ -57,7 +58,6 @@ var current_session_token: int = 1
 var revives_used_in_run: int = 0
 var _has_active_checkpoint: bool = false
 var _last_shuriken_ammo: int = 10
-var _last_shadow_burst_ammo: int = 2
 var _last_enemies_eliminated: int = 0
 var _last_total_enemies: int = 10
 var _stage_cleared: bool = false
@@ -124,10 +124,8 @@ func connect_player(player: NinjaNightmarePlayer) -> void:
 		player.health_updated.connect(update_health)
 	if not player.shuriken_ammo_updated.is_connected(update_shurikens):
 		player.shuriken_ammo_updated.connect(update_shurikens)
-	if not player.shadow_burst_ammo_updated.is_connected(update_shadow_bursts):
-		player.shadow_burst_ammo_updated.connect(update_shadow_bursts)
 
-	# Wire 5 independent virtual touch controls (action_name="" on buttons avoids double-triggering keyboard actions)
+	# Wire 4 independent virtual touch controls (action_name="" on buttons prevents double triggers)
 	_wire_touch_button(left_btn,
 		func(): if is_instance_valid(_player_ref): _player_ref.touch_left = true,
 		func(): if is_instance_valid(_player_ref): _player_ref.touch_left = false
@@ -155,19 +153,9 @@ func connect_player(player: NinjaNightmarePlayer) -> void:
 			if is_instance_valid(_player_ref):
 				_player_ref.touch_shuriken = false
 	)
-	_wire_touch_button(shadow_burst_btn,
-		func():
-			if is_instance_valid(_player_ref):
-				_player_ref.touch_shadow_burst = true
-				_player_ref.touch_shadow_burst_just_pressed = true,
-		func():
-			if is_instance_valid(_player_ref):
-				_player_ref.touch_shadow_burst = false
-	)
 
 	update_health(player.current_health, player.max_health)
 	update_shurikens(player.shuriken_ammo, player.INITIAL_SHURIKENS)
-	update_shadow_bursts(player.shadow_burst_ammo, player.INITIAL_SHADOW_BURSTS)
 
 
 func _wire_touch_button(btn: TouchButton, on_down: Callable, on_up: Callable) -> void:
@@ -190,13 +178,11 @@ func apply_responsive_touch_layout(force_web: bool = false, metrics_override: Di
 		vis_size = Vector2(960.0, 540.0)
 
 	var is_compact := vis_size.x <= 890.0 or vis_size.y <= 430.0
-	var btn_size := 76.0 if is_compact else (92.0 if vis_size.x <= 1020.0 else 102.0)
-	var sb_size := roundf(btn_size * 0.80)
+	var btn_size := 78.0 if is_compact else (92.0 if vis_size.x <= 1020.0 else 102.0)
 	var gap := 14.0 if is_compact else 16.0
-	var sb_gap := 16.0 if is_compact else 18.0
-	var left_edge := 12.0 if is_compact else 18.0
-	var right_edge := 12.0 if is_compact else 18.0
-	var bottom_edge := 10.0 if is_compact else 14.0
+	var left_edge := 14.0 if is_compact else 18.0
+	var right_edge := 14.0 if is_compact else 18.0
+	var bottom_edge := 12.0 if is_compact else 14.0
 	var touch_pad := 6.0 if is_compact else 7.0
 	var drag_pad := 28.0 if is_compact else 36.0
 	var rest_opacity := 0.62
@@ -223,11 +209,6 @@ func apply_responsive_touch_layout(force_web: bool = false, metrics_override: Di
 		var st := -(bottom_edge + btn_size)
 		_place_bottom_right_btn(shuriken_btn, sl, st, btn_size, touch_pad, drag_pad, rest_opacity)
 		rects["shuriken"] = Rect2(vis_size.x + sl, vis_size.y + st, btn_size, btn_size)
-	if shadow_burst_btn:
-		var sbl := -(right_edge + btn_size * 2.0 + gap) + roundf((btn_size - sb_size) * 0.5)
-		var sbt := -(bottom_edge + btn_size + sb_gap + sb_size)
-		_place_bottom_right_btn(shadow_burst_btn, sbl, sbt, sb_size, touch_pad, drag_pad, rest_opacity)
-		rects["shadow_burst"] = Rect2(vis_size.x + sbl, vis_size.y + sbt, sb_size, sb_size)
 
 	var left_cluster_right: float = left_edge + btn_size * 2.0 + gap
 	var right_cluster_left: float = vis_size.x - (right_edge + btn_size * 2.0 + gap)
@@ -240,7 +221,6 @@ func apply_responsive_touch_layout(force_web: bool = false, metrics_override: Di
 		"profile": profile,
 		"viewport": vis_size,
 		"button_size": btn_size,
-		"shadow_burst_size": sb_size,
 		"touch_margin": touch_pad,
 		"rects": rects,
 		"top_bar_bottom": top_bar_h,
@@ -279,7 +259,7 @@ func _place_bottom_right_btn(btn: TouchButton, left_offset: float, top_offset: f
 
 
 func _adjust_topbar_fonts(font_px: int) -> void:
-	for lbl in [health_label, shuriken_label, shadow_burst_label, targets_label, checkpoint_label, stage_label]:
+	for lbl in [health_label, shuriken_label, targets_label, checkpoint_label, stage_label]:
 		if lbl:
 			lbl.add_theme_font_size_override("font_size", font_px)
 	if pause_btn:
@@ -287,7 +267,7 @@ func _adjust_topbar_fonts(font_px: int) -> void:
 
 
 func reset_touch_controls() -> void:
-	for btn in [left_btn, right_btn, shuriken_btn, shadow_burst_btn, jump_btn]:
+	for btn in [left_btn, right_btn, shuriken_btn, jump_btn]:
 		if btn:
 			btn.reset()
 	if _player_ref and is_instance_valid(_player_ref):
@@ -313,7 +293,7 @@ func update_health(current: int, max_amount: int) -> void:
 func update_shurikens(current: int, max_amount: int) -> void:
 	_last_shuriken_ammo = current
 	if shuriken_label:
-		shuriken_label.text = "✦ SHURIKEN: %d/%d" % [current, max_amount]
+		shuriken_label.text = "✦ SHURIKENS: %d/%d" % [current, max_amount]
 		if current <= 0:
 			shuriken_label.add_theme_color_override("font_color", Color(1.0, 0.35, 0.4, 1.0))
 		elif current <= 3:
@@ -323,11 +303,8 @@ func update_shurikens(current: int, max_amount: int) -> void:
 	_refresh_out_of_ammo_warning()
 
 
-func update_shadow_bursts(current: int, max_amount: int) -> void:
-	_last_shadow_burst_ammo = current
-	if shadow_burst_label:
-		shadow_burst_label.text = "⚡ BURST: %d/%d" % [current, max_amount]
-		shadow_burst_label.add_theme_color_override("font_color", Color(0.84, 0.56, 1.0, 1.0) if current > 0 else Color(0.6, 0.55, 0.7, 0.85))
+func update_shadow_bursts(_current: int, _max_amount: int) -> void:
+	## Reserved API hook for future dragon encounter HUD extensions.
 	_refresh_out_of_ammo_warning()
 
 
@@ -348,7 +325,7 @@ func set_stage_cleared(cleared: bool) -> void:
 func _refresh_out_of_ammo_warning() -> void:
 	if not out_of_ammo_banner:
 		return
-	var no_ammo := (_last_shuriken_ammo <= 0) and (_last_shadow_burst_ammo <= 0)
+	var no_ammo := (_last_shuriken_ammo <= 0)
 	var enemies_remain := (_last_total_enemies > 0) and (_last_enemies_eliminated < _last_total_enemies)
 	out_of_ammo_banner.visible = no_ammo and enemies_remain and not _stage_cleared
 
@@ -556,14 +533,14 @@ func _on_arcade_pressed() -> void:
 	arcade_requested.emit()
 
 
-func show_victory_overlay(stars: int, shurikens_left: int, bursts_left: int, enemies_killed: int, total_enemies: int) -> void:
+func show_victory_overlay(stars: int, shurikens_left: int, _bursts_left: int, enemies_killed: int, total_enemies: int) -> void:
 	set_stage_cleared(true)
 	reset_touch_controls()
 	pause_overlay.visible = false
 	death_overlay.visible = false
 	if victory_stats_label:
 		var star_text := "★".repeat(stars) + "☆".repeat(3 - stars)
-		victory_stats_label.text = "%s\nTargets Eliminated: %d / %d\nShurikens Left: %d  |  Shadow Bursts Left: %d" % [
-			star_text, enemies_killed, total_enemies, shurikens_left, bursts_left
+		victory_stats_label.text = "%s\nTargets Eliminated: %d / %d\nShurikens Remaining: %d" % [
+			star_text, enemies_killed, total_enemies, shurikens_left
 		]
 	victory_overlay.visible = true

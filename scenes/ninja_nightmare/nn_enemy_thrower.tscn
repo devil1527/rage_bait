@@ -31,7 +31,12 @@ position = Vector2(0, 1)
 shape = SubResource("RectangleShape2D_ehurt")
 
 [node name="MuzzlePos" type="Marker2D" parent="."]
-position = Vector2(-18, 0)
+position = Vector2(-18, -2)
+
+[node name="LedgeCheck" type="RayCast2D" parent="."]
+position = Vector2(-13, 16)
+target_position = Vector2(0, 22)
+collision_mask = 2
 
 [node name="AlertIcon" type="Label" parent="."]
 visible = false

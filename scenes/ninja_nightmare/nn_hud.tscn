@@ -1,4 +1,4 @@
-[gd_scene load_steps=18 format=3 uid="uid://nnhud001"]
+[gd_scene load_steps=16 format=3 uid="uid://nnhud001"]
 
 [ext_resource type="Script" path="res://scripts/ninja_nightmare/nn_hud.gd" id="1_scr"]
 [ext_resource type="Texture2D" path="res://assets/sprites/btn_left.png" id="2_bleft"]
@@ -9,9 +9,7 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/btn_jump_pressed.png" id="7_bjump_p"]
 [ext_resource type="Texture2D" path="res://assets/sprites/btn_nn_shuriken.png" id="8_bshur"]
 [ext_resource type="Texture2D" path="res://assets/sprites/btn_nn_shuriken_pressed.png" id="9_bshur_p"]
-[ext_resource type="Texture2D" path="res://assets/sprites/btn_nn_shadow_burst.png" id="10_bsb"]
-[ext_resource type="Texture2D" path="res://assets/sprites/btn_nn_shadow_burst_pressed.png" id="11_bsb_p"]
-[ext_resource type="Script" path="res://scripts/coin_hell/touch_button.gd" id="12_tbtn"]
+[ext_resource type="Script" path="res://scripts/coin_hell/touch_button.gd" id="10_tbtn"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_topbar"]
 bg_color = Color(0.04, 0.05, 0.11, 0.92)
@@ -108,14 +106,14 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_topbar")
 
 [node name="Margin" type="MarginContainer" parent="TopBar"]
 layout_mode = 2
-theme_override_constants/margin_left = 10
+theme_override_constants/margin_left = 12
 theme_override_constants/margin_top = 4
-theme_override_constants/margin_right = 10
+theme_override_constants/margin_right = 12
 theme_override_constants/margin_bottom = 4
 
 [node name="HBox" type="HBoxContainer" parent="TopBar/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 14
 
 [node name="HealthLabel" type="Label" parent="TopBar/Margin/HBox"]
 layout_mode = 2
@@ -127,25 +125,19 @@ text = "♥ LIFE: 1/1"
 layout_mode = 2
 theme_override_colors/font_color = Color(0.55, 0.94, 1, 1)
 theme_override_font_sizes/font_size = 12
-text = "✦ SHURIKEN: 10/10"
-
-[node name="ShadowBurstLabel" type="Label" parent="TopBar/Margin/HBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.84, 0.56, 1, 1)
-theme_override_font_sizes/font_size = 12
-text = "⚡ BURST: 2/2"
+text = "✦ SHURIKENS: 10/10"
 
 [node name="TargetsLabel" type="Label" parent="TopBar/Margin/HBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.88, 0.45, 1)
 theme_override_font_sizes/font_size = 12
-text = "🎯 0/10"
+text = "🎯 TARGETS: 0/10"
 
 [node name="CheckpointLabel" type="Label" parent="TopBar/Margin/HBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.75, 0.8, 0.92, 0.85)
 theme_override_font_sizes/font_size = 12
-text = "⛩ CP: START"
+text = "⛩ CHECKPOINT: START"
 
 [node name="StageLabel" type="Label" parent="TopBar/Margin/HBox"]
 layout_mode = 2
@@ -211,7 +203,7 @@ texture_normal = ExtResource("2_bleft")
 texture_pressed = ExtResource("3_bleft_p")
 ignore_texture_size = true
 stretch_mode = 5
-script = ExtResource("12_tbtn")
+script = ExtResource("10_tbtn")
 action_name = ""
 touch_margin = 7.0
 drag_margin = 36.0
@@ -230,7 +222,7 @@ texture_normal = ExtResource("4_bright")
 texture_pressed = ExtResource("5_bright_p")
 ignore_texture_size = true
 stretch_mode = 5
-script = ExtResource("12_tbtn")
+script = ExtResource("10_tbtn")
 action_name = ""
 touch_margin = 7.0
 drag_margin = 36.0
@@ -252,29 +244,7 @@ texture_normal = ExtResource("8_bshur")
 texture_pressed = ExtResource("9_bshur_p")
 ignore_texture_size = true
 stretch_mode = 5
-script = ExtResource("12_tbtn")
-action_name = ""
-touch_margin = 7.0
-drag_margin = 36.0
-
-[node name="ShadowBurstBtn" type="TextureButton" parent="TouchControls"]
-layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -209.0
-offset_top = -198.0
-offset_right = -135.0
-offset_bottom = -124.0
-grow_horizontal = 0
-grow_vertical = 0
-texture_normal = ExtResource("10_bsb")
-texture_pressed = ExtResource("11_bsb_p")
-ignore_texture_size = true
-stretch_mode = 5
-script = ExtResource("12_tbtn")
+script = ExtResource("10_tbtn")
 action_name = ""
 touch_margin = 7.0
 drag_margin = 36.0
@@ -296,7 +266,7 @@ texture_normal = ExtResource("6_bjump")
 texture_pressed = ExtResource("7_bjump_p")
 ignore_texture_size = true
 stretch_mode = 5
-script = ExtResource("12_tbtn")
+script = ExtResource("10_tbtn")
 action_name = ""
 touch_margin = 7.0
 drag_margin = 36.0
