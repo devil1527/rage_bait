@@ -1,0 +1,197 @@
+[gd_scene load_steps=6 format=3 uid="uid://nnmenu001"]
+
+[ext_resource type="Script" path="res://scripts/ninja_nightmare/nn_menu.gd" id="1_scr"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
+bg_color = Color(0.06, 0.08, 0.16, 0.94)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.26, 0.82, 1, 0.9)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn"]
+bg_color = Color(0.09, 0.14, 0.25, 0.95)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.28, 0.9, 1, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_modal"]
+bg_color = Color(0.07, 0.08, 0.16, 0.98)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.28, 0.88, 1, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[node name="NinjaNightmareMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_scr")
+
+[node name="Bg" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.04, 0.05, 0.12, 1)
+
+[node name="MarginContainer" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 22
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 22
+
+[node name="VBox" type="VBoxContainer" parent="MarginContainer"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="HeaderBar" type="HBoxContainer" parent="MarginContainer/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="BackButton" type="Button" parent="MarginContainer/VBox/HeaderBar"]
+custom_minimum_size = Vector2(110, 40)
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
+text = "◀ MENU"
+
+[node name="TitleBox" type="VBoxContainer" parent="MarginContainer/VBox/HeaderBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Title" type="Label" parent="MarginContainer/VBox/HeaderBar/TitleBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.28, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 22
+text = "NINJA NIGHTMARE"
+
+[node name="Sub" type="Label" parent="MarginContainer/VBox/HeaderBar/TitleBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.82, 0.94, 0.85)
+theme_override_font_sizes/font_size = 12
+text = "World 1: Moonlit Rooftops — Core Prototype"
+
+[node name="ProgressBox" type="VBoxContainer" parent="MarginContainer/VBox/HeaderBar"]
+custom_minimum_size = Vector2(210, 0)
+layout_mode = 2
+alignment = 1
+
+[node name="ProgressLabel" type="Label" parent="MarginContainer/VBox/HeaderBar/ProgressBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "MOONLIT ROOFTOPS: 0 / 1 PROTOTYPE"
+horizontal_alignment = 2
+
+[node name="ProgressBar" type="ProgressBar" parent="MarginContainer/VBox/HeaderBar/ProgressBox"]
+custom_minimum_size = Vector2(0, 12)
+layout_mode = 2
+max_value = 1.0
+show_percentage = false
+
+[node name="WorldPanel" type="PanelContainer" parent="MarginContainer/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+
+[node name="VBox" type="VBoxContainer" parent="MarginContainer/VBox/WorldPanel"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="WorldTitle" type="Label" parent="MarginContainer/VBox/WorldPanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.92, 1, 1)
+theme_override_font_sizes/font_size = 16
+text = "WORLD 1: MOONLIT ROOFTOPS (10 SHURIKENS · 2 SHADOW BURSTS · DOUBLE JUMP)"
+horizontal_alignment = 1
+
+[node name="StagesGrid" type="GridContainer" parent="MarginContainer/VBox/WorldPanel/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
+columns = 5
+
+[node name="ControlsHint" type="Label" parent="MarginContainer/VBox/WorldPanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.8, 0.92, 0.88)
+theme_override_font_sizes/font_size = 11
+text = "Keyboard: A/D or Arrows Move | Space/W/Up Jump & Double Jump | J/F/K/C Shuriken | L/E/Shift Shadow Burst | Esc Pause"
+horizontal_alignment = 1
+
+[node name="MessageModal" type="Control" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Dim" type="ColorRect" parent="MessageModal"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 0.65)
+
+[node name="Panel" type="PanelContainer" parent="MessageModal"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -180.0
+offset_top = -88.0
+offset_right = 180.0
+offset_bottom = 88.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_modal")
+
+[node name="VBox" type="VBoxContainer" parent="MessageModal/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="TitleLabel" type="Label" parent="MessageModal/Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.3, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 16
+text = "LOCKED"
+horizontal_alignment = 1
+
+[node name="MessageLabel" type="Label" parent="MessageModal/Panel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Message"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="OkButton" type="Button" parent="MessageModal/Panel/VBox"]
+custom_minimum_size = Vector2(120, 34)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
+text = "OK"

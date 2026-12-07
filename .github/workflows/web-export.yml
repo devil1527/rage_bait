@@ -238,6 +238,23 @@ jobs:
 
           grep 'BULLET BETRAYAL RESULTS:' /tmp/bb_tests.log
 
+      - name: Run Ninja Nightmare Test Suite
+        run: |
+          set -euo pipefail
+          set +e
+          godot --headless "res://scenes/tests/ninja_nightmare_test_runner.tscn" 2>&1 | tee /tmp/nn_tests.log
+          TEST_STATUS=${PIPESTATUS[0]}
+          set -e
+
+          if [ "$TEST_STATUS" -ne 0 ] || grep -q '\[FAIL\]' /tmp/nn_tests.log || ! grep -q 'NINJA NIGHTMARE RESULTS:' /tmp/nn_tests.log || ! grep -q '0 FAILED' /tmp/nn_tests.log; then
+            FAIL_MSG=$(grep -E '(\[FAIL\]|NINJA NIGHTMARE RESULTS:|SCRIPT ERROR:)' /tmp/nn_tests.log | tail -n 15 | tr '\r\n' ' ' || true)
+            echo "::error title=Ninja Nightmare Test Suite Failed::status=${TEST_STATUS} ${FAIL_MSG}"
+            tail -n 120 /tmp/nn_tests.log || true
+            exit 1
+          fi
+
+          grep 'NINJA NIGHTMARE RESULTS:' /tmp/nn_tests.log
+
       - name: Export Web Preset (Single-Threaded Release)
         run: |
           set -euo pipefail

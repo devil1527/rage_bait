@@ -108,6 +108,7 @@ func _setup_input_actions() -> void:
 	_ensure_action("jump", [KEY_SPACE, KEY_UP, KEY_W])
 	_ensure_action("pause", [KEY_ESCAPE])
 	_ensure_action("shoot", [KEY_J, KEY_F, KEY_K, KEY_C, KEY_ENTER])
+	_ensure_action("nn_shadow_burst", [KEY_L, KEY_E, KEY_SHIFT])
 
 func _ensure_action(action_name: String, key_codes: Array[Key]) -> void:
 	if not InputMap.has_action(action_name):

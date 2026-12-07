@@ -386,14 +386,15 @@ try {
 
     if ($RunTests) {
         Write-Host "[5/6] Running headless automated test suites..." -ForegroundColor Yellow
-        foreach ($testScene in @("res://scenes/tests/test_runner.tscn", "res://scenes/tests/bullet_betrayal_test_runner.tscn")) {
+        foreach ($testScene in @("res://scenes/tests/test_runner.tscn", "res://scenes/tests/bullet_betrayal_test_runner.tscn", "res://scenes/tests/ninja_nightmare_test_runner.tscn")) {
             Write-Host "  Running $testScene ..." -ForegroundColor Cyan
             $testLog = Join-Path $OutputParentDir ("test_" + [System.IO.Path]::GetFileNameWithoutExtension($testScene) + ".log")
             $testRes = Invoke-GodotStep -Executable $ResolvedGodot -Arguments @("--headless", $testScene) -LogFile $testLog
-            if ($testRes.ExitCode -ne 0) {
+            $hasFailLine = ($testRes.Output -match '^\s*\[FAIL\]' -or $testRes.Output -match '(?<!\d)[1-9]\d*\s+FAILED')
+            if ($testRes.ExitCode -ne 0 -or $hasFailLine) {
                 Write-Host "  [ERROR] Test suite failed ($testScene, exit code $($testRes.ExitCode)). See $testLog" -ForegroundColor Red
                 $testRes.Output | Select-Object -Last 50
-                exit $testRes.ExitCode
+                exit ([Math]::Max($testRes.ExitCode, 1))
             }
             Write-Host "  [OK] Passed: $testScene" -ForegroundColor Green
         }

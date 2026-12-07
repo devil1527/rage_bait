@@ -1,0 +1,316 @@
+[gd_scene load_steps=20 format=3 uid="uid://nnlevel001"]
+
+[ext_resource type="Script" path="res://scripts/ninja_nightmare/nn_level_base.gd" id="1_lvl"]
+[ext_resource type="PackedScene" path="res://scenes/ninja_nightmare/nn_player.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://scenes/ninja_nightmare/nn_hud.tscn" id="3_hud"]
+[ext_resource type="PackedScene" path="res://scenes/ninja_nightmare/nn_checkpoint.tscn" id="4_cp"]
+[ext_resource type="PackedScene" path="res://scenes/ninja_nightmare/nn_extraction_gate.tscn" id="5_gate"]
+[ext_resource type="PackedScene" path="res://scenes/ninja_nightmare/nn_enemy_patrol.tscn" id="6_patrol"]
+[ext_resource type="PackedScene" path="res://scenes/ninja_nightmare/nn_enemy_thrower.tscn" id="7_thrower"]
+[ext_resource type="PackedScene" path="res://scenes/ninja_nightmare/nn_enemy_leaper.tscn" id="8_leaper"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nn_moon_bg.png" id="9_moon"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nn_pagoda_mid.png" id="10_pagoda"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nn_rooftop_tile.png" id="11_tile"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nn_rooftop_spikes.png" id="12_spike"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_r1"]
+size = Vector2(420, 28)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_r2"]
+size = Vector2(420, 28)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_r3"]
+size = Vector2(290, 28)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_r4"]
+size = Vector2(300, 28)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_r5"]
+size = Vector2(330, 28)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_r6"]
+size = Vector2(450, 28)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_r7"]
+size = Vector2(200, 28)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_r8"]
+size = Vector2(550, 28)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_spike"]
+size = Vector2(30, 12)
+
+[node name="NinjaNightmareLevel1" type="Node2D"]
+script = ExtResource("1_lvl")
+stage_id = 1
+stage_title = "W1-1: MOONLIT ROOFTOPS"
+void_kill_y = 540.0
+
+[node name="SkyLayer" type="CanvasLayer" parent="."]
+layer = -10
+
+[node name="MoonBackdrop" type="TextureRect" parent="SkyLayer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("9_moon")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="ParallaxBackground" type="ParallaxBackground" parent="."]
+layer = -5
+
+[node name="PagodaLayer" type="ParallaxLayer" parent="ParallaxBackground"]
+motion_scale = Vector2(0.28, 0)
+motion_mirroring = Vector2(960, 0)
+
+[node name="Sil1" type="Sprite2D" parent="ParallaxBackground/PagodaLayer"]
+position = Vector2(240, 410)
+texture = ExtResource("10_pagoda")
+
+[node name="Sil2" type="Sprite2D" parent="ParallaxBackground/PagodaLayer"]
+position = Vector2(720, 410)
+texture = ExtResource("10_pagoda")
+
+[node name="Terrain" type="Node2D" parent="."]
+
+[node name="Roof_1" type="StaticBody2D" parent="Terrain"]
+position = Vector2(210, 426)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Facade" type="ColorRect" parent="Terrain/Roof_1"]
+offset_left = -204.0
+offset_top = 12.0
+offset_right = 204.0
+offset_bottom = 130.0
+color = Color(0.08, 0.09, 0.16, 1)
+
+[node name="TileSprite" type="Sprite2D" parent="Terrain/Roof_1"]
+texture_repeat = 2
+texture = ExtResource("11_tile")
+region_enabled = true
+region_rect = Rect2(0, 0, 420, 28)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Roof_1"]
+shape = SubResource("RectangleShape2D_r1")
+
+[node name="Roof_2" type="StaticBody2D" parent="Terrain"]
+position = Vector2(710, 394)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Facade" type="ColorRect" parent="Terrain/Roof_2"]
+offset_left = -204.0
+offset_top = 12.0
+offset_right = 204.0
+offset_bottom = 160.0
+color = Color(0.08, 0.09, 0.16, 1)
+
+[node name="TileSprite" type="Sprite2D" parent="Terrain/Roof_2"]
+texture_repeat = 2
+texture = ExtResource("11_tile")
+region_enabled = true
+region_rect = Rect2(0, 0, 420, 28)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Roof_2"]
+shape = SubResource("RectangleShape2D_r2")
+
+[node name="Roof_3_Low" type="StaticBody2D" parent="Terrain"]
+position = Vector2(1135, 422)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Facade" type="ColorRect" parent="Terrain/Roof_3_Low"]
+offset_left = -140.0
+offset_top = 12.0
+offset_right = 140.0
+offset_bottom = 135.0
+color = Color(0.08, 0.09, 0.16, 1)
+
+[node name="TileSprite" type="Sprite2D" parent="Terrain/Roof_3_Low"]
+texture_repeat = 2
+texture = ExtResource("11_tile")
+region_enabled = true
+region_rect = Rect2(0, 0, 290, 28)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Roof_3_Low"]
+shape = SubResource("RectangleShape2D_r3")
+
+[node name="Roof_4_High" type="StaticBody2D" parent="Terrain"]
+position = Vector2(1235, 280)
+collision_layer = 2
+collision_mask = 0
+
+[node name="TileSprite" type="Sprite2D" parent="Terrain/Roof_4_High"]
+texture_repeat = 2
+texture = ExtResource("11_tile")
+region_enabled = true
+region_rect = Rect2(0, 0, 300, 28)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Roof_4_High"]
+shape = SubResource("RectangleShape2D_r4")
+
+[node name="Roof_5_Check" type="StaticBody2D" parent="Terrain"]
+position = Vector2(1515, 382)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Facade" type="ColorRect" parent="Terrain/Roof_5_Check"]
+offset_left = -158.0
+offset_top = 12.0
+offset_right = 158.0
+offset_bottom = 175.0
+color = Color(0.08, 0.09, 0.16, 1)
+
+[node name="TileSprite" type="Sprite2D" parent="Terrain/Roof_5_Check"]
+texture_repeat = 2
+texture = ExtResource("11_tile")
+region_enabled = true
+region_rect = Rect2(0, 0, 330, 28)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Roof_5_Check"]
+shape = SubResource("RectangleShape2D_r5")
+
+[node name="Roof_6_Long" type="StaticBody2D" parent="Terrain"]
+position = Vector2(2015, 406)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Facade" type="ColorRect" parent="Terrain/Roof_6_Long"]
+offset_left = -218.0
+offset_top = 12.0
+offset_right = 218.0
+offset_bottom = 150.0
+color = Color(0.08, 0.09, 0.16, 1)
+
+[node name="TileSprite" type="Sprite2D" parent="Terrain/Roof_6_Long"]
+texture_repeat = 2
+texture = ExtResource("11_tile")
+region_enabled = true
+region_rect = Rect2(0, 0, 450, 28)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Roof_6_Long"]
+shape = SubResource("RectangleShape2D_r6")
+
+[node name="Roof_7_Upper" type="StaticBody2D" parent="Terrain"]
+position = Vector2(2110, 262)
+collision_layer = 2
+collision_mask = 0
+
+[node name="TileSprite" type="Sprite2D" parent="Terrain/Roof_7_Upper"]
+texture_repeat = 2
+texture = ExtResource("11_tile")
+region_enabled = true
+region_rect = Rect2(0, 0, 200, 28)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Roof_7_Upper"]
+shape = SubResource("RectangleShape2D_r7")
+
+[node name="Roof_8_Finale" type="StaticBody2D" parent="Terrain"]
+position = Vector2(2565, 370)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Facade" type="ColorRect" parent="Terrain/Roof_8_Finale"]
+offset_left = -268.0
+offset_top = 12.0
+offset_right = 268.0
+offset_bottom = 185.0
+color = Color(0.08, 0.09, 0.16, 1)
+
+[node name="TileSprite" type="Sprite2D" parent="Terrain/Roof_8_Finale"]
+texture_repeat = 2
+texture = ExtResource("11_tile")
+region_enabled = true
+region_rect = Rect2(0, 0, 550, 28)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Roof_8_Finale"]
+shape = SubResource("RectangleShape2D_r8")
+
+[node name="Hazards" type="Node2D" parent="."]
+
+[node name="SpikeTrap_1" type="Area2D" parent="Hazards" groups=["hazard"]]
+position = Vector2(1135, 400)
+collision_layer = 4
+collision_mask = 1
+
+[node name="Sprite2D" type="Sprite2D" parent="Hazards/SpikeTrap_1"]
+texture = ExtResource("12_spike")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hazards/SpikeTrap_1"]
+position = Vector2(0, 2)
+shape = SubResource("RectangleShape2D_spike")
+
+[node name="SpikeTrap_2" type="Area2D" parent="Hazards" groups=["hazard"]]
+position = Vector2(2015, 384)
+collision_layer = 4
+collision_mask = 1
+
+[node name="Sprite2D" type="Sprite2D" parent="Hazards/SpikeTrap_2"]
+texture = ExtResource("12_spike")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hazards/SpikeTrap_2"]
+position = Vector2(0, 2)
+shape = SubResource("RectangleShape2D_spike")
+
+[node name="Checkpoints" type="Node2D" parent="."]
+
+[node name="Checkpoint_1" parent="Checkpoints" instance=ExtResource("4_cp")]
+position = Vector2(1420, 350)
+
+[node name="Checkpoint_2" parent="Checkpoints" instance=ExtResource("4_cp")]
+position = Vector2(2335, 338)
+
+[node name="SpawnPoint" type="Marker2D" parent="."]
+position = Vector2(90, 392)
+
+[node name="ExtractionGate" parent="." instance=ExtResource("5_gate")]
+position = Vector2(2795, 327)
+
+[node name="Enemies" type="Node2D" parent="."]
+
+[node name="EnemyPatrol_1" parent="Enemies" instance=ExtResource("6_patrol")]
+position = Vector2(320, 394)
+patrol_distance = 55.0
+
+[node name="EnemyPatrol_2" parent="Enemies" instance=ExtResource("6_patrol")]
+position = Vector2(640, 362)
+patrol_distance = 45.0
+
+[node name="EnemyThrower_1" parent="Enemies" instance=ExtResource("7_thrower")]
+position = Vector2(860, 362)
+
+[node name="EnemyThrower_2" parent="Enemies" instance=ExtResource("7_thrower")]
+position = Vector2(1150, 248)
+
+[node name="EnemyLeaper_1" parent="Enemies" instance=ExtResource("8_leaper")]
+position = Vector2(1300, 248)
+patrol_distance = 38.0
+
+[node name="EnemyPatrol_3" parent="Enemies" instance=ExtResource("6_patrol")]
+position = Vector2(1600, 350)
+patrol_distance = 45.0
+
+[node name="EnemyLeaper_2" parent="Enemies" instance=ExtResource("8_leaper")]
+position = Vector2(1910, 374)
+patrol_distance = 48.0
+
+[node name="EnemyPatrol_4" parent="Enemies" instance=ExtResource("6_patrol")]
+position = Vector2(2120, 374)
+patrol_distance = 42.0
+
+[node name="EnemyLeaper_3" parent="Enemies" instance=ExtResource("8_leaper")]
+position = Vector2(2515, 338)
+patrol_distance = 45.0
+
+[node name="EnemyThrower_3" parent="Enemies" instance=ExtResource("7_thrower")]
+position = Vector2(2695, 338)
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+position = Vector2(90, 392)
+
+[node name="HUD" parent="." instance=ExtResource("3_hud")]

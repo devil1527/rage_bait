@@ -69,6 +69,11 @@ func _generate_retro_sounds() -> void:
 	_sounds["dragon_roar"] = _synth_dragon_roar()
 	_sounds["fireball"] = _synth_fireball()
 	_sounds["claw_slash"] = _synth_claw_slash()
+	_sounds["nn_double_jump"] = _synth_tone(0.11, 390.0, 780.0, 0.34, "square")
+	_sounds["nn_shuriken"] = _synth_nn_shuriken()
+	_sounds["nn_shadow_burst"] = _synth_nn_shadow_burst()
+	_sounds["nn_checkpoint"] = _synth_arpeggio([523.25, 659.25, 987.77], 0.06)
+	_sounds["nn_enemy_shuriken"] = _synth_tone(0.08, 360.0, 170.0, 0.30, "triangle")
 
 func set_stage_sfx_allowlist(allowed: PackedStringArray, owner_id: int = 0) -> void:
 	_stage_sfx_allowlist = allowed.duplicate()
@@ -434,6 +439,63 @@ func _synth_claw_slash() -> AudioStreamWAV:
 	stream.format = AudioStreamWAV.FORMAT_8_BITS
 	stream.mix_rate = sample_rate
 	stream.stereo = false
+	stream.data = data
+	return stream
+
+func _synth_nn_shuriken() -> AudioStreamWAV:
+	var sample_rate: int = 22050
+	var total_samples: int = int(0.09 * float(sample_rate))
+	var data := PackedByteArray()
+	data.resize(total_samples)
+
+	var phase: float = 0.0
+	for i: int in range(total_samples):
+		var t: float = float(i) / float(total_samples)
+		var freq: float = lerpf(980.0, 420.0, t)
+		phase += (freq * TAU) / float(sample_rate)
+		if phase > TAU:
+			phase -= TAU
+
+		var noise: float = randf_range(-0.45, 0.45) * (1.0 - t)
+		var tri: float = (phase / PI) - 1.0 if phase < PI else 1.0 - ((phase - PI) / PI)
+		var val: float = tri * 0.52 + noise * 0.48
+		var env: float = (1.0 - t) * 0.44
+		data[i] = int(clampf((val * env * 120.0) + 128.0, 0.0, 255.0))
+
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_8_BITS
+	stream.mix_rate = sample_rate
+	stream.stereo = false
+	stream.loop_mode = AudioStreamWAV.LOOP_DISABLED
+	stream.data = data
+	return stream
+
+func _synth_nn_shadow_burst() -> AudioStreamWAV:
+	var sample_rate: int = 22050
+	var total_samples: int = int(0.26 * float(sample_rate))
+	var data := PackedByteArray()
+	data.resize(total_samples)
+
+	var phase: float = 0.0
+	for i: int in range(total_samples):
+		var t: float = float(i) / float(total_samples)
+		var freq: float = lerpf(560.0, 120.0, sqrt(t))
+		phase += (freq * TAU) / float(sample_rate)
+		if phase > TAU:
+			phase -= TAU
+
+		var saw: float = (phase / PI) - 1.0
+		var noise: float = randf_range(-0.55, 0.55) * (1.0 - t * 0.7)
+		var attack: float = minf(1.0, t * 18.0)
+		var decay: float = (1.0 - t) * (1.0 - t * 0.4)
+		var val: float = saw * 0.58 + noise * 0.42
+		data[i] = int(clampf((val * attack * decay * 0.58 * 120.0) + 128.0, 0.0, 255.0))
+
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_8_BITS
+	stream.mix_rate = sample_rate
+	stream.stereo = false
+	stream.loop_mode = AudioStreamWAV.LOOP_DISABLED
 	stream.data = data
 	return stream
 

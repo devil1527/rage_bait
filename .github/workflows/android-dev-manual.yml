@@ -134,6 +134,57 @@ jobs:
         run: |
           godot --headless --editor --quit
 
+      - name: Run Headless Automated Test Suites (Coin Hell, Bullet Betrayal & Ninja Nightmare)
+        run: |
+          set -euo pipefail
+
+          run_godot_suite() {
+            local suite_label="$1"
+            local scene_path="$2"
+            local log_file="$3"
+            local summary_prefix="$4"
+
+            echo "=== Running ${suite_label} (${scene_path}) ==="
+            set +e
+            godot --headless "${scene_path}" 2>&1 | tee "${log_file}"
+            local exit_code=${PIPESTATUS[0]}
+            set -e
+
+            if [ "${exit_code}" -ne 0 ]; then
+              echo "::error title=${suite_label} Failed::Exited with status ${exit_code}"
+              tail -n 120 "${log_file}" || true
+              exit "${exit_code}"
+            fi
+
+            python3 - "${suite_label}" "${log_file}" "${summary_prefix}" << 'EOF'
+          import re
+          import sys
+
+          label, log_path, prefix = sys.argv[1], sys.argv[2], sys.argv[3]
+          text = open(log_path, "r", encoding="utf-8", errors="replace").read()
+
+          fail_lines = [line for line in text.splitlines() if re.match(r"^\s*\[FAIL\]", line)]
+          matches = re.findall(rf"{re.escape(prefix)}:\s*(\d+)\s+PASSED,\s*(\d+)\s+FAILED", text)
+
+          if not matches:
+              print(f"::error title={label} Summary Missing::Expected summary '{prefix}: X PASSED, Y FAILED' not found.")
+              sys.exit(1)
+
+          passed, failed = int(matches[-1][0]), int(matches[-1][1])
+          print(f"{label} Summary: {passed} PASSED, {failed} FAILED (fail lines: {len(fail_lines)})")
+
+          if passed <= 0 or failed != 0 or fail_lines:
+              print(f"::error title={label} Assertions Failed::{label} reported {failed} failed assertions and {len(fail_lines)} [FAIL] lines.")
+              for fl in fail_lines[:20]:
+                  print(fl)
+              sys.exit(1)
+          EOF
+          }
+
+          run_godot_suite "Coin Hell / Core Test Suite" "res://scenes/tests/test_runner.tscn" "/tmp/coin_hell_tests.log" "TEST RESULTS"
+          run_godot_suite "Bullet Betrayal Test Suite" "res://scenes/tests/bullet_betrayal_test_runner.tscn" "/tmp/bullet_betrayal_tests.log" "BULLET BETRAYAL RESULTS"
+          run_godot_suite "Ninja Nightmare Test Suite" "res://scenes/tests/ninja_nightmare_test_runner.tscn" "/tmp/ninja_nightmare_tests.log" "NINJA NIGHTMARE RESULTS"
+
       - name: Configure Temporary Maven Central Mirror and Verify Resolution
         run: |
           set -euo pipefail
