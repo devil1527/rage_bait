@@ -2,24 +2,24 @@ class_name NinjaNightmareHUD
 extends CanvasLayer
 
 ## Self-contained mobile-first gameplay HUD for Ninja Nightmare.
-## Displays strictly LIFE, SHURIKENS, TARGETS, CHECKPOINT, STAGE, and PAUSE,
-## manages the clean 4-button touch layout (Left, Right, Shuriken, Jump),
-## updates the Out-of-Ammo banner strictly from Shuriken ammo & remaining targets,
-## and enforces run/session validation across Respawn, Revive, and Retry.
+## Matches Coin Hell & Bullet Betrayal top-bar and overlay conventions:
+## LIFE, SHURIKENS, TARGETS, STAGE, PAUSE (no checkpoints in ordinary gameplay),
+## clean 4-button touch controls (Left, Right, Shuriken, Jump), Out-of-Ammo warning,
+## standardized Pause, Death/Rewarded-Revive, and Victory overlays with next-stage modal.
 
-signal checkpoint_respawn_requested
 signal rewarded_revive_requested
 signal full_retry_requested
 signal menu_requested
 signal arcade_requested
 
+@export var current_stage_id: int = 1
+const HIGHEST_IMPLEMENTED_STAGE: int = 1
+
 @onready var top_bar_panel: PanelContainer = $TopBar
-@onready var health_label: Label = $TopBar/Margin/HBox/HealthLabel
-@onready var shuriken_label: Label = $TopBar/Margin/HBox/ShurikenLabel
-@onready var shadow_burst_label: Label = get_node_or_null("TopBar/Margin/HBox/ShadowBurstLabel")
-@onready var targets_label: Label = $TopBar/Margin/HBox/TargetsLabel
-@onready var checkpoint_label: Label = $TopBar/Margin/HBox/CheckpointLabel
-@onready var stage_label: Label = $TopBar/Margin/HBox/StageLabel
+@onready var health_label: Label = $TopBar/Margin/HBox/HealthBox/HealthLabel
+@onready var shuriken_label: Label = $TopBar/Margin/HBox/ShurikenBox/ShurikenLabel
+@onready var targets_label: Label = $TopBar/Margin/HBox/TargetsBox/TargetsLabel
+@onready var stage_label: Label = $TopBar/Margin/HBox/StageBox/StageLabel
 @onready var pause_btn: Button = $TopBar/Margin/HBox/PauseBtn
 @onready var out_of_ammo_banner: PanelContainer = get_node_or_null("OutOfAmmoBanner")
 @onready var out_of_ammo_label: Label = get_node_or_null("OutOfAmmoBanner/WarningLabel")
@@ -29,34 +29,38 @@ signal arcade_requested
 @onready var left_btn: TouchButton = $TouchControls/LeftBtn
 @onready var right_btn: TouchButton = $TouchControls/RightBtn
 @onready var shuriken_btn: TouchButton = $TouchControls/ShurikenBtn
-@onready var shadow_burst_btn: TouchButton = get_node_or_null("TouchControls/ShadowBurstBtn")
 @onready var jump_btn: TouchButton = $TouchControls/JumpBtn
 
-# Overlays
+# Pause Overlay (Coin Hell / Bullet Betrayal 4-button structure)
 @onready var pause_overlay: Control = $Overlays/PauseOverlay
 @onready var pause_resume_btn: Button = $Overlays/PauseOverlay/Panel/VBox/ResumeBtn
 @onready var pause_restart_btn: Button = $Overlays/PauseOverlay/Panel/VBox/RestartBtn
 @onready var pause_level_select_btn: Button = $Overlays/PauseOverlay/Panel/VBox/LevelSelectBtn
-@onready var pause_arcade_btn: Button = $Overlays/PauseOverlay/Panel/VBox/ArcadeMenuBtn
 @onready var pause_sfx_btn: Button = $Overlays/PauseOverlay/Panel/VBox/SfxBtn
 
+# Death / Revive Overlay (No checkpoints — Ad Revive or Full Restart)
 @onready var death_overlay: Control = $Overlays/DeathOverlay
 @onready var death_revive_btn: Button = $Overlays/DeathOverlay/Panel/VBox/ReviveBtn
 @onready var death_ad_status: Label = $Overlays/DeathOverlay/Panel/VBox/AdStatusLabel
-@onready var death_checkpoint_btn: Button = $Overlays/DeathOverlay/Panel/VBox/CheckpointBtn
 @onready var death_retry_btn: Button = $Overlays/DeathOverlay/Panel/VBox/RetryBtn
 @onready var death_level_select_btn: Button = $Overlays/DeathOverlay/Panel/VBox/LevelSelectBtn
 
+# Victory Overlay + Unbuilt-Next-Stage Modal
 @onready var victory_overlay: Control = $Overlays/VictoryOverlay
+@onready var victory_title: Label = $Overlays/VictoryOverlay/Panel/VBox/Title
+@onready var victory_stars_label: Label = $Overlays/VictoryOverlay/Panel/VBox/StarsLabel
 @onready var victory_stats_label: Label = $Overlays/VictoryOverlay/Panel/VBox/StatsLabel
+@onready var victory_next_stage_btn: Button = $Overlays/VictoryOverlay/Panel/VBox/NextStageBtn
 @onready var victory_replay_btn: Button = $Overlays/VictoryOverlay/Panel/VBox/ReplayBtn
 @onready var victory_level_select_btn: Button = $Overlays/VictoryOverlay/Panel/VBox/LevelSelectBtn
-@onready var victory_arcade_btn: Button = $Overlays/VictoryOverlay/Panel/VBox/ArcadeMenuBtn
+@onready var victory_message_modal: Control = $Overlays/VictoryOverlay/MessageModal
+@onready var victory_modal_title: Label = $Overlays/VictoryOverlay/MessageModal/Panel/VBox/TitleLabel
+@onready var victory_modal_label: Label = $Overlays/VictoryOverlay/MessageModal/Panel/VBox/MessageLabel
+@onready var victory_modal_ok_btn: Button = $Overlays/VictoryOverlay/MessageModal/Panel/VBox/OkButton
 
 var _player_ref: NinjaNightmarePlayer = null
 var current_session_token: int = 1
 var revives_used_in_run: int = 0
-var _has_active_checkpoint: bool = false
 var _last_shuriken_ammo: int = 10
 var _last_enemies_eliminated: int = 0
 var _last_total_enemies: int = 10
@@ -72,17 +76,18 @@ func _ready() -> void:
 	pause_resume_btn.pressed.connect(_on_pause_resume_pressed)
 	pause_restart_btn.pressed.connect(_on_full_retry_pressed)
 	pause_level_select_btn.pressed.connect(_on_level_select_pressed)
-	pause_arcade_btn.pressed.connect(_on_arcade_pressed)
 	pause_sfx_btn.pressed.connect(_on_sfx_toggle_pressed)
 
 	death_revive_btn.pressed.connect(_on_revive_ad_pressed)
-	death_checkpoint_btn.pressed.connect(_on_checkpoint_respawn_pressed)
+	death_ad_status.mouse_filter = Control.MOUSE_FILTER_STOP
+	death_ad_status.gui_input.connect(_on_ad_status_gui_input)
 	death_retry_btn.pressed.connect(_on_full_retry_pressed)
 	death_level_select_btn.pressed.connect(_on_level_select_pressed)
 
+	victory_next_stage_btn.pressed.connect(_on_next_stage_pressed)
 	victory_replay_btn.pressed.connect(_on_full_retry_pressed)
 	victory_level_select_btn.pressed.connect(_on_level_select_pressed)
-	victory_arcade_btn.pressed.connect(_on_arcade_pressed)
+	victory_modal_ok_btn.pressed.connect(_on_victory_modal_ok_pressed)
 
 	if AdManager:
 		AdManager.initialization_completed.connect(func(_ok): if death_overlay.visible: _update_death_ad_status())
@@ -116,6 +121,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			_on_pause_resume_pressed()
 		elif not death_overlay.visible and not victory_overlay.visible:
 			_on_pause_pressed()
+		var vp := get_viewport()
+		if vp:
+			vp.set_input_as_handled()
 
 
 func connect_player(player: NinjaNightmarePlayer) -> void:
@@ -125,7 +133,6 @@ func connect_player(player: NinjaNightmarePlayer) -> void:
 	if not player.shuriken_ammo_updated.is_connected(update_shurikens):
 		player.shuriken_ammo_updated.connect(update_shurikens)
 
-	# Wire 4 independent virtual touch controls (action_name="" on buttons prevents double triggers)
 	_wire_touch_button(left_btn,
 		func(): if is_instance_valid(_player_ref): _player_ref.touch_left = true,
 		func(): if is_instance_valid(_player_ref): _player_ref.touch_left = false
@@ -212,10 +219,10 @@ func apply_responsive_touch_layout(force_web: bool = false, metrics_override: Di
 
 	var left_cluster_right: float = left_edge + btn_size * 2.0 + gap
 	var right_cluster_left: float = vis_size.x - (right_edge + btn_size * 2.0 + gap)
-	var top_bar_h: float = 40.0 if is_compact else 46.0
+	var top_bar_h: float = 40.0 if is_compact else 44.0
 	if top_bar_panel:
 		top_bar_panel.offset_bottom = top_bar_h
-	_adjust_topbar_fonts(11 if is_compact else 13)
+	_adjust_topbar_fonts(12 if is_compact else 14)
 
 	return {
 		"profile": profile,
@@ -259,11 +266,11 @@ func _place_bottom_right_btn(btn: TouchButton, left_offset: float, top_offset: f
 
 
 func _adjust_topbar_fonts(font_px: int) -> void:
-	for lbl in [health_label, shuriken_label, targets_label, checkpoint_label, stage_label]:
+	for lbl in [health_label, shuriken_label, targets_label, stage_label]:
 		if lbl:
 			lbl.add_theme_font_size_override("font_size", font_px)
 	if pause_btn:
-		pause_btn.add_theme_font_size_override("font_size", font_px)
+		pause_btn.add_theme_font_size_override("font_size", maxi(11, font_px - 1))
 
 
 func reset_touch_controls() -> void:
@@ -281,13 +288,15 @@ func hide_all_overlays() -> void:
 		death_overlay.visible = false
 	if victory_overlay:
 		victory_overlay.visible = false
+	if victory_message_modal:
+		victory_message_modal.visible = false
 
 
 func update_health(current: int, max_amount: int) -> void:
 	if not health_label:
 		return
 	health_label.text = "♥ LIFE: %d/%d" % [current, max_amount]
-	health_label.add_theme_color_override("font_color", Color(0.3, 1.0, 0.65, 1.0) if current > 0 else Color(1.0, 0.25, 0.35, 1.0))
+	health_label.add_theme_color_override("font_color", Color(0.24, 0.98, 0.65, 1.0) if current > 0 else Color(1.0, 0.25, 0.35, 1.0))
 
 
 func update_shurikens(current: int, max_amount: int) -> void:
@@ -304,7 +313,6 @@ func update_shurikens(current: int, max_amount: int) -> void:
 
 
 func update_shadow_bursts(_current: int, _max_amount: int) -> void:
-	## Reserved API hook for future dragon encounter HUD extensions.
 	_refresh_out_of_ammo_warning()
 
 
@@ -312,8 +320,12 @@ func update_targets(eliminated: int, total: int) -> void:
 	_last_enemies_eliminated = eliminated
 	_last_total_enemies = total
 	if targets_label:
-		targets_label.text = "🎯 %d/%d" % [eliminated, total]
-		targets_label.add_theme_color_override("font_color", Color(0.35, 1.0, 0.72, 1.0) if eliminated >= total else Color(1.0, 0.88, 0.45, 1.0))
+		if eliminated >= total and total > 0:
+			targets_label.text = "🎯 TARGETS: %d/%d (CLEAR)" % [eliminated, total]
+			targets_label.add_theme_color_override("font_color", Color(0.24, 1.0, 0.72, 1.0))
+		else:
+			targets_label.text = "🎯 TARGETS: %d/%d" % [eliminated, total]
+			targets_label.add_theme_color_override("font_color", Color(1.0, 0.88, 0.45, 1.0))
 	_refresh_out_of_ammo_warning()
 
 
@@ -330,18 +342,6 @@ func _refresh_out_of_ammo_warning() -> void:
 	out_of_ammo_banner.visible = no_ammo and enemies_remain and not _stage_cleared
 
 
-func update_checkpoint(is_lit: bool) -> void:
-	_has_active_checkpoint = is_lit
-	if not checkpoint_label:
-		return
-	if is_lit:
-		checkpoint_label.text = "⛩ CP: LIT"
-		checkpoint_label.add_theme_color_override("font_color", Color(0.45, 1.0, 0.9, 1.0))
-	else:
-		checkpoint_label.text = "⛩ CP: START"
-		checkpoint_label.add_theme_color_override("font_color", Color(0.75, 0.8, 0.92, 0.85))
-
-
 func _on_pause_gui_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch and event.pressed:
 		pause_btn.accept_event()
@@ -351,6 +351,10 @@ func _on_pause_gui_input(event: InputEvent) -> void:
 func _on_pause_pressed() -> void:
 	if death_overlay.visible or victory_overlay.visible or pause_overlay.visible:
 		return
+	show_pause()
+
+
+func show_pause() -> void:
 	reset_touch_controls()
 	if AudioManager:
 		AudioManager.play_sfx("click")
@@ -381,16 +385,17 @@ func _update_sfx_btn_text() -> void:
 	pause_sfx_btn.text = "SFX: ON" if SaveManager.sfx_enabled else "SFX: OFF"
 
 
-func show_death_overlay(has_checkpoint: bool) -> void:
-	_has_active_checkpoint = has_checkpoint
+func show_death_overlay() -> void:
 	reset_touch_controls()
 	pause_overlay.visible = false
 	victory_overlay.visible = false
-	death_checkpoint_btn.visible = has_checkpoint
-	death_checkpoint_btn.disabled = false
 	death_retry_btn.disabled = false
+	death_level_select_btn.disabled = false
 	death_overlay.visible = true
 	_update_death_ad_status()
+	if GameManager and GameManager.can_revive_this_run():
+		if AdManager and AdManager.is_ads_supported() and not AdManager.is_rewarded_ad_ready() and not AdManager.is_loading() and AdManager.is_plugin_initialized():
+			AdManager.load_rewarded_ad()
 
 
 func _update_death_ad_status() -> void:
@@ -399,22 +404,48 @@ func _update_death_ad_status() -> void:
 
 	if not AdManager or (not AdManager.is_ads_supported() and not AdManager.is_mock_mode()):
 		death_revive_btn.disabled = true
-		death_ad_status.text = AdManager.get_status_text() if AdManager else "Ad unavailable"
+		death_ad_status.text = AdManager.get_status_text() if AdManager else "Ad unavailable — use Restart Level"
+		death_ad_status.add_theme_color_override("font_color", Color(0.82, 0.85, 0.92, 0.85))
 		return
 
 	if GameManager and not GameManager.can_revive_this_run():
 		death_revive_btn.disabled = true
 		death_ad_status.text = "Revive already used this run (1/1)"
+		death_ad_status.add_theme_color_override("font_color", Color(0.82, 0.82, 0.88, 0.78))
 		return
 
 	if AdManager.is_rewarded_ad_ready():
 		death_revive_btn.disabled = false
-		death_ad_status.text = "Watch ad to rescue near death spot (3s shield)"
-		death_ad_status.add_theme_color_override("font_color", Color(0.5, 1.0, 0.72, 1.0))
+		death_ad_status.text = "Watch a short ad to revive here! (3s shield)"
+		death_ad_status.add_theme_color_override("font_color", Color(0.5, 1.0, 0.65, 0.95))
+	elif AdManager.is_initializing():
+		death_revive_btn.disabled = true
+		death_ad_status.text = "Initializing ad service..."
+		death_ad_status.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3, 0.9))
+	elif AdManager.is_loading():
+		death_revive_btn.disabled = true
+		death_ad_status.text = "Loading ad..."
+		death_ad_status.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3, 0.9))
 	else:
 		death_revive_btn.disabled = true
 		death_ad_status.text = AdManager.get_status_text()
 		death_ad_status.add_theme_color_override("font_color", Color(0.85, 0.85, 0.9, 0.85))
+
+
+func _on_ad_status_gui_input(event: InputEvent) -> void:
+	if AdManager and not AdManager.is_ads_supported() and not AdManager.is_mock_mode():
+		return
+	var is_click := false
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		is_click = true
+	elif event is InputEventScreenTouch and event.pressed:
+		is_click = true
+	if is_click and AdManager and not AdManager.is_rewarded_ad_ready() and not AdManager.is_loading() and not AdManager.is_initializing():
+		if AudioManager:
+			AudioManager.play_sfx("click")
+		death_ad_status.text = "Loading ad..."
+		death_ad_status.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3, 0.9))
+		AdManager.retry_load_ad()
 
 
 func _on_revive_ad_pressed() -> void:
@@ -431,9 +462,9 @@ func _on_revive_ad_pressed() -> void:
 	if AudioManager:
 		AudioManager.play_sfx("click")
 	death_revive_btn.disabled = true
-	death_checkpoint_btn.disabled = true
 	death_retry_btn.disabled = true
 	death_ad_status.text = "Preparing ad..."
+	death_ad_status.add_theme_color_override("font_color", Color(1.0, 0.9, 0.4, 1.0))
 	get_tree().paused = true
 
 	var target_run_id: int = GameManager.current_run_id if GameManager else -1
@@ -444,7 +475,6 @@ func _on_revive_ad_pressed() -> void:
 	)
 	if not started:
 		get_tree().paused = false
-		death_checkpoint_btn.disabled = false
 		death_retry_btn.disabled = false
 		_update_death_ad_status()
 
@@ -471,7 +501,6 @@ func _on_revive_reward_granted(expected_run_id: int, expected_session_token: int
 
 	death_overlay.visible = false
 	death_revive_btn.disabled = false
-	death_checkpoint_btn.disabled = false
 	death_retry_btn.disabled = false
 	get_tree().paused = false
 	reset_touch_controls()
@@ -480,24 +509,10 @@ func _on_revive_reward_granted(expected_run_id: int, expected_session_token: int
 
 func _on_revive_ad_failed(reason: String) -> void:
 	get_tree().paused = false
-	death_checkpoint_btn.disabled = false
 	death_retry_btn.disabled = false
+	_update_death_ad_status()
 	death_ad_status.text = reason
 	death_ad_status.add_theme_color_override("font_color", Color(1.0, 0.45, 0.45, 1.0))
-	_update_death_ad_status()
-
-
-func _on_checkpoint_respawn_pressed() -> void:
-	if not _has_active_checkpoint:
-		return
-	if AudioManager:
-		AudioManager.play_sfx("click")
-	if AdManager:
-		AdManager.cancel_current_transaction()
-	death_overlay.visible = false
-	get_tree().paused = false
-	reset_touch_controls()
-	checkpoint_respawn_requested.emit()
 
 
 func _on_full_retry_pressed() -> void:
@@ -538,9 +553,45 @@ func show_victory_overlay(stars: int, shurikens_left: int, _bursts_left: int, en
 	reset_touch_controls()
 	pause_overlay.visible = false
 	death_overlay.visible = false
+	if victory_message_modal:
+		victory_message_modal.visible = false
+
+	if victory_title:
+		victory_title.text = "STAGE %d CLEARED!" % current_stage_id
+	if victory_stars_label:
+		var clamped := clampi(stars, 1, 3)
+		if clamped == 3:
+			victory_stars_label.text = "★ ★ ★"
+			victory_stars_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.15, 1.0))
+		elif clamped == 2:
+			victory_stars_label.text = "★ ★ ☆"
+			victory_stars_label.add_theme_color_override("font_color", Color(1.0, 0.75, 0.25, 1.0))
+		else:
+			victory_stars_label.text = "★ ☆ ☆"
+			victory_stars_label.add_theme_color_override("font_color", Color(0.85, 0.85, 0.9, 1.0))
+
 	if victory_stats_label:
-		var star_text := "★".repeat(stars) + "☆".repeat(3 - stars)
-		victory_stats_label.text = "%s\nTargets Eliminated: %d / %d\nShurikens Remaining: %d" % [
-			star_text, enemies_killed, total_enemies, shurikens_left
+		var rating_txt := "PERFECT CLEAR! (NO REVIVES)" if stars >= 3 else "REVIVED CLEAR (2 STARS)"
+		victory_stats_label.text = "MOONLIT ROOFTOPS COMPLETE\nTARGETS: %d / %d  |  SHURIKENS: %d\n%s" % [
+			enemies_killed, total_enemies, shurikens_left, rating_txt
 		]
 	victory_overlay.visible = true
+
+
+func _on_next_stage_pressed() -> void:
+	if AudioManager:
+		AudioManager.play_sfx("click")
+	var next_stage := current_stage_id + 1
+	if next_stage > HIGHEST_IMPLEMENTED_STAGE and victory_message_modal:
+		if victory_modal_title:
+			victory_modal_title.text = "STAGE %d IN PROGRESS" % next_stage
+		if victory_modal_label:
+			victory_modal_label.text = "Stage %d is planned for future milestones. Replay Stage %d for now!" % [next_stage, current_stage_id]
+		victory_message_modal.visible = true
+
+
+func _on_victory_modal_ok_pressed() -> void:
+	if AudioManager:
+		AudioManager.play_sfx("click")
+	if victory_message_modal:
+		victory_message_modal.visible = false

@@ -1,9 +1,9 @@
 class_name NinjaNightmareLevelBase
 extends Node2D
 
-## Stage orchestrator for Ninja Nightmare.
-## Coordinates enemy objectives, persistent eliminations across checkpoints/revives,
-## checkpoint respawn, 1-per-run rewarded-ad rescue with 3.0s invulnerability,
+## Stage orchestrator for Ninja Nightmare (Stage 1: Moonlit Rooftops).
+## Coordinates 10 enemy targets, one-hit player death ending the attempt unless
+## recovered by a single-per-run rewarded ad revive (3.0s invulnerability),
 ## full stage retry reset, projectile/hazard cleanup, and isolated SaveManager progression.
 
 const MENU_SCENE: String = "res://scenes/ninja_nightmare/nn_menu.tscn"
@@ -12,7 +12,7 @@ const STAGE_SFX_PALETTE: Array[String] = [
 	"click", "jump", "nn_double_jump", "land",
 	"nn_shuriken", "nn_shadow_burst", "nn_enemy_shuriken",
 	"enemy_hit", "enemy_kill", "player_hit", "death",
-	"dry_fire", "nn_checkpoint", "complete", "warning",
+	"dry_fire", "complete", "warning",
 ]
 
 @export var stage_id: int = 1
@@ -21,26 +21,21 @@ const STAGE_SFX_PALETTE: Array[String] = [
 
 var total_enemies: int = 0
 var enemies_eliminated: int = 0
-var checkpoint_deaths: int = 0
 var has_died_this_run: bool = false
 var level_completed: bool = false
 
 var _run_session_token: int = 1
 var _death_seq_token: int = 0
-var _active_checkpoint: NinjaCheckpoint = null
-var _checkpoint_spawn_pos: Vector2 = Vector2.ZERO
 
 @onready var player: NinjaNightmarePlayer = $Player
 @onready var hud: NinjaNightmareHUD = $HUD
 @onready var spawn_point: Marker2D = $SpawnPoint
 @onready var extraction_gate: NinjaExtractionGate = $ExtractionGate
 @onready var enemies_container: Node2D = $Enemies
-@onready var checkpoints_container: Node2D = get_node_or_null("Checkpoints")
 @onready var hazards_container: Node2D = get_node_or_null("Hazards")
 
 
 func _ready() -> void:
-	_checkpoint_spawn_pos = spawn_point.global_position if spawn_point else Vector2(80.0, 380.0)
 	_begin_fresh_run_state()
 
 	if AudioManager:
@@ -48,23 +43,21 @@ func _ready() -> void:
 		AudioManager.set_stage_sfx_allowlist(PackedStringArray(STAGE_SFX_PALETTE), get_instance_id())
 
 	_setup_enemies()
-	_setup_checkpoints()
 
 	if player and not player.player_died.is_connected(_on_player_died):
 		player.player_died.connect(_on_player_died)
 
 	if hud:
+		hud.current_stage_id = stage_id
 		hud.set_stage_title(stage_title)
 		hud.set_session_token(_run_session_token)
 		if player:
 			hud.connect_player(player)
-		hud.checkpoint_respawn_requested.connect(_on_checkpoint_respawn_requested)
 		hud.rewarded_revive_requested.connect(_on_rewarded_revive_requested)
 		hud.full_retry_requested.connect(full_retry_level)
 		hud.menu_requested.connect(return_to_menu)
 		hud.arcade_requested.connect(return_to_arcade)
 		hud.update_targets(enemies_eliminated, total_enemies)
-		hud.update_checkpoint(false)
 
 	if extraction_gate:
 		extraction_gate.required_enemies = maxi(1, total_enemies)
@@ -88,11 +81,8 @@ func _exit_tree() -> void:
 func _begin_fresh_run_state() -> void:
 	_run_session_token += 1
 	_death_seq_token += 1
-	checkpoint_deaths = 0
 	has_died_this_run = false
 	level_completed = false
-	_active_checkpoint = null
-	_checkpoint_spawn_pos = spawn_point.global_position if spawn_point else Vector2(80.0, 380.0)
 	if AdManager:
 		AdManager.cancel_current_transaction()
 	if GameManager:
@@ -116,31 +106,11 @@ func _setup_enemies() -> void:
 				child.eliminated.connect(_on_enemy_eliminated)
 
 
-func _setup_checkpoints() -> void:
-	if not checkpoints_container:
-		return
-	for child in checkpoints_container.get_children():
-		if child is NinjaCheckpoint:
-			if not child.activated.is_connected(_on_checkpoint_activated):
-				child.activated.connect(_on_checkpoint_activated)
-
-
 func _physics_process(_delta: float) -> void:
 	if level_completed:
 		return
 	if player and player.is_alive and player.global_position.y > void_kill_y:
 		player.take_damage(1)
-
-
-func has_active_checkpoint() -> bool:
-	return _active_checkpoint != null and is_instance_valid(_active_checkpoint)
-
-
-func _on_checkpoint_activated(checkpoint: NinjaCheckpoint) -> void:
-	_active_checkpoint = checkpoint
-	_checkpoint_spawn_pos = checkpoint.get_respawn_position()
-	if hud:
-		hud.update_checkpoint(true)
 
 
 func _on_enemy_eliminated(_enemy: NinjaEnemyBase) -> void:
@@ -170,7 +140,7 @@ func _on_player_died() -> void:
 		hud.reset_touch_controls()
 	var tree := get_tree()
 	if tree:
-		await tree.create_timer(0.35).timeout
+		await tree.create_timer(0.4).timeout
 	if not is_inside_tree():
 		return
 	if expected_death_token != _death_seq_token or expected_session_token != _run_session_token:
@@ -178,20 +148,7 @@ func _on_player_died() -> void:
 	if level_completed or not player or player.is_alive:
 		return
 	if hud:
-		hud.show_death_overlay(has_active_checkpoint())
-
-
-func _on_checkpoint_respawn_requested() -> void:
-	if not has_active_checkpoint() or not player:
-		return
-	checkpoint_deaths += 1
-	_clear_active_projectiles()
-	_reset_hazards()
-	_reset_living_enemies()
-	player.respawn_at_checkpoint(_checkpoint_spawn_pos)
-	if hud:
-		hud.update_targets(enemies_eliminated, total_enemies)
-		hud.update_checkpoint(true)
+		hud.show_death_overlay()
 
 
 func _on_rewarded_revive_requested() -> void:
@@ -204,19 +161,14 @@ func _on_rewarded_revive_requested() -> void:
 	player.revive_near_death(rescue_pos, NinjaNightmarePlayer.REVIVE_INVULN_DURATION)
 	if hud:
 		hud.update_targets(enemies_eliminated, total_enemies)
-		hud.update_checkpoint(has_active_checkpoint())
 
 
 func full_retry_level() -> void:
-	## Resets enemies, objectives, checkpoints, ammunition, and run-scoped revive allowance cleanly.
+	## Full stage restart from the beginning: restores 10 Shurikens, all 10 enemies,
+	## stage-clear gate lock, revive allowance (1/run), and fresh 3-star evaluation.
 	_begin_fresh_run_state()
 	_clear_active_projectiles()
 	_reset_hazards()
-
-	if checkpoints_container:
-		for child in checkpoints_container.get_children():
-			if child is NinjaCheckpoint:
-				child.reset_checkpoint()
 
 	enemies_eliminated = 0
 	if enemies_container:
@@ -228,14 +180,13 @@ func full_retry_level() -> void:
 		extraction_gate.reset_gate()
 
 	if player:
-		var start_pos: Vector2 = spawn_point.global_position if spawn_point else Vector2(80.0, 380.0)
+		var start_pos: Vector2 = spawn_point.global_position if spawn_point else Vector2(78.0, 395.0)
 		player.reset_full_run(start_pos)
 
 	if hud:
 		hud.hide_all_overlays()
 		hud.reset_touch_controls()
 		hud.update_targets(0, total_enemies)
-		hud.update_checkpoint(false)
 
 
 func _clear_active_projectiles() -> void:
@@ -266,7 +217,7 @@ func _reset_living_enemies() -> void:
 
 func calculate_earned_stars() -> int:
 	var used_revive := (GameManager != null and GameManager.revives_used_this_run > 0) or (hud != null and hud.revives_used_in_run > 0)
-	if has_died_this_run or checkpoint_deaths > 0 or used_revive:
+	if has_died_this_run or used_revive:
 		return 2
 	return 3
 

@@ -1,9 +1,8 @@
-[gd_scene load_steps=33 format=3 uid="uid://nnlevel001"]
+[gd_scene load_steps=32 format=3 uid="uid://nnlevel001"]
 
 [ext_resource type="Script" path="res://scripts/ninja_nightmare/nn_level_base.gd" id="1_lvl"]
 [ext_resource type="PackedScene" path="res://scenes/ninja_nightmare/nn_player.tscn" id="2_player"]
 [ext_resource type="PackedScene" path="res://scenes/ninja_nightmare/nn_hud.tscn" id="3_hud"]
-[ext_resource type="PackedScene" path="res://scenes/ninja_nightmare/nn_checkpoint.tscn" id="4_cp"]
 [ext_resource type="PackedScene" path="res://scenes/ninja_nightmare/nn_extraction_gate.tscn" id="5_gate"]
 [ext_resource type="PackedScene" path="res://scenes/ninja_nightmare/nn_enemy_patrol.tscn" id="6_patrol"]
 [ext_resource type="PackedScene" path="res://scenes/ninja_nightmare/nn_enemy_thrower.tscn" id="7_thrower"]
@@ -588,14 +587,6 @@ texture = ExtResource("19_spike")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Hazards/SpikeTrap_2"]
 position = Vector2(0, 2)
 shape = SubResource("RectangleShape2D_spike")
-
-[node name="Checkpoints" type="Node2D" parent="."]
-
-[node name="Checkpoint_1" parent="Checkpoints" instance=ExtResource("4_cp")]
-position = Vector2(1505, 348)
-
-[node name="Checkpoint_2" parent="Checkpoints" instance=ExtResource("4_cp")]
-position = Vector2(2385, 336)
 
 [node name="SpawnPoint" type="Marker2D" parent="."]
 position = Vector2(78, 395)

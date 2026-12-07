@@ -2,9 +2,8 @@ class_name NinjaEnemyPatrol
 extends NinjaEnemyBase
 
 ## Ordinary Patrol Skirmisher archetype for Ninja Nightmare.
-## Uses shuriken throwing only (NO swords), patrols bounded rooftop spans with ledge
-## & wall awareness, can occasionally hop adjacent reachable rooftops when tracking,
-## and throws horizontal shurikens with clear telegraph whether standing or leaping.
+## Uses shuriken throwing only (NO swords), strictly bounded to walkable rooftop spans
+## with active ledge & hazard edge braking, and throws horizontal shurikens with telegraphs.
 
 @export var patrol_speed: float = 76.0
 @export var patrol_distance: float = 84.0
@@ -51,17 +50,16 @@ func _physics_process(delta: float) -> void:
 	var player := _get_active_player()
 	_process_shuriken_combat(delta, player)
 
-	if _is_throw_winding_up:
+	if _is_airborne_jump:
+		_maintain_airborne_arc(delta)
+	elif _is_throw_winding_up:
 		if on_floor_now:
 			velocity.x = 0.0
 	elif _step_planned_jump_windup(delta):
 		pass
-	elif _is_airborne_jump:
-		_maintain_airborne_arc()
 	elif _landing_settle_timer > 0.0:
 		velocity.x = 0.0
 	else:
-		# Opportunistic rooftop traversal ONLY if configured on this Patrol node (jump_enabled)
 		var started_jump := false
 		if jump_enabled and on_floor_now and _jump_cooldown_timer <= 0.0 and player and _peace_timer <= 0.0:
 			var diff := player.global_position - global_position
@@ -75,7 +73,7 @@ func _physics_process(delta: float) -> void:
 		if not started_jump:
 			_patrol_rooftop(on_floor_now)
 
-	move_and_slide()
+	_finalize_enemy_movement(delta)
 	_update_anim(delta)
 
 
@@ -84,23 +82,26 @@ func _patrol_rooftop(on_floor_now: bool) -> void:
 		velocity.x = 0.0
 		return
 
-	if on_floor_now and ledge_check and is_instance_valid(ledge_check):
-		ledge_check.force_raycast_update()
-		if not ledge_check.is_colliding():
+	if on_floor_now:
+		if ledge_check and is_instance_valid(ledge_check):
+			ledge_check.force_raycast_update()
+			if not ledge_check.is_colliding() or not _can_step_in_direction(facing_direction):
+				_turn_around(true)
+		elif not _can_step_in_direction(facing_direction):
+			_turn_around(true)
+
+		var offset: float = global_position.x - _patrol_center_x
+		if facing_direction > 0 and offset >= patrol_distance:
+			_turn_around()
+		elif facing_direction < 0 and offset <= -patrol_distance:
 			_turn_around()
 
-	var offset: float = global_position.x - _patrol_center_x
-	if facing_direction > 0 and offset >= patrol_distance and _turn_lock_timer <= 0.0:
-		facing_direction = -1
-		_turn_lock_timer = 0.14
-		_update_facing()
-	elif facing_direction < 0 and offset <= -patrol_distance and _turn_lock_timer <= 0.0:
-		facing_direction = 1
-		_turn_lock_timer = 0.14
-		_update_facing()
+		if is_on_wall():
+			_turn_around(true)
 
-	if is_on_wall():
-		_turn_around()
+		if not _can_step_in_direction(facing_direction):
+			velocity.x = 0.0
+			return
 
 	velocity.x = facing_direction * patrol_speed
 

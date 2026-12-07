@@ -2,9 +2,9 @@ class_name NinjaEnemyLeaper
 extends NinjaEnemyBase
 
 ## Agile Rooftop Acrobat / Leaper archetype for Ninja Nightmare.
-## Patrols bounded rooftops, uses the shared obstacle-free ballistic arc planner
-## to deliberately jump onto valid higher/lower/adjacent roofs without random hopping,
-## settles cleanly upon landing, and throws shurikens both grounded and airborne.
+## Patrols strictly within safe rooftop edges, validates full-body reachable ballistic
+## roof arcs before committing to any jump, settles cleanly on landing, and throws
+## crimson shurikens both grounded and while leaping between roofs.
 
 @export var move_speed: float = 92.0
 @export var patrol_distance: float = 82.0
@@ -21,7 +21,7 @@ var _tex_windup: Texture2D
 
 func _ready() -> void:
 	jump_enabled = true
-	jump_cooldown = 1.90
+	jump_cooldown = 2.1
 	jump_windup_duration = 0.25
 	landing_settle_duration = 0.45
 	throw_enabled = true
@@ -56,13 +56,13 @@ func _physics_process(delta: float) -> void:
 	var player := _get_active_player()
 	_process_shuriken_combat(delta, player)
 
-	if _is_throw_winding_up:
+	if _is_airborne_jump:
+		_maintain_airborne_arc(delta)
+	elif _is_throw_winding_up:
 		if on_floor_now:
 			velocity.x = 0.0
 	elif _step_planned_jump_windup(delta):
 		pass
-	elif _is_airborne_jump:
-		_maintain_airborne_arc()
 	elif _landing_settle_timer > 0.0:
 		velocity.x = 0.0
 	else:
@@ -82,44 +82,43 @@ func _physics_process(delta: float) -> void:
 		if not jumped:
 			_patrol_rooftop(on_floor_now, engage_dir)
 
-	move_and_slide()
+	_finalize_enemy_movement(delta)
 	_update_anim(delta)
 
 
 func _patrol_rooftop(on_floor_now: bool, bias_dir: int = 0) -> void:
-	if patrol_distance <= 0.0:
-		velocity.x = 0.0
+	if patrol_distance <= 0.0 or not on_floor_now:
+		if on_floor_now:
+			velocity.x = 0.0
 		return
 
-	if on_floor_now and ledge_check and is_instance_valid(ledge_check):
+	if ledge_check and is_instance_valid(ledge_check):
 		ledge_check.force_raycast_update()
-		if not ledge_check.is_colliding():
+		if not ledge_check.is_colliding() or not _can_step_in_direction(facing_direction):
 			if bias_dir != 0 and facing_direction == bias_dir:
-				# Wait poised at the roof edge facing the player until jump cooldown or attack clears
 				velocity.x = 0.0
 				return
-			_turn_around()
+			_turn_around(true)
+	elif not _can_step_in_direction(facing_direction):
+		if bias_dir != 0 and facing_direction == bias_dir:
+			velocity.x = 0.0
+			return
+		_turn_around(true)
 
 	if bias_dir != 0 and bias_dir != facing_direction and _turn_lock_timer <= 0.0:
 		facing_direction = bias_dir
 		_turn_lock_timer = 0.16
 		_update_facing()
-		if on_floor_now and ledge_check and is_instance_valid(ledge_check):
-			ledge_check.force_raycast_update()
-			if not ledge_check.is_colliding():
-				velocity.x = 0.0
-				return
+		if not _can_step_in_direction(facing_direction):
+			velocity.x = 0.0
+			return
 
 	var offset := global_position.x - _patrol_center_x
 	if bias_dir == 0:
-		if facing_direction > 0 and offset >= patrol_distance and _turn_lock_timer <= 0.0:
-			facing_direction = -1
-			_turn_lock_timer = 0.14
-			_update_facing()
-		elif facing_direction < 0 and offset <= -patrol_distance and _turn_lock_timer <= 0.0:
-			facing_direction = 1
-			_turn_lock_timer = 0.14
-			_update_facing()
+		if facing_direction > 0 and offset >= patrol_distance:
+			_turn_around()
+		elif facing_direction < 0 and offset <= -patrol_distance:
+			_turn_around()
 	elif absf(global_position.x - _origin_x) >= leash_from_spawn and (facing_direction * (global_position.x - _origin_x)) > 0.0:
 		velocity.x = 0.0
 		return
@@ -128,7 +127,11 @@ func _patrol_rooftop(on_floor_now: bool, bias_dir: int = 0) -> void:
 		if bias_dir != 0 and facing_direction == bias_dir:
 			velocity.x = 0.0
 			return
-		_turn_around()
+		_turn_around(true)
+
+	if not _can_step_in_direction(facing_direction):
+		velocity.x = 0.0
+		return
 
 	velocity.x = facing_direction * move_speed
 

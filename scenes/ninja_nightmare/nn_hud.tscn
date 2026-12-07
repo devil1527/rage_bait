@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3 uid="uid://nnhud001"]
+[gd_scene load_steps=19 format=3 uid="uid://nnhud001"]
 
 [ext_resource type="Script" path="res://scripts/ninja_nightmare/nn_hud.gd" id="1_scr"]
 [ext_resource type="Texture2D" path="res://assets/sprites/btn_left.png" id="2_bleft"]
@@ -12,28 +12,24 @@
 [ext_resource type="Script" path="res://scripts/coin_hell/touch_button.gd" id="10_tbtn"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_topbar"]
-bg_color = Color(0.04, 0.05, 0.11, 0.92)
+bg_color = Color(0.035, 0.045, 0.11, 0.92)
 border_width_bottom = 2
-border_color = Color(0.25, 0.85, 1, 0.78)
+border_color = Color(0.28, 0.88, 1, 0.82)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pause_btn"]
-bg_color = Color(0.08, 0.09, 0.18, 0.95)
+bg_color = Color(0.075, 0.1, 0.2, 0.95)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(0.25, 0.88, 1, 0.9)
+border_color = Color(0.28, 0.88, 1, 0.92)
 corner_radius_top_left = 6
 corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
-content_margin_left = 16.0
-content_margin_top = 14.0
-content_margin_right = 16.0
-content_margin_bottom = 14.0
-bg_color = Color(0.08, 0.09, 0.18, 0.97)
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pause_panel"]
+bg_color = Color(0.055, 0.068, 0.145, 0.96)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
@@ -44,37 +40,69 @@ corner_radius_top_right = 10
 corner_radius_bottom_right = 10
 corner_radius_bottom_left = 10
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn"]
-content_margin_left = 10.0
-content_margin_top = 4.0
-content_margin_right = 10.0
-content_margin_bottom = 4.0
-bg_color = Color(0.11, 0.16, 0.29, 0.96)
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_menu_btn"]
+bg_color = Color(0.09, 0.13, 0.25, 0.95)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
 border_color = Color(0.28, 0.9, 1, 1)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+shadow_color = Color(0.18, 0.78, 1, 0.28)
+shadow_size = 4
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_death_panel"]
-content_margin_left = 16.0
-content_margin_top = 14.0
-content_margin_right = 16.0
-content_margin_bottom = 14.0
-bg_color = Color(0.12, 0.06, 0.12, 0.97)
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_menu_btn_hover"]
+bg_color = Color(0.14, 0.21, 0.38, 0.98)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(1, 0.3, 0.45, 1)
+border_color = Color(0.55, 0.97, 1, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+shadow_color = Color(0.25, 0.9, 1, 0.45)
+shadow_size = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_death_panel"]
+bg_color = Color(0.115, 0.055, 0.115, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.25, 0.35, 1)
 corner_radius_top_left = 10
 corner_radius_top_right = 10
 corner_radius_bottom_right = 10
 corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_victory_panel"]
+bg_color = Color(0.055, 0.095, 0.165, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.24, 0.95, 0.78, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_modal"]
+bg_color = Color(0.055, 0.068, 0.145, 0.97)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.28, 0.88, 1, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ammo_warn"]
 content_margin_left = 14.0
@@ -102,57 +130,76 @@ anchors_preset = 10
 anchor_right = 1.0
 offset_bottom = 44.0
 grow_horizontal = 2
+mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_topbar")
 
 [node name="Margin" type="MarginContainer" parent="TopBar"]
 layout_mode = 2
-theme_override_constants/margin_left = 12
+mouse_filter = 2
+theme_override_constants/margin_left = 16
 theme_override_constants/margin_top = 4
-theme_override_constants/margin_right = 12
+theme_override_constants/margin_right = 16
 theme_override_constants/margin_bottom = 4
 
 [node name="HBox" type="HBoxContainer" parent="TopBar/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 14
+mouse_filter = 2
+theme_override_constants/separation = 16
 
-[node name="HealthLabel" type="Label" parent="TopBar/Margin/HBox"]
+[node name="HealthBox" type="HBoxContainer" parent="TopBar/Margin/HBox"]
+custom_minimum_size = Vector2(106, 0)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.3, 1, 0.65, 1)
-theme_override_font_sizes/font_size = 12
+mouse_filter = 2
+
+[node name="HealthLabel" type="Label" parent="TopBar/Margin/HBox/HealthBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.24, 0.98, 0.65, 1)
+theme_override_font_sizes/font_size = 14
 text = "♥ LIFE: 1/1"
 
-[node name="ShurikenLabel" type="Label" parent="TopBar/Margin/HBox"]
+[node name="ShurikenBox" type="HBoxContainer" parent="TopBar/Margin/HBox"]
+custom_minimum_size = Vector2(142, 0)
 layout_mode = 2
+mouse_filter = 2
+
+[node name="ShurikenLabel" type="Label" parent="TopBar/Margin/HBox/ShurikenBox"]
+layout_mode = 2
+mouse_filter = 2
 theme_override_colors/font_color = Color(0.55, 0.94, 1, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 14
 text = "✦ SHURIKENS: 10/10"
 
-[node name="TargetsLabel" type="Label" parent="TopBar/Margin/HBox"]
+[node name="TargetsBox" type="HBoxContainer" parent="TopBar/Margin/HBox"]
+custom_minimum_size = Vector2(138, 0)
 layout_mode = 2
+mouse_filter = 2
+
+[node name="TargetsLabel" type="Label" parent="TopBar/Margin/HBox/TargetsBox"]
+layout_mode = 2
+mouse_filter = 2
 theme_override_colors/font_color = Color(1, 0.88, 0.45, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 14
 text = "🎯 TARGETS: 0/10"
 
-[node name="CheckpointLabel" type="Label" parent="TopBar/Margin/HBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.75, 0.8, 0.92, 0.85)
-theme_override_font_sizes/font_size = 12
-text = "⛩ CHECKPOINT: START"
-
-[node name="StageLabel" type="Label" parent="TopBar/Margin/HBox"]
+[node name="StageBox" type="HBoxContainer" parent="TopBar/Margin/HBox"]
 layout_mode = 2
 size_flags_horizontal = 3
+mouse_filter = 2
+alignment = 1
+
+[node name="StageLabel" type="Label" parent="TopBar/Margin/HBox/StageBox"]
+layout_mode = 2
+mouse_filter = 2
 theme_override_colors/font_color = Color(0.78, 0.92, 1, 0.95)
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 14
 text = "W1-1: MOONLIT ROOFTOPS"
-horizontal_alignment = 1
-text_overrun_behavior = 3
 
 [node name="PauseBtn" type="Button" parent="TopBar/Margin/HBox"]
-custom_minimum_size = Vector2(78, 28)
+custom_minimum_size = Vector2(80, 32)
 layout_mode = 2
 focus_mode = 0
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 13
 theme_override_styles/normal = SubResource("StyleBoxFlat_pause_btn")
 theme_override_styles/hover = SubResource("StyleBoxFlat_pause_btn")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_pause_btn")
@@ -289,65 +336,96 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Dim" type="ColorRect" parent="Overlays/PauseOverlay"]
+[node name="DimBackground" type="ColorRect" parent="Overlays/PauseOverlay"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-color = Color(0.02, 0.03, 0.07, 0.72)
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.7)
 
 [node name="Panel" type="PanelContainer" parent="Overlays/PauseOverlay"]
+custom_minimum_size = Vector2(360, 320)
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -150.0
-offset_top = -132.0
-offset_right = 150.0
-offset_bottom = 132.0
-theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+offset_left = -180.0
+offset_top = -160.0
+offset_right = 180.0
+offset_bottom = 160.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_pause_panel")
 
 [node name="VBox" type="VBoxContainer" parent="Overlays/PauseOverlay/Panel"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 14
+alignment = 1
 
 [node name="Title" type="Label" parent="Overlays/PauseOverlay/Panel/VBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.35, 0.92, 1, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.32, 0.94, 1, 1)
+theme_override_colors/font_shadow_color = Color(0.06, 0.14, 0.28, 1)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 24
 text = "GAME PAUSED"
 horizontal_alignment = 1
 
 [node name="ResumeBtn" type="Button" parent="Overlays/PauseOverlay/Panel/VBox"]
-custom_minimum_size = Vector2(0, 34)
+custom_minimum_size = Vector2(220, 42)
 layout_mode = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
+size_flags_horizontal = 4
+focus_mode = 0
+theme_override_colors/font_color = Color(0.88, 0.96, 1, 1)
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_menu_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_menu_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_menu_btn")
+theme_override_styles/focus = SubResource("StyleBoxFlat_menu_btn_hover")
 text = "▶ RESUME"
 
 [node name="RestartBtn" type="Button" parent="Overlays/PauseOverlay/Panel/VBox"]
-custom_minimum_size = Vector2(0, 34)
+custom_minimum_size = Vector2(220, 42)
 layout_mode = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
-text = "🔄 FULL STAGE RETRY"
+size_flags_horizontal = 4
+focus_mode = 0
+theme_override_colors/font_color = Color(0.88, 0.96, 1, 1)
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_menu_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_menu_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_menu_btn")
+theme_override_styles/focus = SubResource("StyleBoxFlat_menu_btn_hover")
+text = "↺ RESTART LEVEL"
 
 [node name="LevelSelectBtn" type="Button" parent="Overlays/PauseOverlay/Panel/VBox"]
-custom_minimum_size = Vector2(0, 34)
+custom_minimum_size = Vector2(220, 42)
 layout_mode = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
-text = "⛩ STAGE SELECT"
-
-[node name="ArcadeMenuBtn" type="Button" parent="Overlays/PauseOverlay/Panel/VBox"]
-custom_minimum_size = Vector2(0, 34)
-layout_mode = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
-text = "🕹 ARCADE MENU"
+size_flags_horizontal = 4
+focus_mode = 0
+theme_override_colors/font_color = Color(0.88, 0.96, 1, 1)
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_menu_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_menu_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_menu_btn")
+theme_override_styles/focus = SubResource("StyleBoxFlat_menu_btn_hover")
+text = "☰ LEVEL SELECT"
 
 [node name="SfxBtn" type="Button" parent="Overlays/PauseOverlay/Panel/VBox"]
-custom_minimum_size = Vector2(0, 34)
+custom_minimum_size = Vector2(220, 38)
 layout_mode = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
+size_flags_horizontal = 4
+focus_mode = 0
+theme_override_colors/font_color = Color(0.88, 0.96, 1, 1)
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_menu_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_menu_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_menu_btn")
+theme_override_styles/focus = SubResource("StyleBoxFlat_menu_btn_hover")
 text = "SFX: ON"
 
 [node name="DeathOverlay" type="Control" parent="Overlays"]
@@ -359,67 +437,99 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Dim" type="ColorRect" parent="Overlays/DeathOverlay"]
+[node name="DimBackground" type="ColorRect" parent="Overlays/DeathOverlay"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-color = Color(0.05, 0.01, 0.04, 0.78)
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.2, 0, 0, 0.6)
 
 [node name="Panel" type="PanelContainer" parent="Overlays/DeathOverlay"]
+custom_minimum_size = Vector2(380, 310)
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -168.0
-offset_top = -142.0
-offset_right = 168.0
-offset_bottom = 142.0
+offset_left = -190.0
+offset_top = -155.0
+offset_right = 190.0
+offset_bottom = 155.0
+grow_horizontal = 2
+grow_vertical = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_death_panel")
 
 [node name="VBox" type="VBoxContainer" parent="Overlays/DeathOverlay/Panel"]
 layout_mode = 2
-theme_override_constants/separation = 9
+theme_override_constants/separation = 10
+alignment = 1
 
 [node name="Title" type="Label" parent="Overlays/DeathOverlay/Panel/VBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.32, 0.45, 1)
-theme_override_font_sizes/font_size = 18
-text = "SHINOBI FALLEN"
+theme_override_colors/font_color = Color(1, 0.3, 0.4, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 1)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 28
+text = "SHINOBI FALLEN!"
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="Overlays/DeathOverlay/Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.88, 0.9, 0.96, 1)
+theme_override_font_sizes/font_size = 13
+text = "No checkpoints — replay stage or revive via ad."
 horizontal_alignment = 1
 
 [node name="ReviveBtn" type="Button" parent="Overlays/DeathOverlay/Panel/VBox"]
-custom_minimum_size = Vector2(0, 36)
+custom_minimum_size = Vector2(240, 42)
 layout_mode = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
-text = "🎬 WATCH AD — REVIVE HERE"
+size_flags_horizontal = 4
+focus_mode = 0
+theme_override_colors/font_color = Color(0.95, 1, 0.95, 1)
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_menu_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_menu_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_menu_btn")
+theme_override_styles/focus = SubResource("StyleBoxFlat_menu_btn_hover")
+text = "🎬 WATCH AD — REVIVE"
 
 [node name="AdStatusLabel" type="Label" parent="Overlays/DeathOverlay/Panel/VBox"]
 layout_mode = 2
+mouse_filter = 0
+theme_override_colors/font_color = Color(0.7, 0.9, 0.7, 0.9)
 theme_override_font_sizes/font_size = 11
-text = "Watch ad to rescue near death spot"
+text = "Watch a short ad to revive here!"
 horizontal_alignment = 1
 
-[node name="CheckpointBtn" type="Button" parent="Overlays/DeathOverlay/Panel/VBox"]
-visible = false
-custom_minimum_size = Vector2(0, 34)
-layout_mode = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
-text = "⛩ RETURN TO CHECKPOINT"
-
 [node name="RetryBtn" type="Button" parent="Overlays/DeathOverlay/Panel/VBox"]
-custom_minimum_size = Vector2(0, 34)
+custom_minimum_size = Vector2(240, 42)
 layout_mode = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
-text = "🔄 FULL STAGE RETRY"
+size_flags_horizontal = 4
+focus_mode = 0
+theme_override_colors/font_color = Color(0.32, 0.94, 1, 1)
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_menu_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_menu_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_menu_btn")
+theme_override_styles/focus = SubResource("StyleBoxFlat_menu_btn_hover")
+text = "↺ RESTART LEVEL"
 
 [node name="LevelSelectBtn" type="Button" parent="Overlays/DeathOverlay/Panel/VBox"]
-custom_minimum_size = Vector2(0, 34)
+custom_minimum_size = Vector2(240, 42)
 layout_mode = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
-text = "⛩ STAGE SELECT"
+size_flags_horizontal = 4
+focus_mode = 0
+theme_override_colors/font_color = Color(0.32, 0.94, 1, 1)
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_menu_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_menu_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_menu_btn")
+theme_override_styles/focus = SubResource("StyleBoxFlat_menu_btn_hover")
+text = "☰ LEVEL SELECT"
 
 [node name="VictoryOverlay" type="Control" parent="Overlays"]
 visible = false
@@ -430,57 +540,157 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Dim" type="ColorRect" parent="Overlays/VictoryOverlay"]
+[node name="DimBackground" type="ColorRect" parent="Overlays/VictoryOverlay"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-color = Color(0.02, 0.04, 0.09, 0.78)
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.72)
 
 [node name="Panel" type="PanelContainer" parent="Overlays/VictoryOverlay"]
+custom_minimum_size = Vector2(380, 360)
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -168.0
-offset_top = -132.0
-offset_right = 168.0
-offset_bottom = 132.0
-theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+offset_left = -190.0
+offset_top = -180.0
+offset_right = 190.0
+offset_bottom = 180.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_victory_panel")
 
 [node name="VBox" type="VBoxContainer" parent="Overlays/VictoryOverlay/Panel"]
 layout_mode = 2
 theme_override_constants/separation = 10
+alignment = 1
 
 [node name="Title" type="Label" parent="Overlays/VictoryOverlay/Panel/VBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.4, 1, 0.85, 1)
-theme_override_font_sizes/font_size = 18
-text = "ROOFTOPS CLEARED!"
+theme_override_colors/font_color = Color(0.24, 0.98, 0.78, 1)
+theme_override_colors/font_shadow_color = Color(0.05, 0.28, 0.25, 1)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 28
+text = "STAGE 1 CLEARED!"
+horizontal_alignment = 1
+
+[node name="StarsLabel" type="Label" parent="Overlays/VictoryOverlay/Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.15, 1)
+theme_override_font_sizes/font_size = 24
+text = "★ ★ ★"
 horizontal_alignment = 1
 
 [node name="StatsLabel" type="Label" parent="Overlays/VictoryOverlay/Panel/VBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
-text = "★★★"
+theme_override_colors/font_color = Color(0.9, 0.95, 1, 1)
+theme_override_font_sizes/font_size = 13
+text = "MOONLIT ROOFTOPS COMPLETE
+TARGETS: 10 / 10  |  SHURIKENS LEFT: 0"
 horizontal_alignment = 1
 
-[node name="ReplayBtn" type="Button" parent="Overlays/VictoryOverlay/Panel/VBox"]
-custom_minimum_size = Vector2(0, 34)
+[node name="NextStageBtn" type="Button" parent="Overlays/VictoryOverlay/Panel/VBox"]
+custom_minimum_size = Vector2(240, 42)
 layout_mode = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
-text = "🔄 REPLAY STAGE"
+size_flags_horizontal = 4
+focus_mode = 0
+theme_override_colors/font_color = Color(0.88, 0.96, 1, 1)
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_menu_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_menu_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_menu_btn")
+theme_override_styles/focus = SubResource("StyleBoxFlat_menu_btn_hover")
+text = "▶ NEXT STAGE"
+
+[node name="ReplayBtn" type="Button" parent="Overlays/VictoryOverlay/Panel/VBox"]
+custom_minimum_size = Vector2(240, 42)
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+theme_override_colors/font_color = Color(0.88, 0.96, 1, 1)
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_menu_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_menu_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_menu_btn")
+theme_override_styles/focus = SubResource("StyleBoxFlat_menu_btn_hover")
+text = "↺ REPLAY"
 
 [node name="LevelSelectBtn" type="Button" parent="Overlays/VictoryOverlay/Panel/VBox"]
-custom_minimum_size = Vector2(0, 34)
+custom_minimum_size = Vector2(240, 42)
 layout_mode = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
-text = "⛩ STAGE SELECT"
+size_flags_horizontal = 4
+focus_mode = 0
+theme_override_colors/font_color = Color(0.88, 0.96, 1, 1)
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_menu_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_menu_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_menu_btn")
+theme_override_styles/focus = SubResource("StyleBoxFlat_menu_btn_hover")
+text = "☰ LEVEL SELECT"
 
-[node name="ArcadeMenuBtn" type="Button" parent="Overlays/VictoryOverlay/Panel/VBox"]
-custom_minimum_size = Vector2(0, 34)
+[node name="MessageModal" type="ColorRect" parent="Overlays/VictoryOverlay"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.65)
+
+[node name="Panel" type="PanelContainer" parent="Overlays/VictoryOverlay/MessageModal"]
+custom_minimum_size = Vector2(460, 200)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -230.0
+offset_top = -100.0
+offset_right = 230.0
+offset_bottom = 100.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_modal")
+
+[node name="VBox" type="VBoxContainer" parent="Overlays/VictoryOverlay/MessageModal/Panel"]
 layout_mode = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
-text = "🕹 ARCADE MENU"
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="TitleLabel" type="Label" parent="Overlays/VictoryOverlay/MessageModal/Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.32, 0.94, 1, 1)
+theme_override_font_sizes/font_size = 18
+text = "STAGE 2 IN PROGRESS"
+horizontal_alignment = 1
+
+[node name="MessageLabel" type="Label" parent="Overlays/VictoryOverlay/MessageModal/Panel/VBox"]
+custom_minimum_size = Vector2(400, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_colors/font_color = Color(0.9, 0.95, 1, 1)
+theme_override_font_sizes/font_size = 14
+text = "Stage 2 (Pagoda Eaves) is planned for future milestones. Replay Stage 1 for now!"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="OkButton" type="Button" parent="Overlays/VictoryOverlay/MessageModal/Panel/VBox"]
+custom_minimum_size = Vector2(120, 36)
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+theme_override_colors/font_color = Color(0.32, 0.94, 1, 1)
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_menu_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_menu_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_menu_btn")
+theme_override_styles/focus = SubResource("StyleBoxFlat_menu_btn_hover")
+text = "GOT IT"

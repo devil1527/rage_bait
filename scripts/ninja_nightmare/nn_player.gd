@@ -441,12 +441,6 @@ func die() -> void:
 		tw.parallel().tween_property(sprite, "modulate:a", 0.0, 0.22)
 
 
-func respawn_at_checkpoint(checkpoint_pos: Vector2) -> void:
-	## Respawns cleanly at the latest activated checkpoint, preserving remaining Shurikens.
-	global_position = checkpoint_pos
-	_restore_living_state(0.0)
-
-
 func revive_near_death(safe_position: Vector2 = Vector2.ZERO, invuln_seconds: float = REVIVE_INVULN_DURATION) -> void:
 	## Rewarded-ad revive rescue near death location with 3.0s invulnerability and preserved ammo.
 	var target_pos: Vector2 = safe_position

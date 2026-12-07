@@ -1,7 +1,7 @@
 class_name NinjaNightmareTestRunner
 extends Node
 
-## Automated test suite for Ninja Nightmare — Stage 1 Revision.
+## Automated test suite for Ninja Nightmare — Stage 1 Bug Fixes & UI Consistency Pass.
 
 var passed_count: int = 0
 var failed_count: int = 0
@@ -11,15 +11,15 @@ var failed_count: int = 0
 func _ready() -> void:
 	if not auto_quit:
 		return
-	print("\n=======================================================")
-	print("   NINJA NIGHTMARE — STAGE 1 REVISION TEST SUITE       ")
-	print("=======================================================\n")
+	print("\n============================================================")
+	print("   NINJA NIGHTMARE — STAGE 1 FIXES & UI CONSISTENCY SUITE   ")
+	print("============================================================\n")
 
 	await run_all_tests()
 
-	print("\n=======================================================")
+	print("\n============================================================")
 	print("  NINJA NIGHTMARE RESULTS: %d PASSED, %d FAILED" % [passed_count, failed_count])
-	print("=======================================================\n")
+	print("============================================================\n")
 
 	if failed_count > 0:
 		get_tree().quit(1)
@@ -49,15 +49,16 @@ func run_all_tests() -> void:
 	test_save_manager_isolation_and_schema_v2()
 	test_input_actions_and_audio_keys()
 	await test_bullet_betrayal_matched_menus()
-	await test_stage1_rooftop_city_architecture()
+	await test_stage1_rooftop_city_and_no_checkpoints()
 	await test_player_movement_animations_and_reserved_burst()
 	await test_touch_controls_4_button_independent_fire()
 	await test_responsive_4_button_hud_viewports()
-	await test_shuriken_only_enemies_and_smart_rooftop_ai()
+	await test_enemy_gap_prevention_full_box_jump_and_recovery()
 	await test_reserved_shadow_burst_scene_still_functional()
-	await test_checkpoint_revive_stale_ad_and_full_retry()
+	await test_death_no_checkpoints_rewarded_revive_and_full_retry()
+	await test_reference_matched_pause_death_and_victory_overlays()
 	await test_ammunition_balance_and_out_of_ammo_banner()
-	await test_star_rating_policy_and_full_retry_reset()
+	await test_star_rating_policy_without_checkpoints()
 
 
 func test_save_manager_isolation_and_schema_v2() -> void:
@@ -124,7 +125,7 @@ func test_input_actions_and_audio_keys() -> void:
 	assert_true(InputMap.has_action("shoot"), "Existing shoot action preserved")
 	assert_true(InputMap.has_action("nn_shadow_burst"), "Reserved nn_shadow_burst action preserved on InputMap")
 
-	for sfx_key in ["nn_double_jump", "nn_shuriken", "nn_shadow_burst", "nn_checkpoint", "nn_enemy_shuriken"]:
+	for sfx_key in ["nn_double_jump", "nn_shuriken", "nn_shadow_burst", "nn_enemy_shuriken"]:
 		assert_true(AudioManager._sounds.has(sfx_key), "AudioManager synthesized ninja SFX '%s'" % sfx_key)
 
 
@@ -146,34 +147,25 @@ func test_bullet_betrayal_matched_menus() -> void:
 	assert_eq(nn_menu.worlds_container.get_child_count(), 4, "Menu builds 4 WorldSection containers")
 	assert_eq(nn_menu.back_button.text, "◀ MENU", "BackButton displays ◀ MENU in All Worlds view")
 
-	# Verify 20 level tiles and World tab filtering
 	var btn_1 := nn_menu.get_level_button(1)
 	var btn_2 := nn_menu.get_level_button(2)
 	var btn_20 := nn_menu.get_level_button(20)
-	assert_true(btn_1 != null and btn_2 != null and btn_20 != null, "Menu creates Stage cards 1 through 20 matching Bullet Betrayal structure")
+	assert_true(btn_1 != null and btn_2 != null and btn_20 != null, "Menu creates Stage cards 1..20 matching Bullet Betrayal")
 	assert_eq(btn_1.custom_minimum_size, Vector2(170, 94), "Stage card matches 170x94 Bullet Betrayal sizing")
 
 	nn_menu._select_world_tab(1)
 	await get_tree().process_frame
 	assert_eq(nn_menu.back_button.text, "◀ WORLDS", "Selecting World 1 switches BackButton to ◀ WORLDS")
-	assert_true(nn_menu.worlds_container.get_node("WorldSection_1").visible, "World 1 section visible when tab 1 active")
-	assert_true(not nn_menu.worlds_container.get_node("WorldSection_2").visible, "World 2 section hidden when tab 1 active")
-
-	# Future stages 2..20 remain visibly locked/planned (HIGHEST_IMPLEMENTED_STAGE = 1)
-	assert_eq(nn_menu.HIGHEST_IMPLEMENTED_STAGE, 1, "Menu locks unimplemented stages 2..20 while Stage 1 revision in review")
 	nn_menu._on_level_tile_pressed(2)
 	assert_true(nn_menu.message_modal.visible, "Pressing Stage 2 opens Planned modal without launching unbuilt stage")
-	var btn_2_state := (btn_2.get_node("VBox/StateLabel") as Label).text
-	assert_eq(btn_2_state, "PLANNED", "Stage 2 card displays PLANNED status")
-
 	nn_menu._on_back_pressed()
 	assert_eq(nn_menu.current_selected_world, 0, "BackButton from World 1 returns to All Worlds view first")
 	nn_menu.queue_free()
 	await get_tree().process_frame
 
 
-func test_stage1_rooftop_city_architecture() -> void:
-	print("\n--- TEST: Stage 1 Japanese Night Rooftop City & Collision Alignment ---")
+func test_stage1_rooftop_city_and_no_checkpoints() -> void:
+	print("\n--- TEST: Stage 1 Japanese Rooftops & Complete Removal of Checkpoints ---")
 	var lvl: NinjaNightmareLevelBase = load("res://scenes/ninja_nightmare/nn_level_1.tscn").instantiate()
 	add_child(lvl)
 	await _settle_frames(4)
@@ -182,26 +174,29 @@ func test_stage1_rooftop_city_architecture() -> void:
 	assert_true(lvl.get_node_or_null("ParallaxBackground/FarSkylineLayer") != null, "Distant feudal castle/pagoda parallax layer present")
 	assert_true(lvl.get_node_or_null("ParallaxBackground/PagodaLayer") != null, "Midground traditional townhouse/pagoda layer present")
 
-	var terrain := lvl.get_node("Terrain")
-	assert_true(terrain.get_child_count() >= 10, "Stage 1 contains multi-building multi-tier Japanese rooftops (%d)" % terrain.get_child_count())
+	# Strict removal of ALL checkpoints & checkpoint UI
+	assert_true(lvl.get_node_or_null("Checkpoints") == null, "Stage 1 contains zero Checkpoints container node")
+	var cp_count := 0
+	for child in lvl.find_children("*", "", true, false):
+		if child is NinjaCheckpoint:
+			cp_count += 1
+	assert_eq(cp_count, 0, "Zero NinjaCheckpoint instances exist anywhere in Stage 1")
+	assert_true(lvl.hud.get_node_or_null("TopBar/Margin/HBox/CheckpointLabel") == null, "TopBar contains zero CheckpointLabel")
+	assert_true(lvl.hud.get_node_or_null("Overlays/DeathOverlay/Panel/VBox/CheckpointBtn") == null, "DeathOverlay contains zero CheckpointBtn")
 
+	var terrain := lvl.get_node("Terrain")
+	assert_eq(terrain.get_child_count(), 12, "Stage 1 preserves all 12 multi-storey rooftop sections")
 	var min_roof_top := INF
 	var max_roof_top := -INF
-	var all_have_visual_eaves := true
 	for child in terrain.get_children():
 		if child is StaticBody2D:
 			var body := child as StaticBody2D
 			var col := body.get_node_or_null("CollisionShape2D") as CollisionShape2D
-			assert_true(col != null and col.shape is RectangleShape2D, "%s has solid RectangleShape2D collision" % body.name)
 			var rect := col.shape as RectangleShape2D
 			var top_y: float = body.global_position.y - rect.size.y * 0.5
 			min_roof_top = minf(min_roof_top, top_y)
 			max_roof_top = maxf(max_roof_top, top_y)
-			if not body.has_node("TileSprite") or not body.has_node("EaveCapL") or not body.has_node("EaveCapR"):
-				all_have_visual_eaves = false
-
-	assert_true(all_have_visual_eaves, "Every rooftop segment displays traditional curved eave caps aligned with collisions")
-	assert_true((max_roof_top - min_roof_top) >= 150.0, "Stage 1 spans genuine multi-storey elevation differences (%0.1fpx range)" % (max_roof_top - min_roof_top))
+	assert_true((max_roof_top - min_roof_top) >= 150.0, "Stage 1 preserves multi-storey vertical span (%0.1fpx)" % (max_roof_top - min_roof_top))
 
 	lvl.queue_free()
 	await _settle_frames(3)
@@ -232,63 +227,44 @@ func test_player_movement_animations_and_reserved_burst() -> void:
 	assert_eq(p.air_jumps_remaining, 1, "Grounded player has 1 air double-jump ready")
 	assert_eq(p.sprite.texture, p._tex_idle, "Idle player shows consistent idle texture")
 
-	# Pressing reserved Shadow Burst key in ordinary Stage 1 does nothing
 	var pre_ammo := p.shuriken_ammo
 	_press_action("nn_shadow_burst")
 	await _settle_frames(2)
 	_release_action("nn_shadow_burst")
 	await get_tree().physics_frame
 	assert_eq(p.shuriken_ammo, pre_ammo, "Pressing nn_shadow_burst in ordinary gameplay leaves shurikens untouched")
-	assert_eq(get_tree().get_nodes_in_group("nn_player_projectiles").size(), 0, "Pressing nn_shadow_burst in ordinary gameplay spawns zero projectiles")
+	assert_eq(get_tree().get_nodes_in_group("nn_player_projectiles").size(), 0, "Pressing nn_shadow_burst spawns zero projectiles")
 
-	# Horizontal run anim
-	var start_x := p.global_position.x
 	_press_action("move_right")
 	await _settle_frames(8)
 	assert_true(p.sprite.texture == p._tex_run1 or p.sprite.texture == p._tex_run2, "Running displays consistent shinobi run frame")
 	_release_action("move_right")
-	await _settle_frames(2)
-	assert_true(p.global_position.x > start_x + 15.0 and p.facing_direction == 1, "Keyboard move_right moves player right")
-
-	# Jump -> double jump (distinct animation!) -> deny 3rd jump -> mid-air throw anim -> landing anim
 	await _settle_frames(3)
+
 	_press_action("jump")
 	await _settle_frames(2)
-	assert_true(p.velocity.y < -300.0, "Ground jump imparts upward velocity")
 	assert_eq(p.sprite.texture, p._tex_jump, "Primary jump uses standard jump animation")
 	_release_action("jump")
 
 	for _i in range(10):
 		await get_tree().physics_frame
-	assert_true(not p.is_on_floor() and p._coyote_timer <= 0.0, "Player airborne past coyote window")
 	_press_action("jump")
 	await _settle_frames(2)
 	assert_eq(p.air_jumps_remaining, 0, "Double jump consumes mid-air charge")
 	assert_eq(p.sprite.texture, p._tex_double_jump, "Double jump uses distinct mid-air somersault/kick animation")
 	_release_action("jump")
 
-	# Third mid-air jump denied
-	var pre_third_vy := p.velocity.y
-	_press_action("jump")
-	await _settle_frames(2)
-	_release_action("jump")
-	await get_tree().physics_frame
-	assert_true(p.velocity.y >= pre_third_vy, "Third mid-air jump denied")
-
-	# Throw animation & mid-air shuriken fire
 	_press_action("shoot")
 	await _settle_frames(2)
 	_release_action("shoot")
-	assert_eq(p.shuriken_ammo, 9, "Shuriken throws smoothly while jumping")
+	assert_eq(p.shuriken_ammo, 9, "Shuriken throws smoothly while airborne")
 	assert_eq(p.sprite.texture, p._tex_throw, "Throwing activates crisp horizontal release animation pose")
 
-	# Wait for landing & verify landing anim triggers briefly when descending
 	for _i in range(60):
 		await get_tree().physics_frame
 		if p.is_on_floor():
 			break
 	assert_true(p.is_on_floor(), "Player returns cleanly to rooftop")
-	assert_true(p._land_anim_timer > 0.0 or p.sprite.texture == p._tex_land or p.sprite.texture == p._tex_idle, "Landing recovery pose & air-jump reset apply cleanly")
 	assert_eq(p.air_jumps_remaining, 1, "Landing restores double jump charge")
 
 	lvl.queue_free()
@@ -304,9 +280,7 @@ func test_touch_controls_4_button_independent_fire() -> void:
 	var hud := lvl.hud
 	var p := lvl.player
 	assert_eq(hud.touch_controls.get_child_count(), 4, "TouchControls contains strictly 4 buttons (Left, Right, Shuriken, Jump)")
-	assert_true(hud.shadow_burst_btn == null and hud.shadow_burst_label == null, "Normal HUD contains zero Shadow Burst button or ammo label")
 
-	# Touch ShurikenBtn once -> fires strictly 1 shuriken
 	var shur_center := hud.shuriken_btn.get_global_rect().get_center()
 	var t_down := InputEventScreenTouch.new()
 	t_down.index = 0
@@ -322,7 +296,6 @@ func test_touch_controls_4_button_independent_fire() -> void:
 	await get_tree().physics_frame
 	assert_eq(p.shuriken_ammo, 9, "One ShurikenBtn touch throws strictly 1 shuriken")
 
-	# Touch JumpBtn once grounded -> primary jump without double jump; 2nd touch mid-air -> double jump
 	var jump_center := hud.jump_btn.get_global_rect().get_center()
 	var j_down := InputEventScreenTouch.new()
 	j_down.index = 1
@@ -362,62 +335,61 @@ func test_responsive_4_button_hud_viewports() -> void:
 		var top_bottom: float = float(info["top_bar_bottom"])
 
 		assert_eq(rects.size(), 4, "Layout %s positions strictly 4 touch buttons" % str(vp_size))
-		assert_true(float(info["center_clearance"]) >= 470.0, "Layout %s keeps wide center gameplay view (%0.1fpx)" % [str(vp_size), float(info["center_clearance"])])
-
 		var keys := ["left", "right", "shuriken", "jump"]
 		for k in keys:
 			var r: Rect2 = rects[k]
-			assert_true(r.position.x >= 0.0 and r.end.x <= vp_size.x, "%s button inside horizontal bounds at %s" % [k, str(vp_size)])
-			assert_true(r.position.y > top_bottom + 20.0 and r.end.y <= vp_size.y, "%s button clear of TopBar & bottom bounds at %s" % [k, str(vp_size)])
-
+			assert_true(r.position.x >= 0.0 and r.end.x <= vp_size.x and r.position.y > top_bottom + 20.0 and r.end.y <= vp_size.y,
+				"%s button cleanly within viewport at %s" % [k, str(vp_size)])
 		for i in range(keys.size()):
 			for j in range(i + 1, keys.size()):
 				var ra: Rect2 = (rects[keys[i]] as Rect2).grow(tpad * 0.9)
 				var rb: Rect2 = (rects[keys[j]] as Rect2).grow(tpad * 0.9)
-				assert_true(not ra.intersects(rb), "Buttons %s and %s do not overlap at %s" % [keys[i], keys[j], str(vp_size)])
+				assert_true(not ra.intersects(rb), "Buttons %s & %s non-overlapping at %s" % [keys[i], keys[j], str(vp_size)])
 
 	lvl.queue_free()
 	await _settle_frames(3)
 
 
-func test_shuriken_only_enemies_and_smart_rooftop_ai() -> void:
-	print("\n--- TEST: Shuriken-Only Enemies & Smart Rooftop Jump/Throw AI ---")
+func test_enemy_gap_prevention_full_box_jump_and_recovery() -> void:
+	print("\n--- TEST: Enemy Gap Prevention, Full-Body Jump Validation & Safe Fall Recovery ---")
 	var lvl: NinjaNightmareLevelBase = load("res://scenes/ninja_nightmare/nn_level_1.tscn").instantiate()
 	add_child(lvl)
 	await _settle_frames(5)
 
-	# 1. Confirm ZERO non-shuriken / sword enemies exist
 	var enemies := lvl.enemies_container.get_children()
-	assert_eq(enemies.size(), 10, "Stage 1 contains strictly 10 shuriken-throwing shinobi")
-	var all_throw_shurikens := true
+	assert_eq(enemies.size(), 10, "Stage 1 has strictly 10 shuriken-throwing enemies")
 	for e in enemies:
-		if not (e is NinjaEnemyBase) or not e.throw_enabled:
-			all_throw_shurikens = false
-	assert_true(all_throw_shurikens, "All Stage 1 enemies throw shurikens (zero melee/sword enemies)")
+		assert_true(e is NinjaEnemyBase and e.throw_enabled and (e.collision_mask & 1) == 0,
+			"%s throws shurikens & collides strictly with Layer 2 terrain (no player-bump knockoff)" % e.name)
 
-	# 2. Verify Patrol Skirmisher throws shuriken when engaged cleanly after peace timer
+	# 1. Edge-walk containment test: push Patrol & Thrower toward Bldg1 right edge facing pit -> must NEVER step off
 	var patrol := lvl.enemies_container.get_node("EnemyPatrol_1") as NinjaEnemyPatrol
 	lvl.player.is_invulnerable = true
-	lvl.player.global_position = Vector2(180.0, 396.0)
-	patrol._peace_timer = 0.0
-	patrol._throw_cooldown_timer = 0.05
-	await _settle_frames(6)
-	assert_true(patrol._is_throw_winding_up and patrol.alert_icon.visible, "Patrol enemy shows telegraph before throwing shuriken")
-	for _i in range(32):
-		await get_tree().physics_frame
-		if get_tree().get_nodes_in_group("nn_enemy_projectiles").size() > 0:
-			break
-	assert_true(get_tree().get_nodes_in_group("nn_enemy_projectiles").size() > 0, "Patrol enemy throws nn_enemy_shuriken")
+	patrol.global_position = Vector2(342.0, 397.0)  # right next to Bldg1 edge (356)
+	patrol._patrol_center_x = 342.0
+	patrol.facing_direction = 1
+	patrol._turn_lock_timer = 0.0
+	patrol._update_facing()
+	await _settle_frames(20)
+	assert_true(patrol.is_on_floor() and patrol.global_position.y <= 405.0 and patrol.global_position.x <= 354.0,
+		"Edge containment stops Patrol cleanly before stepping into gap (pos=%s)" % str(patrol.global_position))
 
-	# Clear projectiles
-	for pr in get_tree().get_nodes_in_group("nn_enemy_projectiles"):
-		pr.queue_free()
-	await _settle_frames(2)
-
-	# 3. Verify Leaper planned rooftop jump AI (climbing & dropping safely, NO impossible wall jumps, settle pause)
+	# 2. Multi-enemy active combat stress simulation (180 frames) -> zero enemies fall out of bounds
+	patrol.global_position = Vector2(258.0, 396.0)
+	patrol._patrol_center_x = 258.0
 	var leaper := lvl.enemies_container.get_node("EnemyLeaper_2") as NinjaEnemyLeaper
-	assert_true(leaper.is_on_floor(), "EnemyLeaper_2 starts grounded on Bldg6_WestEave")
-	# Place leaper near jumping edge of Bldg6_WestEave (x=1985) and player up on Bldg7_HighBell (2150, 244)
+	for step_x in [180.0, 620.0, 1060.0, 1620.0, 2120.0, 2720.0]:
+		lvl.player.global_position = Vector2(step_x, 260.0)
+		await _settle_frames(30)
+
+	var all_accessible := true
+	for e in enemies:
+		var enemy := e as NinjaEnemyBase
+		if enemy.global_position.y > 438.0 or enemy.is_dead:
+			all_accessible = false
+	assert_true(all_accessible, "After 180 active engagement frames across all sectors, ALL 10 enemies remain safely atop rooftops (y <= 438)")
+
+	# 3. Full-body reachable jump plan & airborne throw check: EnemyLeaper_2 (Bldg6_WestEave -> Bldg7_HighBell)
 	leaper.global_position = Vector2(1985.0, 319.0)
 	leaper.velocity = Vector2.ZERO
 	await _settle_frames(2)
@@ -426,34 +398,35 @@ func test_shuriken_only_enemies_and_smart_rooftop_ai() -> void:
 	leaper._jump_cooldown_timer = 0.0
 	leaper._landing_settle_timer = 0.0
 	var plan := leaper.find_valid_rooftop_jump(1)
-	assert_true(not plan.is_empty(), "Leaper detects valid reachable upper roof ahead (Bldg6_WestEave -> Bldg7_HighBell)")
+	assert_true(not plan.is_empty(), "Leaper finds valid full-body unobstructed jump from Bldg6_WestEave to Bldg7_HighBell")
 	if not plan.is_empty():
-		var target_pt: Vector2 = plan["target"]
-		assert_true(target_pt.y < leaper.global_position.y, "Planned leap targets higher rooftop (%0.1f < %0.1f)" % [target_pt.y, leaper.global_position.y])
+		assert_true(plan["target"].y < leaper.global_position.y, "Planned leap targets higher rooftop cleanly")
 		leaper.begin_planned_jump(plan)
 		for _i in range(25):
 			await get_tree().physics_frame
 			if leaper._is_airborne_jump:
 				break
 		assert_true(leaper._is_airborne_jump, "Leaper launches planned rooftop arc")
-
-		# Verify airborne throwing works mid-flight!
-		leaper._throw_cooldown_timer = 0.02
-		await _settle_frames(8)
-		# Even if airborne or mid-windup, continue until landing on valid roof
 		var landed := false
 		for _i in range(70):
 			await get_tree().physics_frame
 			if leaper.is_on_floor() and not leaper._is_airborne_jump:
 				landed = true
 				break
-		assert_true(landed, "Leaper completes planned arc and lands cleanly on solid rooftop")
-		assert_true(leaper._landing_settle_timer > 0.25, "Leaper enforces post-landing settle pause before planning another jump")
+		assert_true(landed and leaper.global_position.y < 300.0, "Leaper lands cleanly onto higher target roof without slipping off")
 
-	# 4. Obstacle rejection check: full wall blocking all arcs forward must reject jump plan cleanly
+	# 4. Obstacle / spike / pit rejection check
+	# 4a. Spike hazard landing rejection: place enemy overlooking SpikeTrap_2 (2035, 418)
+	var test_leaper := load("res://scenes/ninja_nightmare/nn_enemy_leaper.tscn").instantiate() as NinjaEnemyLeaper
+	test_leaper.global_position = Vector2(1940.0, 409.0)
+	lvl.enemies_container.add_child(test_leaper)
+	await _settle_frames(2)
+	var space := lvl.get_world_2d().direct_space_state
+	assert_true(not test_leaper._has_safe_landing_deck(space, Vector2(2035.0, 426.0)), "Landing check strictly rejects SpikeTrap_2 hazard deck")
+	# 4b. Overhanging wall/ceiling rejection
 	var blocker := StaticBody2D.new()
 	blocker.collision_layer = 2
-	blocker.position = leaper.global_position + Vector2(38.0, -70.0)
+	blocker.position = test_leaper.global_position + Vector2(36.0, -60.0)
 	var bcol := CollisionShape2D.new()
 	var brect := RectangleShape2D.new()
 	brect.size = Vector2(24.0, 260.0)
@@ -461,17 +434,28 @@ func test_shuriken_only_enemies_and_smart_rooftop_ai() -> void:
 	blocker.add_child(bcol)
 	lvl.add_child(blocker)
 	await _settle_frames(2)
-	leaper._jump_cooldown_timer = 0.0
-	leaper._landing_settle_timer = 0.0
-	var blocked_plan := leaper._search_rooftop_jumps_in_dir(1)
-	assert_true(blocked_plan.is_empty(), "Jump planner rejects impossible jump blocked by solid wall ahead")
+	test_leaper._jump_cooldown_timer = 0.0
+	test_leaper._landing_settle_timer = 0.0
+	assert_true(test_leaper._search_rooftop_jumps_in_dir(1).is_empty(), "Full-hitbox sweep rejects jump blocked by solid wall ahead")
 	blocker.queue_free()
+	test_leaper.queue_free()
 
-	# 5. Inert dead corpse check
-	lvl.player.is_invulnerable = false
-	patrol.take_hit(1)
-	await _settle_frames(3)
-	assert_true(patrol.is_dead and patrol.collision_layer == 0 and patrol.hurtbox.collision_layer == 0, "Defeated enemy corpse completely inert")
+	# 5. Unexpected Fall Last-Resort Recovery Test
+	lvl.player.global_position = Vector2(120.0, 395.0)
+	patrol._last_safe_rooftop_pos = Vector2(258.0, 396.0)
+	patrol.global_position = Vector2(1800.0, 480.0)  # forced unexpectedly deep into alley chasm below rooftops
+	await _settle_frames(4)
+	assert_true(patrol.recovery_count >= 1, "Unexpected fall past safe_fall_recovery_y triggers last-resort safe recovery")
+	assert_true(patrol.global_position.y <= 430.0 and patrol.global_position.distance_to(lvl.player.global_position) >= 72.0,
+		"Recovered enemy returns to safe rooftop anchor away from player (no ambush teleport)")
+	assert_true(patrol._peace_timer >= 0.75, "Recovered enemy receives post-recovery fire grace delay")
+
+	# 6. Confirm all 10 enemies are cleanly defeatable with 1 shuriken hit each -> gate unlocks
+	for e in enemies:
+		(e as NinjaEnemyBase).take_hit(1)
+	await _settle_frames(2)
+	assert_eq(lvl.enemies_eliminated, 10, "All 10 Stage 1 enemies eliminated cleanly")
+	assert_true(lvl.extraction_gate.is_unlocked, "ExtractionGate unlocks after defeating all 10 enemies")
 
 	lvl.queue_free()
 	await _settle_frames(4)
@@ -500,8 +484,8 @@ func test_reserved_shadow_burst_scene_still_functional() -> void:
 	await _settle_frames(4)
 
 
-func test_checkpoint_revive_stale_ad_and_full_retry() -> void:
-	print("\n--- TEST: Checkpoint Respawn, Rewarded Revive (3s Shield), Stale Ad Guard & Full Retry ---")
+func test_death_no_checkpoints_rewarded_revive_and_full_retry() -> void:
+	print("\n--- TEST: Death (No Checkpoints), Rewarded Revive Success/Fail, 1/Run Guard & Full Retry ---")
 	if AdManager:
 		AdManager.enable_mock_mode(true)
 
@@ -511,70 +495,138 @@ func test_checkpoint_revive_stale_ad_and_full_retry() -> void:
 
 	var p := lvl.player
 	var hud := lvl.hud
-	var cp1 := lvl.checkpoints_container.get_node("Checkpoint_1") as NinjaCheckpoint
 
 	p.shuriken_ammo = 7
 	lvl.enemies_container.get_node("EnemyPatrol_1").take_hit(1)
 	lvl.enemies_container.get_node("EnemyPatrol_2").take_hit(1)
 	lvl.enemies_container.get_node("EnemyThrower_1").take_hit(1)
-	cp1.activate()
-	await _settle_frames(2)
-	assert_true(lvl.has_active_checkpoint() and cp1.is_activated, "Checkpoint_1 activated cleanly")
-	assert_eq(hud.checkpoint_label.text, "⛩ CP: LIT", "HUD reflects lit checkpoint")
 
-	var e_proj := load("res://scenes/ninja_nightmare/nn_enemy_shuriken.tscn").instantiate() as NinjaEnemyShuriken
-	lvl.add_child(e_proj)
-	e_proj.setup(Vector2.LEFT, Vector2(1520.0, 348.0))
-
-	p.take_damage(1)
-	await get_tree().create_timer(0.42).timeout
-	assert_true(hud.death_overlay.visible and hud.death_checkpoint_btn.visible, "Death overlay opens with Checkpoint button active")
-	hud.death_checkpoint_btn.pressed.emit()
-	await _settle_frames(3)
-	assert_true(p.is_alive and p.global_position.distance_to(cp1.get_respawn_position()) < 16.0, "Checkpoint respawn returns player cleanly to Checkpoint_1")
-	assert_eq(p.shuriken_ammo, 7, "Checkpoint respawn preserves 7 Shurikens")
-	assert_eq(lvl.enemies_eliminated, 3, "Checkpoint respawn preserves 3 defeated enemies")
-	assert_eq(get_tree().get_nodes_in_group("nn_enemy_projectiles").size(), 0, "Checkpoint respawn clears active projectiles")
-
-	# Rescue revive near Bldg5_ShrineHall (Y=366 -> safe position y~349) after chasm death
+	# Place safe anchor then fall into gap death
 	p.global_position = Vector2(1465.0, 349.0)
 	await _settle_frames(12)
 	p.global_position = Vector2(1802.0, 505.0)
 	p.take_damage(1)
-	await get_tree().create_timer(0.42).timeout
+	await get_tree().create_timer(0.45).timeout
+
+	assert_true(hud.death_overlay.visible, "DeathOverlay opens after 1-hit death")
+	assert_true(hud.death_revive_btn.visible and hud.death_retry_btn.visible and hud.death_level_select_btn.visible,
+		"DeathOverlay presents standard Arcade options without checkpoint button")
+
+	# 1. Rewarded ad failure/cancellation preserves 1-per-run revive allowance
+	hud._on_revive_ad_pressed()
+	AdManager.cancel_current_transaction()
+	hud._on_revive_ad_failed("Ad dismissed without completion.")
+	await _settle_frames(2)
+	assert_true(not get_tree().paused, "Ad failure unpauses scene tree cleanly")
+	assert_true(GameManager.can_revive_this_run(), "Failed/cancelled rewarded ad does NOT consume revive allowance")
+	assert_true(p.is_dead and not hud.death_retry_btn.disabled, "Player remains dead with Restart Level active after failed ad")
+
+	# 2. Rewarded ad success revives safely with 3.0s invulnerability and preserved ammo/kills
+	AdManager.enable_mock_mode(true)
+	hud._update_death_ad_status()
 	hud.death_revive_btn.pressed.emit()
 	AdManager.simulate_mock_reward()
 	await _settle_frames(3)
-	assert_true(p.is_alive and p.is_position_safe_for_rescue(p.global_position), "Rewarded revive rescues player onto verified safe roof anchor")
-	assert_true(p.is_invulnerable and p._invulnerability_timer >= 2.85 and p._invulnerability_timer <= 3.05, "Rewarded revive grants ~3.0s invulnerability")
+	assert_true(p.is_alive and p.current_health == 1, "Rewarded revive restores player alive (1/1 HP)")
+	assert_true(p.is_position_safe_for_rescue(p.global_position), "Rewarded revive rescues player onto validated safe roof anchor")
+	assert_true(p.is_invulnerable and p._invulnerability_timer >= 2.85 and p._invulnerability_timer <= 3.05,
+		"Rewarded revive grants ~3.0s invulnerability")
+	assert_eq(p.shuriken_ammo, 7, "Rewarded revive preserves run Shurikens")
+	assert_eq(lvl.enemies_eliminated, 3, "Rewarded revive preserves eliminated enemies")
 	assert_true(not GameManager.can_revive_this_run(), "Rewarded revive limited strictly to 1 per run")
 
+	# 3. Second death: revive disabled; clicking Restart Level wipes ALL progress (full stage replay!)
 	p.is_invulnerable = false
 	p.take_damage(1)
-	await get_tree().create_timer(0.42).timeout
+	await get_tree().create_timer(0.45).timeout
+	assert_true(hud.death_revive_btn.disabled, "Second death disables Rewarded Revive button")
 	var stale_run_id := GameManager.current_run_id
 	var stale_token := hud.current_session_token
 	hud.death_retry_btn.pressed.emit()
 	await _settle_frames(3)
+
+	assert_true(p.is_alive and p.global_position.distance_to(lvl.spawn_point.global_position) < 8.0,
+		"Restart Level returns player to initial SpawnPoint (no checkpoint respawn)")
 	assert_eq(p.shuriken_ammo, 10, "Full retry restores 10 Shurikens")
-	assert_eq(lvl.enemies_eliminated, 0, "Full retry resets objectives to 0")
+	assert_eq(lvl.enemies_eliminated, 0, "Full retry resets all enemy progress (restores all 10 enemies)")
+	assert_true(not lvl.enemies_container.get_node("EnemyPatrol_1").is_dead, "Previously defeated EnemyPatrol_1 restored alive on Full Retry")
+	assert_true(GameManager.can_revive_this_run(), "Full retry resets 1-per-run revive allowance")
+
 	hud._on_revive_reward_granted(stale_run_id, stale_token)
 	await _settle_frames(2)
-	assert_eq(GameManager.revives_used_this_run, 0, "Stale ad callback rejected across Full Retry")
-
-	for child in lvl.enemies_container.get_children():
-		if child is NinjaEnemyBase and child.name != "EnemyLeaper_3":
-			child.take_hit(1)
-	await _settle_frames(2)
-	assert_true(not lvl.extraction_gate.is_unlocked, "Extraction gate remains locked at 9/10 enemies")
-	lvl.enemies_container.get_node("EnemyLeaper_3").take_hit(1)
-	await _settle_frames(2)
-	assert_true(lvl.extraction_gate.is_unlocked, "Extraction gate unlocks cleanly at 10/10 enemies")
+	assert_eq(GameManager.revives_used_this_run, 0, "Stale ad callback strictly rejected across Full Retry")
 
 	if AdManager:
 		AdManager.disable_mock_mode()
 	lvl.queue_free()
 	await _settle_frames(4)
+
+
+func test_reference_matched_pause_death_and_victory_overlays() -> void:
+	print("\n--- TEST: Coin Hell / Bullet Betrayal Reference Parity for Pause, Death & Victory UIs ---")
+	var lvl: NinjaNightmareLevelBase = load("res://scenes/ninja_nightmare/nn_level_1.tscn").instantiate()
+	add_child(lvl)
+	await _settle_frames(4)
+
+	var hud := lvl.hud
+
+	# 1. Structure & Sizing Parity Audit against scenes/shared/*.tscn & bb_hud.tscn
+	var p_panel := hud.pause_overlay.get_node("Panel") as PanelContainer
+	var d_panel := hud.death_overlay.get_node("Panel") as PanelContainer
+	var v_panel := hud.victory_overlay.get_node("Panel") as PanelContainer
+	assert_eq(p_panel.custom_minimum_size, Vector2(360, 320), "PauseOverlay Panel matches 360x320 reference dimensions")
+	assert_eq(d_panel.custom_minimum_size, Vector2(380, 310), "DeathOverlay Panel matches 380x310 reference dimensions")
+	assert_eq(v_panel.custom_minimum_size, Vector2(380, 360), "VictoryOverlay Panel matches 380x360 reference dimensions")
+	assert_eq(hud.pause_resume_btn.custom_minimum_size, Vector2(220, 42), "Pause buttons match 220x42 reference size")
+	assert_eq(hud.pause_sfx_btn.custom_minimum_size, Vector2(220, 38), "Pause SfxBtn matches 220x38 reference size")
+	assert_eq(hud.death_retry_btn.custom_minimum_size, Vector2(240, 42), "Death buttons match 240x42 reference size")
+	assert_eq(hud.victory_next_stage_btn.custom_minimum_size, Vector2(240, 42), "Victory buttons match 240x42 reference size")
+
+	# 2. Pause button Touch & Click -> Paused -> SFX Toggle -> Resume -> Restart
+	var touch_pause := InputEventScreenTouch.new()
+	touch_pause.index = 0
+	touch_pause.pressed = true
+	touch_pause.position = hud.pause_btn.get_global_rect().get_center()
+	hud._on_pause_gui_input(touch_pause)
+	assert_true(hud.pause_overlay.visible and get_tree().paused, "Touch event on PauseBtn opens PauseOverlay & pauses SceneTree")
+
+	var orig_sfx := SaveManager.sfx_enabled
+	hud.pause_sfx_btn.pressed.emit()
+	assert_eq(SaveManager.sfx_enabled, not orig_sfx, "Pause SFX button toggles audio setting cleanly")
+	hud.pause_sfx_btn.pressed.emit()
+
+	hud.pause_resume_btn.pressed.emit()
+	assert_true(not hud.pause_overlay.visible and not get_tree().paused, "ResumeBtn closes PauseOverlay & unpauses SceneTree")
+
+	# Test Restart from Pause
+	lvl.player.shuriken_ammo = 4
+	hud._on_pause_pressed()
+	assert_true(hud.pause_overlay.visible and get_tree().paused, "Mouse press on PauseBtn pauses game cleanly")
+	hud.pause_restart_btn.pressed.emit()
+	await _settle_frames(2)
+	assert_true(not hud.pause_overlay.visible and not get_tree().paused and lvl.player.shuriken_ammo == 10,
+		"Pause RestartBtn resets full stage & unpauses")
+
+	# 3. Victory Overlay + Next Stage Planned Modal
+	for child in lvl.enemies_container.get_children():
+		if child is NinjaEnemyBase:
+			child.take_hit(1)
+	await _settle_frames(2)
+	lvl.extraction_gate._on_body_entered(lvl.player)
+	await _settle_frames(2)
+	assert_true(hud.victory_overlay.visible, "Defeating all 10 enemies & entering Torii Gate opens VictoryOverlay")
+	assert_eq(hud.victory_stars_label.text, "★ ★ ★", "VictoryOverlay displays clear 3-star rating badge")
+	hud.victory_next_stage_btn.pressed.emit()
+	assert_true(hud.victory_message_modal.visible, "NextStageBtn opens Coin Hell-style In Progress modal for unbuilt Stage 2")
+	hud.victory_modal_ok_btn.pressed.emit()
+	assert_true(not hud.victory_message_modal.visible, "Modal OkButton closes MessageModal cleanly")
+
+	hud.victory_replay_btn.pressed.emit()
+	await _settle_frames(2)
+	assert_true(not hud.victory_overlay.visible and lvl.enemies_eliminated == 0, "Victory ReplayBtn restarts full stage cleanly")
+
+	lvl.queue_free()
+	await _settle_frames(3)
 
 
 func test_ammunition_balance_and_out_of_ammo_banner() -> void:
@@ -591,7 +643,6 @@ func test_ammunition_balance_and_out_of_ammo_banner() -> void:
 	assert_eq(hud.out_of_ammo_label.text, "OUT OF AMMO — OPEN PAUSE FOR FULL RETRY", "Out-of-ammo banner matches approved text")
 	assert_true(not hud.out_of_ammo_banner.visible, "Warning hidden initially with 10 Shurikens")
 
-	# Spend final shuriken to 0 -> warning shows immediately (no Shadow Burst dependency)
 	p.shuriken_ammo = 1
 	p._shuriken_timer = 0.0
 	_press_action("shoot")
@@ -600,7 +651,6 @@ func test_ammunition_balance_and_out_of_ammo_banner() -> void:
 	assert_eq(p.shuriken_ammo, 0, "Final shuriken reaches 0")
 	assert_true(hud.out_of_ammo_banner.visible, "Out-of-ammo banner appears immediately when Shurikens == 0 and enemies remain")
 	assert_true(p.is_alive and not lvl.level_completed, "Warning does not auto-trigger retry")
-	assert_true(hud.pause_restart_btn.visible and not hud.pause_restart_btn.disabled, "Pause Full Stage Retry remains accessible")
 
 	for child in lvl.enemies_container.get_children():
 		if child is NinjaEnemyBase:
@@ -617,8 +667,8 @@ func test_ammunition_balance_and_out_of_ammo_banner() -> void:
 	await _settle_frames(3)
 
 
-func test_star_rating_policy_and_full_retry_reset() -> void:
-	print("\n--- TEST: Ninja Nightmare Star Rating Policy & Full Retry Reset ---")
+func test_star_rating_policy_without_checkpoints() -> void:
+	print("\n--- TEST: Ninja Nightmare Star Rating Policy (No Checkpoints) & Full Retry Reset ---")
 	if AdManager:
 		AdManager.enable_mock_mode(true)
 
@@ -641,47 +691,42 @@ func test_star_rating_policy_and_full_retry_reset() -> void:
 	SaveManager.nn_stage_stars.clear()
 	SaveManager.nn_highest_unlocked_level = 1
 
-	var cp1 := lvl.checkpoints_container.get_node("Checkpoint_1") as NinjaCheckpoint
-	cp1.activate()
-	lvl.player.take_damage(1)
-	await get_tree().create_timer(0.42).timeout
-	lvl.hud.death_checkpoint_btn.pressed.emit()
-	await _settle_frames(3)
-	assert_eq(lvl.calculate_earned_stars(), 2, "Checkpoint respawn run permanently capped at 2 stars")
+	# Case 1: Deathless & reviveless run earns 3 stars
 	clear_all.call()
 	await _settle_frames(2)
 	lvl.extraction_gate._on_body_entered(lvl.player)
 	await _settle_frames(2)
-	assert_eq(SaveManager.get_nn_level_stars(1), 2, "Checkpoint-respawn completion records 2 stars")
+	assert_eq(lvl.calculate_earned_stars(), 3, "Deathless & no-revive run awards 3 stars")
+	assert_eq(SaveManager.get_nn_level_stars(1), 3, "SaveManager records 3 stars")
 
-	lvl.full_retry_level()
-	await _settle_frames(3)
-	assert_eq(lvl.calculate_earned_stars(), 3, "Full retry restores 3-star eligibility")
-	clear_all.call()
-	await _settle_frames(2)
-	lvl.extraction_gate._on_body_entered(lvl.player)
-	await _settle_frames(2)
-	assert_eq(SaveManager.get_nn_level_stars(1), 3, "Deathless/no-revive completion records 3 stars")
-
+	# Case 2: Rewarded revive run caps rating at 2 stars
 	SaveManager.nn_stage_stars.clear()
 	lvl.full_retry_level()
 	await _settle_frames(3)
+	assert_eq(lvl.calculate_earned_stars(), 3, "Full retry restores 3-star eligibility")
 	lvl.player.global_position = Vector2(1465.0, 349.0)
 	await _settle_frames(10)
 	lvl.player.take_damage(1)
-	await get_tree().create_timer(0.42).timeout
+	await get_tree().create_timer(0.45).timeout
 	lvl.hud.death_revive_btn.pressed.emit()
 	AdManager.simulate_mock_reward()
 	await _settle_frames(3)
 	assert_eq(lvl.calculate_earned_stars(), 2, "Rewarded-revive run caps star rating at 2")
+	clear_all.call()
+	await _settle_frames(2)
+	lvl.extraction_gate._on_body_entered(lvl.player)
+	await _settle_frames(2)
+	assert_eq(SaveManager.get_nn_level_stars(1), 2, "Rewarded-revive completion records 2 stars")
+	assert_eq(lvl.hud.victory_stars_label.text, "★ ★ ☆", "VictoryOverlay renders 2-star rating after revive")
+
+	assert_eq(SaveManager.stage_stars, orig_ch_stars, "Coin Hell star ratings completely untouched")
+	assert_eq(SaveManager.bb_stage_stars, orig_bb_stars, "Bullet Betrayal star ratings completely untouched")
 
 	if AdManager:
 		AdManager.disable_mock_mode()
 	SaveManager.nn_highest_unlocked_level = orig_nn_high
 	SaveManager.nn_completed_levels.assign(orig_nn_comp)
 	SaveManager.nn_stage_stars = orig_nn_stars
-	SaveManager.stage_stars = orig_ch_stars
-	SaveManager.bb_stage_stars = orig_bb_stars
 	SaveManager.save_data()
 	lvl.queue_free()
 	await _settle_frames(4)

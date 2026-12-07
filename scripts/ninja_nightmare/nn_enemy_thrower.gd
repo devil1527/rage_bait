@@ -2,9 +2,8 @@ class_name NinjaEnemyThrower
 extends NinjaEnemyBase
 
 ## Ordinary Gable Marksman / Thrower archetype for Ninja Nightmare.
-## Holds tactical rooftop perches or subtly repositions across roof ridges,
-## aims fair horizontal & bounded diagonal crimson shurikens (zero swords),
-## and clearly telegraphs every shot with raised glowing shuriken pose & "!".
+## Holds elevated rooftop ridges within strict ledge bounds, aims horizontal &
+## bounded diagonal crimson shurikens (zero swords), and clearly telegraphs every shot.
 
 @export var move_speed: float = 52.0
 @export var patrol_distance: float = 24.0
@@ -48,33 +47,37 @@ func _physics_process(delta: float) -> void:
 	var player := _get_active_player()
 	_process_shuriken_combat(delta, player)
 
-	if _is_throw_winding_up:
+	if _is_airborne_jump:
+		_maintain_airborne_arc(delta)
+	elif _is_throw_winding_up:
 		if on_floor_now:
 			velocity.x = 0.0
 	elif _step_planned_jump_windup(delta):
 		pass
-	elif _is_airborne_jump:
-		_maintain_airborne_arc()
 	elif _landing_settle_timer > 0.0:
 		velocity.x = 0.0
 	else:
 		if patrol_distance > 4.0 and on_floor_now:
 			if ledge_check and is_instance_valid(ledge_check):
 				ledge_check.force_raycast_update()
-				if not ledge_check.is_colliding():
-					_turn_around()
+				if not ledge_check.is_colliding() or not _can_step_in_direction(facing_direction):
+					_turn_around(true)
+			elif not _can_step_in_direction(facing_direction):
+				_turn_around(true)
+
 			var offset := global_position.x - _patrol_center_x
-			if facing_direction > 0 and offset >= patrol_distance and _turn_lock_timer <= 0.0:
-				facing_direction = -1
-				_turn_lock_timer = 0.16
-				_update_facing()
-			elif facing_direction < 0 and offset <= -patrol_distance and _turn_lock_timer <= 0.0:
-				facing_direction = 1
-				_turn_lock_timer = 0.16
-				_update_facing()
-			if is_on_wall():
+			if facing_direction > 0 and offset >= patrol_distance:
 				_turn_around()
-			velocity.x = facing_direction * move_speed
+			elif facing_direction < 0 and offset <= -patrol_distance:
+				_turn_around()
+
+			if is_on_wall():
+				_turn_around(true)
+
+			if not _can_step_in_direction(facing_direction):
+				velocity.x = 0.0
+			else:
+				velocity.x = facing_direction * move_speed
 		else:
 			velocity.x = 0.0
 			if player and on_floor_now:
@@ -84,7 +87,7 @@ func _physics_process(delta: float) -> void:
 					_turn_lock_timer = 0.18
 					_update_facing()
 
-	move_and_slide()
+	_finalize_enemy_movement(delta)
 	_update_anim(delta)
 
 
