@@ -1,0 +1,37 @@
+[gd_scene load_steps=6 format=3 uid="uid://nntrapfirevent001"]
+
+[ext_resource type="Script" path="res://scripts/ninja_nightmare/nn_fire_vent.gd" id="1_scr"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nn_trap_vent_idle.png" id="2_vent"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nn_trap_fire_1.png" id="3_fire"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_fire"]
+size = Vector2(18, 48)
+
+[node name="NinjaFireVent" type="Node2D"]
+z_index = 2
+script = ExtResource("1_scr")
+
+[node name="WarningGlow" type="Polygon2D" parent="."]
+visible = false
+color = Color(1, 0.54, 0.16, 0.45)
+polygon = PackedVector2Array(-10, -4, 10, -4, 6, -13, 0, -21, -6, -13)
+
+[node name="VentSprite" type="Sprite2D" parent="."]
+position = Vector2(0, -4)
+texture = ExtResource("2_vent")
+
+[node name="FlameSprite" type="Sprite2D" parent="."]
+visible = false
+position = Vector2(0, -34)
+texture = ExtResource("3_fire")
+
+[node name="FlameHazard" type="Area2D" parent="." groups=["hazard"]]
+collision_layer = 4
+collision_mask = 1
+monitoring = false
+monitorable = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FlameHazard"]
+position = Vector2(0, -30)
+shape = SubResource("RectangleShape2D_fire")
+disabled = true

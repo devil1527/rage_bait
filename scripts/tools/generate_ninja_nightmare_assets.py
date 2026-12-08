@@ -905,6 +905,128 @@ def create_stage4_sky_assassins_assets() -> None:
 	sf.save(SPRITES_DIR / "nn_sky_tower_facade.png")
 
 
+def _draw_swinging_ninja_frame(mode: str) -> Image.Image:
+	"""30x36 Swinging Ninja hanging beneath an overhead rope anchored at top center (x=15, y=1).
+	Facing RIGHT cleanly (flip_h mirrors). Wields shuriken only (never swords).
+	"""
+	img = Image.new("RGBA", (30, 36), (0, 0, 0, 0))
+	d = ImageDraw.Draw(img)
+	outline = (10, 10, 18, 255)
+	cowl = (28, 22, 52, 255)
+	armor = (44, 34, 78, 255)
+	trim = (218, 48, 102, 255)
+	trim_hi = (255, 126, 168, 255)
+	eye_glow = (255, 82, 138, 255) if mode != "windup" else (255, 228, 102, 255)
+
+	# Rope grip hand raised to top center (connects visually with Line2D rope end!)
+	d.rectangle([13, 0, 17, 6], fill=armor, outline=outline)
+	d.rectangle([13, 4, 17, 9], fill=trim)
+
+	# Hooded ninja head + twin fluttering headband ribbons
+	d.rectangle([10, 8, 19, 16], fill=cowl, outline=outline)
+	d.rectangle([10, 10, 19, 12], fill=trim)
+	d.rectangle([14, 12, 18, 14], fill=(22, 14, 24, 255))
+	d.point((16, 13), fill=eye_glow)
+	d.point((17, 13), fill=eye_glow)
+	d.line([(9, 11), (3, 13 if mode != "swing" else 10)], fill=trim, width=2)
+	d.line([(9, 13), (4, 16 if mode != "swing" else 13)], fill=trim_hi, width=1)
+
+	# Armored torso + sash
+	d.rectangle([10, 17, 19, 26], fill=armor, outline=outline)
+	d.rectangle([10, 22, 19, 24], fill=trim)
+
+	# Agile bent ninja legs tucked dynamically in mid-air
+	if mode == "swing":
+		d.rectangle([9, 26, 13, 33], fill=cowl, outline=outline)
+		d.rectangle([15, 25, 20, 31], fill=armor, outline=outline)
+	else:
+		d.rectangle([10, 26, 14, 34], fill=cowl, outline=outline)
+		d.rectangle([16, 26, 19, 34], fill=cowl, outline=outline)
+	d.point((11, 32 if mode == "swing" else 33), fill=trim_hi)
+	d.point((17, 30 if mode == "swing" else 33), fill=trim_hi)
+
+	# Free throwing arm (shuriken star during windup telegraph!)
+	if mode == "windup":
+		d.rectangle([19, 16, 24, 20], fill=cowl, outline=outline)
+		d.ellipse([23, 11, 29, 17], fill=(255, 92, 82, 255), outline=(255, 238, 156, 255))
+		d.point((26, 14), fill=(255, 252, 226, 255))
+	else:
+		d.rectangle([18, 18, 22, 22], fill=cowl, outline=outline)
+
+	return img
+
+
+def create_stage5_shadow_gauntlet_assets() -> None:
+	# 1. Swinging Ninja sprites (30x36)
+	_draw_swinging_ninja_frame("idle").save(SPRITES_DIR / "nn_enemy_swinging_idle.png")
+	_draw_swinging_ninja_frame("swing").save(SPRITES_DIR / "nn_enemy_swinging_swing.png")
+	_draw_swinging_ninja_frame("windup").save(SPRITES_DIR / "nn_enemy_swinging_windup.png")
+
+	# 2. Swinging Blade Trap anchor bracket (20x16) & heavy crescent blade (36x18)
+	ab = Image.new("RGBA", (20, 16), (0, 0, 0, 0))
+	dab = ImageDraw.Draw(ab)
+	dab.rectangle([2, 0, 17, 8], fill=(38, 44, 62, 255), outline=(12, 14, 22, 255))
+	dab.ellipse([6, 6, 13, 14], fill=(76, 86, 112, 255), outline=(12, 14, 22, 255))
+	dab.rectangle([8, 8, 11, 11], fill=(218, 52, 74, 255))
+	ab.save(SPRITES_DIR / "nn_trap_anchor.png")
+
+	bl = Image.new("RGBA", (36, 18), (0, 0, 0, 0))
+	dbl = ImageDraw.Draw(bl)
+	dbl.polygon([(1, 4), (11, 12), (24, 12), (34, 4), (31, 14), (18, 17), (4, 14)], fill=(142, 162, 190, 255), outline=(16, 18, 28, 255))
+	dbl.polygon([(4, 13), (18, 16), (31, 13), (24, 12), (11, 12)], fill=(232, 62, 86, 255))
+	dbl.rectangle([14, 1, 21, 9], fill=(56, 62, 82, 255), outline=(14, 16, 24, 255))
+	dbl.ellipse([16, 3, 19, 6], fill=(255, 196, 88, 255))
+	bl.save(SPRITES_DIR / "nn_trap_blade.png")
+
+	# 3. Fire Vent Nozzle Base (idle & warning) + Flame Pillar Frames (24x54)
+	for v_mode in ("idle", "warn"):
+		vn = Image.new("RGBA", (28, 16), (0, 0, 0, 0))
+		dvn = ImageDraw.Draw(vn)
+		rim_col = (255, 152, 54, 255) if v_mode == "warn" else (78, 86, 108, 255)
+		core_col = (255, 224, 116, 255) if v_mode == "warn" else (32, 24, 34, 255)
+		dvn.polygon([(2, 15), (5, 4), (22, 4), (25, 15)], fill=(38, 40, 56, 255), outline=(12, 12, 20, 255))
+		dvn.rectangle([5, 2, 22, 6], fill=rim_col, outline=(14, 12, 20, 255))
+		dvn.rectangle([8, 4, 19, 8], fill=core_col)
+		if v_mode == "warn":
+			dvn.ellipse([6, 0, 10, 3], fill=(255, 208, 92, 240))
+			dvn.ellipse([16, 0, 21, 3], fill=(255, 110, 62, 240))
+		vn.save(SPRITES_DIR / f"nn_trap_vent_{v_mode}.png")
+
+	for idx in (1, 2):
+		fl = Image.new("RGBA", (24, 54), (0, 0, 0, 0))
+		dfl = ImageDraw.Draw(fl)
+		wob = 0 if idx == 1 else 2
+		dfl.polygon(
+			[(4, 53), (2 + wob, 32), (6, 12), (12, 1), (18, 14), (22 - wob, 34), (19, 53)],
+			fill=(238, 64, 48, 245), outline=(112, 22, 26, 255)
+		)
+		dfl.polygon(
+			[(7, 53), (6 + wob, 34), (12, 10), (17 - wob, 34), (16, 53)],
+			fill=(255, 168, 54, 255)
+		)
+		dfl.polygon([(9, 53), (12, 22), (14, 53)], fill=(255, 244, 178, 255))
+		fl.save(SPRITES_DIR / f"nn_trap_fire_{idx}.png")
+
+	# 4. Collapsing Platform Deck (86x20 — intact cracked cedar vs warning glowing fault)
+	for c_mode in ("intact", "warn"):
+		cp = Image.new("RGBA", (86, 20), (0, 0, 0, 0))
+		dcp = ImageDraw.Draw(cp)
+		crack = (255, 166, 62, 255) if c_mode == "warn" else (188, 72, 66, 225)
+		rim = (255, 204, 112, 255) if c_mode == "warn" else (196, 148, 104, 255)
+		dcp.rectangle([0, 2, 85, 14], fill=(86, 52, 38, 255), outline=(18, 12, 14, 255))
+		dcp.rectangle([0, 0, 85, 3], fill=(116, 72, 48, 255))
+		dcp.line([(0, 0), (85, 0)], fill=rim)
+		for sx in range(14, 85, 18):
+			dcp.line([(sx, 1), (sx - 2, 13)], fill=(24, 14, 16, 255), width=2)
+		# Jagged fault cracks clearly marking unstable beam
+		dcp.line([(20, 2), (24, 8), (21, 14)], fill=crack, width=2)
+		dcp.line([(44, 1), (41, 7), (46, 13)], fill=crack, width=2)
+		dcp.line([(66, 2), (69, 8), (64, 14)], fill=crack, width=2)
+		dcp.rectangle([6, 14, 18, 19], fill=(56, 34, 26, 255), outline=(16, 10, 12, 255))
+		dcp.rectangle([67, 14, 79, 19], fill=(56, 34, 26, 255), outline=(16, 10, 12, 255))
+		cp.save(SPRITES_DIR / f"nn_collapsing_{c_mode}.png")
+
+
 if __name__ == "__main__":
 	import sys
 	if "--stage2-only" in sys.argv:
@@ -916,6 +1038,9 @@ if __name__ == "__main__":
 	elif "--stage4-only" in sys.argv:
 		create_stage4_sky_assassins_assets()
 		print("Ninja Nightmare Stage 4 Sky Assassins assets generated cleanly.")
+	elif "--stage5-only" in sys.argv:
+		create_stage5_shadow_gauntlet_assets()
+		print("Ninja Nightmare Stage 5 Shadow Gauntlet assets generated cleanly.")
 	else:
 		create_touch_buttons()
 		create_ninja_player()
@@ -925,4 +1050,5 @@ if __name__ == "__main__":
 		create_stage2_broken_rooftops_assets()
 		create_stage3_lantern_district_assets()
 		create_stage4_sky_assassins_assets()
-		print("Ninja Nightmare Stage 1–4 assets generated cleanly.")
+		create_stage5_shadow_gauntlet_assets()
+		print("Ninja Nightmare Stage 1–5 assets generated cleanly.")
