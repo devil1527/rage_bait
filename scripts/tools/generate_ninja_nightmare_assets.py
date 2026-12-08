@@ -793,6 +793,118 @@ def create_stage3_lantern_district_assets() -> None:
 	am.save(SPRITES_DIR / "nn_lantern_alley_mid.png")
 
 
+def _draw_flying_ninja_frame(mode: str) -> Image.Image:
+	"""32x34 Sky Assassin Flying Ninja facing RIGHT (mirrors cleanly via flip_h = facing < 0).
+	Distinct kite-winged shinobi silhouette in dark midnight steel with glowing violet-crimson
+	kite cloak & headband tails, wielding shurikens only (zero swords).
+	"""
+	img = Image.new("RGBA", (32, 34), (0, 0, 0, 0))
+	d = ImageDraw.Draw(img)
+	outline = (10, 10, 18, 255)
+	wing_dark = (22, 24, 48, 255)
+	wing_mid = (42, 46, 86, 255)
+	wing_rib = (168, 44, 92, 255)
+	armor = (32, 36, 64, 255)
+	trim = (212, 46, 98, 255)
+	trim_hi = (255, 118, 158, 255)
+	eye_glow = (255, 76, 134, 255) if mode != "windup" else (255, 224, 98, 255)
+
+	wing_dy = 0 if mode == "idle" else (-2 if mode == "glide1" else (2 if mode == "glide2" else -1))
+
+	# Twin aerial glider / shinobi kite wings swept back from shoulders (readable winged silhouette!)
+	d.polygon(
+		[(13, 12), (2, 4 + wing_dy), (4, 15 + wing_dy), (12, 18)],
+		fill=wing_dark, outline=outline
+	)
+	d.line([(12, 13), (3, 6 + wing_dy)], fill=wing_rib, width=1)
+	d.polygon(
+		[(17, 12), (29, 5 + wing_dy), (26, 16 + wing_dy), (19, 18)],
+		fill=wing_mid, outline=outline
+	)
+	d.line([(18, 13), (28, 7 + wing_dy)], fill=wing_rib, width=1)
+
+	# Hooded mask & glowing eye slit
+	d.rectangle([11, 5, 20, 13], fill=armor, outline=outline)
+	d.rectangle([11, 7, 20, 9], fill=trim)
+	d.rectangle([15, 9, 19, 11], fill=(20, 14, 26, 255))
+	d.point((17, 10), fill=eye_glow)
+	d.point((18, 10), fill=eye_glow)
+
+	# Wind-swept twin crimson headband ribbons
+	d.line([(10, 7), (4, 9 + wing_dy)], fill=trim, width=2)
+	d.line([(10, 9), (5, 12 + wing_dy)], fill=trim_hi, width=1)
+
+	# Sleek floating armored torso & tucked aerial greaves
+	d.rectangle([12, 14, 19, 23], fill=wing_mid, outline=outline)
+	d.rectangle([12, 19, 19, 21], fill=trim)
+	d.rectangle([11, 23, 14, 30], fill=armor, outline=outline)
+	d.rectangle([16, 23, 20, 29], fill=wing_dark, outline=outline)
+	d.point((13, 29), fill=trim_hi)
+	d.point((18, 28), fill=trim_hi)
+
+	# Throwing arm (strictly shuriken/empty hand, never swords)
+	if mode == "windup":
+		d.rectangle([19, 12, 24, 16], fill=armor, outline=outline)
+		d.ellipse([23, 8, 29, 14], fill=(255, 96, 84, 255), outline=(255, 234, 152, 255))
+		d.point((26, 11), fill=(255, 252, 224, 255))
+	else:
+		d.rectangle([18, 15, 22, 19], fill=armor, outline=outline)
+
+	return img
+
+
+def create_stage4_sky_assassins_assets() -> None:
+	# 1. Flying Ninja sprites (32x34)
+	_draw_flying_ninja_frame("idle").save(SPRITES_DIR / "nn_enemy_flying_idle.png")
+	_draw_flying_ninja_frame("glide1").save(SPRITES_DIR / "nn_enemy_flying_glide1.png")
+	_draw_flying_ninja_frame("glide2").save(SPRITES_DIR / "nn_enemy_flying_glide2.png")
+	_draw_flying_ninja_frame("windup").save(SPRITES_DIR / "nn_enemy_flying_windup.png")
+
+	# 2. High-Altitude Steel-Slate Kawara Sky Roof (64x28 tileable)
+	sr = Image.new("RGBA", (64, 28), (0, 0, 0, 0))
+	dsr = ImageDraw.Draw(sr)
+	dsr.rectangle([0, 3, 63, 21], fill=(22, 28, 52, 255), outline=(9, 11, 22, 255))
+	dsr.rectangle([0, 0, 63, 4], fill=(70, 92, 134, 255))
+	dsr.line([(0, 0), (63, 0)], fill=(196, 236, 255, 255))
+	dsr.line([(0, 1), (63, 1)], fill=(116, 174, 224, 255))
+	for x in range(0, 64, 16):
+		dsr.arc([x, 2, x + 15, 11], start=0, end=180, fill=(12, 16, 30, 255), width=2)
+		dsr.line([(x + 8, 4), (x + 8, 19)], fill=(14, 18, 34, 255))
+		dsr.ellipse([x + 3, 14, x + 13, 22], fill=(64, 78, 116, 255), outline=(12, 14, 26, 255))
+		dsr.point((x + 8, 18), fill=(182, 58, 92, 255))
+		dsr.rectangle([x + 4, 22, x + 12, 27], fill=(56, 42, 48, 255), outline=(16, 12, 20, 255))
+	dsr.line([(0, 21), (63, 21)], fill=(158, 48, 76, 255))
+	sr.save(SPRITES_DIR / "nn_sky_rooftop_tile.png")
+
+	# 3. High-Altitude Rope & Ironwood Catwalk Deck (64x22 tileable)
+	sb = Image.new("RGBA", (64, 22), (0, 0, 0, 0))
+	dsb = ImageDraw.Draw(sb)
+	dsb.rectangle([0, 0, 63, 4], fill=(92, 112, 148, 255), outline=(14, 18, 30, 255))
+	dsb.line([(0, 0), (63, 0)], fill=(186, 232, 255, 255))
+	dsb.rectangle([0, 4, 63, 13], fill=(62, 42, 38, 255), outline=(16, 12, 18, 255))
+	for px in range(0, 64, 16):
+		dsb.line([(px, 5), (px, 12)], fill=(28, 18, 20, 255), width=1)
+		dsb.rectangle([px + 5, 5, px + 10, 9], fill=(176, 46, 78, 255))
+		dsb.rectangle([px + 3, 14, px + 12, 20], fill=(42, 34, 48, 255), outline=(14, 12, 20, 255))
+	dsb.line([(0, 13), (63, 13)], fill=(124, 168, 214, 255))
+	sb.save(SPRITES_DIR / "nn_sky_bridge_deck.png")
+
+	# 4. Fortified Sky Spire Facade (64x64 tileable)
+	sf = Image.new("RGBA", (64, 64), (20, 24, 44, 255))
+	dsf = ImageDraw.Draw(sf)
+	for rx in (0, 32):
+		dsf.rectangle([rx + 2, 4, rx + 29, 28], fill=(28, 34, 60, 255), outline=(12, 14, 24, 255))
+		dsf.rectangle([rx + 10, 9, rx + 21, 23], fill=(240, 176, 76, 225), outline=(14, 12, 22, 255))
+		dsf.line([(rx + 15, 9), (rx + 15, 23)], fill=(38, 28, 34, 255), width=1)
+		dsf.rectangle([rx + 2, 34, rx + 29, 59], fill=(24, 28, 52, 255), outline=(12, 14, 24, 255))
+		dsf.rectangle([rx + 11, 39, rx + 20, 53], fill=(176, 44, 78, 225), outline=(18, 10, 18, 255))
+	for tx in (0, 31, 63):
+		dsf.line([(tx, 0), (tx, 63)], fill=(10, 12, 20, 255), width=2)
+	dsf.rectangle([0, 0, 63, 4], fill=(44, 52, 82, 255))
+	dsf.rectangle([0, 30, 63, 34], fill=(40, 48, 76, 255))
+	sf.save(SPRITES_DIR / "nn_sky_tower_facade.png")
+
+
 if __name__ == "__main__":
 	import sys
 	if "--stage2-only" in sys.argv:
@@ -801,6 +913,9 @@ if __name__ == "__main__":
 	elif "--stage3-only" in sys.argv:
 		create_stage3_lantern_district_assets()
 		print("Ninja Nightmare Stage 3 Lantern District assets generated cleanly.")
+	elif "--stage4-only" in sys.argv:
+		create_stage4_sky_assassins_assets()
+		print("Ninja Nightmare Stage 4 Sky Assassins assets generated cleanly.")
 	else:
 		create_touch_buttons()
 		create_ninja_player()
@@ -809,4 +924,5 @@ if __name__ == "__main__":
 		create_environment_and_props()
 		create_stage2_broken_rooftops_assets()
 		create_stage3_lantern_district_assets()
-		print("Ninja Nightmare Stage 1, Stage 2 & Stage 3 assets generated cleanly.")
+		create_stage4_sky_assassins_assets()
+		print("Ninja Nightmare Stage 1–4 assets generated cleanly.")

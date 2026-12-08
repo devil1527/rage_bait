@@ -13,9 +13,10 @@ signal menu_requested
 signal arcade_requested
 
 @export var current_stage_id: int = 1
-const HIGHEST_IMPLEMENTED_STAGE: int = 3
+const HIGHEST_IMPLEMENTED_STAGE: int = 4
 const LEVEL_2_SCENE: String = "res://scenes/ninja_nightmare/nn_level_2.tscn"
 const LEVEL_3_SCENE: String = "res://scenes/ninja_nightmare/nn_level_3.tscn"
+const LEVEL_4_SCENE: String = "res://scenes/ninja_nightmare/nn_level_4.tscn"
 
 @onready var top_bar_panel: PanelContainer = $TopBar
 @onready var health_label: Label = $TopBar/Margin/HBox/HealthBox/HealthLabel
@@ -602,7 +603,7 @@ func _on_next_stage_pressed() -> void:
 		victory_message_modal.visible = true
 		return
 
-	if next_stage == 2 or next_stage == 3:
+	if next_stage >= 2 and next_stage <= HIGHEST_IMPLEMENTED_STAGE:
 		var tree := get_tree()
 		if tree and tree.current_scene and ("TestRunner" in tree.current_scene.name):
 			return
@@ -611,7 +612,12 @@ func _on_next_stage_pressed() -> void:
 		hide_all_overlays()
 		if tree:
 			tree.paused = false
-			tree.change_scene_to_file(LEVEL_2_SCENE if next_stage == 2 else LEVEL_3_SCENE)
+			var next_scene := LEVEL_2_SCENE
+			if next_stage == 3:
+				next_scene = LEVEL_3_SCENE
+			elif next_stage == 4:
+				next_scene = LEVEL_4_SCENE
+			tree.change_scene_to_file(next_scene)
 
 
 func _on_victory_modal_ok_pressed() -> void:

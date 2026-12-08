@@ -9,7 +9,8 @@ extends Control
 const LEVEL_1_SCENE: String = "res://scenes/ninja_nightmare/nn_level_1.tscn"
 const LEVEL_2_SCENE: String = "res://scenes/ninja_nightmare/nn_level_2.tscn"
 const LEVEL_3_SCENE: String = "res://scenes/ninja_nightmare/nn_level_3.tscn"
-const HIGHEST_IMPLEMENTED_STAGE: int = 3
+const LEVEL_4_SCENE: String = "res://scenes/ninja_nightmare/nn_level_4.tscn"
+const HIGHEST_IMPLEMENTED_STAGE: int = 4
 const TOTAL_STAGES: int = 20
 const ARCADE_MAIN_MENU: String = "res://scenes/ui/main_menu.tscn"
 
@@ -81,7 +82,7 @@ const STAGE_NAMES: Dictionary = {
 	1: "Moonlit Rooftops",
 	2: "Broken Rooftops",
 	3: "Lantern District",
-	4: "Shadow Gauntlet",
+	4: "Sky Assassins",
 	5: "Night Watchtower",
 	6: "Silent Bamboo Grove",
 	7: "Moss Shrine Steps",
@@ -560,6 +561,8 @@ func _on_level_tile_pressed(level_id: int) -> void:
 		tree.change_scene_to_file(LEVEL_2_SCENE)
 	elif level_id == 3:
 		tree.change_scene_to_file(LEVEL_3_SCENE)
+	elif level_id == 4:
+		tree.change_scene_to_file(LEVEL_4_SCENE)
 
 
 func _on_back_pressed() -> void:
