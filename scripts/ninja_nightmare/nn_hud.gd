@@ -13,8 +13,9 @@ signal menu_requested
 signal arcade_requested
 
 @export var current_stage_id: int = 1
-const HIGHEST_IMPLEMENTED_STAGE: int = 2
+const HIGHEST_IMPLEMENTED_STAGE: int = 3
 const LEVEL_2_SCENE: String = "res://scenes/ninja_nightmare/nn_level_2.tscn"
+const LEVEL_3_SCENE: String = "res://scenes/ninja_nightmare/nn_level_3.tscn"
 
 @onready var top_bar_panel: PanelContainer = $TopBar
 @onready var health_label: Label = $TopBar/Margin/HBox/HealthBox/HealthLabel
@@ -478,7 +479,7 @@ func _on_revive_ad_pressed() -> void:
 	var target_token: int = current_session_token
 	var started := AdManager.show_rewarded_ad_for_revive(
 		func(): _on_revive_reward_granted(target_run_id, target_token),
-		_on_revive_ad_failed
+		func(reason: String): _on_revive_ad_failed(reason, target_run_id, target_token)
 	)
 	if not started:
 		get_tree().paused = false
@@ -493,7 +494,7 @@ func _on_revive_reward_granted(expected_run_id: int, expected_session_token: int
 		return
 	if expected_session_token != current_session_token:
 		return
-	if GameManager and not GameManager.can_revive_this_run():
+	if revives_used_in_run >= 1 or (GameManager and not GameManager.can_revive_this_run()):
 		get_tree().paused = false
 		_update_death_ad_status()
 		return
@@ -514,7 +515,11 @@ func _on_revive_reward_granted(expected_run_id: int, expected_session_token: int
 	rewarded_revive_requested.emit()
 
 
-func _on_revive_ad_failed(reason: String) -> void:
+func _on_revive_ad_failed(reason: String, expected_run_id: int = -1, expected_session_token: int = -1) -> void:
+	if expected_run_id != -1 and (not GameManager or GameManager.current_run_id != expected_run_id):
+		return
+	if expected_session_token != -1 and expected_session_token != current_session_token:
+		return
 	get_tree().paused = false
 	death_retry_btn.disabled = false
 	_update_death_ad_status()
@@ -597,7 +602,7 @@ func _on_next_stage_pressed() -> void:
 		victory_message_modal.visible = true
 		return
 
-	if next_stage == 2:
+	if next_stage == 2 or next_stage == 3:
 		var tree := get_tree()
 		if tree and tree.current_scene and ("TestRunner" in tree.current_scene.name):
 			return
@@ -606,7 +611,7 @@ func _on_next_stage_pressed() -> void:
 		hide_all_overlays()
 		if tree:
 			tree.paused = false
-			tree.change_scene_to_file(LEVEL_2_SCENE)
+			tree.change_scene_to_file(LEVEL_2_SCENE if next_stage == 2 else LEVEL_3_SCENE)
 
 
 func _on_victory_modal_ok_pressed() -> void:

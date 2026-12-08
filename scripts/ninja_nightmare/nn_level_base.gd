@@ -166,7 +166,7 @@ func _on_player_died() -> void:
 
 
 func _on_rewarded_revive_requested() -> void:
-	if not player:
+	if not player or player.is_alive:
 		return
 	_clear_active_projectiles()
 	_reset_hazards()
@@ -174,6 +174,8 @@ func _on_rewarded_revive_requested() -> void:
 	var rescue_pos: Vector2 = player.get_safe_rescue_position_near(player.last_death_position)
 	player.revive_near_death(rescue_pos, NinjaNightmarePlayer.REVIVE_INVULN_DURATION)
 	if hud:
+		hud.update_health(player.current_health, player.max_health)
+		hud.update_shurikens(player.shuriken_ammo, NinjaNightmarePlayer.INITIAL_SHURIKENS)
 		hud.update_targets(enemies_eliminated, total_enemies)
 
 

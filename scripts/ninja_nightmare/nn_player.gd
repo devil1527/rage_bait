@@ -442,12 +442,14 @@ func die() -> void:
 
 
 func revive_near_death(safe_position: Vector2 = Vector2.ZERO, invuln_seconds: float = REVIVE_INVULN_DURATION) -> void:
-	## Rewarded-ad revive rescue near death location with 3.0s invulnerability and preserved ammo.
+	## Rewarded-ad revive rescue near death location with full 10 Shurikens and 3.0s invulnerability.
 	var target_pos: Vector2 = safe_position
 	if target_pos == Vector2.ZERO:
 		target_pos = get_safe_rescue_position_near(last_death_position)
 	if target_pos != Vector2.ZERO:
 		global_position = target_pos
+	shuriken_ammo = INITIAL_SHURIKENS
+	shadow_burst_ammo = INITIAL_SHADOW_BURSTS if allow_shadow_burst else 0
 	_restore_living_state(invuln_seconds)
 
 

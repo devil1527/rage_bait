@@ -63,6 +63,9 @@ func run_all_tests() -> void:
 	await test_stage2_shadow_ambusher_states_and_face_vulnerability()
 	await test_stage2_ammunition_balance_10_shurikens_10_enemies()
 	await test_stage2_death_revive_full_retry_and_progression()
+	await test_rewarded_revive_shuriken_restoration_regression()
+	await test_stage3_lantern_district_platforming_and_enemy_bounds()
+	await test_stage3_ambushers_10_shurikens_out_of_ammo_and_progression()
 
 
 func test_save_manager_isolation_and_schema_v2() -> void:
@@ -160,10 +163,20 @@ func test_bullet_betrayal_matched_menus() -> void:
 	nn_menu._select_world_tab(1)
 	await get_tree().process_frame
 	assert_eq(nn_menu.back_button.text, "◀ WORLDS", "Selecting World 1 switches BackButton to ◀ WORLDS")
+	var btn_3 := nn_menu.get_level_button(3)
+	assert_true(btn_3 != null, "Stage 3 card created in World 1")
 	var btn2_title := (btn_2.get_child(0).get_child(1) as Label).text
 	assert_eq(btn2_title, "Broken Rooftops", "Stage 2 card displays approved title 'Broken Rooftops'")
+	var btn3_title := (btn_3.get_child(0).get_child(1) as Label).text
+	assert_eq(btn3_title, "Lantern District", "Stage 3 card displays approved title 'Lantern District'")
+	var orig_s3_high := SaveManager.nn_highest_unlocked_level
+	SaveManager.nn_highest_unlocked_level = 2
 	nn_menu._on_level_tile_pressed(3)
-	assert_true(nn_menu.message_modal.visible, "Pressing Stage 3 opens Planned modal without launching unbuilt stage")
+	assert_true(nn_menu.message_modal.visible and ("LOCKED" in nn_menu.modal_title.text), "Pressing Stage 3 when locked opens Locked modal cleanly")
+	nn_menu._on_modal_close()
+	SaveManager.nn_highest_unlocked_level = orig_s3_high
+	nn_menu._on_level_tile_pressed(4)
+	assert_true(nn_menu.message_modal.visible and ("PLANNED" in nn_menu.modal_title.text), "Pressing Stage 4 opens Planned modal without launching unbuilt stage")
 	nn_menu._on_back_pressed()
 	assert_eq(nn_menu.current_selected_world, 0, "BackButton from World 1 returns to All Worlds view first")
 	nn_menu.queue_free()
@@ -537,7 +550,8 @@ func test_death_no_checkpoints_rewarded_revive_and_full_retry() -> void:
 	assert_true(p.is_position_safe_for_rescue(p.global_position), "Rewarded revive rescues player onto validated safe roof anchor")
 	assert_true(p.is_invulnerable and p._invulnerability_timer >= 2.85 and p._invulnerability_timer <= 3.05,
 		"Rewarded revive grants ~3.0s invulnerability")
-	assert_eq(p.shuriken_ammo, 7, "Rewarded revive preserves run Shurikens")
+	assert_eq(p.shuriken_ammo, 10, "Rewarded revive restores Shurikens to 10")
+	assert_eq(hud.shuriken_label.text, "✦ SHURIKENS: 10/10", "HUD immediately displays 10/10 Shurikens after revive")
 	assert_eq(lvl.enemies_eliminated, 3, "Rewarded revive preserves eliminated enemies")
 	assert_true(not GameManager.can_revive_this_run(), "Rewarded revive limited strictly to 1 per run")
 
@@ -622,9 +636,9 @@ func test_reference_matched_pause_death_and_victory_overlays() -> void:
 	await _settle_frames(2)
 	assert_true(hud.victory_overlay.visible, "Defeating all 10 enemies & entering Torii Gate opens VictoryOverlay")
 	assert_eq(hud.victory_stars_label.text, "★ ★ ★", "VictoryOverlay displays clear 3-star rating badge")
-	hud.current_stage_id = 2
+	hud.current_stage_id = 3
 	hud.victory_next_stage_btn.pressed.emit()
-	assert_true(hud.victory_message_modal.visible, "NextStageBtn on Stage 2 opens Coin Hell-style In Progress modal for unbuilt Stage 3")
+	assert_true(hud.victory_message_modal.visible and ("STAGE 4 IN PROGRESS" in hud.victory_modal_title.text), "NextStageBtn on Stage 3 opens Coin Hell-style In Progress modal for unbuilt Stage 4")
 	hud.victory_modal_ok_btn.pressed.emit()
 	assert_true(not hud.victory_message_modal.visible, "Modal OkButton closes MessageModal cleanly")
 	hud.current_stage_id = 1
@@ -1148,7 +1162,8 @@ func test_stage2_death_revive_full_retry_and_progression() -> void:
 	AdManager.simulate_mock_reward()
 	await _settle_frames(3)
 	assert_true(p.is_alive and p.is_invulnerable and p._invulnerability_timer >= 2.85, "Stage 2 revive grants ~3.0s invulnerability")
-	assert_eq(p.shuriken_ammo, 6, "Stage 2 revive preserves remaining Shurikens")
+	assert_eq(p.shuriken_ammo, 10, "Stage 2 revive restores Shurikens to 10")
+	assert_eq(hud.shuriken_label.text, "✦ SHURIKENS: 10/10", "Stage 2 HUD immediately displays 10/10 Shurikens after revive")
 	assert_eq(lvl.enemies_eliminated, 2, "Stage 2 revive preserves eliminated targets")
 	assert_true(not GameManager.can_revive_this_run(), "Stage 2 revive restricted to 1 per run")
 	assert_eq(lvl.calculate_earned_stars(), 2, "Stage 2 revived completion caps stars at 2")
@@ -1175,9 +1190,10 @@ func test_stage2_death_revive_full_retry_and_progression() -> void:
 	assert_eq(SaveManager.completed_levels, orig_ch_comp, "Coin Hell progression completely isolated")
 	assert_eq(SaveManager.bb_completed_levels, orig_bb_comp, "Bullet Betrayal progression completely isolated")
 
+	assert_true(SaveManager.is_nn_level_unlocked(3), "Completing Stage 2 unlocks playable Stage 3 in SaveManager")
 	hud.victory_next_stage_btn.pressed.emit()
-	assert_true(hud.victory_message_modal.visible and ("STAGE 3 IN PROGRESS" in hud.victory_modal_title.text),
-		"NextStageBtn on Stage 2 Victory opens Stage 3 In Progress modal cleanly")
+	assert_true(not hud.victory_message_modal.visible,
+		"NextStageBtn on Stage 2 Victory proceeds cleanly to Stage 3 without In Progress blocker")
 
 	if AdManager:
 		AdManager.disable_mock_mode()
@@ -1188,3 +1204,439 @@ func test_stage2_death_revive_full_retry_and_progression() -> void:
 	lvl.queue_free()
 	await _settle_frames(4)
 
+
+func test_rewarded_revive_shuriken_restoration_regression() -> void:
+	print("\n--- TEST: Rewarded Revive Shuriken Restoration Regression (0, 1, 5 & 10 Remaining) ---")
+	if not AdManager:
+		return
+
+	# Cases 1-7: Verify Stage 2 rewarded revive restores strictly 10 Shurikens regardless of remaining ammo (10, 5, 1, 0),
+	# refreshes HUD immediately (including hiding Out-of-Ammo banner), preserves kills, and lets player throw right away.
+	var ammo_cases: Array[int] = [10, 5, 1, 0]
+	for starting_ammo in ammo_cases:
+		AdManager.enable_mock_mode(true)
+		var lvl: NinjaNightmareLevelBase = load("res://scenes/ninja_nightmare/nn_level_2.tscn").instantiate()
+		add_child(lvl)
+		await _settle_frames(4)
+
+		var p := lvl.player
+		var hud := lvl.hud
+		for e in lvl.enemies_container.get_children():
+			(e as NinjaEnemyBase)._peace_timer = 99.0
+
+		# Defeat 2 enemies cleanly so we verify rewarded revive preserves existing run kills (no accidental stage reset)
+		(lvl.enemies_container.get_node("EnemyPatrol_1") as NinjaEnemyBase).take_hit(1)
+		(lvl.enemies_container.get_node("EnemyThrower_1") as NinjaEnemyBase).take_hit(1)
+		await _settle_frames(2)
+
+		var throws_needed: int = 10 - starting_ammo
+		p.facing_direction = -1
+		p._update_facing()
+		for _s in range(throws_needed):
+			p._shuriken_timer = 0.0
+			_press_action("shoot")
+			await get_tree().physics_frame
+			_release_action("shoot")
+			await _settle_frames(1)
+		assert_eq(p.shuriken_ammo, starting_ammo, "Ammo depleted cleanly to %d before death" % starting_ammo)
+		if starting_ammo == 0:
+			assert_true(hud.out_of_ammo_banner != null and hud.out_of_ammo_banner.visible,
+				"Out-of-Ammo banner shows at 0 remaining before death")
+
+		# Kill player with remaining ammo count (10 / 5 / 1 / 0)
+		p.is_invulnerable = false
+		p.take_damage(1)
+		await get_tree().create_timer(0.45).timeout
+		assert_true(hud.death_overlay.visible, "DeathOverlay opens with %d Shurikens left" % starting_ammo)
+
+		# Complete rewarded ad
+		hud.death_revive_btn.pressed.emit()
+		AdManager.simulate_mock_reward()
+		await _settle_frames(2)
+
+		assert_true(p.is_alive and p.current_health == 1,
+			"Revive restores player alive when dying with %d Shurikens" % starting_ammo)
+		assert_eq(p.shuriken_ammo, 10,
+			"Revive restores Shuriken ammo to 10 (died with %d)" % starting_ammo)
+		assert_eq(hud.shuriken_label.text, "✦ SHURIKENS: 10/10",
+			"HUD immediately displays SHURIKENS: 10/10 after revive (died with %d)" % starting_ammo)
+		assert_true(hud.out_of_ammo_banner == null or not hud.out_of_ammo_banner.visible,
+			"Out-of-Ammo banner cleared immediately on revive (died with %d)" % starting_ammo)
+		assert_true(p.is_invulnerable and p._invulnerability_timer >= 2.85 and p._invulnerability_timer <= 3.05,
+			"Revive grants ~3.0s invulnerability (died with %d)" % starting_ammo)
+		assert_eq(lvl.enemies_eliminated, 2,
+			"Revive preserves defeated enemies without resetting stage (died with %d)" % starting_ammo)
+
+		# Confirm player can throw a Shuriken immediately post-revive
+		var tree := get_tree()
+		var prev_proj := tree.get_nodes_in_group("nn_player_projectiles").size() if tree else 0
+		_press_action("shoot")
+		await get_tree().physics_frame
+		_release_action("shoot")
+		await _settle_frames(2)
+		var post_proj := tree.get_nodes_in_group("nn_player_projectiles").size() if tree else 0
+		assert_eq(p.shuriken_ammo, 9,
+			"Player can throw Shuriken immediately after revive (died with %d -> 10 -> 9)" % starting_ammo)
+		assert_true(post_proj > prev_proj,
+			"Thrown Shuriken spawns active projectile after revive (died with %d)" % starting_ammo)
+
+		# Clear stray projectiles & run duplicate/2nd-revive checks on the 0-ammo case
+		if starting_ammo == 0:
+			# Case 10: Duplicate reward callback & duplicate revive signal strictly blocked
+			AdManager.simulate_mock_duplicate_reward_callback()
+			var stale_run := GameManager.current_run_id
+			var stale_tok := hud.current_session_token
+			p.shuriken_ammo = 4
+			hud._on_revive_reward_granted(stale_run, stale_tok)
+			await _settle_frames(2)
+			assert_eq(p.shuriken_ammo, 4, "Duplicate reward callback cannot grant extra refill on living player")
+			assert_eq(GameManager.revives_used_this_run, 1, "Duplicate callback does not double-count revive")
+
+			# Case 11: Second death -> second rewarded revive strictly rejected
+			p.is_invulnerable = false
+			p.take_damage(1)
+			await get_tree().create_timer(0.45).timeout
+			assert_true(not GameManager.can_revive_this_run(), "Second death rejects revive allowance (1/1 used)")
+			assert_true(hud.death_revive_btn.disabled, "Second death disables Rewarded Revive button")
+			p.shuriken_ammo = 0
+			hud._on_revive_ad_pressed()
+			hud._on_revive_reward_granted(GameManager.current_run_id, hud.current_session_token)
+			await _settle_frames(2)
+			assert_true(p.is_dead, "Second rewarded revive in same run strictly rejected")
+			assert_eq(p.shuriken_ammo, 0, "Rejected second revive does not restore ammo")
+
+			# Case 12: Full-stage retry resets ammo (10), enemies (0/10), and revive allowance (1/run)
+			hud.death_retry_btn.pressed.emit()
+			await _settle_frames(3)
+			assert_true(p.is_alive and p.shuriken_ammo == 10, "Full retry restores alive player with 10 Shurikens")
+			assert_eq(hud.shuriken_label.text, "✦ SHURIKENS: 10/10", "HUD displays 10/10 after full retry")
+			assert_eq(lvl.enemies_eliminated, 0, "Full retry resets enemy eliminations to 0/10")
+			assert_true(GameManager.can_revive_this_run(), "Full retry restores 1-per-run revive allowance")
+
+		lvl.queue_free()
+		await _settle_frames(4)
+
+	# Cases 8 & 9: Failed ad and Cancelled/dismissed ad preserve 0 ammo and do NOT consume revive allowance
+	AdManager.enable_mock_mode(true)
+	var fail_lvl: NinjaNightmareLevelBase = load("res://scenes/ninja_nightmare/nn_level_2.tscn").instantiate()
+	add_child(fail_lvl)
+	await _settle_frames(4)
+	var fp := fail_lvl.player
+	var fhud := fail_lvl.hud
+	for e in fail_lvl.enemies_container.get_children():
+		(e as NinjaEnemyBase)._peace_timer = 99.0
+	fp.shuriken_ammo = 0
+	fhud.update_shurikens(0, NinjaNightmarePlayer.INITIAL_SHURIKENS)
+	fp.is_invulnerable = false
+	fp.take_damage(1)
+	await get_tree().create_timer(0.45).timeout
+
+	# Case 8: Ad failure (network/show error)
+	fhud._on_revive_ad_pressed()
+	AdManager._on_plugin_rewarded_ad_failed_to_show({"message": "Ad display error"})
+	await _settle_frames(2)
+	assert_true(fp.is_dead and fp.shuriken_ammo == 0, "Failed ad does NOT revive or restore ammunition")
+	assert_true(GameManager.can_revive_this_run(), "Failed ad does NOT consume revive allowance")
+	assert_eq(fhud.revives_used_in_run, 0, "Failed ad keeps HUD revives_used_in_run at 0")
+
+	# Case 9: Ad cancelled/dismissed without reward completion
+	AdManager.set_mock_ad_available(true)
+	fhud._update_death_ad_status()
+	fhud._on_revive_ad_pressed()
+	AdManager.simulate_mock_dismiss_without_reward()
+	await _settle_frames(2)
+	assert_true(fp.is_dead and fp.shuriken_ammo == 0, "Cancelled ad does NOT revive or restore ammunition")
+	assert_true(GameManager.can_revive_this_run(), "Cancelled ad does NOT consume revive allowance")
+
+	# Case 10b: Stale callback from prior run cannot affect a subsequent run
+	var prior_run := GameManager.current_run_id
+	var prior_tok := fhud.current_session_token
+	fail_lvl.full_retry_level()
+	await _settle_frames(2)
+	fp.shuriken_ammo = 2
+	fp.is_invulnerable = false
+	fp.take_damage(1)
+	await get_tree().create_timer(0.45).timeout
+	fhud._on_revive_reward_granted(prior_run, prior_tok)
+	await _settle_frames(2)
+	assert_true(fp.is_dead and fp.shuriken_ammo == 2, "Stale reward callback from prior run rejected cleanly")
+
+	AdManager.disable_mock_mode()
+	fail_lvl.queue_free()
+	await _settle_frames(4)
+
+func test_stage3_lantern_district_platforming_and_enemy_bounds() -> void:
+	print("\n--- TEST: Stage 3 Lantern District Layout, Hard Double-Jumps & Zero Jumping/Falling Enemies ---")
+	var lvl: NinjaNightmareLevelBase = load("res://scenes/ninja_nightmare/nn_level_3.tscn").instantiate()
+	add_child(lvl)
+	await _settle_frames(5)
+
+	assert_eq(lvl.stage_id, 3, "Stage 3 sets stage_id == 3")
+	assert_eq(lvl.stage_title, "W1-3: LANTERN DISTRICT", "Stage 3 displays W1-3: LANTERN DISTRICT")
+	assert_true(not lvl.enemies_allow_rooftop_jumps, "Stage 3 strictly disables enemy rooftop jumping")
+	assert_true(lvl.get_node_or_null("Checkpoints") == null, "Stage 3 contains zero checkpoints")
+	assert_true(lvl.get_node_or_null("SkyLayer/MoonBackdrop") != null, "Stage 3 preserves moonlit night backdrop")
+	assert_true(lvl.get_node_or_null("ParallaxBackground/FarSkylineLayer") != null, "Stage 3 preserves distant castle skyline")
+	assert_true(lvl.get_node_or_null("ParallaxBackground/LanternAlleyLayer") != null, "Stage 3 adds Lantern District layered midground alley")
+	assert_eq(lvl.hud.touch_controls.get_child_count(), 4, "Stage 3 preserves 4-button touch controls")
+
+	var cp_count := 0
+	for child in lvl.find_children("*", "", true, false):
+		if child is NinjaCheckpoint:
+			cp_count += 1
+	assert_eq(cp_count, 0, "Zero NinjaCheckpoint instances exist anywhere in Stage 3")
+
+	# Confirm strictly 10 enemies, zero sword enemies, zero rooftop jumpers
+	var enemies := lvl.enemies_container.get_children()
+	assert_eq(enemies.size(), 10, "Stage 3 defines strictly 10 enemies")
+	var amb_count := 0
+	var ord_count := 0
+	for e in enemies:
+		var en := e as NinjaEnemyBase
+		assert_true(not en.jump_enabled, "Stage 3 enforces jump_enabled == false on %s" % en.name)
+		if en is NinjaEnemyAmbusher:
+			amb_count += 1
+		else:
+			ord_count += 1
+	assert_eq(amb_count, 5, "Stage 3 includes 5 Shadow Ambushers")
+	assert_eq(ord_count, 5, "Stage 3 includes 5 ordinary shuriken ninjas (2 Patrol, 3 Thrower)")
+
+	var p := lvl.player
+	p.is_invulnerable = true
+
+	# Stress-test Stage 3 enemies over 180 active engagement frames -> zero jumps, falls, or recovery teleports
+	for e in enemies:
+		(e as NinjaEnemyBase)._peace_timer = 0.2
+	var patrol_views: Array[float] = [160.0, 390.0, 880.0, 1400.0, 2260.0, 3440.0]
+	for x_view in patrol_views:
+		p.global_position = Vector2(x_view, 250.0)
+		await _settle_frames(30)
+	var all_stayed_put := true
+	for e in enemies:
+		var en := e as NinjaEnemyBase
+		if en.is_dead or not en.is_on_floor() or en.recovery_count > 0 or en._is_airborne_jump:
+			all_stayed_put = false
+	assert_true(all_stayed_put, "Across 180 active frames in Stage 3, ALL 10 enemies stay strictly on assigned roofs with 0 jumps & 0 falls")
+
+	for e in enemies:
+		(e as NinjaEnemyBase)._peace_timer = 999.0
+
+	# Challenge 1: Wall #1 (+132px climb onto Bldg2_WatchEave)
+	var s3_fail1 := await _simulate_jump_arc(p, Vector2(180.0, 389.0), false, 23, 6, 45, 65)
+	assert_true(not (p.is_on_floor() and s3_fail1.x >= 310.0 and s3_fail1.y <= 264.0), "Stage 3 Wall #1 unreachable on single jump (pos=%s)" % str(s3_fail1))
+	var s3_pass1 := await _simulate_jump_arc(p, Vector2(170.0, 389.0), true, 22, 6, 40, 94)
+	assert_true(p.is_on_floor() and s3_pass1.x >= 310.0 and s3_pass1.x <= 425.0 and s3_pass1.y <= 264.0, "Stage 3 Wall #1 double jump lands before SpikeTrap_1 (pos=%s)" % str(s3_pass1))
+
+	# Challenge 2: 70px Bridge_1 + 68px NarrowLanternStep
+	var s3_fail2 := await _simulate_jump_arc(p, Vector2(416.0, 257.0), false, 23, 6, 55, 70)
+	assert_true(not (p.is_on_floor() and s3_fail2.x >= 653.0 and s3_fail2.y <= 214.0), "Stage 3 Bridge_1 70px unreachable on single jump (pos=%s)" % str(s3_fail2))
+	var s3_pass2 := await _simulate_jump_arc(p, Vector2(412.0, 257.0), true, 23, 7, 56, 95)
+	assert_true(p.is_on_floor() and s3_pass2.x >= 653.0 and s3_pass2.x <= 723.0 and s3_pass2.y <= 214.0, "Stage 3 double jump sticks narrow 70px Bridge_1 (pos=%s)" % str(s3_pass2))
+
+	var s3_fail3 := await _simulate_jump_arc(p, Vector2(920.0, 281.0), false, 23, 6, 55, 70)
+	assert_true(not (p.is_on_floor() and s3_fail3.x >= 1144.0 and s3_fail3.y <= 242.0), "Stage 3 NarrowLanternStep 68px unreachable on single jump (pos=%s)" % str(s3_fail3))
+	var s3_pass3 := await _simulate_jump_arc(p, Vector2(924.0, 281.0), true, 23, 7, 56, 94)
+	assert_true(p.is_on_floor() and s3_pass3.x >= 1144.0 and s3_pass3.x <= 1212.0 and s3_pass3.y <= 242.0, "Stage 3 double jump sticks 68px NarrowLanternStep (pos=%s)" % str(s3_pass3))
+
+	# Challenge 3: Wall #2 UpperWatch -> 196px Bridge_2 -> Wall #3 BellPost
+	var s3_fail4 := await _simulate_jump_arc(p, Vector2(1432.0, 257.0), false, 22, 6, 48, 70)
+	assert_true(not (p.is_on_floor() and s3_fail4.x >= 1586.0 and s3_fail4.y <= 170.0), "Stage 3 Wall #2 unreachable on single jump (pos=%s)" % str(s3_fail4))
+	var s3_pass4 := await _simulate_jump_arc(p, Vector2(1420.0, 257.0), true, 22, 6, 48, 92)
+	assert_true(p.is_on_floor() and s3_pass4.x >= 1586.0 and s3_pass4.x <= 1670.0 and s3_pass4.y <= 170.0, "Stage 3 Wall #2 double jump lands safely before CoverWall_2 (pos=%s)" % str(s3_pass4))
+
+	var s3_fail5 := await _simulate_jump_arc(p, Vector2(1740.0, 163.0), false, 23, 6, 60, 75)
+	assert_true(not (p.is_on_floor() and s3_fail5.x >= 1972.0 and s3_fail5.y <= 164.0), "Stage 3 196px Bridge_2 chasm unreachable on single jump (pos=%s)" % str(s3_fail5))
+	var s3_pass5 := await _simulate_jump_arc(p, Vector2(1742.0, 163.0), true, 23, 7, 60, 96)
+	assert_true(p.is_on_floor() and s3_pass5.x >= 1972.0 and s3_pass5.x <= 2040.0 and s3_pass5.y <= 164.0, "Stage 3 double jump sticks narrow 68px Bridge_2 (pos=%s)" % str(s3_pass5))
+
+	var s3_fail6 := await _simulate_jump_arc(p, Vector2(2320.0, 281.0), false, 22, 6, 48, 70)
+	assert_true(not (p.is_on_floor() and s3_fail6.x >= 2506.0 and s3_fail6.y <= 160.0), "Stage 3 Wall #3 BellPost unreachable on single jump (pos=%s)" % str(s3_fail6))
+	var s3_pass6 := await _simulate_jump_arc(p, Vector2(2305.0, 281.0), true, 23, 6, 54, 94)
+	assert_true(p.is_on_floor() and s3_pass6.x >= 2506.0 and s3_pass6.x <= 2570.0 and s3_pass6.y <= 160.0, "Stage 3 Wall #3 BellPost double jump scales cleanly (pos=%s)" % str(s3_pass6))
+
+	# Challenge 4: Consecutive 212px Bridge_3 (66px) -> 70px WestBeam
+	var s3_fail7 := await _simulate_jump_arc(p, Vector2(2608.0, 153.0), false, 23, 6, 60, 75)
+	assert_true(not (p.is_on_floor() and s3_fail7.x >= 2854.0 and s3_fail7.y <= 174.0), "Stage 3 212px Bridge_3 canyon unreachable on single jump (pos=%s)" % str(s3_fail7))
+	var s3_pass7 := await _simulate_jump_arc(p, Vector2(2608.0, 153.0), true, 24, 7, 60, 96)
+	assert_true(p.is_on_floor() and s3_pass7.x >= 2854.0 and s3_pass7.x <= 2920.0 and s3_pass7.y <= 174.0, "Stage 3 double jump lands cleanly on 66px Bridge_3 (pos=%s)" % str(s3_pass7))
+
+	var s3_fail8 := await _simulate_jump_arc(p, Vector2(2886.0, 167.0), false, 23, 6, 55, 70)
+	assert_true(not (p.is_on_floor() and s3_fail8.x >= 3107.0 and s3_fail8.y <= 158.0), "Stage 3 consecutive 70px WestBeam unreachable on single jump (pos=%s)" % str(s3_fail8))
+	var s3_pass8 := await _simulate_jump_arc(p, Vector2(2886.0, 167.0), true, 23, 7, 56, 96)
+	assert_true(p.is_on_floor() and s3_pass8.x >= 3107.0 and s3_pass8.x <= 3177.0 and s3_pass8.y <= 158.0, "Stage 3 consecutive double jump lands on 70px WestBeam (pos=%s)" % str(s3_pass8))
+
+	# Challenge 5: Spire 72px -> TwinPillar Wall #4 -> Citadel Keep Finale
+	var s3_fail9 := await _simulate_jump_arc(p, Vector2(3536.0, 265.0), false, 23, 6, 55, 70)
+	assert_true(not (p.is_on_floor() and s3_fail9.x >= 3762.0 and s3_fail9.y <= 214.0), "Stage 3 72px Spire unreachable on single jump (pos=%s)" % str(s3_fail9))
+	var s3_pass9 := await _simulate_jump_arc(p, Vector2(3536.0, 265.0), true, 23, 7, 58, 96)
+	assert_true(p.is_on_floor() and s3_pass9.x >= 3762.0 and s3_pass9.x <= 3834.0 and s3_pass9.y <= 214.0, "Stage 3 double jump sticks 72px Spire (pos=%s)" % str(s3_pass9))
+
+	var s3_fail10 := await _simulate_jump_arc(p, Vector2(3794.0, 207.0), false, 22, 6, 48, 70)
+	assert_true(not (p.is_on_floor() and s3_fail10.x >= 3974.0 and s3_fail10.y <= 108.0), "Stage 3 TwinPillar Wall #4 unreachable on single jump (pos=%s)" % str(s3_fail10))
+	var s3_pass10 := await _simulate_jump_arc(p, Vector2(3788.0, 207.0), true, 22, 7, 52, 94)
+	assert_true(p.is_on_floor() and s3_pass10.x >= 3974.0 and s3_pass10.x <= 4072.0 and s3_pass10.y <= 108.0, "Stage 3 Wall #4 double jump lands safely before SpikeTrap_4 (pos=%s)" % str(s3_pass10))
+
+	var s3_pass11 := await _simulate_jump_arc(p, Vector2(4420.0, 215.0), false, 22, 5, 36, 65)
+	assert_true(p.is_on_floor() and s3_pass11.x >= 4540.0 and s3_pass11.x <= 4620.0 and s3_pass11.y <= 152.0, "Stage 3 final InnerLanternCitadel ascent succeeds (pos=%s)" % str(s3_pass11))
+
+	lvl.queue_free()
+	await _settle_frames(4)
+
+
+func test_stage3_ambushers_10_shurikens_out_of_ammo_and_progression() -> void:
+	print("\n--- TEST: Stage 3 Ambushers, 10 Shurikens, Out-of-Ammo, Revive Refill & Progression ---")
+	if AdManager:
+		AdManager.enable_mock_mode(true)
+
+	var orig_ch_high := SaveManager.highest_unlocked_level
+	var orig_ch_comp := SaveManager.completed_levels.duplicate()
+	var orig_ch_stars := SaveManager.stage_stars.duplicate()
+	var orig_bb_high := SaveManager.bb_highest_unlocked_level
+	var orig_bb_comp := SaveManager.bb_completed_levels.duplicate()
+	var orig_bb_stars := SaveManager.bb_stage_stars.duplicate()
+	var orig_nn_high := SaveManager.nn_highest_unlocked_level
+	var orig_nn_comp := SaveManager.nn_completed_levels.duplicate()
+	var orig_nn_stars := SaveManager.nn_stage_stars.duplicate()
+
+	SaveManager.nn_highest_unlocked_level = 1
+	SaveManager.nn_completed_levels.clear()
+	SaveManager.nn_stage_stars.clear()
+	assert_true(not SaveManager.is_nn_level_unlocked(3), "Stage 3 stays LOCKED before completing Stages 1 and 2")
+	SaveManager.complete_nn_level(1, 3)
+	assert_true(SaveManager.is_nn_level_unlocked(2) and not SaveManager.is_nn_level_unlocked(3), "Stage 3 remains LOCKED until Stage 2 completion")
+	SaveManager.complete_nn_level(2, 3)
+	assert_true(SaveManager.is_nn_level_unlocked(3), "Completing Stage 2 unlocks Stage 3 cleanly")
+	assert_true(SaveManager.is_nn_level_unlocked(1) and SaveManager.is_nn_level_unlocked(2), "Stages 1 and 2 remain unlocked and replayable")
+
+	var lvl: NinjaNightmareLevelBase = load("res://scenes/ninja_nightmare/nn_level_3.tscn").instantiate()
+	add_child(lvl)
+	await _settle_frames(5)
+
+	var p := lvl.player
+	var hud := lvl.hud
+	p.is_invulnerable = true
+	for e in lvl.enemies_container.get_children():
+		(e as NinjaEnemyBase)._peace_timer = 99.0
+
+	# 1. Strictly 10 Shurikens, 10 enemies, 0 ammo pickups, Shadow Burst disabled
+	assert_eq(lvl.total_enemies, 10, "Stage 3 has strictly 10 mandatory enemies")
+	assert_eq(p.shuriken_ammo, 10, "Stage 3 starts with strictly 10 Shurikens")
+	assert_true(not p.allow_shadow_burst and p.shadow_burst_ammo == 0, "Stage 3 keeps Shadow Burst disabled")
+	var pickup_nodes := 0
+	for n in lvl.find_children("*", "", true, false):
+		var nm := n.name.to_lower()
+		if "pickup" in nm or "ammo_box" in nm or "crate" in nm:
+			pickup_nodes += 1
+	assert_eq(pickup_nodes, 0, "Zero ammunition pickups exist anywhere in Stage 3")
+
+	# 2. Verify all 5 Stage 3 Shadow Ambushers (cover wall block + face-only 1-hit kill + narrow-perch / Jump-Shot)
+	var amb2 := lvl.enemies_container.get_node("EnemyAmbusher_2") as NinjaEnemyAmbusher
+	var amb5 := lvl.enemies_container.get_node("EnemyAmbusher_5") as NinjaEnemyAmbusher
+	assert_true(amb2.elevated_aim_enabled and amb5.elevated_aim_enabled,
+		"Stage 3 elevates Ambusher_2 and Ambusher_5 with downward overwatch aim")
+
+	var s3_amb_pairs: Array = [
+		["EnemyAmbusher_1", Vector2(1178.0, 235.0), false],
+		["EnemyAmbusher_2", Vector2(1612.0, 163.0), true],
+		["EnemyAmbusher_3", Vector2(3424.0, 265.0), true],
+		["EnemyAmbusher_4", Vector2(4308.0, 215.0), true],
+		["EnemyAmbusher_5", Vector2(4576.0, 145.0), true],
+	]
+	for pair_cfg in s3_amb_pairs:
+		var a_name: String = pair_cfg[0]
+		var fire_pos: Vector2 = pair_cfg[1]
+		var needs_jump_shot: bool = pair_cfg[2]
+		var amb := lvl.enemies_container.get_node(a_name) as NinjaEnemyAmbusher
+		amb.set_physics_process(false)
+		amb.advance_state_for_test(NinjaEnemyAmbusher.AmbusherState.ATTACKING if needs_jump_shot else NinjaEnemyAmbusher.AmbusherState.PEEKING, p)
+		amb.facing_direction = -1
+		amb._update_facing()
+		await _settle_frames(2)
+		if needs_jump_shot:
+			assert_true(await _verify_jumpshot_kills_ambusher(p, amb, fire_pos), "Stage 3 %s blocks flat shot on cover & dies in 1 Jump-Shot" % a_name)
+		else:
+			p.global_position = fire_pos
+			p.facing_direction = 1
+			p._update_facing()
+			p.shuriken_ammo = 10
+			p._shuriken_timer = 0.0
+			_press_action("shoot")
+			await get_tree().physics_frame
+			_release_action("shoot")
+			for _f in range(36):
+				await get_tree().physics_frame
+				if amb.is_dead:
+					break
+			assert_true(amb.is_dead and p.shuriken_ammo == 9, "Stage 3 %s exposed face killed cleanly in 1 shuriken from narrow perch" % a_name)
+
+	# 3. Full Retry resets all 10 enemies (including Ambushers to HIDDEN) and 10 Shurikens cleanly
+	lvl.full_retry_level()
+	await _settle_frames(3)
+	assert_eq(lvl.enemies_eliminated, 0, "Stage 3 full retry resets all 10 targets")
+	assert_eq(p.shuriken_ammo, 10, "Stage 3 full retry restores 10 Shurikens")
+	for e in lvl.enemies_container.get_children():
+		(e as NinjaEnemyBase)._peace_timer = 99.0
+
+	# 4. Deplete all 10 Shurikens while enemies remain -> Out-of-Ammo warning -> Die -> Rewarded Revive restores 10 Shurikens & caps 2 stars
+	(lvl.enemies_container.get_node("EnemyPatrol_1") as NinjaEnemyBase).take_hit(1)
+	await _settle_frames(2)
+	p.global_position = Vector2(64.0, 389.0)
+	p.facing_direction = -1
+	p._update_facing()
+	for _i in range(10):
+		p._shuriken_timer = 0.0
+		_press_action("shoot")
+		await get_tree().physics_frame
+		_release_action("shoot")
+		await _settle_frames(1)
+	assert_eq(p.shuriken_ammo, 0, "Stage 3 ammo reaches 0 cleanly")
+	assert_true(hud.out_of_ammo_banner != null and hud.out_of_ammo_banner.visible, "Stage 3 Out-of-Ammo warning shows at 0 Shurikens with targets alive")
+
+	p.is_invulnerable = false
+	p.take_damage(1)
+	await get_tree().create_timer(0.45).timeout
+	assert_true(hud.death_overlay.visible, "Stage 3 DeathOverlay opens with 0 checkpoints")
+
+	hud.death_revive_btn.pressed.emit()
+	AdManager.simulate_mock_reward()
+	await _settle_frames(2)
+	assert_true(p.is_alive and p.is_invulnerable and p._invulnerability_timer >= 2.85, "Stage 3 revive grants ~3.0s shield")
+	assert_eq(p.shuriken_ammo, 10, "Stage 3 rewarded revive restores strictly 10 Shurikens from 0")
+	assert_eq(hud.shuriken_label.text, "✦ SHURIKENS: 10/10", "Stage 3 HUD refreshes immediately to SHURIKENS: 10/10")
+	assert_true(not hud.out_of_ammo_banner.visible, "Stage 3 Out-of-Ammo banner hides immediately after revive")
+	assert_eq(lvl.enemies_eliminated, 1, "Stage 3 revive preserves prior 1/10 elimination")
+	assert_true(not GameManager.can_revive_this_run(), "Stage 3 revive restricted to 1 per run")
+	assert_eq(lvl.calculate_earned_stars(), 2, "Stage 3 revived completion caps stars at 2")
+
+	# 5. Fresh Full Retry -> Complete Stage 3 cleanly without death or revive -> 3 stars + Stage 4 planned/locked modal
+	lvl.full_retry_level()
+	await _settle_frames(3)
+	assert_eq(lvl.calculate_earned_stars(), 3, "Stage 3 full retry restores 3-star eligibility")
+	for child in lvl.enemies_container.get_children():
+		(child as NinjaEnemyBase).take_hit(1)
+	await _settle_frames(2)
+	assert_true(not hud.out_of_ammo_banner.visible and lvl.extraction_gate.is_unlocked, "Stage 3 ExtractionGate unlocks strictly at 10/10 eliminated")
+	lvl.extraction_gate._on_body_entered(p)
+	await _settle_frames(2)
+	assert_true(hud.victory_overlay.visible, "Stage 3 VictoryOverlay opens on ExtractionGate touch")
+	assert_eq(SaveManager.get_nn_level_stars(3), 3, "Stage 3 deathless completion awards and saves 3 stars")
+	assert_true(SaveManager.is_nn_level_completed(3), "Stage 3 recorded completed in SaveManager")
+	assert_eq(SaveManager.highest_unlocked_level, orig_ch_high, "Coin Hell highest unlocked untouched")
+	assert_eq(SaveManager.completed_levels, orig_ch_comp, "Coin Hell completed untouched")
+	assert_eq(SaveManager.stage_stars, orig_ch_stars, "Coin Hell stars untouched")
+	assert_eq(SaveManager.bb_highest_unlocked_level, orig_bb_high, "Bullet Betrayal highest unlocked untouched")
+	assert_eq(SaveManager.bb_completed_levels, orig_bb_comp, "Bullet Betrayal completed untouched")
+	assert_eq(SaveManager.bb_stage_stars, orig_bb_stars, "Bullet Betrayal stars untouched")
+
+	hud.victory_next_stage_btn.pressed.emit()
+	assert_true(hud.victory_message_modal.visible and ("STAGE 4 IN PROGRESS" in hud.victory_modal_title.text),
+		"NextStageBtn on Stage 3 Victory opens Stage 4 In Progress modal cleanly")
+
+	if AdManager:
+		AdManager.disable_mock_mode()
+	SaveManager.nn_highest_unlocked_level = orig_nn_high
+	SaveManager.nn_completed_levels.assign(orig_nn_comp)
+	SaveManager.nn_stage_stars = orig_nn_stars
+	SaveManager.save_data()
+	lvl.queue_free()
+	await _settle_frames(4)

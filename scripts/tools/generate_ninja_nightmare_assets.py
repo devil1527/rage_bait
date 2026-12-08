@@ -670,11 +670,137 @@ def create_stage2_broken_rooftops_assets() -> None:
 	pw.save(SPRITES_DIR / "nn_wall_parapet.png")
 
 
+def create_stage3_lantern_district_assets() -> None:
+	# 1. Large Hanging Chochin Paper Lantern (26x48) — warm glowing amber district signature
+	lh = Image.new("RGBA", (26, 48), (0, 0, 0, 0))
+	dlh = ImageDraw.Draw(lh)
+	# Subtle outer warm aura
+	dlh.ellipse([0, 9, 25, 42], fill=(255, 164, 58, 42))
+	# Suspension rope & iron top ring
+	dlh.line([(13, 0), (13, 8)], fill=(42, 46, 68, 255), width=2)
+	dlh.rectangle([7, 7, 19, 11], fill=(24, 28, 44, 255), outline=(10, 12, 20, 255))
+	# Ribbed paper body (warm gold -> deep orange rim)
+	dlh.ellipse([3, 10, 23, 36], fill=(248, 136, 44, 255), outline=(62, 24, 16, 255))
+	dlh.ellipse([5, 12, 21, 34], fill=(255, 196, 86, 255))
+	dlh.ellipse([8, 15, 18, 30], fill=(255, 240, 178, 255))
+	for ry in (15, 20, 25, 30):
+		dlh.line([(5, ry), (21, ry)], fill=(120, 44, 24, 185), width=1)
+	# Bottom iron cap & crimson silk tassel
+	dlh.rectangle([8, 34, 18, 38], fill=(24, 28, 44, 255), outline=(10, 12, 20, 255))
+	dlh.line([(13, 38), (13, 46)], fill=(214, 44, 64, 255), width=2)
+	dlh.line([(11, 40), (11, 45)], fill=(168, 28, 48, 255), width=1)
+	dlh.line([(15, 40), (15, 45)], fill=(168, 28, 48, 255), width=1)
+	lh.save(SPRITES_DIR / "nn_lantern_hanging_large.png")
+
+	# 2. Supernatural Crimson Shrine Lantern (22x42) — marks ambusher zones & dangerous alleys
+	lc = Image.new("RGBA", (22, 42), (0, 0, 0, 0))
+	dlc = ImageDraw.Draw(lc)
+	dlc.ellipse([0, 8, 21, 36], fill=(255, 56, 84, 44))
+	dlc.line([(11, 0), (11, 7)], fill=(42, 46, 68, 255), width=2)
+	dlc.rectangle([6, 6, 16, 9], fill=(22, 24, 38, 255), outline=(10, 10, 18, 255))
+	dlc.ellipse([3, 9, 19, 32], fill=(210, 38, 68, 255), outline=(48, 10, 20, 255))
+	dlc.ellipse([5, 11, 17, 29], fill=(255, 86, 112, 255))
+	dlc.ellipse([8, 14, 14, 25], fill=(255, 194, 204, 255))
+	for ry in (14, 19, 24):
+		dlc.line([(4, ry), (18, ry)], fill=(90, 14, 32, 190), width=1)
+	dlc.rectangle([7, 30, 15, 34], fill=(22, 24, 38, 255), outline=(10, 10, 18, 255))
+	dlc.line([(11, 34), (11, 41)], fill=(255, 78, 104, 255), width=2)
+	lc.save(SPRITES_DIR / "nn_lantern_crimson.png")
+
+	# 3. Suspended Wooden Festival Bridge Deck (64x24 tileable)
+	bd = Image.new("RGBA", (64, 24), (0, 0, 0, 0))
+	dbd = ImageDraw.Draw(bd)
+	# Top lacquer handrail trim + dark plank deck (collision top cleanly at y=0..4)
+	dbd.rectangle([0, 0, 63, 4], fill=(158, 42, 48, 255), outline=(28, 10, 16, 255))
+	dbd.line([(0, 0), (63, 0)], fill=(255, 198, 128, 255))
+	dbd.rectangle([0, 4, 63, 14], fill=(78, 46, 36, 255), outline=(18, 12, 16, 255))
+	for px in range(0, 64, 16):
+		dbd.line([(px, 5), (px, 13)], fill=(38, 22, 18, 255), width=1)
+		dbd.rectangle([px + 2, 14, px + 13, 21], fill=(56, 34, 28, 255), outline=(20, 12, 14, 255))
+		dbd.rectangle([px + 5, 5, px + 10, 8], fill=(182, 54, 58, 255))
+	dbd.line([(0, 14), (63, 14)], fill=(196, 134, 68, 255))
+	bd.save(SPRITES_DIR / "nn_bridge_deck.png")
+
+	# 4. Lantern District Machiya / Teahouse Facade (64x64 tileable)
+	sf = Image.new("RGBA", (64, 64), (24, 22, 38, 255))
+	dsf = ImageDraw.Draw(sf)
+	# Cedar lattice & warm amber shoji glow windows
+	for rx in (0, 32):
+		dsf.rectangle([rx + 4, 8, rx + 27, 29], fill=(228, 152, 62, 235), outline=(18, 14, 22, 255))
+		dsf.rectangle([rx + 6, 10, rx + 25, 27], fill=(252, 198, 108, 215))
+		for gx in range(rx + 10, rx + 25, 6):
+			dsf.line([(gx, 9), (gx, 28)], fill=(54, 34, 24, 255), width=1)
+		dsf.line([(rx + 5, 18), (rx + 26, 18)], fill=(54, 34, 24, 255), width=1)
+		# Lower floor slatted dark shutters + glowing crimson banner strip
+		dsf.rectangle([rx + 5, 36, rx + 26, 57], fill=(38, 30, 44, 255), outline=(14, 12, 20, 255))
+		for bx in range(rx + 8, rx + 25, 4):
+			dsf.line([(bx, 37), (bx, 56)], fill=(62, 46, 48, 255), width=1)
+		dsf.rectangle([rx + 12, 41, rx + 19, 51], fill=(196, 48, 64, 235))
+	# Vertical & horizontal heavy dark timber columns
+	for tx in (0, 31, 63):
+		dsf.line([(tx, 0), (tx, 63)], fill=(12, 10, 18, 255), width=2)
+	dsf.rectangle([0, 0, 63, 4], fill=(42, 32, 38, 255))
+	dsf.rectangle([0, 31, 63, 35], fill=(48, 34, 38, 255))
+	sf.save(SPRITES_DIR / "nn_lantern_shop_facade.png")
+
+	# 5. Lantern-Lit Lacquered Ornate Kawara Roof (64x28 tileable)
+	lr = Image.new("RGBA", (64, 28), (0, 0, 0, 0))
+	dlr = ImageDraw.Draw(lr)
+	dlr.rectangle([0, 3, 63, 21], fill=(26, 26, 48, 255), outline=(10, 10, 20, 255))
+	dlr.rectangle([0, 0, 63, 4], fill=(72, 68, 104, 255))
+	dlr.line([(0, 0), (63, 0)], fill=(255, 208, 138, 255))
+	dlr.line([(0, 1), (63, 1)], fill=(176, 132, 92, 255))
+	for x in range(0, 64, 16):
+		dlr.arc([x, 2, x + 15, 11], start=0, end=180, fill=(14, 14, 26, 255), width=2)
+		dlr.line([(x + 8, 4), (x + 8, 19)], fill=(16, 16, 28, 255))
+		dlr.ellipse([x + 3, 14, x + 13, 22], fill=(138, 42, 48, 255), outline=(22, 10, 16, 255))
+		dlr.point((x + 8, 18), fill=(255, 214, 120, 255))
+		dlr.rectangle([x + 4, 22, x + 12, 27], fill=(82, 52, 40, 255), outline=(20, 12, 14, 255))
+	dlr.line([(0, 21), (63, 21)], fill=(122, 74, 52, 255))
+	lr.save(SPRITES_DIR / "nn_lantern_rooftop_tile.png")
+
+	# 6. Lantern District Layered Midground Silhouette + Strung Lantern Alleys (480x260 tileable)
+	am = Image.new("RGBA", (480, 260), (0, 0, 0, 0))
+	dam = ImageDraw.Draw(am)
+	d_wall = (16, 18, 42, 240)
+	m_wall = (24, 26, 56, 244)
+	r_trim = (44, 54, 92, 248)
+	shops = [
+		(4, 108, 96),
+		(102, 72, 104),
+		(210, 124, 88),
+		(302, 64, 108),
+		(404, 102, 74),
+	]
+	for hx, hy, hw in shops:
+		dam.rectangle([hx + 6, hy + 14, hx + hw - 6, 259], fill=d_wall)
+		dam.polygon([(hx, hy + 14), (hx + hw // 2, hy), (hx + hw, hy + 14), (hx + hw - 4, hy + 20), (hx + 4, hy + 20)], fill=m_wall, outline=r_trim)
+		# Warm glowing lattice shop windows
+		for wy in range(hy + 32, 232, 34):
+			for wx in range(hx + 16, hx + hw - 24, 26):
+				dam.rectangle([wx, wy, wx + 12, wy + 16], fill=(238, 162, 68, 148))
+				dam.line([(wx + 6, wy), (wx + 6, wy + 16)], fill=d_wall, width=1)
+	# Overhead lantern strings connecting district buildings across dark alleyways
+	strings = [(60, 132, 136, 114), (186, 126, 248, 144), (274, 144, 340, 108), (388, 112, 438, 130)]
+	for x1, y1, x2, y2 in strings:
+		dam.line([(x1, y1), (x2, y2)], fill=(18, 22, 44, 220), width=1)
+		for idx, t in enumerate([0.25, 0.5, 0.75]):
+			lx = int(x1 + (x2 - x1) * t)
+			ly = int(y1 + (y2 - y1) * t + (4 if idx == 1 else 2))
+			col = (255, 186, 72, 215) if idx != 1 else (238, 74, 88, 210)
+			dam.ellipse([lx - 4, ly, lx + 4, ly + 10], fill=col)
+			dam.ellipse([lx - 2, ly + 2, lx + 2, ly + 8], fill=(255, 240, 188, 225) if idx != 1 else (255, 168, 178, 225))
+	am.save(SPRITES_DIR / "nn_lantern_alley_mid.png")
+
+
 if __name__ == "__main__":
 	import sys
 	if "--stage2-only" in sys.argv:
 		create_stage2_broken_rooftops_assets()
 		print("Ninja Nightmare Stage 2 assets generated cleanly.")
+	elif "--stage3-only" in sys.argv:
+		create_stage3_lantern_district_assets()
+		print("Ninja Nightmare Stage 3 Lantern District assets generated cleanly.")
 	else:
 		create_touch_buttons()
 		create_ninja_player()
@@ -682,4 +808,5 @@ if __name__ == "__main__":
 		create_enemies()
 		create_environment_and_props()
 		create_stage2_broken_rooftops_assets()
-		print("Ninja Nightmare Stage 1 & Stage 2 assets generated cleanly.")
+		create_stage3_lantern_district_assets()
+		print("Ninja Nightmare Stage 1, Stage 2 & Stage 3 assets generated cleanly.")
