@@ -11,7 +11,8 @@ const LEVEL_2_SCENE: String = "res://scenes/ninja_nightmare/nn_level_2.tscn"
 const LEVEL_3_SCENE: String = "res://scenes/ninja_nightmare/nn_level_3.tscn"
 const LEVEL_4_SCENE: String = "res://scenes/ninja_nightmare/nn_level_4.tscn"
 const LEVEL_5_SCENE: String = "res://scenes/ninja_nightmare/nn_level_5.tscn"
-const HIGHEST_IMPLEMENTED_STAGE: int = 5
+const LEVEL_6_SCENE: String = "res://scenes/ninja_nightmare/nn_level_6.tscn"
+const HIGHEST_IMPLEMENTED_STAGE: int = 6
 const TOTAL_STAGES: int = 20
 const ARCADE_MAIN_MENU: String = "res://scenes/ui/main_menu.tscn"
 
@@ -85,7 +86,7 @@ const STAGE_NAMES: Dictionary = {
 	3: "Lantern District",
 	4: "Sky Assassins",
 	5: "Shadow Gauntlet",
-	6: "Silent Bamboo Grove",
+	6: "Bamboo Crossing",
 	7: "Moss Shrine Steps",
 	8: "Torii Ravine",
 	9: "Rainy Courtyards",
@@ -126,11 +127,11 @@ func _init_styles() -> void:
 	_style_w1_avail_normal = _create_card_style(Color(0.055, 0.09, 0.19, 0.96), Color(0.32, 0.92, 1.0, 1.0), 2, Color(0.25, 0.84, 1.0, 0.45), 8)
 	_style_w1_avail_hover = _create_card_style(Color(0.08, 0.14, 0.27, 0.98), Color(0.62, 0.97, 1.0, 1.0), 3, Color(0.35, 0.92, 1.0, 0.7), 12)
 
-	# World 2: Bamboo Shrine (Jade / Amber)
-	_style_w2_comp_normal = _create_card_style(Color(0.05, 0.13, 0.14, 0.96), Color(0.28, 0.92, 0.56, 1.0), 2, Color(0.2, 0.85, 0.5, 0.4), 8)
-	_style_w2_comp_hover = _create_card_style(Color(0.08, 0.18, 0.19, 0.98), Color(0.45, 1.0, 0.7, 1.0), 2, Color(0.3, 0.95, 0.6, 0.65), 12)
-	_style_w2_avail_normal = _create_card_style(Color(0.06, 0.11, 0.15, 0.96), Color(1.0, 0.84, 0.28, 1.0), 2, Color(1.0, 0.8, 0.2, 0.45), 8)
-	_style_w2_avail_hover = _create_card_style(Color(0.09, 0.15, 0.20, 0.98), Color(1.0, 0.94, 0.45, 1.0), 3, Color(1.0, 0.86, 0.3, 0.7), 12)
+	# World 2: Bamboo Shrine (Jade / Emerald Mist)
+	_style_w2_comp_normal = _create_card_style(Color(0.05, 0.14, 0.13, 0.96), Color(0.28, 0.92, 0.56, 1.0), 2, Color(0.2, 0.85, 0.5, 0.4), 8)
+	_style_w2_comp_hover = _create_card_style(Color(0.08, 0.20, 0.18, 0.98), Color(0.45, 1.0, 0.7, 1.0), 2, Color(0.3, 0.95, 0.6, 0.65), 12)
+	_style_w2_avail_normal = _create_card_style(Color(0.04, 0.12, 0.11, 0.96), Color(0.32, 0.94, 0.58, 1.0), 2, Color(0.24, 0.88, 0.50, 0.45), 8)
+	_style_w2_avail_hover = _create_card_style(Color(0.07, 0.18, 0.16, 0.98), Color(0.56, 1.0, 0.74, 1.0), 3, Color(0.36, 0.96, 0.62, 0.72), 12)
 
 	# World 3: Mist Fortress (Violet-indigo)
 	_style_w3_comp_normal = _create_card_style(Color(0.09, 0.08, 0.19, 0.96), Color(0.70, 0.65, 0.98, 1.0), 2, Color(0.65, 0.55, 0.9, 0.4), 8)
@@ -491,21 +492,25 @@ func _refresh_tile_states() -> void:
 		elif is_unlocked:
 			var sb_norm: StyleBoxFlat = _style_w1_avail_normal
 			var sb_hov: StyleBoxFlat = _style_w1_avail_hover
+			var avail_num_col: Color = Color(0.32, 0.94, 1.0)
 			match world_id:
 				2:
 					sb_norm = _style_w2_avail_normal
 					sb_hov = _style_w2_avail_hover
+					avail_num_col = Color(0.38, 0.96, 0.64)
 				3:
 					sb_norm = _style_w3_avail_normal
 					sb_hov = _style_w3_avail_hover
+					avail_num_col = Color(0.76, 0.72, 1.0)
 				4:
 					sb_norm = _style_w4_avail_normal
 					sb_hov = _style_w4_avail_hover
+					avail_num_col = Color(1.0, 0.56, 0.64)
 
 			btn.add_theme_stylebox_override("normal", sb_norm)
 			btn.add_theme_stylebox_override("hover", sb_hov)
 			btn.add_theme_stylebox_override("focus", sb_hov)
-			num_label.add_theme_color_override("font_color", Color(0.32, 0.94, 1.0))
+			num_label.add_theme_color_override("font_color", avail_num_col)
 			name_label.add_theme_color_override("font_color", Color(0.94, 0.97, 1.0))
 			state_label.text = "AVAILABLE"
 			state_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.25))
@@ -566,6 +571,8 @@ func _on_level_tile_pressed(level_id: int) -> void:
 		tree.change_scene_to_file(LEVEL_4_SCENE)
 	elif level_id == 5:
 		tree.change_scene_to_file(LEVEL_5_SCENE)
+	elif level_id == 6:
+		tree.change_scene_to_file(LEVEL_6_SCENE)
 
 
 func _on_back_pressed() -> void:

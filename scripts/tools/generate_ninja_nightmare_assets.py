@@ -1027,6 +1027,297 @@ def create_stage5_shadow_gauntlet_assets() -> None:
 		cp.save(SPRITES_DIR / f"nn_collapsing_{c_mode}.png")
 
 
+def _draw_swift_ninja_frame(mode: str) -> Image.Image:
+	"""28x34 World 2 Swift Ninja (Emerald-Jade fast ground shinobi, zero swords)."""
+	img = Image.new("RGBA", (28, 34), (0, 0, 0, 0))
+	d = ImageDraw.Draw(img)
+	outline = (8, 14, 14, 255)
+	cloak = (22, 68, 56, 255)
+	armor = (30, 98, 76, 255)
+	trim = (56, 224, 138, 255)
+	trim_hi = (158, 255, 206, 255)
+	eye_glow = (128, 255, 192, 255) if mode != "windup" else (255, 224, 96, 255)
+
+	lean_x = 2 if mode in ("run_1", "run_2", "dash") else 0
+	lean_y = 1 if mode in ("run_1", "dash") else 0
+
+	# Swept windswept double jade headband tails
+	tail_dy = -1 if mode == "run_1" else (1 if mode == "run_2" else 0)
+	d.line([(10 + lean_x, 7 + lean_y), (2, 5 + tail_dy)], fill=trim, width=2)
+	d.line([(9 + lean_x, 9 + lean_y), (1, 10 + tail_dy)], fill=trim_hi, width=1)
+	if mode == "dash":
+		d.line([(7, 15), (0, 15)], fill=(56, 224, 138, 165), width=2)
+		d.line([(8, 20), (1, 20)], fill=(158, 255, 206, 150), width=1)
+
+	# Agile hooded head
+	d.rectangle([10 + lean_x, 5 + lean_y, 20 + lean_x, 12 + lean_y], fill=cloak, outline=outline)
+	d.rectangle([10 + lean_x, 6 + lean_y, 20 + lean_x, 7 + lean_y], fill=trim)
+	d.rectangle([15 + lean_x, 8 + lean_y, 19 + lean_x, 10 + lean_y], fill=(16, 20, 22, 255))
+	d.point((17 + lean_x, 9 + lean_y), fill=eye_glow)
+	d.point((18 + lean_x, 9 + lean_y), fill=eye_glow)
+
+	# Lean sprinter torso & jade sash
+	d.rectangle([9 + lean_x, 13 + lean_y, 19 + lean_x, 22 + lean_y], fill=armor, outline=outline)
+	d.rectangle([9 + lean_x, 19 + lean_y, 19 + lean_x, 21 + lean_y], fill=trim)
+
+	# Throwing arm (extended golden star windup or poised low sprint arm)
+	if mode == "windup":
+		d.rectangle([16, 9, 22, 13], fill=cloak, outline=outline)
+		d.ellipse([21, 6, 27, 12], fill=(255, 114, 72, 255), outline=(255, 232, 146, 255))
+		d.point((24, 9), fill=(255, 252, 220, 255))
+	else:
+		d.rectangle([17 + lean_x, 14 + lean_y, 21 + lean_x, 17 + lean_y], fill=cloak, outline=outline)
+		d.rectangle([19 + lean_x, 15 + lean_y, 21 + lean_x, 16 + lean_y], fill=trim_hi)
+
+	# Fast stride legs
+	if mode == "run_1":
+		d.rectangle([7 + lean_x, 23, 12 + lean_x, 31], fill=cloak, outline=outline)
+		d.rectangle([16 + lean_x, 22, 21 + lean_x, 28], fill=armor, outline=outline)
+		d.rectangle([6 + lean_x, 30, 11 + lean_x, 33], fill=trim)
+	elif mode == "run_2":
+		d.rectangle([10 + lean_x, 22, 15 + lean_x, 28], fill=armor, outline=outline)
+		d.rectangle([15 + lean_x, 23, 20 + lean_x, 32], fill=cloak, outline=outline)
+		d.rectangle([16 + lean_x, 30, 21 + lean_x, 33], fill=trim)
+	elif mode == "dash":
+		d.rectangle([6 + lean_x, 24, 13 + lean_x, 30], fill=cloak, outline=outline)
+		d.rectangle([15 + lean_x, 22, 22 + lean_x, 28], fill=armor, outline=outline)
+		d.rectangle([17 + lean_x, 27, 22 + lean_x, 30], fill=trim_hi)
+	else:
+		d.rectangle([9, 23, 13, 31], fill=cloak, outline=outline)
+		d.rectangle([15, 23, 19, 31], fill=cloak, outline=outline)
+		d.rectangle([8, 31, 13, 33], fill=trim)
+		d.rectangle([15, 31, 19, 33], fill=trim)
+
+	return img
+
+
+def create_stage6_bamboo_crossing_assets() -> None:
+	# 1. Swift Ninja sprites (28x34)
+	for mode in ("idle", "run_1", "run_2", "dash", "windup"):
+		_draw_swift_ninja_frame(mode).save(SPRITES_DIR / f"nn_enemy_swift_{mode}.png")
+
+	# 2. World 2 Bamboo Forest Night Sky Backdrop (960x540) — deep teal-indigo canopy night + filtered moonbeams
+	bg = Image.new("RGBA", (960, 540), (7, 16, 26, 255))
+	dbg = ImageDraw.Draw(bg)
+	for y in range(540):
+		t = y / 539.0
+		r = int(8 + 10 * t)
+		g = int(18 + 30 * t)
+		b = int(30 + 24 * t)
+		dbg.line([(0, y), (959, y)], fill=(r, g, b, 255))
+	# Alpha-composited glow halo, diagonal bamboo moonbeams & horizon mist
+	ov = Image.new("RGBA", (960, 540), (0, 0, 0, 0))
+	dov = ImageDraw.Draw(ov)
+	dov.ellipse([660, 42, 816, 198], fill=(154, 226, 216, 32))
+	for bx in (120, 320, 520, 740):
+		dov.polygon([(bx, 0), (bx + 42, 0), (bx - 90, 539), (bx - 138, 539)], fill=(120, 214, 196, 18))
+	for my in range(360, 540):
+		mt = (my - 360) / 179.0
+		alpha = int(52 * mt)
+		dov.line([(0, my), (959, my)], fill=(64, 146, 128, alpha))
+	bg = Image.alpha_composite(bg, ov)
+	dbg = ImageDraw.Draw(bg)
+	dbg.ellipse([688, 70, 788, 170], fill=(218, 248, 240, 255))
+	dbg.ellipse([706, 86, 728, 108], fill=(182, 224, 216, 255))
+	for sx, sy in [(72, 62), (188, 94), (276, 48), (412, 78), (546, 44), (866, 98), (924, 52)]:
+		dbg.rectangle([sx, sy, sx + 1, sy + 1], fill=(216, 250, 240, 255))
+	bg.save(SPRITES_DIR / "nn_bamboo_sky_bg.png")
+
+	# 3. Far Bamboo Mountain Ridge & Ancient Mountain Shrine Silhouette (960x300)
+	far = Image.new("RGBA", (960, 300), (0, 0, 0, 0))
+	df = ImageDraw.Draw(far)
+	df.polygon(
+		[(0, 300), (0, 208), (120, 166), (255, 206), (390, 152), (520, 198), (660, 146), (795, 194), (915, 164), (960, 186), (960, 300)],
+		fill=(11, 28, 36, 232),
+	)
+	# Distant Japanese shrine roof gable at x=255 and pagoda spire at x=660
+	sx = 255
+	df.rectangle([sx - 34, 174, sx + 34, 214], fill=(14, 34, 42, 242))
+	df.polygon([(sx - 48, 174), (sx, 146), (sx + 48, 174), (sx + 40, 180), (sx - 40, 180)], fill=(20, 46, 54, 245))
+	df.rectangle([sx - 4, 186, sx + 4, 198], fill=(240, 176, 82, 160))
+	px = 660
+	for tier, w in enumerate([58, 46, 34]):
+		ry = 166 - tier * 24
+		df.rectangle([px - w // 3, ry + 8, px + w // 3, ry + 24], fill=(14, 34, 42, 242))
+		df.polygon([(px - w // 2, ry + 8), (px, ry), (px + w // 2, ry + 8)], fill=(20, 46, 54, 245))
+	# Clustered organic misty bamboo grove silhouettes (clear around distant shrine roofs)
+	far_clusters = [
+		(22, 92, 4), (30, 74, 5), (54, 110, 4), (92, 86, 5), (104, 102, 3),
+		(164, 96, 4), (176, 82, 5), (344, 78, 5), (356, 98, 4), (410, 88, 5),
+		(472, 102, 4), (484, 76, 5), (538, 92, 4), (582, 84, 5), (728, 94, 4),
+		(740, 74, 5), (792, 104, 4), (846, 84, 5), (860, 98, 4), (912, 88, 5),
+	]
+	for bx, h_top, bw in far_clusters:
+		df.rectangle([bx, h_top, bx + bw, 299], fill=(14, 38, 44, 178))
+		for ny in range(h_top + 16, 292, 26):
+			df.line([(bx, ny), (bx + bw, ny)], fill=(26, 64, 62, 185))
+			if (ny + bx) % 52 < 24:
+				df.polygon([(bx + bw, ny), (bx + bw + 10, ny - 4), (bx + bw + 6, ny + 2)], fill=(18, 46, 50, 165))
+	far.save(SPRITES_DIR / "nn_bamboo_far.png")
+
+	# 4. Midground Layered Tall Bamboo Forest & Shrine Spirit Mist (480x280)
+	mid = Image.new("RGBA", (480, 280), (0, 0, 0, 0))
+	dm = ImageDraw.Draw(mid)
+	stalks = [
+		(18, 10, 8, (16, 48, 44, 232), (28, 76, 66, 235)),
+		(46, 0, 11, (20, 62, 52, 240), (38, 102, 82, 240)),
+		(96, 18, 7, (14, 42, 40, 225), (26, 70, 62, 230)),
+		(146, 0, 10, (18, 56, 48, 238), (34, 94, 76, 238)),
+		(198, 26, 8, (15, 45, 42, 228), (28, 76, 66, 232)),
+		(254, 0, 12, (22, 68, 56, 242), (42, 112, 88, 242)),
+		(308, 14, 8, (16, 48, 44, 230), (28, 80, 68, 232)),
+		(356, 0, 10, (19, 58, 50, 238), (36, 98, 78, 238)),
+		(404, 22, 8, (15, 45, 42, 226), (26, 74, 64, 230)),
+		(446, 0, 11, (21, 64, 54, 240), (38, 104, 82, 240)),
+	]
+	for sx, sy, w, body_c, hi_c in stalks:
+		dm.rectangle([sx, sy, sx + w, 279], fill=body_c)
+		dm.rectangle([sx + 1, sy, sx + max(2, w // 3), 279], fill=hi_c)
+		for ny in range(sy + 18, 276, 26):
+			dm.rectangle([sx - 1, ny, sx + w + 1, ny + 2], fill=(10, 28, 28, 240))
+			dm.line([(sx, ny - 1), (sx + w, ny - 1)], fill=(72, 152, 116, 195))
+			# Crisp bamboo leaf fronds branching smoothly
+			if (ny + sx) % 52 < 26:
+				dm.polygon([(sx + w, ny), (sx + w + 18, ny - 6), (sx + w + 12, ny + 2)], fill=hi_c)
+				dm.polygon([(sx + w, ny + 2), (sx + w + 14, ny + 8), (sx + w + 8, ny + 10)], fill=body_c)
+			else:
+				dm.polygon([(sx, ny), (sx - 18, ny - 5), (sx - 11, ny + 3)], fill=hi_c)
+	# Distant glowing torii accent & warm paper spirit dots in the bamboo grove
+	dm.rectangle([216, 212, 220, 279], fill=(118, 30, 44, 175))
+	dm.rectangle([240, 212, 244, 279], fill=(118, 30, 44, 175))
+	dm.rectangle([210, 210, 250, 214], fill=(138, 34, 48, 185))
+	for fx, fy in [(72, 198), (176, 148), (332, 172), (424, 126)]:
+		dm.ellipse([fx, fy, fx + 3, fy + 3], fill=(154, 255, 192, 165))
+	mid.save(SPRITES_DIR / "nn_bamboo_mid.png")
+
+	# 5. Walkable Bamboo Bundled Platform Tile (64x28 — top surface at y=0)
+	bp = Image.new("RGBA", (64, 28), (0, 0, 0, 0))
+	dbp = ImageDraw.Draw(bp)
+	dbp.rectangle([0, 2, 63, 21], fill=(24, 62, 48, 255), outline=(10, 20, 18, 255))
+	dbp.rectangle([0, 0, 63, 4], fill=(58, 154, 102, 255))
+	dbp.line([(0, 0), (63, 0)], fill=(152, 248, 192, 255))
+	dbp.line([(0, 1), (63, 1)], fill=(92, 204, 140, 255))
+	# Horizontal split bamboo poles + rope bindings + underside cedar girder
+	for pole_y in (6, 12, 17):
+		dbp.rectangle([0, pole_y, 63, pole_y + 4], fill=(38, 102, 72, 255), outline=(14, 30, 24, 255))
+		dbp.line([(0, pole_y), (63, pole_y)], fill=(74, 164, 114, 240))
+	for rx in (12, 32, 52):
+		dbp.rectangle([rx - 2, 1, rx + 2, 22], fill=(64, 44, 34, 255), outline=(18, 12, 12, 255))
+		dbp.line([(rx - 1, 2), (rx - 1, 20)], fill=(156, 114, 78, 220))
+	dbp.rectangle([0, 22, 63, 27], fill=(56, 38, 30, 255), outline=(18, 12, 12, 255))
+	bp.save(SPRITES_DIR / "nn_bamboo_platform_tile.png")
+
+	# 6. Suspended Bamboo & Cedar Shrine Walkway Bridge (64x22 — top at y=0)
+	bb = Image.new("RGBA", (64, 22), (0, 0, 0, 0))
+	dbb = ImageDraw.Draw(bb)
+	dbb.rectangle([0, 2, 63, 15], fill=(68, 46, 34, 255), outline=(16, 12, 14, 255))
+	dbb.rectangle([0, 0, 63, 3], fill=(92, 178, 122, 255))
+	dbb.line([(0, 0), (63, 0)], fill=(166, 250, 202, 255))
+	for px in range(0, 64, 16):
+		dbb.rectangle([px + 1, 3, px + 14, 14], fill=(44, 112, 78, 255), outline=(16, 28, 24, 255))
+		dbb.rectangle([px + 6, 15, px + 10, 21], fill=(54, 34, 26, 255))
+	dbb.line([(0, 15), (63, 15)], fill=(134, 92, 64, 255))
+	bb.save(SPRITES_DIR / "nn_bamboo_bridge.png")
+
+	# 7. Shrine Dark Cedar & Moss Stone Building Facade (128x160 tileable)
+	sf = Image.new("RGBA", (128, 160), (14, 22, 28, 255))
+	dsf = ImageDraw.Draw(sf)
+	for py in range(0, 160, 80):
+		dsf.rectangle([0, py, 127, py + 6], fill=(66, 40, 34, 255))
+		dsf.rectangle([0, py, 8, py + 79], fill=(58, 34, 30, 255))
+		dsf.rectangle([119, py, 127, py + 79], fill=(58, 34, 30, 255))
+		# Recessed vertical bamboo lattice + warm amber shrine paper panel in center
+		dsf.rectangle([12, py + 12, 115, py + 72], fill=(18, 34, 36, 255), outline=(10, 16, 18, 255))
+		for vx in range(18, 114, 10):
+			dsf.line([(vx, py + 14), (vx, py + 70)], fill=(28, 60, 52, 235), width=2)
+		# Single subtle warm shrine lantern alcove on each section
+		ax = 46 if py == 0 else 52
+		dsf.rectangle([ax, py + 22, ax + 34, py + 56], fill=(154, 104, 48, 215), outline=(42, 28, 24, 255))
+		dsf.rectangle([ax + 6, py + 28, ax + 28, py + 50], fill=(208, 148, 72, 225))
+		dsf.line([(ax + 17, py + 22), (ax + 17, py + 56)], fill=(48, 30, 26, 255), width=2)
+		dsf.rectangle([10, py + 64, 117, py + 76], fill=(32, 46, 48, 255))  # mossy stone trim base
+	sf.save(SPRITES_DIR / "nn_shrine_timber_facade.png")
+
+	# 8. Shrine Vermilion-Lacquered Eave Corner Cap (28x32)
+	sec = Image.new("RGBA", (28, 32), (0, 0, 0, 0))
+	dsec = ImageDraw.Draw(sec)
+	dsec.polygon([(1, 4), (27, 0), (27, 22), (9, 22), (1, 10)], fill=(38, 68, 58, 255), outline=(10, 20, 18, 255))
+	dsec.line([(1, 4), (13, 2), (27, 0)], fill=(156, 248, 198, 255), width=2)
+	dsec.polygon([(0, 0), (9, 0), (8, 10), (1, 10)], fill=(188, 44, 58, 255), outline=(36, 12, 16, 255))
+	dsec.rectangle([10, 22, 27, 28], fill=(66, 40, 32, 255), outline=(22, 12, 12, 255))
+	sec.save(SPRITES_DIR / "nn_shrine_eave_cap.png")
+
+	# 9. Ancient Mossy Stone & Banded Bamboo Vertical Retaining Wall (32x64 tileable)
+	bpw = Image.new("RGBA", (32, 64), (16, 30, 32, 255))
+	dbpw = ImageDraw.Draw(bpw)
+	for sy in range(0, 64, 16):
+		dbpw.rectangle([1, sy + 1, 30, sy + 14], fill=(30, 54, 54, 255), outline=(12, 18, 22, 255))
+		dbpw.line([(2, sy + 2), (29, sy + 2)], fill=(76, 146, 116, 215))
+		dbpw.rectangle([4, sy + 11, 16, sy + 14], fill=(42, 92, 68, 195))  # moss strip
+	dbpw.line([(0, 0), (0, 63)], fill=(130, 224, 176, 200))
+	dbpw.line([(31, 0), (31, 63)], fill=(130, 224, 176, 200))
+	bpw.save(SPRITES_DIR / "nn_bamboo_pillar_tall.png")
+
+	# 10. Bamboo Cover Barricade for Shadow Ambushers (26x26)
+	bc = Image.new("RGBA", (26, 26), (0, 0, 0, 0))
+	dbc = ImageDraw.Draw(bc)
+	for bx in (2, 8, 14, 20):
+		dbc.rectangle([bx, 1, bx + 5, 25], fill=(42, 120, 82, 255), outline=(10, 22, 18, 255))
+		dbc.line([(bx + 1, 2), (bx + 1, 24)], fill=(104, 208, 142, 255))
+		dbc.line([(bx, 10), (bx + 5, 10)], fill=(16, 40, 32, 255))
+		dbc.line([(bx, 19), (bx + 5, 19)], fill=(16, 40, 32, 255))
+	# Diagonal rope & crimson shrine talisman band
+	dbc.rectangle([1, 6, 24, 9], fill=(166, 122, 74, 255), outline=(36, 22, 14, 255))
+	dbc.rectangle([1, 17, 24, 20], fill=(166, 122, 74, 255), outline=(36, 22, 14, 255))
+	dbc.rectangle([10, 10, 15, 16], fill=(214, 48, 72, 255), outline=(32, 12, 18, 255))
+	bc.save(SPRITES_DIR / "nn_bamboo_cover_wall.png")
+
+	# 11. Decorative Bamboo Grove Background Stalk Prop (28x160 tileable vertically)
+	bs = Image.new("RGBA", (28, 160), (0, 0, 0, 0))
+	dbs = ImageDraw.Draw(bs)
+	dbs.rectangle([10, 0, 17, 159], fill=(28, 86, 62, 255), outline=(10, 26, 22, 255))
+	dbs.rectangle([11, 0, 13, 159], fill=(64, 158, 112, 240))
+	for ny in range(18, 158, 32):
+		dbs.rectangle([9, ny, 18, ny + 2], fill=(14, 38, 32, 255))
+		dbs.line([(10, ny - 1), (17, ny - 1)], fill=(116, 214, 156, 235))
+		if (ny // 32) % 2 == 0:
+			dbs.polygon([(18, ny), (27, ny - 8), (24, ny + 2)], fill=(48, 136, 94, 235))
+			dbs.polygon([(18, ny + 2), (26, ny + 6), (22, ny + 10)], fill=(34, 98, 70, 225))
+		else:
+			dbs.polygon([(10, ny), (1, ny - 7), (4, ny + 3)], fill=(48, 136, 94, 235))
+	bs.save(SPRITES_DIR / "nn_bamboo_stalk_prop.png")
+
+	# 12. Traditional Carved Stone Toro Shrine Lantern (28x44)
+	sl = Image.new("RGBA", (28, 44), (0, 0, 0, 0))
+	dsl = ImageDraw.Draw(sl)
+	dsl.rectangle([6, 38, 21, 43], fill=(48, 62, 66, 255), outline=(14, 20, 24, 255))
+	dsl.rectangle([10, 25, 17, 38], fill=(56, 72, 76, 255), outline=(14, 20, 24, 255))
+	dsl.rectangle([6, 22, 21, 25], fill=(68, 88, 90, 255), outline=(14, 20, 24, 255))
+	dsl.rectangle([8, 11, 19, 22], fill=(44, 58, 62, 255), outline=(14, 20, 24, 255))
+	dsl.rectangle([10, 13, 17, 20], fill=(255, 198, 82, 255))
+	dsl.rectangle([12, 15, 15, 18], fill=(255, 246, 188, 255))
+	dsl.polygon([(2, 11), (14, 2), (25, 11)], fill=(66, 86, 88, 255), outline=(14, 20, 24, 255))
+	dsl.rectangle([12, 0, 15, 3], fill=(92, 128, 122, 255))
+	# Subtle moss accent on stone cap
+	dsl.line([(5, 9), (11, 4)], fill=(66, 146, 98, 235), width=2)
+	sl.save(SPRITES_DIR / "nn_stone_lantern.png")
+
+	# 13. Ornamental Shrine Torii Gate Background Prop (96x84)
+	tb = Image.new("RGBA", (96, 84), (0, 0, 0, 0))
+	dtb = ImageDraw.Draw(tb)
+	shrine_red = (156, 34, 48, 232)
+	shrine_hi = (212, 58, 72, 240)
+	dtb.rectangle([18, 18, 26, 83], fill=shrine_red, outline=(28, 10, 14, 255))
+	dtb.rectangle([70, 18, 78, 83], fill=shrine_red, outline=(28, 10, 14, 255))
+	dtb.rectangle([14, 74, 30, 83], fill=(28, 32, 42, 255))
+	dtb.rectangle([66, 74, 82, 83], fill=(28, 32, 42, 255))
+	dtb.rectangle([12, 28, 84, 34], fill=shrine_red, outline=(28, 10, 14, 255))
+	dtb.rectangle([44, 16, 52, 29], fill=(224, 182, 76, 255), outline=(28, 16, 12, 255))
+	dtb.polygon([(2, 8), (48, 2), (94, 8), (88, 16), (8, 16)], fill=(28, 34, 48, 255), outline=(136, 224, 186, 230))
+	dtb.rectangle([10, 15, 86, 19], fill=shrine_hi)
+	tb.save(SPRITES_DIR / "nn_shrine_torii_bg.png")
+
+
 if __name__ == "__main__":
 	import sys
 	if "--stage2-only" in sys.argv:
@@ -1041,6 +1332,9 @@ if __name__ == "__main__":
 	elif "--stage5-only" in sys.argv:
 		create_stage5_shadow_gauntlet_assets()
 		print("Ninja Nightmare Stage 5 Shadow Gauntlet assets generated cleanly.")
+	elif "--stage6-only" in sys.argv:
+		create_stage6_bamboo_crossing_assets()
+		print("Ninja Nightmare Stage 6 Bamboo Crossing assets generated cleanly.")
 	else:
 		create_touch_buttons()
 		create_ninja_player()
@@ -1051,4 +1345,5 @@ if __name__ == "__main__":
 		create_stage3_lantern_district_assets()
 		create_stage4_sky_assassins_assets()
 		create_stage5_shadow_gauntlet_assets()
-		print("Ninja Nightmare Stage 1–5 assets generated cleanly.")
+		create_stage6_bamboo_crossing_assets()
+		print("Ninja Nightmare Stage 1–6 assets generated cleanly.")

@@ -70,6 +70,8 @@ func run_all_tests() -> void:
 	await test_stage4_mixed_encounters_ammo_revive_and_progression()
 	await test_stage5_shadow_gauntlet_swinging_flying_and_traps()
 	await test_stage5_ambushers_10_shurikens_revive_retry_and_progression()
+	await test_stage6_bamboo_crossing_swift_ninja_and_coordinated_combat()
+	await test_stage6_ammunition_revive_retry_stars_and_world2_progression()
 
 
 func test_save_manager_isolation_and_schema_v2() -> void:
@@ -181,6 +183,12 @@ func test_bullet_betrayal_matched_menus() -> void:
 	assert_true(btn_5 != null, "Stage 5 card created in World 1")
 	var btn5_title := (btn_5.get_child(0).get_child(1) as Label).text
 	assert_eq(btn5_title, "Shadow Gauntlet", "Stage 5 card displays approved title 'Shadow Gauntlet'")
+	nn_menu._select_world_tab(2)
+	await get_tree().process_frame
+	var btn_6 := nn_menu.get_level_button(6)
+	assert_true(btn_6 != null, "Stage 6 card created in World 2")
+	var btn6_title := (btn_6.get_child(0).get_child(1) as Label).text
+	assert_eq(btn6_title, "Bamboo Crossing", "Stage 6 card displays approved title 'Bamboo Crossing'")
 	var orig_s3_high := SaveManager.nn_highest_unlocked_level
 	SaveManager.nn_highest_unlocked_level = 2
 	nn_menu._on_level_tile_pressed(3)
@@ -194,11 +202,15 @@ func test_bullet_betrayal_matched_menus() -> void:
 	nn_menu._on_level_tile_pressed(5)
 	assert_true(nn_menu.message_modal.visible and ("LOCKED" in nn_menu.modal_title.text), "Pressing Stage 5 when locked opens Locked modal cleanly")
 	nn_menu._on_modal_close()
-	SaveManager.nn_highest_unlocked_level = orig_s3_high
+	SaveManager.nn_highest_unlocked_level = 5
 	nn_menu._on_level_tile_pressed(6)
-	assert_true(nn_menu.message_modal.visible and ("PLANNED" in nn_menu.modal_title.text), "Pressing Stage 6 opens Planned modal without launching unbuilt stage")
+	assert_true(nn_menu.message_modal.visible and ("LOCKED" in nn_menu.modal_title.text), "Pressing Stage 6 when locked opens Locked modal cleanly")
+	nn_menu._on_modal_close()
+	SaveManager.nn_highest_unlocked_level = orig_s3_high
+	nn_menu._on_level_tile_pressed(7)
+	assert_true(nn_menu.message_modal.visible and ("PLANNED" in nn_menu.modal_title.text), "Pressing Stage 7 opens Planned modal without launching unbuilt stage")
 	nn_menu._on_back_pressed()
-	assert_eq(nn_menu.current_selected_world, 0, "BackButton from World 1 returns to All Worlds view first")
+	assert_eq(nn_menu.current_selected_world, 0, "BackButton from World 2 returns to All Worlds view first")
 	nn_menu.queue_free()
 	await get_tree().process_frame
 
@@ -656,9 +668,9 @@ func test_reference_matched_pause_death_and_victory_overlays() -> void:
 	await _settle_frames(2)
 	assert_true(hud.victory_overlay.visible, "Defeating all 10 enemies & entering Torii Gate opens VictoryOverlay")
 	assert_eq(hud.victory_stars_label.text, "★ ★ ★", "VictoryOverlay displays clear 3-star rating badge")
-	hud.current_stage_id = 5
+	hud.current_stage_id = 6
 	hud.victory_next_stage_btn.pressed.emit()
-	assert_true(hud.victory_message_modal.visible and ("STAGE 6 IN PROGRESS" in hud.victory_modal_title.text), "NextStageBtn on Stage 5 opens Coin Hell-style In Progress modal for unbuilt Stage 6")
+	assert_true(hud.victory_message_modal.visible and ("STAGE 7 IN PROGRESS" in hud.victory_modal_title.text), "NextStageBtn on Stage 6 opens Coin Hell-style In Progress modal for unbuilt Stage 7")
 	hud.victory_modal_ok_btn.pressed.emit()
 	assert_true(not hud.victory_message_modal.visible, "Modal OkButton closes MessageModal cleanly")
 	hud.current_stage_id = 1
@@ -2333,10 +2345,311 @@ func test_stage5_ambushers_10_shurikens_revive_retry_and_progression() -> void:
 	assert_true(SaveManager.is_nn_level_completed(5), "Stage 5 recorded completed cleanly in SaveManager")
 	assert_eq(SaveManager.completed_levels, orig_ch_comp, "Coin Hell progression completely isolated")
 	assert_eq(SaveManager.bb_completed_levels, orig_bb_comp, "Bullet Betrayal progression completely isolated")
+	assert_true(SaveManager.is_nn_level_unlocked(6), "Stage 5 completion unlocks Stage 6 cleanly")
+	assert_true(not SaveManager.is_nn_level_unlocked(7), "Stages 7-20 stay locked after Stage 5 completion")
+
+	if AdManager:
+		AdManager.disable_mock_mode()
+	SaveManager.nn_highest_unlocked_level = orig_nn_high
+	SaveManager.nn_completed_levels.assign(orig_nn_comp)
+	SaveManager.nn_stage_stars = orig_nn_stars
+	SaveManager.save_data()
+	lvl.queue_free()
+	await _settle_frames(4)
+
+
+func test_stage6_bamboo_crossing_swift_ninja_and_coordinated_combat() -> void:
+	print("\n--- TEST: Stage 6 Bamboo Crossing (World 2) — Swift Ninjas, Coordinated Attacks & Platforming ---")
+	var lvl: NinjaNightmareLevelBase = load("res://scenes/ninja_nightmare/nn_level_6.tscn").instantiate()
+	add_child(lvl)
+	await _settle_frames(5)
+
+	assert_eq(lvl.stage_id, 6, "Stage 6 sets stage_id == 6")
+	assert_eq(lvl.stage_title, "W2-1: BAMBOO CROSSING", "Stage 6 displays W2-1: BAMBOO CROSSING")
+	assert_true(not lvl.enemies_allow_rooftop_jumps, "Stage 6 forbids enemies jumping between bamboo platforms")
+	assert_true(lvl.get_node_or_null("Checkpoints") == null, "Stage 6 contains zero checkpoints")
+	assert_eq(lvl.hud.touch_controls.get_child_count(), 4, "Stage 6 preserves strictly 4 touch buttons")
+
+	# Verify distinct World 2 Bamboo Forest & Shrine visual architecture
+	assert_true(lvl.get_node_or_null("SkyLayer/BambooSkyBackdrop") != null, "Stage 6 renders dedicated World 2 bamboo night sky backdrop")
+	assert_true(lvl.get_node_or_null("ParallaxBackground/FarGroveLayer") != null, "Stage 6 renders far misty bamboo & mountain shrine ridge")
+	assert_true(lvl.get_node_or_null("ParallaxBackground/MidForestLayer") != null, "Stage 6 renders midground tall bamboo forest parallax")
+	assert_true(lvl.get_node_or_null("ShrineSupportsAndBamboo/ToriiProp_Start") != null and lvl.get_node_or_null("ShrineSupportsAndBamboo/ToroLantern_1") != null,
+		"Stage 6 includes Japanese Torii archway & stone Toro shrine lanterns")
+
+	# Strictly 10 enemies: 4 Swift Ninjas + 3 Shadow Ambushers + 3 Flying Ninjas
+	var enemies := lvl.enemies_container.get_children()
+	assert_eq(enemies.size(), 10, "Stage 6 defines strictly 10 enemies")
+	var swift_list: Array[NinjaEnemySwift] = []
+	var amb_list: Array[NinjaEnemyAmbusher] = []
+	var fly_list: Array[NinjaEnemyFlying] = []
+	for e in enemies:
+		var en := e as NinjaEnemyBase
+		assert_true(not en.jump_enabled, "Stage 6 disables platform jumping on %s" % en.name)
+		if en is NinjaEnemySwift:
+			swift_list.append(en)
+		elif en is NinjaEnemyAmbusher:
+			amb_list.append(en)
+		elif en is NinjaEnemyFlying:
+			fly_list.append(en)
+	assert_eq(swift_list.size(), 4, "Stage 6 includes strictly 4 Swift Ninjas")
+	assert_eq(amb_list.size(), 3, "Stage 6 includes strictly 3 Shadow Ambushers")
+	assert_eq(fly_list.size(), 3, "Stage 6 includes strictly 3 Flying Ninjas")
+
+	var p := lvl.player
+	p.is_invulnerable = true
+
+	# 1. Swift Ninja fast patrol, bounded movement (no falling off platforms), telegraph & shuriken throw, 1-hit kill
+	var sw1 := swift_list[0]
+	assert_true(sw1.patrol_speed >= 140.0, "Swift Ninja moves notably faster than World 1 Patrol (speed=%.1f)" % sw1.patrol_speed)
+	var min_x := 99999.0
+	var max_x := -99999.0
+	var sw_bounds := sw1.get_patrol_bounds_x()
+	var stayed_on_platform := true
+	var spawn_y := sw1.global_position.y
+	for _t in range(120):
+		await get_tree().physics_frame
+		min_x = minf(min_x, sw1.global_position.x)
+		max_x = maxf(max_x, sw1.global_position.x)
+		if absf(sw1.global_position.y - spawn_y) > 3.0 or sw1.global_position.x < sw_bounds.x - 10.0 or sw1.global_position.x > sw_bounds.y + 10.0:
+			stayed_on_platform = false
+	assert_true(stayed_on_platform and max_x - min_x > 75.0,
+		"Swift Ninja patrols smoothly at speed without falling off edges or exceeding bounds (%.1f..%.1f)" % [min_x, max_x])
+
+	# Verify telegraph + NinjaEnemyShuriken attack + post-attack reposition + 1-hit Shuriken defeat
+	for e in enemies:
+		(e as NinjaEnemyBase)._peace_timer = 99.0
+	sw1._peace_timer = 0.0
+	sw1._throw_cooldown_timer = 0.05
+	p.global_position = Vector2(490.0, 325.0)
+	var saw_swift_windup := false
+	var saw_swift_proj := false
+	var saw_reposition := false
+	for _f in range(75):
+		await get_tree().physics_frame
+		if sw1._is_throw_winding_up and sw1.alert_icon and sw1.alert_icon.visible:
+			saw_swift_windup = true
+		if sw1._reposition_timer > 0.0:
+			saw_reposition = true
+		for proj in get_tree().get_nodes_in_group("nn_enemy_projectiles"):
+			if is_instance_valid(proj):
+				saw_swift_proj = (proj is NinjaEnemyShuriken)
+				proj.queue_free()
+	assert_true(saw_swift_windup and saw_swift_proj and saw_reposition,
+		"Swift Ninja shows readable '!' telegraph, throws NinjaEnemyShuriken (zero swords), and repositions after throwing")
+
+	sw1._peace_timer = 99.0
+	p.global_position = Vector2(sw1.global_position.x - 95.0, 325.0)
+	p.facing_direction = 1
+	p._update_facing()
+	p.velocity = Vector2.ZERO
+	p._shuriken_timer = 0.0
+	await _settle_frames(2)
+	_press_action("shoot")
+	await _settle_frames(1)
+	_release_action("shoot")
+	for _k in range(25):
+		await get_tree().physics_frame
+		if sw1.is_dead:
+			break
+	assert_true(sw1.is_dead, "One accurate horizontal Shuriken defeats Swift Ninja cleanly")
+
+	# 2. Coordinated Encounter Pair Separations & Non-Overlapping Hitboxes
+	var sw2 := lvl.enemies_container.get_node("EnemySwift_2") as NinjaEnemySwift
+	var ef2 := lvl.enemies_container.get_node("EnemyFlying_2") as NinjaEnemyFlying
+	assert_true(sw2.global_position.distance_to(ef2.global_position) >= 85.0,
+		"Coordinated Swift + Flying pair keeps clean hitbox separation (d=%.1f)" % sw2.global_position.distance_to(ef2.global_position))
+	var sw3 := lvl.enemies_container.get_node("EnemySwift_3") as NinjaEnemySwift
+	var amb2 := lvl.enemies_container.get_node("EnemyAmbusher_2") as NinjaEnemyAmbusher
+	assert_true(sw3.get_patrol_bounds_x().y < amb2.global_position.x - 40.0,
+		"Coordinated Swift + Ambusher encounter prevents hitbox overlap cleanly")
+
+	# Defeat Flying_2 with airborne throw & Swift_2 individually cleanly
+	ef2._peace_timer = 99.0
+	sw2._peace_timer = 99.0
+	p.set_physics_process(false)
+	p.global_position = Vector2(ef2.global_position.x - 56.0, ef2.global_position.y + 3.0)
+	p.facing_direction = 1
+	p._update_facing()
+	p.velocity = Vector2.ZERO
+	p.set_physics_process(true)
+	p._shuriken_timer = 0.0
+	_press_action("shoot")
+	await _settle_frames(1)
+	_release_action("shoot")
+	for _w in range(25):
+		await get_tree().physics_frame
+		if ef2.is_dead:
+			break
+	assert_true(ef2.is_dead and not sw2.is_dead, "Airborne Shuriken defeats coordinated Flying Ninja cleanly without overlapping Swift Ninja")
+
+	# 3. Double-Jump Platforming Reachability on Stage 6 Crossings
+	var s6_f1 := await _simulate_jump_arc(p, Vector2(198.0, 383.0), false, 20, 6, 55, 75)
+	assert_true(not (p.is_on_floor() and s6_f1.x >= 428.0 and s6_f1.y <= 332.0), "Stage 6 Crossing #1 unreachable on single jump")
+	var s6_p1 := await _simulate_jump_arc(p, Vector2(198.0, 383.0), true, 20, 7, 54, 80)
+	assert_true(p.is_on_floor() and s6_p1.x >= 428.0 and s6_p1.x <= 560.0 and s6_p1.y <= 332.0, "Stage 6 Crossing #1 double jump lands on ShrineDeck_2")
+
+	var s6_f2 := await _simulate_jump_arc(p, Vector2(2292.0, 212.0), false, 22, 6, 55, 75)
+	assert_true(not (p.is_on_floor() and s6_f2.x >= 2546.0 and s6_f2.y <= 186.0), "Stage 6 Wall #2 unreachable on single jump")
+	var s6_p2 := await _simulate_jump_arc(p, Vector2(2292.0, 212.0), true, 22, 7, 60, 95)
+	assert_true(p.is_on_floor() and s6_p2.x >= 2546.0 and s6_p2.x <= 2690.0 and s6_p2.y <= 186.0, "Stage 6 Wall #2 double jump lands cleanly on ShrineDeck_5")
+
+	var s6_f3 := await _simulate_jump_arc(p, Vector2(4040.0, 106.0), false, 22, 6, 52, 75)
+	assert_true(not (p.is_on_floor() and s6_f3.x >= 4288.0 and s6_f3.y <= 92.0), "Stage 6 Sanctuary Wall #4 unreachable on single jump")
+	var s6_p3 := await _simulate_jump_arc(p, Vector2(4040.0, 106.0), true, 22, 7, 58, 92)
+	assert_true(p.is_on_floor() and s6_p3.x >= 4288.0 and s6_p3.x <= 4480.0 and s6_p3.y <= 92.0, "Stage 6 Sanctuary Wall #4 double jump clears gate")
+
+	lvl.queue_free()
+	await _settle_frames(4)
+
+
+func test_stage6_ammunition_revive_retry_stars_and_world2_progression() -> void:
+	print("\n--- TEST: Stage 6 Ambushers, 10 Shurikens, Rewarded Revive, Retry & World 2 Progression ---")
+	if AdManager:
+		AdManager.enable_mock_mode(true)
+
+	var orig_ch_comp := SaveManager.completed_levels.duplicate()
+	var orig_bb_comp := SaveManager.bb_completed_levels.duplicate()
+	var orig_nn_high := SaveManager.nn_highest_unlocked_level
+	var orig_nn_comp := SaveManager.nn_completed_levels.duplicate()
+	var orig_nn_stars := SaveManager.nn_stage_stars.duplicate()
+
+	SaveManager.nn_highest_unlocked_level = 1
+	SaveManager.nn_completed_levels.clear()
+	SaveManager.nn_stage_stars.clear()
+	for sid in [1, 2, 3, 4]:
+		SaveManager.complete_nn_level(sid, 3)
+	assert_true(not SaveManager.is_nn_level_unlocked(6), "Stage 6 stays LOCKED before completing Stage 5")
+	SaveManager.complete_nn_level(5, 3)
+	assert_true(SaveManager.is_nn_level_unlocked(6), "Completing Stage 5 unlocks World 2 Stage 6 cleanly")
+	assert_true(not SaveManager.is_nn_level_unlocked(7), "Stages 7-20 stay LOCKED cleanly")
+
+	# Verify distinct World 2 styling in NinjaNightmareMenu
+	var nn_menu: NinjaNightmareMenu = load("res://scenes/ninja_nightmare/nn_menu.tscn").instantiate()
+	add_child(nn_menu)
+	await _settle_frames(2)
+	nn_menu._select_world_tab(2)
+	await _settle_frames(2)
+	var btn_6 := nn_menu.get_level_button(6)
+	var sb_6 := btn_6.get_theme_stylebox("normal") as StyleBoxFlat
+	assert_true(sb_6 != null and sb_6.border_color.g > sb_6.border_color.b,
+		"World 2 Stage 6 card uses distinct emerald-jade Bamboo Shrine styling")
+	nn_menu.queue_free()
+	await _settle_frames(2)
+
+	var lvl: NinjaNightmareLevelBase = load("res://scenes/ninja_nightmare/nn_level_6.tscn").instantiate()
+	add_child(lvl)
+	await _settle_frames(5)
+
+	var p := lvl.player
+	var hud := lvl.hud
+	p.is_invulnerable = true
+	for e in lvl.enemies_container.get_children():
+		(e as NinjaEnemyBase)._peace_timer = 99.0
+
+	assert_eq(lvl.total_enemies, 10, "Stage 6 requires strictly 10 enemies")
+	assert_eq(p.shuriken_ammo, 10, "Stage 6 starts with strictly 10 Shurikens")
+	assert_true(not p.allow_shadow_burst and p.shadow_burst_ammo == 0, "Stage 6 disables Shadow Burst")
+	var pickup_nodes := 0
+	for n in lvl.find_children("*", "", true, false):
+		var nm := n.name.to_lower()
+		if "pickup" in nm or "ammo_box" in nm or "crate" in nm:
+			pickup_nodes += 1
+	assert_eq(pickup_nodes, 0, "Zero ammunition pickups exist anywhere in Stage 6")
+
+	# Face-only Jump-Shot kills Shadow Ambushers 1..3 behind Bamboo Covers
+	var s6_amb_pairs: Array = [
+		["EnemyAmbusher_1", Vector2(1284.0, 283.0)],
+		["EnemyAmbusher_2", Vector2(2766.0, 179.0)],
+		["EnemyAmbusher_3", Vector2(4484.0, 83.0)],
+	]
+	for pair_cfg in s6_amb_pairs:
+		var a_name: String = pair_cfg[0]
+		var fire_pos: Vector2 = pair_cfg[1]
+		var amb := lvl.enemies_container.get_node(a_name) as NinjaEnemyAmbusher
+		amb.set_physics_process(false)
+		amb.advance_state_for_test(NinjaEnemyAmbusher.AmbusherState.ATTACKING, p)
+		amb.facing_direction = -1
+		amb._update_facing()
+		await _settle_frames(2)
+		assert_true(await _verify_jumpshot_kills_ambusher(p, amb, fire_pos), "Stage 6 %s enforces bamboo cover & dies in 1 Jump-Shot" % a_name)
+
+	# Full Retry restores all 10 enemies & 10 Shurikens
+	(lvl.enemies_container.get_node("EnemySwift_1") as NinjaEnemySwift).take_hit(1)
+	await _settle_frames(1)
+	lvl.full_retry_level()
+	await _settle_frames(3)
+	assert_eq(lvl.enemies_eliminated, 0, "Stage 6 full retry restores all 10 enemies")
+	assert_eq(p.shuriken_ammo, 10, "Stage 6 full retry restores 10 Shurikens")
+	assert_true(not (lvl.enemies_container.get_node("EnemySwift_1") as NinjaEnemySwift).is_dead,
+		"Stage 6 full retry restores defeated Swift Ninja cleanly")
+	for e in lvl.enemies_container.get_children():
+		(e as NinjaEnemyBase)._peace_timer = 99.0
+
+	# Drain ammo to 0 -> Out-of-Ammo -> Cancelled ad vs Rewarded Revive restores 10 Shurikens & caps 2 stars
+	(lvl.enemies_container.get_node("EnemySwift_1") as NinjaEnemySwift).take_hit(1)
+	(lvl.enemies_container.get_node("EnemyFlying_1") as NinjaEnemyFlying).take_hit(1)
+	await _settle_frames(2)
+	assert_eq(lvl.enemies_eliminated, 2, "2 targets eliminated before Stage 6 death/revive")
+
+	p.global_position = Vector2(510.0, 325.0)
+	p.facing_direction = -1
+	p._update_facing()
+	p.velocity = Vector2.ZERO
+	p.is_invulnerable = false
+	for _s in range(10):
+		p._shuriken_timer = 0.0
+		_press_action("shoot")
+		await get_tree().physics_frame
+		_release_action("shoot")
+		await _settle_frames(1)
+	await _settle_frames(2)
+	assert_eq(p.shuriken_ammo, 0, "Stage 6 player reaches 0 Shurikens")
+	assert_true(hud.out_of_ammo_banner != null and hud.out_of_ammo_banner.visible, "Stage 6 displays Out-of-Ammo banner at 0 Shurikens")
+
+	p.take_damage(1)
+	await get_tree().create_timer(0.45).timeout
+	assert_true(p.is_dead and hud.death_overlay.visible, "Stage 6 death opens DeathOverlay")
+
+	hud._on_revive_ad_pressed()
+	AdManager.simulate_mock_dismiss_without_reward()
+	await _settle_frames(2)
+	assert_true(p.is_dead and p.shuriken_ammo == 0 and GameManager.can_revive_this_run(),
+		"Cancelled ad in Stage 6 preserves 0 ammo and 1/run revive allowance")
+
+	AdManager.enable_mock_mode(true)
+	hud._update_death_ad_status()
+	hud.death_revive_btn.pressed.emit()
+	AdManager.simulate_mock_reward()
+	await _settle_frames(3)
+
+	assert_true(p.is_alive and p.is_invulnerable and p._invulnerability_timer >= 2.85, "Stage 6 revive grants ~3.0s shield")
+	assert_eq(p.shuriken_ammo, 10, "Stage 6 rewarded revive restores strictly 10 Shurikens from 0")
+	assert_eq(hud.shuriken_label.text, "✦ SHURIKENS: 10/10", "Stage 6 HUD refreshes immediately to SHURIKENS: 10/10")
+	assert_true(not hud.out_of_ammo_banner.visible, "Stage 6 Out-of-Ammo banner clears on revive")
+	assert_eq(lvl.enemies_eliminated, 2, "Stage 6 revive preserves 2/10 eliminated targets")
+	assert_true(not GameManager.can_revive_this_run(), "Stage 6 limits rewarded revive strictly to 1 per run")
+	assert_eq(lvl.calculate_earned_stars(), 2, "Stage 6 revived completion caps stars at 2")
+
+	# Full Retry -> Clean 10/10 Stage 6 clear -> 3 stars + Stage 7 In Progress modal
+	lvl.full_retry_level()
+	await _settle_frames(3)
+	assert_eq(lvl.calculate_earned_stars(), 3, "Stage 6 full retry restores 3-star evaluation")
+	for child in lvl.enemies_container.get_children():
+		(child as NinjaEnemyBase).take_hit(1)
+	await _settle_frames(2)
+	assert_true(lvl.extraction_gate.is_unlocked, "Stage 6 ExtractionGate unlocks strictly at 10/10 eliminated")
+	lvl.extraction_gate._on_body_entered(p)
+	await _settle_frames(2)
+	assert_true(hud.victory_overlay.visible, "Stage 6 VictoryOverlay opens on gate completion")
+	assert_eq(SaveManager.get_nn_level_stars(6), 3, "Stage 6 clean completion awards and saves 3 stars")
+	assert_true(SaveManager.is_nn_level_completed(6), "Stage 6 recorded completed cleanly in SaveManager")
+	assert_eq(SaveManager.completed_levels, orig_ch_comp, "Coin Hell progression completely isolated")
+	assert_eq(SaveManager.bb_completed_levels, orig_bb_comp, "Bullet Betrayal progression completely isolated")
 
 	hud.victory_next_stage_btn.pressed.emit()
-	assert_true(hud.victory_message_modal.visible and ("STAGE 6 IN PROGRESS" in hud.victory_modal_title.text),
-		"NextStageBtn on Stage 5 Victory opens Stage 6 In Progress modal cleanly")
+	assert_true(hud.victory_message_modal.visible and ("STAGE 7 IN PROGRESS" in hud.victory_modal_title.text),
+		"NextStageBtn on Stage 6 Victory opens Stage 7 In Progress modal cleanly")
 
 	if AdManager:
 		AdManager.disable_mock_mode()
