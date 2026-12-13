@@ -1318,6 +1318,105 @@ def create_stage6_bamboo_crossing_assets() -> None:
 	tb.save(SPRITES_DIR / "nn_shrine_torii_bg.png")
 
 
+def _draw_teleporter_frame(mode: str) -> Image.Image:
+	"""28x36 Supernatural Shadow Teleporter shinobi (obsidian shadow + crimson/violet aura)."""
+	img = Image.new("RGBA", (28, 36), (0, 0, 0, 0))
+	d = ImageDraw.Draw(img)
+	outline = (10, 6, 16, 255)
+	shadow = (22, 14, 34, 245 if mode != "appear" else 195)
+	mantle = (42, 20, 64, 255)
+	crimson = (242, 46, 98, 255)
+	violet = (188, 92, 255, 255)
+	eye_col = (255, 228, 110, 255) if mode == "windup" else ((220, 128, 255, 255) if mode == "prepare" else (255, 68, 126, 255))
+
+	# Outer supernatural vortex aura in prepare/appear modes
+	if mode == "prepare":
+		d.ellipse([2, 2, 25, 33], outline=violet, width=2)
+		d.ellipse([4, 6, 23, 29], outline=crimson, width=1)
+	elif mode == "appear":
+		d.arc([3, 3, 24, 32], start=20, end=200, fill=violet, width=2)
+		d.arc([5, 6, 22, 29], start=190, end=350, fill=crimson, width=1)
+
+	# Trailing spectral scarf & jagged shadow hem
+	d.line([(10, 8), (3, 5 if mode != "prepare" else 10)], fill=crimson, width=2)
+	d.line([(9, 10), (2, 11)], fill=violet, width=1)
+
+	# Masked horned/peaked supernatural shadow hood
+	d.polygon([(8, 13), (10, 4), (18, 4), (20, 13)], fill=shadow, outline=outline)
+	d.rectangle([10, 6, 18, 8], fill=crimson)
+	d.rectangle([14, 9, 19, 11], fill=(14, 8, 20, 255))
+	d.point((16, 10), fill=eye_col)
+	d.point((18, 10), fill=eye_col)
+
+	# Shadow cloak torso + glowing mystic sigil core
+	d.rectangle([8, 14, 19, 25], fill=shadow, outline=outline)
+	d.rectangle([9, 15, 18, 23], fill=mantle)
+	d.rectangle([12, 16, 15, 20], fill=violet if mode == "prepare" else crimson)
+	d.point((13, 18), fill=(255, 212, 245, 255))
+
+	# Throwing arm or channeling pose
+	if mode == "windup":
+		d.rectangle([17, 10, 22, 14], fill=shadow, outline=outline)
+		d.ellipse([21, 7, 27, 13], fill=crimson, outline=(255, 236, 178, 255))
+		d.point((24, 10), fill=(255, 250, 230, 255))
+	elif mode == "prepare":
+		d.rectangle([6, 13, 10, 19], fill=mantle, outline=violet)
+		d.rectangle([18, 13, 22, 19], fill=mantle, outline=violet)
+	else:
+		d.rectangle([17, 15, 21, 18], fill=mantle, outline=outline)
+		d.point((20, 16), fill=violet)
+
+	# Wispy floating shadow robe tails (clear separation from floor & platforms)
+	d.polygon([(8, 25), (11, 34), (13, 27), (16, 35), (19, 25)], fill=shadow, outline=outline)
+	d.line([(10, 28), (11, 33)], fill=violet, width=1)
+	d.line([(16, 28), (16, 34)], fill=crimson, width=1)
+	return img
+
+
+def create_stage6_redesign_assets() -> None:
+	# 1. Shadow Teleporter states (28x36)
+	for mode in ("appear", "exposed", "windup", "prepare"):
+		_draw_teleporter_frame(mode).save(SPRITES_DIR / f"nn_enemy_teleporter_{mode}.png")
+
+	# 2. Shadow Smoke Burst puff (34x34)
+	sm = Image.new("RGBA", (34, 34), (0, 0, 0, 0))
+	dsm = ImageDraw.Draw(sm)
+	dsm.ellipse([4, 4, 29, 29], fill=(48, 22, 74, 210), outline=(188, 92, 255, 235), width=2)
+	dsm.ellipse([8, 8, 25, 25], fill=(92, 26, 98, 225), outline=(242, 46, 98, 230), width=1)
+	dsm.ellipse([13, 13, 20, 20], fill=(255, 168, 232, 240))
+	sm.save(SPRITES_DIR / "nn_enemy_teleporter_smoke.png")
+
+	# 3. Teleport Destination Clue Marker (32x32 glowing crimson-violet ripple glyph)
+	cl = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
+	dcl = ImageDraw.Draw(cl)
+	dcl.ellipse([2, 6, 29, 29], outline=(188, 92, 255, 235), width=2)
+	dcl.ellipse([6, 10, 25, 25], outline=(242, 46, 98, 245), width=2)
+	dcl.polygon([(16, 1), (19, 10), (16, 19), (13, 10)], fill=(242, 62, 128, 210), outline=(255, 214, 248, 235))
+	dcl.ellipse([13, 15, 18, 20], fill=(255, 220, 252, 245))
+	cl.save(SPRITES_DIR / "nn_teleporter_clue.png")
+
+	# 4. Rolling Bamboo Log (32x32 end-grain cut bamboo log with clear rotation spokes & jade trim)
+	lg = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
+	dlg = ImageDraw.Draw(lg)
+	dlg.ellipse([1, 1, 30, 30], fill=(32, 102, 68, 255), outline=(10, 20, 18, 255), width=2)
+	dlg.ellipse([3, 3, 28, 28], outline=(112, 228, 156, 255), width=2)
+	dlg.ellipse([6, 6, 25, 25], fill=(164, 126, 74, 255), outline=(42, 28, 18, 255), width=2)
+	dlg.ellipse([11, 11, 20, 20], fill=(78, 52, 32, 255), outline=(228, 192, 120, 245), width=1)
+	dlg.line([(16, 2), (16, 29)], fill=(38, 24, 16, 220), width=2)
+	dlg.line([(2, 16), (29, 16)], fill=(38, 24, 16, 220), width=2)
+	dlg.rectangle([14, 2, 17, 6], fill=(238, 66, 86, 255))
+	dlg.rectangle([14, 25, 17, 29], fill=(255, 214, 96, 255))
+	lg.save(SPRITES_DIR / "nn_rolling_log.png")
+
+	# 5. Rolling Log Entry Warning Icon (24x24 amber-crimson hazard cue)
+	lw = Image.new("RGBA", (24, 24), (0, 0, 0, 0))
+	dlw = ImageDraw.Draw(lw)
+	dlw.polygon([(12, 1), (23, 21), (1, 21)], fill=(224, 48, 68, 245), outline=(255, 214, 112, 255))
+	dlw.rectangle([11, 7, 13, 14], fill=(255, 246, 198, 255))
+	dlw.rectangle([11, 16, 13, 18], fill=(255, 246, 198, 255))
+	lw.save(SPRITES_DIR / "nn_log_warning.png")
+
+
 if __name__ == "__main__":
 	import sys
 	if "--stage2-only" in sys.argv:
@@ -1334,7 +1433,11 @@ if __name__ == "__main__":
 		print("Ninja Nightmare Stage 5 Shadow Gauntlet assets generated cleanly.")
 	elif "--stage6-only" in sys.argv:
 		create_stage6_bamboo_crossing_assets()
+		create_stage6_redesign_assets()
 		print("Ninja Nightmare Stage 6 Bamboo Crossing assets generated cleanly.")
+	elif "--stage6-redesign" in sys.argv:
+		create_stage6_redesign_assets()
+		print("Ninja Nightmare Stage 6 redesign assets generated cleanly.")
 	else:
 		create_touch_buttons()
 		create_ninja_player()
@@ -1346,4 +1449,5 @@ if __name__ == "__main__":
 		create_stage4_sky_assassins_assets()
 		create_stage5_shadow_gauntlet_assets()
 		create_stage6_bamboo_crossing_assets()
+		create_stage6_redesign_assets()
 		print("Ninja Nightmare Stage 1–6 assets generated cleanly.")

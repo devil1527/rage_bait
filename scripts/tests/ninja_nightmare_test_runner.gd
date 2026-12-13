@@ -70,7 +70,7 @@ func run_all_tests() -> void:
 	await test_stage4_mixed_encounters_ammo_revive_and_progression()
 	await test_stage5_shadow_gauntlet_swinging_flying_and_traps()
 	await test_stage5_ambushers_10_shurikens_revive_retry_and_progression()
-	await test_stage6_bamboo_crossing_swift_ninja_and_coordinated_combat()
+	await test_stage6_shadow_teleporter_and_rolling_logs()
 	await test_stage6_ammunition_revive_retry_stars_and_world2_progression()
 
 
@@ -2358,153 +2358,200 @@ func test_stage5_ambushers_10_shurikens_revive_retry_and_progression() -> void:
 	await _settle_frames(4)
 
 
-func test_stage6_bamboo_crossing_swift_ninja_and_coordinated_combat() -> void:
-	print("\n--- TEST: Stage 6 Bamboo Crossing (World 2) — Swift Ninjas, Coordinated Attacks & Platforming ---")
+func test_stage6_shadow_teleporter_and_rolling_logs() -> void:
+	print("\n--- TEST: Stage 6 Bamboo Crossing Redesign — Shadow Teleporters & Rolling Bamboo Logs ---")
 	var lvl: NinjaNightmareLevelBase = load("res://scenes/ninja_nightmare/nn_level_6.tscn").instantiate()
 	add_child(lvl)
 	await _settle_frames(5)
 
 	assert_eq(lvl.stage_id, 6, "Stage 6 sets stage_id == 6")
 	assert_eq(lvl.stage_title, "W2-1: BAMBOO CROSSING", "Stage 6 displays W2-1: BAMBOO CROSSING")
-	assert_true(not lvl.enemies_allow_rooftop_jumps, "Stage 6 forbids enemies jumping between bamboo platforms")
+	assert_true(not lvl.enemies_allow_rooftop_jumps, "Stage 6 disables platform jumping")
 	assert_true(lvl.get_node_or_null("Checkpoints") == null, "Stage 6 contains zero checkpoints")
 	assert_eq(lvl.hud.touch_controls.get_child_count(), 4, "Stage 6 preserves strictly 4 touch buttons")
 
-	# Verify distinct World 2 Bamboo Forest & Shrine visual architecture
-	assert_true(lvl.get_node_or_null("SkyLayer/BambooSkyBackdrop") != null, "Stage 6 renders dedicated World 2 bamboo night sky backdrop")
-	assert_true(lvl.get_node_or_null("ParallaxBackground/FarGroveLayer") != null, "Stage 6 renders far misty bamboo & mountain shrine ridge")
-	assert_true(lvl.get_node_or_null("ParallaxBackground/MidForestLayer") != null, "Stage 6 renders midground tall bamboo forest parallax")
+	# Preserve approved World 2 Bamboo Forest & Shrine visual architecture
+	assert_true(lvl.get_node_or_null("SkyLayer/BambooSkyBackdrop") != null, "Stage 6 preserves World 2 bamboo night sky backdrop")
+	assert_true(lvl.get_node_or_null("ParallaxBackground/FarGroveLayer") != null, "Stage 6 preserves far bamboo mountain shrine ridge")
+	assert_true(lvl.get_node_or_null("ParallaxBackground/MidForestLayer") != null, "Stage 6 preserves midground tall bamboo grove parallax")
 	assert_true(lvl.get_node_or_null("ShrineSupportsAndBamboo/ToriiProp_Start") != null and lvl.get_node_or_null("ShrineSupportsAndBamboo/ToroLantern_1") != null,
-		"Stage 6 includes Japanese Torii archway & stone Toro shrine lanterns")
+		"Stage 6 preserves Japanese Torii archways & stone Toro lanterns")
 
-	# Strictly 10 enemies: 4 Swift Ninjas + 3 Shadow Ambushers + 3 Flying Ninjas
+	# Strictly 10 Shadow Teleporter enemies; zero World 1 / Swift enemies
 	var enemies := lvl.enemies_container.get_children()
 	assert_eq(enemies.size(), 10, "Stage 6 defines strictly 10 enemies")
-	var swift_list: Array[NinjaEnemySwift] = []
-	var amb_list: Array[NinjaEnemyAmbusher] = []
-	var fly_list: Array[NinjaEnemyFlying] = []
+	var tp_list: Array[NinjaEnemyTeleporter] = []
 	for e in enemies:
-		var en := e as NinjaEnemyBase
-		assert_true(not en.jump_enabled, "Stage 6 disables platform jumping on %s" % en.name)
-		if en is NinjaEnemySwift:
-			swift_list.append(en)
-		elif en is NinjaEnemyAmbusher:
-			amb_list.append(en)
-		elif en is NinjaEnemyFlying:
-			fly_list.append(en)
-	assert_eq(swift_list.size(), 4, "Stage 6 includes strictly 4 Swift Ninjas")
-	assert_eq(amb_list.size(), 3, "Stage 6 includes strictly 3 Shadow Ambushers")
-	assert_eq(fly_list.size(), 3, "Stage 6 includes strictly 3 Flying Ninjas")
+		assert_true(e is NinjaEnemyTeleporter, "Stage 6 enemy %s is Shadow Teleporter (no legacy World 1 / Swift encounters)" % e.name)
+		if e is NinjaEnemyTeleporter:
+			tp_list.append(e)
+			assert_true(e.get_waypoints_world().size() >= 2, "%s validated >= 2 reachable waypoints" % e.name)
+	assert_eq(tp_list.size(), 10, "Stage 6 employs 10 Shadow Teleporters as primary enemies")
+
+	# Rolling Bamboo Log lanes cleanly registered in $Hazards
+	var hazards_node := lvl.get_node_or_null("Hazards")
+	assert_true(hazards_node != null, "Stage 6 includes Hazards container")
+	var lanes: Array[NinjaRollingLogLane] = []
+	for h in hazards_node.get_children():
+		if h is NinjaRollingLogLane:
+			lanes.append(h)
+	assert_eq(lanes.size(), 5, "Stage 6 places 5 Rolling Bamboo Log lanes cleanly")
 
 	var p := lvl.player
 	p.is_invulnerable = true
+	for tp in tp_list:
+		tp._peace_timer = 99.0
 
-	# 1. Swift Ninja fast patrol, bounded movement (no falling off platforms), telegraph & shuriken throw, 1-hit kill
-	var sw1 := swift_list[0]
-	assert_true(sw1.patrol_speed >= 140.0, "Swift Ninja moves notably faster than World 1 Patrol (speed=%.1f)" % sw1.patrol_speed)
-	var min_x := 99999.0
-	var max_x := -99999.0
-	var sw_bounds := sw1.get_patrol_bounds_x()
-	var stayed_on_platform := true
-	var spawn_y := sw1.global_position.y
-	for _t in range(120):
+	# 1. Shadow Teleporter deterministic cycle: APPEAR -> EXPOSED -> PREPARE(clue) -> DISAPPEAR(invuln) -> REAPPEAR -> EXPOSED
+	var tp1 := tp_list[0]
+	var wp0 := tp1.get_waypoints_world()[0]
+	var wp1 := tp1.get_waypoints_world()[1]
+	assert_eq(tp1.get_teleporter_state(), NinjaEnemyTeleporter.TeleporterState.APPEAR, "Shadow Teleporter starts in APPEAR state")
+	assert_true(tp1.is_vulnerable_now() and tp1.global_position.distance_to(wp0) < 2.0, "APPEAR renders solid at valid initial waypoint")
+
+	var saw_exposed_1 := false
+	var saw_prepare_clue := false
+	var saw_disappear_invuln := false
+	var saw_reappear := false
+	var saw_post_exposed := false
+	var exposed_frames := 0
+	for _f in range(260):
 		await get_tree().physics_frame
-		min_x = minf(min_x, sw1.global_position.x)
-		max_x = maxf(max_x, sw1.global_position.x)
-		if absf(sw1.global_position.y - spawn_y) > 3.0 or sw1.global_position.x < sw_bounds.x - 10.0 or sw1.global_position.x > sw_bounds.y + 10.0:
-			stayed_on_platform = false
-	assert_true(stayed_on_platform and max_x - min_x > 75.0,
-		"Swift Ninja patrols smoothly at speed without falling off edges or exceeding bounds (%.1f..%.1f)" % [min_x, max_x])
+		var st := tp1.get_teleporter_state()
+		if st == NinjaEnemyTeleporter.TeleporterState.EXPOSED and not saw_reappear:
+			saw_exposed_1 = true
+		elif st == NinjaEnemyTeleporter.TeleporterState.PREPARE:
+			if tp1.is_destination_clue_visible() and tp1.get_destination_waypoint_world().distance_to(wp1) < 2.0:
+				saw_prepare_clue = true
+		elif st == NinjaEnemyTeleporter.TeleporterState.DISAPPEAR:
+			if not tp1.is_vulnerable_now() and not tp1.sprite.visible and tp1.is_destination_clue_visible():
+				saw_disappear_invuln = true
+		elif st == NinjaEnemyTeleporter.TeleporterState.REAPPEAR:
+			if tp1.global_position.distance_to(wp1) < 2.0 and tp1.is_vulnerable_now():
+				saw_reappear = true
+		elif st == NinjaEnemyTeleporter.TeleporterState.EXPOSED and saw_reappear:
+			saw_post_exposed = true
+			exposed_frames += 1
+			if exposed_frames >= 36:
+				break
+	assert_true(saw_exposed_1, "Shadow Teleporter transitions cleanly from APPEAR to EXPOSED")
+	assert_true(saw_prepare_clue, "Shadow Teleporter displays PREPARE warning & DestinationClue marker at predicted destination")
+	assert_true(saw_disappear_invuln, "Shadow Teleporter hides sprite & becomes strictly invulnerable while in DISAPPEAR smoke")
+	assert_true(saw_reappear, "Shadow Teleporter emerges cleanly at predicted destination waypoint")
+	assert_true(saw_post_exposed and exposed_frames >= 36, "Shadow Teleporter holds a generous vulnerable EXPOSED window after reappearing")
 
-	# Verify telegraph + NinjaEnemyShuriken attack + post-attack reposition + 1-hit Shuriken defeat
-	for e in enemies:
-		(e as NinjaEnemyBase)._peace_timer = 99.0
-	sw1._peace_timer = 0.0
-	sw1._throw_cooldown_timer = 0.05
-	p.global_position = Vector2(490.0, 325.0)
-	var saw_swift_windup := false
-	var saw_swift_proj := false
-	var saw_reposition := false
-	for _f in range(75):
-		await get_tree().physics_frame
-		if sw1._is_throw_winding_up and sw1.alert_icon and sw1.alert_icon.visible:
-			saw_swift_windup = true
-		if sw1._reposition_timer > 0.0:
-			saw_reposition = true
-		for proj in get_tree().get_nodes_in_group("nn_enemy_projectiles"):
-			if is_instance_valid(proj):
-				saw_swift_proj = (proj is NinjaEnemyShuriken)
-				proj.queue_free()
-	assert_true(saw_swift_windup and saw_swift_proj and saw_reposition,
-		"Swift Ninja shows readable '!' telegraph, throws NinjaEnemyShuriken (zero swords), and repositions after throwing")
-
-	sw1._peace_timer = 99.0
-	p.global_position = Vector2(sw1.global_position.x - 95.0, 325.0)
+	# Invulnerability & zero ammo waste when passing through invisible spot vs 1-hit kill when EXPOSED
+	tp1._enter_disappear_state()
+	p.global_position = Vector2(tp1.global_position.x - 85.0, tp1.global_position.y)
 	p.facing_direction = 1
 	p._update_facing()
 	p.velocity = Vector2.ZERO
 	p._shuriken_timer = 0.0
-	await _settle_frames(2)
+	await _settle_frames(1)
+	_press_action("shoot")
+	await _settle_frames(1)
+	_release_action("shoot")
+	await _settle_frames(16)
+	assert_true(not tp1.is_dead, "Player Shuriken passes harmlessly during DISAPPEAR without killing invisible enemy")
+
+	tp1._enter_reappear_state(p)
+	tp1._enter_exposed_state()
+	p.shuriken_ammo = 10
+	p._shuriken_timer = 0.0
 	_press_action("shoot")
 	await _settle_frames(1)
 	_release_action("shoot")
 	for _k in range(25):
 		await get_tree().physics_frame
-		if sw1.is_dead:
+		if tp1.is_dead:
 			break
-	assert_true(sw1.is_dead, "One accurate horizontal Shuriken defeats Swift Ninja cleanly")
+	assert_true(tp1.is_dead and p.shuriken_ammo == 9, "One accurately timed Shuriken defeats EXPOSED Shadow Teleporter")
 
-	# 2. Coordinated Encounter Pair Separations & Non-Overlapping Hitboxes
-	var sw2 := lvl.enemies_container.get_node("EnemySwift_2") as NinjaEnemySwift
-	var ef2 := lvl.enemies_container.get_node("EnemyFlying_2") as NinjaEnemyFlying
-	assert_true(sw2.global_position.distance_to(ef2.global_position) >= 85.0,
-		"Coordinated Swift + Flying pair keeps clean hitbox separation (d=%.1f)" % sw2.global_position.distance_to(ef2.global_position))
-	var sw3 := lvl.enemies_container.get_node("EnemySwift_3") as NinjaEnemySwift
-	var amb2 := lvl.enemies_container.get_node("EnemyAmbusher_2") as NinjaEnemyAmbusher
-	assert_true(sw3.get_patrol_bounds_x().y < amb2.global_position.x - 40.0,
-		"Coordinated Swift + Ambusher encounter prevents hitbox overlap cleanly")
+	# All 10 teleporters strictly keep waypoints inside playable bounds & away from hazards
+	for tp in tp_list:
+		for wp in tp.get_waypoints_world():
+			assert_true(wp.x >= 40.0 and wp.x <= lvl.camera_limit_right - 40.0 and wp.y >= lvl.camera_limit_top and wp.y <= lvl.camera_limit_bottom,
+				"%s waypoint (%.1f, %.1f) stays strictly within playable bounds" % [tp.name, wp.x, wp.y])
 
-	# Defeat Flying_2 with airborne throw & Swift_2 individually cleanly
-	ef2._peace_timer = 99.0
-	sw2._peace_timer = 99.0
-	p.set_physics_process(false)
-	p.global_position = Vector2(ef2.global_position.x - 56.0, ef2.global_position.y + 3.0)
-	p.facing_direction = 1
-	p._update_facing()
-	p.velocity = Vector2.ZERO
-	p.set_physics_process(true)
-	p._shuriken_timer = 0.0
-	_press_action("shoot")
-	await _settle_frames(1)
-	_release_action("shoot")
-	for _w in range(25):
+	# 2. Rolling Bamboo Log Warning, Safety Entry Guard, Jump Clearance, Boundary Exit & No-Trap Check
+	var lane1 := lanes[0]
+	lane1.reset_hazard()
+	assert_true(not lane1.is_warning_active() and lane1.get_active_log_count() == 0, "RollingLogLane_1 starts clear on reset_hazard")
+	await _settle_frames(40)
+	assert_true(lane1.is_warning_active(), "RollingLogLane_1 displays WarningIcon cue before dispatching log")
+
+	# Player standing at entry lip prevents unfair log spawn directly on top of player
+	p.is_invulnerable = false
+	p.global_position = Vector2(lane1.get_entry_world_position().x, 325.0)
+	await _settle_frames(55)
+	assert_eq(lane1.get_active_log_count(), 0, "Entry safety guard prevents log spawning directly onto player")
+
+	# Step onto deck, dispatch log, verify jump clearance & Shuriken non-consumption by environmental hazard
+	p.global_position = Vector2(560.0, 325.0)
+	for _w in range(15):
 		await get_tree().physics_frame
-		if ef2.is_dead:
+		if lane1.get_active_log_count() > 0:
 			break
-	assert_true(ef2.is_dead and not sw2.is_dead, "Airborne Shuriken defeats coordinated Flying Ninja cleanly without overlapping Swift Ninja")
+	assert_eq(lane1.get_active_log_count(), 1, "RollingLogLane_1 spawns single readable bamboo log cleanly")
 
-	# 3. Double-Jump Platforming Reachability on Stage 6 Crossings
+	# Shuriken does not get blocked or wasted defeating environmental logs (counts only enemies)
+	var start_targets := lvl.enemies_eliminated
+	var survived_jump := true
+	var jumped := false
+	for _roll_tick in range(160):
+		if lane1.get_active_log_count() == 0:
+			break
+		var active_log := lane1.get_active_logs()[0]
+		if not jumped and absf(active_log.global_position.x - p.global_position.x) <= 72.0:
+			jumped = true
+			p.touch_jump = true
+			p.touch_jump_just_pressed = true
+			await get_tree().physics_frame
+			p.touch_jump_just_pressed = false
+		else:
+			await get_tree().physics_frame
+		if not p.is_alive:
+			survived_jump = false
+			break
+	p.touch_jump = false
+	assert_true(jumped and survived_jump, "Player times jump cleanly over Rolling Bamboo Log without unfair hit")
+	assert_eq(lane1.get_active_log_count(), 0, "Rolling Bamboo Log exits cleanly at platform boundary without trapping")
+	assert_eq(lvl.enemies_eliminated, start_targets, "Environmental logs never alter enemy kill counters")
+
+	# Verify Reset clears active logs immediately
+	lane1._spawn_rolling_log()
+	assert_eq(lane1.get_active_log_count(), 1, "Lane holds active log before reset")
+	lane1.reset_hazard()
+	assert_eq(lane1.get_active_log_count(), 0, "reset_hazard removes all active Rolling Bamboo Logs immediately")
+
+	# 3. Double-Jump Traversal Across Redesigned Crossings
+	p.is_invulnerable = true
+	for tp in tp_list:
+		tp._peace_timer = 99.0
+	for l in lanes:
+		l.set_physics_process(false)
+
 	var s6_f1 := await _simulate_jump_arc(p, Vector2(198.0, 383.0), false, 20, 6, 55, 75)
 	assert_true(not (p.is_on_floor() and s6_f1.x >= 428.0 and s6_f1.y <= 332.0), "Stage 6 Crossing #1 unreachable on single jump")
 	var s6_p1 := await _simulate_jump_arc(p, Vector2(198.0, 383.0), true, 20, 7, 54, 80)
-	assert_true(p.is_on_floor() and s6_p1.x >= 428.0 and s6_p1.x <= 560.0 and s6_p1.y <= 332.0, "Stage 6 Crossing #1 double jump lands on ShrineDeck_2")
+	assert_true(p.is_on_floor() and s6_p1.x >= 428.0 and s6_p1.x <= 540.0 and s6_p1.y <= 332.0, "Stage 6 Crossing #1 double jump lands on ShrineDeck_2")
 
-	var s6_f2 := await _simulate_jump_arc(p, Vector2(2292.0, 212.0), false, 22, 6, 55, 75)
-	assert_true(not (p.is_on_floor() and s6_f2.x >= 2546.0 and s6_f2.y <= 186.0), "Stage 6 Wall #2 unreachable on single jump")
-	var s6_p2 := await _simulate_jump_arc(p, Vector2(2292.0, 212.0), true, 22, 7, 60, 95)
-	assert_true(p.is_on_floor() and s6_p2.x >= 2546.0 and s6_p2.x <= 2690.0 and s6_p2.y <= 186.0, "Stage 6 Wall #2 double jump lands cleanly on ShrineDeck_5")
+	var s6_f2 := await _simulate_jump_arc(p, Vector2(2372.0, 212.0), false, 22, 6, 55, 75)
+	assert_true(not (p.is_on_floor() and s6_f2.x >= 2620.0 and s6_f2.y <= 186.0), "Stage 6 Wall #2 unreachable on single jump")
+	var s6_p2 := await _simulate_jump_arc(p, Vector2(2372.0, 212.0), true, 22, 7, 60, 95)
+	assert_true(p.is_on_floor() and s6_p2.x >= 2620.0 and s6_p2.x <= 2740.0 and s6_p2.y <= 186.0, "Stage 6 Wall #2 double jump lands cleanly on ShrineDeck_5")
 
-	var s6_f3 := await _simulate_jump_arc(p, Vector2(4040.0, 106.0), false, 22, 6, 52, 75)
-	assert_true(not (p.is_on_floor() and s6_f3.x >= 4288.0 and s6_f3.y <= 92.0), "Stage 6 Sanctuary Wall #4 unreachable on single jump")
-	var s6_p3 := await _simulate_jump_arc(p, Vector2(4040.0, 106.0), true, 22, 7, 58, 92)
-	assert_true(p.is_on_floor() and s6_p3.x >= 4288.0 and s6_p3.x <= 4480.0 and s6_p3.y <= 92.0, "Stage 6 Sanctuary Wall #4 double jump clears gate")
+	var s6_f3 := await _simulate_jump_arc(p, Vector2(4220.0, 106.0), false, 22, 6, 52, 75)
+	assert_true(not (p.is_on_floor() and s6_f3.x >= 4466.0 and s6_f3.y <= 92.0), "Stage 6 Sanctuary Wall #4 unreachable on single jump")
+	var s6_p3 := await _simulate_jump_arc(p, Vector2(4220.0, 106.0), true, 22, 7, 58, 92)
+	assert_true(p.is_on_floor() and s6_p3.x >= 4466.0 and s6_p3.x <= 4620.0 and s6_p3.y <= 92.0, "Stage 6 Sanctuary Wall #4 double jump clears gate")
 
 	lvl.queue_free()
 	await _settle_frames(4)
 
 
 func test_stage6_ammunition_revive_retry_stars_and_world2_progression() -> void:
-	print("\n--- TEST: Stage 6 Ambushers, 10 Shurikens, Rewarded Revive, Retry & World 2 Progression ---")
+	print("\n--- TEST: Stage 6 Teleporters, 10 Shurikens, Rewarded Revive, Retry & World 2 Progression ---")
 	if AdManager:
 		AdManager.enable_mock_mode(true)
 
@@ -2557,40 +2604,27 @@ func test_stage6_ammunition_revive_retry_stars_and_world2_progression() -> void:
 			pickup_nodes += 1
 	assert_eq(pickup_nodes, 0, "Zero ammunition pickups exist anywhere in Stage 6")
 
-	# Face-only Jump-Shot kills Shadow Ambushers 1..3 behind Bamboo Covers
-	var s6_amb_pairs: Array = [
-		["EnemyAmbusher_1", Vector2(1284.0, 283.0)],
-		["EnemyAmbusher_2", Vector2(2766.0, 179.0)],
-		["EnemyAmbusher_3", Vector2(4484.0, 83.0)],
-	]
-	for pair_cfg in s6_amb_pairs:
-		var a_name: String = pair_cfg[0]
-		var fire_pos: Vector2 = pair_cfg[1]
-		var amb := lvl.enemies_container.get_node(a_name) as NinjaEnemyAmbusher
-		amb.set_physics_process(false)
-		amb.advance_state_for_test(NinjaEnemyAmbusher.AmbusherState.ATTACKING, p)
-		amb.facing_direction = -1
-		amb._update_facing()
-		await _settle_frames(2)
-		assert_true(await _verify_jumpshot_kills_ambusher(p, amb, fire_pos), "Stage 6 %s enforces bamboo cover & dies in 1 Jump-Shot" % a_name)
-
-	# Full Retry restores all 10 enemies & 10 Shurikens
-	(lvl.enemies_container.get_node("EnemySwift_1") as NinjaEnemySwift).take_hit(1)
+	# Full Retry restores defeated Shadow Teleporter & clears active Rolling Bamboo Logs
+	var tp1 := lvl.enemies_container.get_node("EnemyTeleporter_1") as NinjaEnemyTeleporter
+	var lane1 := lvl.get_node("Hazards/RollingLogLane_1") as NinjaRollingLogLane
+	lane1._spawn_rolling_log()
+	tp1.take_hit(1)
 	await _settle_frames(1)
 	lvl.full_retry_level()
 	await _settle_frames(3)
-	assert_eq(lvl.enemies_eliminated, 0, "Stage 6 full retry restores all 10 enemies")
+	assert_eq(lvl.enemies_eliminated, 0, "Stage 6 full retry restores all 10 Shadow Teleporters")
 	assert_eq(p.shuriken_ammo, 10, "Stage 6 full retry restores 10 Shurikens")
-	assert_true(not (lvl.enemies_container.get_node("EnemySwift_1") as NinjaEnemySwift).is_dead,
-		"Stage 6 full retry restores defeated Swift Ninja cleanly")
+	assert_true(not tp1.is_dead and tp1.get_teleporter_state() == NinjaEnemyTeleporter.TeleporterState.APPEAR,
+		"Stage 6 full retry resets defeated Shadow Teleporter back to initial APPEAR cycle")
+	assert_eq(lane1.get_active_log_count(), 0, "Stage 6 full retry clears active Rolling Bamboo Logs")
 	for e in lvl.enemies_container.get_children():
 		(e as NinjaEnemyBase)._peace_timer = 99.0
 
 	# Drain ammo to 0 -> Out-of-Ammo -> Cancelled ad vs Rewarded Revive restores 10 Shurikens & caps 2 stars
-	(lvl.enemies_container.get_node("EnemySwift_1") as NinjaEnemySwift).take_hit(1)
-	(lvl.enemies_container.get_node("EnemyFlying_1") as NinjaEnemyFlying).take_hit(1)
+	(lvl.enemies_container.get_node("EnemyTeleporter_1") as NinjaEnemyTeleporter).take_hit(1)
+	(lvl.enemies_container.get_node("EnemyTeleporter_2") as NinjaEnemyTeleporter).take_hit(1)
 	await _settle_frames(2)
-	assert_eq(lvl.enemies_eliminated, 2, "2 targets eliminated before Stage 6 death/revive")
+	assert_eq(lvl.enemies_eliminated, 2, "2 Shadow Teleporters eliminated before Stage 6 death/revive")
 
 	p.global_position = Vector2(510.0, 325.0)
 	p.facing_direction = -1

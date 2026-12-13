@@ -1,0 +1,22 @@
+[gd_scene load_steps=3 format=3 uid="uid://nntraprolllog001"]
+
+[ext_resource type="Script" path="res://scripts/ninja_nightmare/nn_rolling_log_lane.gd" id="1_scr"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nn_log_warning.png" id="2_warn"]
+
+[node name="NinjaRollingLogLane" type="Node2D"]
+z_index = 2
+script = ExtResource("1_scr")
+
+[node name="EntryPost" type="Polygon2D" parent="."]
+color = Color(0.56, 0.22, 0.28, 0.9)
+polygon = PackedVector2Array(-4, 0, 4, 0, 3, -18, -3, -18)
+
+[node name="ExitPost" type="Polygon2D" parent="."]
+color = Color(0.24, 0.56, 0.42, 0.72)
+polygon = PackedVector2Array(-3, 0, 3, 0, 2, -12, -2, -12)
+
+[node name="WarningIcon" type="Sprite2D" parent="."]
+visible = false
+z_index = 4
+position = Vector2(120, -38)
+texture = ExtResource("2_warn")

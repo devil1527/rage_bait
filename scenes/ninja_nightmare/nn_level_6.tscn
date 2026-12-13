@@ -1,12 +1,11 @@
-[gd_scene load_steps=41 format=3 uid="uid://nnlevel006"]
+[gd_scene load_steps=42 format=3 uid="uid://nnlevel006"]
 
 [ext_resource type="Script" path="res://scripts/ninja_nightmare/nn_level_base.gd" id="1_lvl"]
 [ext_resource type="PackedScene" path="res://scenes/ninja_nightmare/nn_player.tscn" id="2_player"]
 [ext_resource type="PackedScene" path="res://scenes/ninja_nightmare/nn_hud.tscn" id="3_hud"]
 [ext_resource type="PackedScene" path="res://scenes/ninja_nightmare/nn_extraction_gate.tscn" id="4_gate"]
-[ext_resource type="PackedScene" path="res://scenes/ninja_nightmare/nn_enemy_swift.tscn" id="5_swift"]
-[ext_resource type="PackedScene" path="res://scenes/ninja_nightmare/nn_enemy_ambusher.tscn" id="6_ambusher"]
-[ext_resource type="PackedScene" path="res://scenes/ninja_nightmare/nn_enemy_flying.tscn" id="7_flying"]
+[ext_resource type="PackedScene" path="res://scenes/ninja_nightmare/nn_enemy_teleporter.tscn" id="5_teleporter"]
+[ext_resource type="PackedScene" path="res://scenes/ninja_nightmare/nn_rolling_log_lane.tscn" id="6_loglane"]
 [ext_resource type="Texture2D" path="res://assets/sprites/nn_bamboo_sky_bg.png" id="8_sky"]
 [ext_resource type="Texture2D" path="res://assets/sprites/nn_bamboo_far.png" id="9_far"]
 [ext_resource type="Texture2D" path="res://assets/sprites/nn_bamboo_mid.png" id="10_mid"]
@@ -15,7 +14,6 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/nn_shrine_timber_facade.png" id="13_facade"]
 [ext_resource type="Texture2D" path="res://assets/sprites/nn_shrine_eave_cap.png" id="14_cap"]
 [ext_resource type="Texture2D" path="res://assets/sprites/nn_bamboo_pillar_tall.png" id="15_wall"]
-[ext_resource type="Texture2D" path="res://assets/sprites/nn_bamboo_cover_wall.png" id="16_cover"]
 [ext_resource type="Texture2D" path="res://assets/sprites/nn_bamboo_stalk_prop.png" id="17_stalk"]
 [ext_resource type="Texture2D" path="res://assets/sprites/nn_stone_lantern.png" id="18_toro"]
 [ext_resource type="Texture2D" path="res://assets/sprites/nn_shrine_torii_bg.png" id="19_torii"]
@@ -27,7 +25,7 @@
 size = Vector2(220, 28)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_d2"]
-size = Vector2(312, 28)
+size = Vector2(372, 28)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_br1"]
 size = Vector2(84, 22)
@@ -36,10 +34,16 @@ size = Vector2(84, 22)
 size = Vector2(32, 284)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_d3"]
-size = Vector2(308, 28)
+size = Vector2(368, 28)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_p3b"]
+size = Vector2(112, 22)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_d4"]
-size = Vector2(392, 28)
+size = Vector2(448, 28)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_p4b"]
+size = Vector2(116, 22)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_br2"]
 size = Vector2(92, 22)
@@ -48,16 +52,22 @@ size = Vector2(92, 22)
 size = Vector2(32, 404)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_d5"]
-size = Vector2(368, 28)
+size = Vector2(460, 28)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_p5b"]
+size = Vector2(96, 22)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_br3"]
-size = Vector2(90, 22)
+size = Vector2(136, 22)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_w3"]
 size = Vector2(32, 458)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_d6"]
-size = Vector2(420, 28)
+size = Vector2(484, 28)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_p6b"]
+size = Vector2(116, 22)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_br4"]
 size = Vector2(84, 22)
@@ -66,10 +76,10 @@ size = Vector2(84, 22)
 size = Vector2(32, 516)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_d7"]
-size = Vector2(576, 28)
+size = Vector2(620, 28)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_cover"]
-size = Vector2(24, 24)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_p7b"]
+size = Vector2(108, 22)
 
 [node name="NinjaNightmareLevel6" type="Node2D"]
 script = ExtResource("1_lvl")
@@ -78,7 +88,7 @@ stage_title = "W2-1: BAMBOO CROSSING"
 void_kill_y = 540.0
 enemies_allow_rooftop_jumps = false
 camera_limit_top = -170.0
-camera_limit_right = 4960.0
+camera_limit_right = 5160.0
 camera_limit_bottom = 540.0
 
 [node name="SkyLayer" type="CanvasLayer" parent="."]
@@ -134,7 +144,7 @@ region_rect = Rect2(0, 0, 28, 760)
 [node name="Stalk_2" type="Sprite2D" parent="ShrineSupportsAndBamboo"]
 modulate = Color(0.58, 0.78, 0.70, 0.85)
 texture_repeat = 2
-position = Vector2(792, 220)
+position = Vector2(842, 220)
 texture = ExtResource("17_stalk")
 region_enabled = true
 region_rect = Rect2(0, 0, 28, 760)
@@ -142,7 +152,7 @@ region_rect = Rect2(0, 0, 28, 760)
 [node name="Stalk_3" type="Sprite2D" parent="ShrineSupportsAndBamboo"]
 modulate = Color(0.66, 0.88, 0.78, 0.88)
 texture_repeat = 2
-position = Vector2(1548, 220)
+position = Vector2(1624, 220)
 texture = ExtResource("17_stalk")
 region_enabled = true
 region_rect = Rect2(0, 0, 28, 760)
@@ -150,7 +160,7 @@ region_rect = Rect2(0, 0, 28, 760)
 [node name="Stalk_4" type="Sprite2D" parent="ShrineSupportsAndBamboo"]
 modulate = Color(0.60, 0.82, 0.72, 0.86)
 texture_repeat = 2
-position = Vector2(2134, 220)
+position = Vector2(2236, 220)
 texture = ExtResource("17_stalk")
 region_enabled = true
 region_rect = Rect2(0, 0, 28, 760)
@@ -158,7 +168,7 @@ region_rect = Rect2(0, 0, 28, 760)
 [node name="Stalk_5" type="Sprite2D" parent="ShrineSupportsAndBamboo"]
 modulate = Color(0.66, 0.88, 0.78, 0.88)
 texture_repeat = 2
-position = Vector2(3012, 220)
+position = Vector2(3128, 220)
 texture = ExtResource("17_stalk")
 region_enabled = true
 region_rect = Rect2(0, 0, 28, 760)
@@ -166,7 +176,7 @@ region_rect = Rect2(0, 0, 28, 760)
 [node name="Stalk_6" type="Sprite2D" parent="ShrineSupportsAndBamboo"]
 modulate = Color(0.60, 0.82, 0.72, 0.86)
 texture_repeat = 2
-position = Vector2(3912, 220)
+position = Vector2(4098, 220)
 texture = ExtResource("17_stalk")
 region_enabled = true
 region_rect = Rect2(0, 0, 28, 760)
@@ -174,7 +184,7 @@ region_rect = Rect2(0, 0, 28, 760)
 [node name="Bridge1_Pylon" type="Sprite2D" parent="ShrineSupportsAndBamboo"]
 modulate = Color(0.54, 0.68, 0.64, 0.90)
 texture_repeat = 2
-position = Vector2(888, 444)
+position = Vector2(928, 444)
 texture = ExtResource("15_wall")
 region_enabled = true
 region_rect = Rect2(0, 0, 32, 248)
@@ -182,7 +192,7 @@ region_rect = Rect2(0, 0, 32, 248)
 [node name="Bridge2_Pylon" type="Sprite2D" parent="ShrineSupportsAndBamboo"]
 modulate = Color(0.54, 0.68, 0.64, 0.90)
 texture_repeat = 2
-position = Vector2(2264, 390)
+position = Vector2(2344, 390)
 texture = ExtResource("15_wall")
 region_enabled = true
 region_rect = Rect2(0, 0, 32, 290)
@@ -190,7 +200,7 @@ region_rect = Rect2(0, 0, 32, 290)
 [node name="Bridge3_Pylon" type="Sprite2D" parent="ShrineSupportsAndBamboo"]
 modulate = Color(0.54, 0.68, 0.64, 0.90)
 texture_repeat = 2
-position = Vector2(3152, 356)
+position = Vector2(3252, 356)
 texture = ExtResource("15_wall")
 region_enabled = true
 region_rect = Rect2(0, 0, 32, 340)
@@ -198,10 +208,50 @@ region_rect = Rect2(0, 0, 32, 340)
 [node name="Bridge4_Pylon" type="Sprite2D" parent="ShrineSupportsAndBamboo"]
 modulate = Color(0.54, 0.68, 0.64, 0.90)
 texture_repeat = 2
-position = Vector2(4016, 332)
+position = Vector2(4196, 332)
 texture = ExtResource("15_wall")
 region_enabled = true
 region_rect = Rect2(0, 0, 32, 386)
+
+[node name="Perch3B_Pylon" type="Sprite2D" parent="ShrineSupportsAndBamboo"]
+modulate = Color(0.50, 0.62, 0.58, 0.88)
+texture_repeat = 2
+position = Vector2(1454, 264)
+texture = ExtResource("15_wall")
+region_enabled = true
+region_rect = Rect2(0, 0, 20, 96)
+
+[node name="Perch4B_Pylon" type="Sprite2D" parent="ShrineSupportsAndBamboo"]
+modulate = Color(0.50, 0.62, 0.58, 0.88)
+texture_repeat = 2
+position = Vector2(1956, 214)
+texture = ExtResource("15_wall")
+region_enabled = true
+region_rect = Rect2(0, 0, 20, 120)
+
+[node name="Perch5B_Pylon" type="Sprite2D" parent="ShrineSupportsAndBamboo"]
+modulate = Color(0.50, 0.62, 0.58, 0.88)
+texture_repeat = 2
+position = Vector2(2994, 152)
+texture = ExtResource("15_wall")
+region_enabled = true
+region_rect = Rect2(0, 0, 20, 104)
+
+[node name="Perch6B_Pylon" type="Sprite2D" parent="ShrineSupportsAndBamboo"]
+modulate = Color(0.50, 0.62, 0.58, 0.88)
+texture_repeat = 2
+position = Vector2(3794, 100)
+texture = ExtResource("15_wall")
+region_enabled = true
+region_rect = Rect2(0, 0, 20, 108)
+
+[node name="Perch7B_Pylon" type="Sprite2D" parent="ShrineSupportsAndBamboo"]
+modulate = Color(0.50, 0.62, 0.58, 0.88)
+texture_repeat = 2
+position = Vector2(4778, 50)
+texture = ExtResource("15_wall")
+region_enabled = true
+region_rect = Rect2(0, 0, 20, 118)
 
 [node name="ToriiProp_Start" type="Sprite2D" parent="ShrineSupportsAndBamboo"]
 z_index = 1
@@ -209,10 +259,16 @@ z_as_relative = false
 position = Vector2(144, 358)
 texture = ExtResource("19_torii")
 
+[node name="ToriiProp_Plaza" type="Sprite2D" parent="ShrineSupportsAndBamboo"]
+z_index = 1
+z_as_relative = false
+position = Vector2(3692, 104)
+texture = ExtResource("19_torii")
+
 [node name="ToriiProp_Sanctuary" type="Sprite2D" parent="ShrineSupportsAndBamboo"]
 z_index = 1
 z_as_relative = false
-position = Vector2(4368, 58)
+position = Vector2(4526, 58)
 texture = ExtResource("19_torii")
 
 [node name="ToroLantern_1" type="Sprite2D" parent="ShrineSupportsAndBamboo"]
@@ -230,69 +286,69 @@ texture = ExtResource("18_toro")
 [node name="ToroLantern_3" type="Sprite2D" parent="ShrineSupportsAndBamboo"]
 z_index = 1
 z_as_relative = false
-position = Vector2(1182, 278)
+position = Vector2(1196, 278)
 texture = ExtResource("18_toro")
 
 [node name="ToroLantern_4" type="Sprite2D" parent="ShrineSupportsAndBamboo"]
 z_index = 1
 z_as_relative = false
-position = Vector2(1696, 248)
+position = Vector2(1766, 248)
 texture = ExtResource("18_toro")
 
 [node name="ToroLantern_5" type="Sprite2D" parent="ShrineSupportsAndBamboo"]
 z_index = 1
 z_as_relative = false
-position = Vector2(2582, 174)
+position = Vector2(2656, 174)
 texture = ExtResource("18_toro")
 
 [node name="ToroLantern_6" type="Sprite2D" parent="ShrineSupportsAndBamboo"]
 z_index = 1
 z_as_relative = false
-position = Vector2(3464, 124)
+position = Vector2(3588, 124)
 texture = ExtResource("18_toro")
 
 [node name="ToroLantern_7" type="Sprite2D" parent="ShrineSupportsAndBamboo"]
 z_index = 1
 z_as_relative = false
-position = Vector2(4834, 78)
+position = Vector2(5068, 78)
 texture = ExtResource("18_toro")
 
 [node name="Chochin_Shrine2" type="Sprite2D" parent="ShrineSupportsAndBamboo"]
 z_index = 1
 z_as_relative = false
-position = Vector2(704, 384)
+position = Vector2(760, 384)
 texture = ExtResource("20_lantern_gold")
 
 [node name="Crimson_Shrine3" type="Sprite2D" parent="ShrineSupportsAndBamboo"]
 z_index = 1
 z_as_relative = false
-position = Vector2(1284, 342)
+position = Vector2(1294, 342)
 texture = ExtResource("21_lantern_red")
 
 [node name="Chochin_Shrine4" type="Sprite2D" parent="ShrineSupportsAndBamboo"]
 z_index = 1
 z_as_relative = false
-position = Vector2(1986, 314)
+position = Vector2(2110, 314)
 texture = ExtResource("20_lantern_gold")
 
 [node name="Crimson_Sanctum" type="Sprite2D" parent="ShrineSupportsAndBamboo"]
 z_index = 1
 z_as_relative = false
-position = Vector2(4658, 162)
+position = Vector2(4920, 162)
 texture = ExtResource("22_banner")
 
 [node name="VineRope_1" type="Line2D" parent="ShrineSupportsAndBamboo"]
-points = PackedVector2Array(736, 348, 792, 360, 848, 314)
+points = PackedVector2Array(796, 348, 842, 360, 888, 314)
 width = 2.0
 default_color = Color(0.14, 0.26, 0.20, 0.90)
 
 [node name="VineRope_2" type="Line2D" parent="ShrineSupportsAndBamboo"]
-points = PackedVector2Array(2050, 276, 2134, 286, 2220, 234)
+points = PackedVector2Array(2176, 276, 2236, 286, 2300, 234)
 width = 2.0
 default_color = Color(0.14, 0.26, 0.20, 0.90)
 
 [node name="VineRope_3" type="Line2D" parent="ShrineSupportsAndBamboo"]
-points = PackedVector2Array(3844, 152, 3912, 162, 3976, 128)
+points = PackedVector2Array(4032, 152, 4098, 162, 4156, 128)
 width = 2.0
 default_color = Color(0.14, 0.26, 0.20, 0.90)
 
@@ -329,39 +385,39 @@ flip_h = true
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/ShrineDeck_1"]
 shape = SubResource("RectangleShape2D_d1")
 
-[node name="ShrineDeck_2" type="StaticBody2D" parent="Terrain"]
-position = Vector2(584, 356)
+[node name="ShrineDeck_2_LogIntro" type="StaticBody2D" parent="Terrain"]
+position = Vector2(614, 356)
 collision_layer = 2
 collision_mask = 0
 
-[node name="Facade" type="TextureRect" parent="Terrain/ShrineDeck_2"]
-offset_left = -150.0
+[node name="Facade" type="TextureRect" parent="Terrain/ShrineDeck_2_LogIntro"]
+offset_left = -180.0
 offset_top = 12.0
-offset_right = 150.0
+offset_right = 180.0
 offset_bottom = 290.0
 texture = ExtResource("13_facade")
 stretch_mode = 1
 
-[node name="TileSprite" type="Sprite2D" parent="Terrain/ShrineDeck_2"]
+[node name="TileSprite" type="Sprite2D" parent="Terrain/ShrineDeck_2_LogIntro"]
 texture_repeat = 2
 texture = ExtResource("11_tile")
 region_enabled = true
-region_rect = Rect2(0, 0, 286, 28)
+region_rect = Rect2(0, 0, 346, 28)
 
-[node name="EaveCapL" type="Sprite2D" parent="Terrain/ShrineDeck_2"]
-position = Vector2(-152, 2)
+[node name="EaveCapL" type="Sprite2D" parent="Terrain/ShrineDeck_2_LogIntro"]
+position = Vector2(-182, 2)
 texture = ExtResource("14_cap")
 
-[node name="EaveCapR" type="Sprite2D" parent="Terrain/ShrineDeck_2"]
-position = Vector2(152, 2)
+[node name="EaveCapR" type="Sprite2D" parent="Terrain/ShrineDeck_2_LogIntro"]
+position = Vector2(182, 2)
 texture = ExtResource("14_cap")
 flip_h = true
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/ShrineDeck_2"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/ShrineDeck_2_LogIntro"]
 shape = SubResource("RectangleShape2D_d2")
 
 [node name="Bridge_1_StreamSpan" type="StaticBody2D" parent="Terrain"]
-position = Vector2(888, 320)
+position = Vector2(928, 320)
 collision_layer = 2
 collision_mask = 0
 
@@ -375,7 +431,7 @@ region_rect = Rect2(0, 0, 84, 22)
 shape = SubResource("RectangleShape2D_br1")
 
 [node name="Wall_1_MossBarrier" type="StaticBody2D" parent="Terrain"]
-position = Vector2(1054, 418)
+position = Vector2(1094, 418)
 collision_layer = 2
 collision_mask = 0
 
@@ -388,82 +444,98 @@ region_rect = Rect2(0, 0, 32, 284)
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Wall_1_MossBarrier"]
 shape = SubResource("RectangleShape2D_w1")
 
-[node name="ShrineDeck_3_BambooCover" type="StaticBody2D" parent="Terrain"]
-position = Vector2(1298, 314)
+[node name="ShrineDeck_3_SpiritTerrace" type="StaticBody2D" parent="Terrain"]
+position = Vector2(1342, 314)
 collision_layer = 2
 collision_mask = 0
 
-[node name="Facade" type="TextureRect" parent="Terrain/ShrineDeck_3_BambooCover"]
-offset_left = -148.0
+[node name="Facade" type="TextureRect" parent="Terrain/ShrineDeck_3_SpiritTerrace"]
+offset_left = -178.0
 offset_top = 12.0
-offset_right = 148.0
+offset_right = 178.0
 offset_bottom = 300.0
 texture = ExtResource("13_facade")
 stretch_mode = 1
 
-[node name="TileSprite" type="Sprite2D" parent="Terrain/ShrineDeck_3_BambooCover"]
+[node name="TileSprite" type="Sprite2D" parent="Terrain/ShrineDeck_3_SpiritTerrace"]
 texture_repeat = 2
 texture = ExtResource("11_tile")
 region_enabled = true
-region_rect = Rect2(0, 0, 282, 28)
+region_rect = Rect2(0, 0, 342, 28)
 
-[node name="EaveCapL" type="Sprite2D" parent="Terrain/ShrineDeck_3_BambooCover"]
-position = Vector2(-150, 2)
+[node name="EaveCapL" type="Sprite2D" parent="Terrain/ShrineDeck_3_SpiritTerrace"]
+position = Vector2(-180, 2)
 texture = ExtResource("14_cap")
 
-[node name="EaveCapR" type="Sprite2D" parent="Terrain/ShrineDeck_3_BambooCover"]
-position = Vector2(150, 2)
+[node name="EaveCapR" type="Sprite2D" parent="Terrain/ShrineDeck_3_SpiritTerrace"]
+position = Vector2(180, 2)
 texture = ExtResource("14_cap")
 flip_h = true
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/ShrineDeck_3_BambooCover"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/ShrineDeck_3_SpiritTerrace"]
 shape = SubResource("RectangleShape2D_d3")
 
-[node name="BambooCover_1" type="StaticBody2D" parent="Terrain"]
-z_index = 3
-position = Vector2(1342, 288)
+[node name="Perch_3B_CanopyEave" type="StaticBody2D" parent="Terrain"]
+position = Vector2(1454, 214)
 collision_layer = 2
 collision_mask = 0
 
-[node name="Sprite2D" type="Sprite2D" parent="Terrain/BambooCover_1"]
-texture = ExtResource("16_cover")
+[node name="BridgeSprite" type="Sprite2D" parent="Terrain/Perch_3B_CanopyEave"]
+texture_repeat = 2
+texture = ExtResource("12_bridge")
+region_enabled = true
+region_rect = Rect2(0, 0, 112, 22)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/BambooCover_1"]
-shape = SubResource("RectangleShape2D_cover")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Perch_3B_CanopyEave"]
+shape = SubResource("RectangleShape2D_p3b")
 
-[node name="ShrineDeck_4_SwiftPlaza" type="StaticBody2D" parent="Terrain"]
-position = Vector2(1858, 284)
+[node name="ShrineDeck_4_CombinedDeck" type="StaticBody2D" parent="Terrain"]
+position = Vector2(1956, 284)
 collision_layer = 2
 collision_mask = 0
 
-[node name="Facade" type="TextureRect" parent="Terrain/ShrineDeck_4_SwiftPlaza"]
-offset_left = -190.0
+[node name="Facade" type="TextureRect" parent="Terrain/ShrineDeck_4_CombinedDeck"]
+offset_left = -218.0
 offset_top = 12.0
-offset_right = 190.0
+offset_right = 218.0
 offset_bottom = 330.0
 texture = ExtResource("13_facade")
 stretch_mode = 1
 
-[node name="TileSprite" type="Sprite2D" parent="Terrain/ShrineDeck_4_SwiftPlaza"]
+[node name="TileSprite" type="Sprite2D" parent="Terrain/ShrineDeck_4_CombinedDeck"]
 texture_repeat = 2
 texture = ExtResource("11_tile")
 region_enabled = true
-region_rect = Rect2(0, 0, 366, 28)
+region_rect = Rect2(0, 0, 422, 28)
 
-[node name="EaveCapL" type="Sprite2D" parent="Terrain/ShrineDeck_4_SwiftPlaza"]
-position = Vector2(-192, 2)
+[node name="EaveCapL" type="Sprite2D" parent="Terrain/ShrineDeck_4_CombinedDeck"]
+position = Vector2(-220, 2)
 texture = ExtResource("14_cap")
 
-[node name="EaveCapR" type="Sprite2D" parent="Terrain/ShrineDeck_4_SwiftPlaza"]
-position = Vector2(192, 2)
+[node name="EaveCapR" type="Sprite2D" parent="Terrain/ShrineDeck_4_CombinedDeck"]
+position = Vector2(220, 2)
 texture = ExtResource("14_cap")
 flip_h = true
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/ShrineDeck_4_SwiftPlaza"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/ShrineDeck_4_CombinedDeck"]
 shape = SubResource("RectangleShape2D_d4")
 
+[node name="Perch_4B_ToriiRoof" type="StaticBody2D" parent="Terrain"]
+position = Vector2(1956, 148)
+collision_layer = 2
+collision_mask = 0
+
+[node name="BridgeSprite" type="Sprite2D" parent="Terrain/Perch_4B_ToriiRoof"]
+texture_repeat = 2
+texture = ExtResource("12_bridge")
+region_enabled = true
+region_rect = Rect2(0, 0, 116, 22)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Perch_4B_ToriiRoof"]
+shape = SubResource("RectangleShape2D_p4b")
+
 [node name="Bridge_2_HollowMist" type="StaticBody2D" parent="Terrain"]
-position = Vector2(2264, 240)
+position = Vector2(2344, 240)
 collision_layer = 2
 collision_mask = 0
 
@@ -477,7 +549,7 @@ region_rect = Rect2(0, 0, 92, 22)
 shape = SubResource("RectangleShape2D_br2")
 
 [node name="Wall_2_BambooGroveWall" type="StaticBody2D" parent="Terrain"]
-position = Vector2(2438, 358)
+position = Vector2(2518, 358)
 collision_layer = 2
 collision_mask = 0
 
@@ -490,51 +562,53 @@ region_rect = Rect2(0, 0, 32, 404)
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Wall_2_BambooGroveWall"]
 shape = SubResource("RectangleShape2D_w2")
 
-[node name="ShrineDeck_5_StaggeredKeep" type="StaticBody2D" parent="Terrain"]
-position = Vector2(2730, 210)
+[node name="ShrineDeck_5_LogWalkway" type="StaticBody2D" parent="Terrain"]
+position = Vector2(2850, 210)
 collision_layer = 2
 collision_mask = 0
 
-[node name="Facade" type="TextureRect" parent="Terrain/ShrineDeck_5_StaggeredKeep"]
-offset_left = -178.0
+[node name="Facade" type="TextureRect" parent="Terrain/ShrineDeck_5_LogWalkway"]
+offset_left = -224.0
 offset_top = 12.0
-offset_right = 178.0
+offset_right = 224.0
 offset_bottom = 380.0
 texture = ExtResource("13_facade")
 stretch_mode = 1
 
-[node name="TileSprite" type="Sprite2D" parent="Terrain/ShrineDeck_5_StaggeredKeep"]
+[node name="TileSprite" type="Sprite2D" parent="Terrain/ShrineDeck_5_LogWalkway"]
 texture_repeat = 2
 texture = ExtResource("11_tile")
 region_enabled = true
-region_rect = Rect2(0, 0, 342, 28)
+region_rect = Rect2(0, 0, 434, 28)
 
-[node name="EaveCapL" type="Sprite2D" parent="Terrain/ShrineDeck_5_StaggeredKeep"]
-position = Vector2(-180, 2)
+[node name="EaveCapL" type="Sprite2D" parent="Terrain/ShrineDeck_5_LogWalkway"]
+position = Vector2(-226, 2)
 texture = ExtResource("14_cap")
 
-[node name="EaveCapR" type="Sprite2D" parent="Terrain/ShrineDeck_5_StaggeredKeep"]
-position = Vector2(180, 2)
+[node name="EaveCapR" type="Sprite2D" parent="Terrain/ShrineDeck_5_LogWalkway"]
+position = Vector2(226, 2)
 texture = ExtResource("14_cap")
 flip_h = true
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/ShrineDeck_5_StaggeredKeep"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/ShrineDeck_5_LogWalkway"]
 shape = SubResource("RectangleShape2D_d5")
 
-[node name="BambooCover_2" type="StaticBody2D" parent="Terrain"]
-z_index = 3
-position = Vector2(2824, 184)
+[node name="Perch_5B_UpperShrine" type="StaticBody2D" parent="Terrain"]
+position = Vector2(2994, 100)
 collision_layer = 2
 collision_mask = 0
 
-[node name="Sprite2D" type="Sprite2D" parent="Terrain/BambooCover_2"]
-texture = ExtResource("16_cover")
+[node name="BridgeSprite" type="Sprite2D" parent="Terrain/Perch_5B_UpperShrine"]
+texture_repeat = 2
+texture = ExtResource("12_bridge")
+region_enabled = true
+region_rect = Rect2(0, 0, 96, 22)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/BambooCover_2"]
-shape = SubResource("RectangleShape2D_cover")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Perch_5B_UpperShrine"]
+shape = SubResource("RectangleShape2D_p5b")
 
 [node name="Bridge_3_TreetopSpan" type="StaticBody2D" parent="Terrain"]
-position = Vector2(3152, 182)
+position = Vector2(3252, 182)
 collision_layer = 2
 collision_mask = 0
 
@@ -542,13 +616,13 @@ collision_mask = 0
 texture_repeat = 2
 texture = ExtResource("12_bridge")
 region_enabled = true
-region_rect = Rect2(0, 0, 90, 22)
+region_rect = Rect2(0, 0, 136, 22)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Bridge_3_TreetopSpan"]
 shape = SubResource("RectangleShape2D_br3")
 
 [node name="Wall_3_ShrineGateWall" type="StaticBody2D" parent="Terrain"]
-position = Vector2(3318, 331)
+position = Vector2(3448, 331)
 collision_layer = 2
 collision_mask = 0
 
@@ -562,14 +636,14 @@ region_rect = Rect2(0, 0, 32, 458)
 shape = SubResource("RectangleShape2D_w3")
 
 [node name="ShrineDeck_6_LanternPlaza" type="StaticBody2D" parent="Terrain"]
-position = Vector2(3638, 160)
+position = Vector2(3794, 160)
 collision_layer = 2
 collision_mask = 0
 
 [node name="Facade" type="TextureRect" parent="Terrain/ShrineDeck_6_LanternPlaza"]
-offset_left = -204.0
+offset_left = -236.0
 offset_top = 12.0
-offset_right = 204.0
+offset_right = 236.0
 offset_bottom = 420.0
 texture = ExtResource("13_facade")
 stretch_mode = 1
@@ -578,22 +652,36 @@ stretch_mode = 1
 texture_repeat = 2
 texture = ExtResource("11_tile")
 region_enabled = true
-region_rect = Rect2(0, 0, 394, 28)
+region_rect = Rect2(0, 0, 458, 28)
 
 [node name="EaveCapL" type="Sprite2D" parent="Terrain/ShrineDeck_6_LanternPlaza"]
-position = Vector2(-206, 2)
+position = Vector2(-238, 2)
 texture = ExtResource("14_cap")
 
 [node name="EaveCapR" type="Sprite2D" parent="Terrain/ShrineDeck_6_LanternPlaza"]
-position = Vector2(206, 2)
+position = Vector2(238, 2)
 texture = ExtResource("14_cap")
 flip_h = true
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/ShrineDeck_6_LanternPlaza"]
 shape = SubResource("RectangleShape2D_d6")
 
+[node name="Perch_6B_Eave" type="StaticBody2D" parent="Terrain"]
+position = Vector2(3794, 46)
+collision_layer = 2
+collision_mask = 0
+
+[node name="BridgeSprite" type="Sprite2D" parent="Terrain/Perch_6B_Eave"]
+texture_repeat = 2
+texture = ExtResource("12_bridge")
+region_enabled = true
+region_rect = Rect2(0, 0, 116, 22)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Perch_6B_Eave"]
+shape = SubResource("RectangleShape2D_p6b")
+
 [node name="Bridge_4_MistyStep" type="StaticBody2D" parent="Terrain"]
-position = Vector2(4016, 134)
+position = Vector2(4196, 134)
 collision_layer = 2
 collision_mask = 0
 
@@ -607,7 +695,7 @@ region_rect = Rect2(0, 0, 84, 22)
 shape = SubResource("RectangleShape2D_br4")
 
 [node name="Wall_4_ToriiSpire" type="StaticBody2D" parent="Terrain"]
-position = Vector2(4184, 302)
+position = Vector2(4364, 302)
 collision_layer = 2
 collision_mask = 0
 
@@ -621,14 +709,14 @@ region_rect = Rect2(0, 0, 32, 516)
 shape = SubResource("RectangleShape2D_w4")
 
 [node name="ShrineDeck_7_InnerSanctuary" type="StaticBody2D" parent="Terrain"]
-position = Vector2(4576, 114)
+position = Vector2(4776, 114)
 collision_layer = 2
 collision_mask = 0
 
 [node name="Facade" type="TextureRect" parent="Terrain/ShrineDeck_7_InnerSanctuary"]
-offset_left = -282.0
+offset_left = -304.0
 offset_top = 12.0
-offset_right = 282.0
+offset_right = 304.0
 offset_bottom = 460.0
 texture = ExtResource("13_facade")
 stretch_mode = 1
@@ -637,153 +725,193 @@ stretch_mode = 1
 texture_repeat = 2
 texture = ExtResource("11_tile")
 region_enabled = true
-region_rect = Rect2(0, 0, 550, 28)
+region_rect = Rect2(0, 0, 594, 28)
 
 [node name="EaveCapL" type="Sprite2D" parent="Terrain/ShrineDeck_7_InnerSanctuary"]
-position = Vector2(-284, 2)
+position = Vector2(-306, 2)
 texture = ExtResource("14_cap")
 
 [node name="EaveCapR" type="Sprite2D" parent="Terrain/ShrineDeck_7_InnerSanctuary"]
-position = Vector2(284, 2)
+position = Vector2(306, 2)
 texture = ExtResource("14_cap")
 flip_h = true
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/ShrineDeck_7_InnerSanctuary"]
 shape = SubResource("RectangleShape2D_d7")
 
-[node name="BambooCover_3" type="StaticBody2D" parent="Terrain"]
-z_index = 3
-position = Vector2(4542, 88)
+[node name="Perch_7B_GateCanopy" type="StaticBody2D" parent="Terrain"]
+position = Vector2(4778, -10)
 collision_layer = 2
 collision_mask = 0
 
-[node name="Sprite2D" type="Sprite2D" parent="Terrain/BambooCover_3"]
-texture = ExtResource("16_cover")
+[node name="BridgeSprite" type="Sprite2D" parent="Terrain/Perch_7B_GateCanopy"]
+texture_repeat = 2
+texture = ExtResource("12_bridge")
+region_enabled = true
+region_rect = Rect2(0, 0, 108, 22)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/BambooCover_3"]
-shape = SubResource("RectangleShape2D_cover")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Perch_7B_GateCanopy"]
+shape = SubResource("RectangleShape2D_p7b")
 
 [node name="Hazards" type="Node2D" parent="."]
+
+[node name="RollingLogLane_1" parent="Hazards" instance=ExtResource("6_loglane")]
+position = Vector2(654, 342)
+lane_left_x = -132.0
+lane_right_x = 132.0
+roll_direction = -1
+roll_speed = 118.0
+spawn_interval = 3.10
+warning_lead_time = 0.85
+initial_delay = 0.50
+
+[node name="RollingLogLane_2" parent="Hazards" instance=ExtResource("6_loglane")]
+position = Vector2(1956, 270)
+lane_left_x = -126.0
+lane_right_x = 126.0
+roll_direction = -1
+roll_speed = 126.0
+spawn_interval = 3.05
+warning_lead_time = 0.85
+initial_delay = 0.65
+
+[node name="RollingLogLane_3" parent="Hazards" instance=ExtResource("6_loglane")]
+position = Vector2(2840, 196)
+lane_left_x = -128.0
+lane_right_x = 128.0
+roll_direction = 1
+roll_speed = 132.0
+spawn_interval = 3.00
+warning_lead_time = 0.85
+initial_delay = 0.70
+
+[node name="RollingLogLane_4" parent="Hazards" instance=ExtResource("6_loglane")]
+position = Vector2(3252, 171)
+lane_left_x = -56.0
+lane_right_x = 56.0
+roll_direction = -1
+roll_speed = 112.0
+spawn_interval = 2.95
+warning_lead_time = 0.85
+initial_delay = 0.70
+
+[node name="RollingLogLane_5" parent="Hazards" instance=ExtResource("6_loglane")]
+position = Vector2(4724, 100)
+lane_left_x = -140.0
+lane_right_x = 140.0
+roll_direction = -1
+roll_speed = 138.0
+spawn_interval = 2.85
+warning_lead_time = 0.85
+initial_delay = 0.75
 
 [node name="SpawnPoint" type="Marker2D" parent="."]
 position = Vector2(62, 383)
 
 [node name="ExtractionGate" parent="." instance=ExtResource("4_gate")]
-position = Vector2(4768, 71)
+position = Vector2(5016, 71)
 
 [node name="Enemies" type="Node2D" parent="."]
 
-[node name="EnemySwift_1" parent="Enemies" instance=ExtResource("5_swift")]
-position = Vector2(638, 325)
-patrol_speed = 146.0
-dash_reposition_speed = 180.0
-patrol_distance = 72.0
-use_custom_combat_stats = true
-throw_cooldown = 1.65
-throw_windup_duration = 0.42
-shuriken_speed = 256.0
+[node name="EnemyTeleporter_1" parent="Enemies" instance=ExtResource("5_teleporter")]
+position = Vector2(1326, 283)
+waypoint_offsets = Array[Vector2]([Vector2(0, 0), Vector2(150, 0)])
+appear_duration = 0.40
+prepare_duration = 0.62
+disappear_duration = 0.50
+reappear_duration = 0.24
+exposed_duration = 1.40
+start_delay = 0.0
 
-[node name="EnemyFlying_1" parent="Enemies" instance=ExtResource("7_flying")]
-position = Vector2(1316, 178)
-patrol_offset_x = 64.0
-patrol_offset_y = 14.0
-fly_speed = 82.0
-hover_amplitude_y = 10.0
-use_custom_combat_stats = true
-throw_cooldown = 2.05
-throw_windup_duration = 0.44
-shuriken_speed = 236.0
+[node name="EnemyTeleporter_2" parent="Enemies" instance=ExtResource("5_teleporter")]
+position = Vector2(1454, 186)
+waypoint_offsets = Array[Vector2]([Vector2(0, 0), Vector2(-176, 97)])
+appear_duration = 0.40
+prepare_duration = 0.62
+disappear_duration = 0.50
+reappear_duration = 0.24
+exposed_duration = 1.35
+start_delay = 0.65
 
-[node name="EnemyAmbusher_1" parent="Enemies" instance=ExtResource("6_ambusher")]
-position = Vector2(1382, 283)
-initial_hidden_delay = 0.65
-hidden_duration = 0.96
-hidden_duration_jitter = 0.25
-peek_duration = 0.56
-peek_duration_jitter = 0.1
-attack_duration = 0.52
-rise_transition_time = 0.18
-telegraph_lead_time = 0.22
-elevated_aim_enabled = true
-shuriken_speed = 262.0
+[node name="EnemyTeleporter_3" parent="Enemies" instance=ExtResource("5_teleporter")]
+position = Vector2(1804, 253)
+waypoint_offsets = Array[Vector2]([Vector2(0, 0), Vector2(304, 0)])
+appear_duration = 0.40
+prepare_duration = 0.60
+disappear_duration = 0.50
+reappear_duration = 0.24
+exposed_duration = 1.32
+start_delay = 0.15
 
-[node name="EnemySwift_2" parent="Enemies" instance=ExtResource("5_swift")]
-position = Vector2(1916, 253)
-patrol_speed = 152.0
-dash_reposition_speed = 190.0
-patrol_distance = 74.0
-use_custom_combat_stats = true
-throw_cooldown = 1.82
-throw_windup_duration = 0.42
-shuriken_speed = 260.0
+[node name="EnemyTeleporter_4" parent="Enemies" instance=ExtResource("5_teleporter")]
+position = Vector2(1956, 120)
+waypoint_offsets = Array[Vector2]([Vector2(0, 0), Vector2(198, 133)])
+appear_duration = 0.40
+prepare_duration = 0.60
+disappear_duration = 0.50
+reappear_duration = 0.24
+exposed_duration = 1.30
+start_delay = 0.85
 
-[node name="EnemyFlying_2" parent="Enemies" instance=ExtResource("7_flying")]
-position = Vector2(1812, 148)
-patrol_offset_x = 60.0
-patrol_offset_y = 14.0
-fly_speed = 84.0
-hover_amplitude_y = 10.0
-use_custom_combat_stats = true
-throw_cooldown = 2.15
-throw_windup_duration = 0.44
-shuriken_speed = 238.0
+[node name="EnemyTeleporter_5" parent="Enemies" instance=ExtResource("5_teleporter")]
+position = Vector2(2678, 179)
+waypoint_offsets = Array[Vector2]([Vector2(0, 0), Vector2(332, 0)])
+appear_duration = 0.38
+prepare_duration = 0.58
+disappear_duration = 0.48
+reappear_duration = 0.24
+exposed_duration = 1.28
+start_delay = 0.10
 
-[node name="EnemySwift_3" parent="Enemies" instance=ExtResource("5_swift")]
-position = Vector2(2698, 179)
-patrol_speed = 156.0
-dash_reposition_speed = 192.0
-patrol_distance = 58.0
-use_custom_combat_stats = true
-throw_cooldown = 1.72
-throw_windup_duration = 0.40
-shuriken_speed = 262.0
+[node name="EnemyTeleporter_6" parent="Enemies" instance=ExtResource("5_teleporter")]
+position = Vector2(3042, 179)
+waypoint_offsets = Array[Vector2]([Vector2(0, 0), Vector2(-48, -107)])
+appear_duration = 0.38
+prepare_duration = 0.58
+disappear_duration = 0.48
+reappear_duration = 0.24
+exposed_duration = 1.26
+start_delay = 0.78
 
-[node name="EnemyAmbusher_2" parent="Enemies" instance=ExtResource("6_ambusher")]
-position = Vector2(2864, 179)
-initial_hidden_delay = 0.72
-hidden_duration = 0.92
-hidden_duration_jitter = 0.28
-peek_duration = 0.54
-peek_duration_jitter = 0.1
-attack_duration = 0.50
-rise_transition_time = 0.18
-telegraph_lead_time = 0.22
-elevated_aim_enabled = true
-shuriken_speed = 266.0
+[node name="EnemyTeleporter_7" parent="Enemies" instance=ExtResource("5_teleporter")]
+position = Vector2(3640, 129)
+waypoint_offsets = Array[Vector2]([Vector2(0, 0), Vector2(154, -111), Vector2(318, 0)])
+appear_duration = 0.38
+prepare_duration = 0.56
+disappear_duration = 0.48
+reappear_duration = 0.22
+exposed_duration = 1.24
+start_delay = 0.0
 
-[node name="EnemySwift_4" parent="Enemies" instance=ExtResource("5_swift")]
-position = Vector2(3654, 129)
-patrol_speed = 158.0
-dash_reposition_speed = 196.0
-patrol_distance = 86.0
-use_custom_combat_stats = true
-throw_cooldown = 1.66
-throw_windup_duration = 0.40
-shuriken_speed = 264.0
+[node name="EnemyTeleporter_8" parent="Enemies" instance=ExtResource("5_teleporter")]
+position = Vector2(3794, 18)
+waypoint_offsets = Array[Vector2]([Vector2(0, 0), Vector2(-84, 111), Vector2(124, 111)])
+appear_duration = 0.38
+prepare_duration = 0.56
+disappear_duration = 0.48
+reappear_duration = 0.22
+exposed_duration = 1.22
+start_delay = 0.75
 
-[node name="EnemyFlying_3" parent="Enemies" instance=ExtResource("7_flying")]
-position = Vector2(3710, 28)
-patrol_offset_x = 68.0
-patrol_offset_y = 14.0
-fly_speed = 86.0
-hover_amplitude_y = 8.0
-use_custom_combat_stats = true
-throw_cooldown = 2.0
-throw_windup_duration = 0.42
-shuriken_speed = 242.0
+[node name="EnemyTeleporter_9" parent="Enemies" instance=ExtResource("5_teleporter")]
+position = Vector2(4544, 83)
+waypoint_offsets = Array[Vector2]([Vector2(0, 0), Vector2(362, 0)])
+appear_duration = 0.38
+prepare_duration = 0.55
+disappear_duration = 0.46
+reappear_duration = 0.22
+exposed_duration = 1.22
+start_delay = 0.15
 
-[node name="EnemyAmbusher_3" parent="Enemies" instance=ExtResource("6_ambusher")]
-position = Vector2(4582, 83)
-initial_hidden_delay = 0.60
-hidden_duration = 0.88
-hidden_duration_jitter = 0.30
-peek_duration = 0.50
-peek_duration_jitter = 0.1
-attack_duration = 0.50
-rise_transition_time = 0.17
-telegraph_lead_time = 0.21
-elevated_aim_enabled = true
-shuriken_speed = 268.0
+[node name="EnemyTeleporter_10" parent="Enemies" instance=ExtResource("5_teleporter")]
+position = Vector2(4948, 83)
+waypoint_offsets = Array[Vector2]([Vector2(0, 0), Vector2(-170, -121)])
+appear_duration = 0.38
+prepare_duration = 0.55
+disappear_duration = 0.46
+reappear_duration = 0.22
+exposed_duration = 1.20
+start_delay = 0.85
 
 [node name="Player" parent="." instance=ExtResource("2_player")]
 position = Vector2(62, 383)
