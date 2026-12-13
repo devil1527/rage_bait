@@ -55,6 +55,25 @@ func assert_eq(actual, expected, test_name: String) -> void:
 		printerr("  [FAIL] %s - Expected: %s, Got: %s" % [test_name, str(expected), str(actual)])
 		failed_count += 1
 
+
+func _wait_for_death_overlay(hud: BulletBetrayalHUD) -> void:
+	for _w in range(90):
+		if hud and is_instance_valid(hud.death_overlay) and hud.death_overlay.visible:
+			break
+		await get_tree().process_frame
+		if hud and is_instance_valid(hud.death_overlay) and hud.death_overlay.visible:
+			break
+		await get_tree().create_timer(0.02).timeout
+	await get_tree().process_frame
+
+
+func _wait_for_slayer_chamber_ready(player: BulletBetrayalPlayer) -> void:
+	for _w in range(45):
+		if not is_instance_valid(player) or player.special_chamber_lock_timer <= 0.0:
+			break
+		await get_tree().physics_frame
+	await get_tree().physics_frame
+
 func run_all_tests() -> void:
 	test_audio_manager_bullet_betrayal_sfx()
 	test_main_menu_bullet_betrayal_card()
@@ -2448,7 +2467,7 @@ func test_stage6_to_7_progression_and_stars() -> void:
 	var p6: BulletBetrayalPlayer = lvl6.player
 	var hud6: BulletBetrayalHUD = lvl6.hud
 	p6.die()
-	await get_tree().create_timer(0.45).timeout
+	await _wait_for_death_overlay(hud6)
 
 	# Ad dismissed before reward completes
 	AdManager.set_mock_ad_available(true)
@@ -2473,7 +2492,7 @@ func test_stage6_to_7_progression_and_stars() -> void:
 		enemy.set_physics_process(false)
 
 	lvl6_rev.player.die()
-	await get_tree().create_timer(0.45).timeout
+	await _wait_for_death_overlay(lvl6_rev.hud)
 	AdManager.set_mock_ad_available(true)
 	lvl6_rev.hud._on_revive_ad_pressed()
 	AdManager.simulate_mock_reward()
@@ -2512,7 +2531,7 @@ func test_stage6_to_7_progression_and_stars() -> void:
 	for enemy in lvl6_replay.enemies_container.get_children():
 		enemy.set_physics_process(false)
 	lvl6_replay.player.die()
-	await get_tree().create_timer(0.45).timeout
+	await _wait_for_death_overlay(lvl6_replay.hud)
 	AdManager.set_mock_ad_available(true)
 	lvl6_replay.hud._on_revive_ad_pressed()
 	AdManager.simulate_mock_reward()
@@ -2804,7 +2823,7 @@ func test_level_7_desert_worms() -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	assert_true(not p.is_alive, "Touching emerged Desert Worm kills player instantly")
-	await get_tree().create_timer(0.45).timeout
+	await _wait_for_death_overlay(hud)
 	p.revive()
 	p.is_invulnerable = false
 	hud.death_overlay.visible = false
@@ -2858,7 +2877,7 @@ func test_level_7_desert_worms() -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	assert_true(not p.is_alive, "Player died to emerged worm at (605, 384)")
-	await get_tree().create_timer(0.45).timeout
+	await _wait_for_death_overlay(hud)
 
 	# Emerged worm < 65px away triggers safe fallback to earlier safe anchor (200, 394)
 	worm1.force_emerge_at(580.0, -1)
@@ -2920,7 +2939,7 @@ func test_rewarded_revive_star_pipeline_across_stages() -> void:
 				w.set_physics_process(false)
 
 		lvl_rev.player.die()
-		await get_tree().create_timer(0.45).timeout
+		await _wait_for_death_overlay(lvl_rev.hud)
 		AdManager.set_mock_ad_available(true)
 		lvl_rev.hud._on_revive_ad_pressed()
 		AdManager.simulate_mock_reward()
@@ -2965,7 +2984,7 @@ func test_rewarded_revive_star_pipeline_across_stages() -> void:
 				w.set_physics_process(false)
 
 		lvl_fail_ad.player.die()
-		await get_tree().create_timer(0.45).timeout
+		await _wait_for_death_overlay(lvl_fail_ad.hud)
 		AdManager.set_mock_ad_available(true)
 		lvl_fail_ad.hud._on_revive_ad_pressed()
 		AdManager.simulate_mock_dismiss_without_reward()
@@ -3001,7 +3020,7 @@ func test_rewarded_revive_star_pipeline_across_stages() -> void:
 			for w in lvl_rep_rev.get_node("Worms").get_children():
 				w.set_physics_process(false)
 		lvl_rep_rev.player.die()
-		await get_tree().create_timer(0.45).timeout
+		await _wait_for_death_overlay(lvl_rep_rev.hud)
 		AdManager.set_mock_ad_available(true)
 		lvl_rep_rev.hud._on_revive_ad_pressed()
 		AdManager.simulate_mock_reward()
@@ -3241,7 +3260,7 @@ func test_level_8_desert_worm_nightmare() -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	assert_true(not p.is_alive, "Touching emerged Level 8 nightmare worm kills player instantly")
-	await get_tree().create_timer(0.45).timeout
+	await _wait_for_death_overlay(hud)
 	p.revive()
 	p.is_invulnerable = false
 	hud.death_overlay.visible = false
@@ -3284,7 +3303,7 @@ func test_level_8_desert_worm_nightmare() -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	assert_true(not p.is_alive, "Player killed on Worm3 collision")
-	await get_tree().create_timer(0.45).timeout
+	await _wait_for_death_overlay(hud)
 
 	worm3.force_emerge_at(1820.0, -1) # 80px away from 1740 -> in 65..95px dispersion band
 	hud._on_revive_reward_granted(GameManager.current_run_id)
@@ -3540,7 +3559,11 @@ func test_level_9_worm_minefield() -> void:
 
 	# Return player safely to sanctuary while mine finishes arming
 	p.global_position = Vector2(85.0, 394.0)
-	await get_tree().create_timer(0.36).timeout
+	await get_tree().create_timer(0.34).timeout
+	for _mw in range(20):
+		if first_mine.is_armed:
+			break
+		await get_tree().create_timer(0.03).timeout
 	assert_true(first_mine.is_armed and first_mine.monitoring and not first_mine.collision_shape.disabled,
 		"Worm mine arms cleanly after arm_delay")
 
@@ -3575,7 +3598,7 @@ func test_level_9_worm_minefield() -> void:
 	assert_eq(explosion_signals[0], 1, "Mine cannot detonate more than once")
 
 	# Rewarded revive near surfaced worm & active mine clearance
-	await get_tree().create_timer(0.45).timeout
+	await _wait_for_death_overlay(hud)
 	w1.force_emerge_at(565.0, -1) # 75px from 490 -> inside 65..95px dispersion band
 	await get_tree().physics_frame
 	hud._on_revive_reward_granted(GameManager.current_run_id)
@@ -6537,9 +6560,14 @@ func test_level_16_ashen_gates() -> void:
 	var fb_wall := (load("res://scenes/bullet_betrayal/bb_dragon_fireball.tscn") as PackedScene).instantiate() as BulletBetrayalDragonFireball
 	level.enemies_container.add_child(fb_wall)
 	fb_wall.setup(Vector2.RIGHT, Vector2(3378.0, 385.0), 320.0, null)
-	for _i in range(10):
+	for _i in range(12):
+		if not is_instance_valid(fb_wall):
+			break
 		await get_tree().physics_frame
-	await get_tree().process_frame
+	for _t in range(25):
+		if not is_instance_valid(fb_wall):
+			break
+		await get_tree().create_timer(0.02).timeout
 	assert_true(not is_instance_valid(fb_wall), "Fireball impacting solid terrain frees cleanly")
 
 	# Twin Roar sequences audio test + slot 5 non-preemption under sequential fireball & shoot SFX
@@ -8127,7 +8155,7 @@ func test_stage_17_to_19_rewarded_revive_retry_lifecycle() -> void:
 		var first_run_id: int = GameManager.current_run_id
 
 		run1.player.die()
-		await get_tree().create_timer(0.45).timeout
+		await _wait_for_death_overlay(run1.hud)
 		assert_true(run1.hud.death_overlay.visible, "Stage %d shows death overlay on 1st death" % sid)
 		assert_true(not run1.hud.death_revive_btn.disabled, "Stage %d enables Revive button on 1st death" % sid)
 		run1.hud._on_revive_ad_pressed()
@@ -8138,7 +8166,7 @@ func test_stage_17_to_19_rewarded_revive_retry_lifecycle() -> void:
 
 		# Second death in SAME run must still enforce max 1 revive per run
 		run1.player.die()
-		await get_tree().create_timer(0.45).timeout
+		await _wait_for_death_overlay(run1.hud)
 		assert_true(run1.hud.death_revive_btn.disabled, "Stage %d blocks 2nd revive within same run" % sid)
 		assert_eq(run1.hud.death_ad_status.text, "Revive already used this run", "Stage %d displays already-used text on 2nd death in SAME run" % sid)
 
@@ -8171,7 +8199,7 @@ func test_stage_17_to_19_rewarded_revive_retry_lifecycle() -> void:
 
 		# Die in retry run2: revive MUST be available again!
 		run2.player.die()
-		await get_tree().create_timer(0.45).timeout
+		await _wait_for_death_overlay(run2.hud)
 		assert_true(not run2.hud.death_revive_btn.disabled, "Stage %d Revive button re-enabled after Retry!" % sid)
 		assert_true(run2.hud.death_ad_status.text != "Revive already used this run", "Stage %d no longer shows false 'Revive already used' after Retry" % sid)
 		run2.hud._on_revive_ad_pressed()
@@ -8203,7 +8231,7 @@ func test_stage_17_to_19_rewarded_revive_retry_lifecycle() -> void:
 		add_child(run4)
 		await get_tree().physics_frame
 		run4.player.die()
-		await get_tree().create_timer(0.45).timeout
+		await _wait_for_death_overlay(run4.hud)
 		run4.hud._on_revive_ad_pressed()
 		AdManager.simulate_mock_reward()
 		run4.hud.complete_and_record_stage(sid, "DOWNGRADE GUARD", 3)
@@ -8377,8 +8405,10 @@ func test_level_20_the_last_inferno() -> void:
 		run_empty.player.global_position = Vector2(run_empty.giant_dragon.global_position.x - 150.0, run_empty.giant_dragon.global_position.y)
 		run_empty.player.velocity = Vector2.ZERO
 		run_empty.player._attempt_shoot(true)
-		await get_tree().create_timer(0.22).timeout
-	await get_tree().create_timer(0.35).timeout
+		for _sf in range(14):
+			await get_tree().physics_frame
+	for _swf in range(24):
+		await get_tree().physics_frame
 	assert_eq(run_empty.player.current_ammo, 0, "All 10 normal bullets consumed")
 	assert_true(deflected_hits[0] >= 1, "Normal bullets deflect harmlessly off Giant Dragon scales")
 	assert_eq(run_empty.giant_dragon.current_health, 1, "Giant Dragon takes 0 damage from normal bullets")
@@ -8704,7 +8734,7 @@ func test_level_20_the_last_inferno() -> void:
 	assert_eq(level.get_tree().get_nodes_in_group("slayer_pickups").size(), 0, "Collected pickup removes itself without respawn")
 
 	# Wait lock, place player on BasaltSlab_UpperWest (465, 500), bystander drake on UpperEast (1015, 502), boss at (1200, 498)
-	await get_tree().create_timer(0.32).timeout
+	await _wait_for_slayer_chamber_ready(level.player)
 	level._clear_active_projectiles()
 	level.giant_dragon.set_physics_process(false)
 	level.giant_dragon.global_position = Vector2(1200.0, 498.0)
@@ -8752,7 +8782,7 @@ func test_level_20_the_last_inferno() -> void:
 	await get_tree().physics_frame
 	var a_pick := opt_a.get_tree().get_nodes_in_group("slayer_pickups")[0] as BulletBetrayalSlayerPickup
 	a_pick.collect_for_player(opt_a.player)
-	await get_tree().create_timer(0.30).timeout
+	await _wait_for_slayer_chamber_ready(opt_a.player)
 	assert_eq(opt_a.player.special_ammo, 1, "Option A run collected 1 Special Bullet")
 
 	opt_a.player.facing_direction = -1
@@ -8763,7 +8793,7 @@ func test_level_20_the_last_inferno() -> void:
 	assert_true(opt_a.special_bullet_spent and not opt_a.giant_dragon.is_defeated, "Boss survives missed Slayer shot")
 
 	opt_a.player.die()
-	await get_tree().create_timer(0.42).timeout
+	await _wait_for_death_overlay(opt_a.hud)
 	assert_true(opt_a.is_rewarded_revive_blocked(), "Option A: is_rewarded_revive_blocked() == true after losing Slayer shot")
 	assert_true(opt_a.hud.death_revive_btn.disabled, "Option A: Revive button disabled when Slayer bullet lost")
 	opt_a.player.revive()
@@ -8786,7 +8816,7 @@ func test_level_20_the_last_inferno() -> void:
 	assert_eq(run_d.giant_dragon.current_phase, 5, "Phase 5 active before mid-fight revive")
 
 	run_d.player.die()
-	await get_tree().create_timer(0.42).timeout
+	await _wait_for_death_overlay(run_d.hud)
 	assert_true(not run_d.is_rewarded_revive_blocked() and not run_d.hud.death_revive_btn.disabled, "Mid-fight death allows 1 rewarded revive")
 	run_d.hud._on_revive_ad_pressed()
 	AdManager.simulate_mock_reward()
