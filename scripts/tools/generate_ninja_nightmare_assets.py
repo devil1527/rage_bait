@@ -1417,6 +1417,105 @@ def create_stage6_redesign_assets() -> None:
 	lw.save(SPRITES_DIR / "nn_log_warning.png")
 
 
+def _draw_archer_frame(mode: str) -> Image.Image:
+	"""28x36 Bamboo Archer with braided bamboo hat (kasa), dark emerald kimono & Yumi bow."""
+	img = Image.new("RGBA", (28, 36), (0, 0, 0, 0))
+	d = ImageDraw.Draw(img)
+	outline = (10, 14, 18, 255)
+	cloak = (24, 58, 44, 255)
+	cloak_hi = (52, 118, 84, 255)
+	crimson = (218, 48, 72, 255)
+	hat_body = (164, 132, 74, 255)
+	hat_hi = (218, 186, 116, 255)
+	mask = (18, 26, 32, 255)
+	eye_col = (255, 218, 92, 255) if mode in ("aim", "detect") else (246, 98, 124, 255)
+
+	# Trailing crimson archer sash
+	d.line([(8, 14), (2, 11 if mode != "aim" else 13)], fill=crimson, width=2)
+
+	# Legs (clear patrol stride vs planted aim stance)
+	if mode == "patrol_1":
+		d.rectangle([8, 26, 11, 34], fill=mask, outline=outline)
+		d.rectangle([14, 26, 17, 33], fill=mask, outline=outline)
+		d.rectangle([15, 32, 19, 34], fill=crimson)
+	elif mode == "patrol_2":
+		d.rectangle([7, 26, 10, 33], fill=mask, outline=outline)
+		d.rectangle([15, 26, 18, 34], fill=mask, outline=outline)
+		d.rectangle([7, 32, 11, 34], fill=crimson)
+	else:
+		d.rectangle([8, 26, 11, 34], fill=mask, outline=outline)
+		d.rectangle([15, 26, 18, 34], fill=mask, outline=outline)
+
+	# Quiver slung at back with feathered arrow fletchings
+	d.rectangle([5, 13, 8, 23], fill=(92, 54, 34, 255), outline=outline)
+	d.point((5, 11), fill=(246, 252, 232, 255))
+	d.point((7, 10), fill=crimson)
+
+	# Body tunic & crimson belt sash
+	d.rectangle([8, 14, 18, 26], fill=cloak, outline=outline)
+	d.rectangle([10, 15, 15, 22], fill=cloak_hi)
+	d.rectangle([8, 22, 18, 24], fill=crimson)
+
+	# Masked head + glowing eye beneath distinct conical bamboo war hat (kasa)
+	d.rectangle([10, 8, 17, 14], fill=mask, outline=outline)
+	d.point((15, 11), fill=eye_col)
+	d.point((17, 11), fill=eye_col)
+	d.polygon([(3, 9), (13, 1), (24, 9), (21, 10), (6, 10)], fill=hat_body, outline=outline)
+	d.line([(6, 7), (13, 2), (20, 7)], fill=hat_hi, width=1)
+	d.rectangle([9, 8, 18, 9], fill=crimson)
+
+	# Japanese Yumi bow + draw animation
+	bow_wood = (176, 116, 54, 255)
+	bow_hi = (232, 174, 98, 255)
+	if mode == "aim":
+		# Extended curved bow in front (x=21..25) + taut bowstring & glowing crimson-tipped arrow
+		d.arc([16, 4, 26, 30], start=-72, end=72, fill=bow_wood, width=2)
+		d.arc([17, 5, 25, 29], start=-55, end=55, fill=bow_hi, width=1)
+		d.line([(20, 6), (13, 17), (20, 28)], fill=(238, 232, 198, 240), width=1)
+		d.line([(13, 17), (26, 17)], fill=(242, 234, 178, 255), width=1)
+		d.polygon([(24, 15), (27, 17), (24, 19)], fill=(255, 76, 108, 255))
+		d.rectangle([17, 16, 19, 18], fill=cloak_hi)
+	elif mode == "detect":
+		# Bow raised ready, alert stance
+		d.arc([14, 5, 24, 29], start=-70, end=70, fill=bow_wood, width=2)
+		d.line([(18, 7), (18, 27)], fill=(224, 218, 186, 220), width=1)
+		d.rectangle([16, 15, 21, 18], fill=cloak_hi, outline=outline)
+	elif mode == "recover":
+		# Post-release extended arm, relaxing bow
+		d.arc([15, 8, 24, 30], start=-65, end=65, fill=bow_wood, width=2)
+		d.line([(18, 10), (19, 28)], fill=(210, 206, 176, 195), width=1)
+		d.rectangle([16, 16, 22, 19], fill=cloak, outline=outline)
+	else:
+		# Patrol: angled lowered bow across body
+		d.arc([11, 10, 21, 31], start=-65, end=65, fill=bow_wood, width=2)
+		d.line([(16, 11), (16, 29)], fill=(208, 202, 174, 185), width=1)
+		d.rectangle([14, 16, 18, 20], fill=cloak_hi, outline=outline)
+
+	return img
+
+
+def create_stage7_bamboo_archer_assets() -> None:
+	for mode in ("patrol_1", "patrol_2", "detect", "aim", "recover"):
+		_draw_archer_frame(mode).save(SPRITES_DIR / f"nn_enemy_archer_{mode}.png")
+
+	# Curved bamboo arrow projectile (22x10, right-facing for tangent rotation)
+	ar = Image.new("RGBA", (22, 10), (0, 0, 0, 0))
+	dar = ImageDraw.Draw(ar)
+	# Crisp dark shadow halo for high contrast against sky and wood
+	dar.line([(2, 5), (19, 5)], fill=(14, 10, 18, 240), width=4)
+	# Bamboo/feather fletching
+	dar.polygon([(1, 1), (7, 4), (1, 4)], fill=(126, 238, 168, 255))
+	dar.polygon([(1, 8), (7, 5), (1, 5)], fill=(126, 238, 168, 255))
+	dar.line([(2, 2), (5, 4)], fill=(238, 255, 242, 255), width=1)
+	# Shaft
+	dar.line([(3, 4), (16, 4)], fill=(224, 186, 112, 255), width=1)
+	dar.line([(3, 5), (16, 5)], fill=(172, 128, 68, 255), width=1)
+	# Crimson-gold broadhead spear tip
+	dar.polygon([(15, 1), (21, 4), (21, 5), (15, 8)], fill=(248, 56, 88, 255), outline=(255, 224, 132, 255))
+	dar.point((19, 4), fill=(255, 248, 210, 255))
+	ar.save(SPRITES_DIR / "nn_enemy_arrow.png")
+
+
 if __name__ == "__main__":
 	import sys
 	if "--stage2-only" in sys.argv:
@@ -1438,6 +1537,9 @@ if __name__ == "__main__":
 	elif "--stage6-redesign" in sys.argv:
 		create_stage6_redesign_assets()
 		print("Ninja Nightmare Stage 6 redesign assets generated cleanly.")
+	elif "--stage7-only" in sys.argv:
+		create_stage7_bamboo_archer_assets()
+		print("Ninja Nightmare Stage 7 Bamboo Archer assets generated cleanly.")
 	else:
 		create_touch_buttons()
 		create_ninja_player()
@@ -1450,4 +1552,5 @@ if __name__ == "__main__":
 		create_stage5_shadow_gauntlet_assets()
 		create_stage6_bamboo_crossing_assets()
 		create_stage6_redesign_assets()
-		print("Ninja Nightmare Stage 1–6 assets generated cleanly.")
+		create_stage7_bamboo_archer_assets()
+		print("Ninja Nightmare Stage 1–7 assets generated cleanly.")

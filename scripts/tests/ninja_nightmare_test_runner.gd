@@ -72,6 +72,8 @@ func run_all_tests() -> void:
 	await test_stage5_ambushers_10_shurikens_revive_retry_and_progression()
 	await test_stage6_shadow_teleporter_and_rolling_logs()
 	await test_stage6_ammunition_revive_retry_stars_and_world2_progression()
+	await test_stage7_bamboo_archer_and_curved_arrows()
+	await test_stage7_ammunition_revive_retry_stars_and_progression()
 
 
 func test_save_manager_isolation_and_schema_v2() -> void:
@@ -206,9 +208,15 @@ func test_bullet_betrayal_matched_menus() -> void:
 	nn_menu._on_level_tile_pressed(6)
 	assert_true(nn_menu.message_modal.visible and ("LOCKED" in nn_menu.modal_title.text), "Pressing Stage 6 when locked opens Locked modal cleanly")
 	nn_menu._on_modal_close()
-	SaveManager.nn_highest_unlocked_level = orig_s3_high
+	SaveManager.nn_highest_unlocked_level = 6
 	nn_menu._on_level_tile_pressed(7)
-	assert_true(nn_menu.message_modal.visible and ("PLANNED" in nn_menu.modal_title.text), "Pressing Stage 7 opens Planned modal without launching unbuilt stage")
+	assert_true(nn_menu.message_modal.visible and ("LOCKED" in nn_menu.modal_title.text), "Pressing Stage 7 when locked opens Locked modal cleanly")
+	nn_menu._on_modal_close()
+	var btn_stage7 := nn_menu.get_level_button(7)
+	assert_true(btn_stage7 != null and "Archer's Ambush" in btn_stage7.get_child(0).get_child(1).text, "Stage 7 card displays approved title 'Archer's Ambush'")
+	SaveManager.nn_highest_unlocked_level = orig_s3_high
+	nn_menu._on_level_tile_pressed(8)
+	assert_true(nn_menu.message_modal.visible and ("PLANNED" in nn_menu.modal_title.text), "Pressing Stage 8 opens Planned modal without launching unbuilt stage")
 	nn_menu._on_back_pressed()
 	assert_eq(nn_menu.current_selected_world, 0, "BackButton from World 2 returns to All Worlds view first")
 	nn_menu.queue_free()
@@ -668,9 +676,9 @@ func test_reference_matched_pause_death_and_victory_overlays() -> void:
 	await _settle_frames(2)
 	assert_true(hud.victory_overlay.visible, "Defeating all 10 enemies & entering Torii Gate opens VictoryOverlay")
 	assert_eq(hud.victory_stars_label.text, "★ ★ ★", "VictoryOverlay displays clear 3-star rating badge")
-	hud.current_stage_id = 6
+	hud.current_stage_id = 7
 	hud.victory_next_stage_btn.pressed.emit()
-	assert_true(hud.victory_message_modal.visible and ("STAGE 7 IN PROGRESS" in hud.victory_modal_title.text), "NextStageBtn on Stage 6 opens Coin Hell-style In Progress modal for unbuilt Stage 7")
+	assert_true(hud.victory_message_modal.visible and ("STAGE 8 IN PROGRESS" in hud.victory_modal_title.text), "NextStageBtn on Stage 7 opens Coin Hell-style In Progress modal for unbuilt Stage 8")
 	hud.victory_modal_ok_btn.pressed.emit()
 	assert_true(not hud.victory_message_modal.visible, "Modal OkButton closes MessageModal cleanly")
 	hud.current_stage_id = 1
@@ -2402,45 +2410,61 @@ func test_stage6_shadow_teleporter_and_rolling_logs() -> void:
 	for tp in tp_list:
 		tp._peace_timer = 99.0
 
-	# 1. Shadow Teleporter deterministic cycle: APPEAR -> EXPOSED -> PREPARE(clue) -> DISAPPEAR(invuln) -> REAPPEAR -> EXPOSED
+	# 1. Shadow Teleporter deterministic cycle (no destination preview; ~2-3s visible exposure window)
 	var tp1 := tp_list[0]
 	var wp0 := tp1.get_waypoints_world()[0]
 	var wp1 := tp1.get_waypoints_world()[1]
+	assert_true(tp1.get_node_or_null("DestinationClue") == null, "Shadow Teleporter DestinationClue marker completely removed")
+	assert_true(tp1.exposed_duration >= 2.0 and tp1.exposed_duration <= 2.6, "Shadow Teleporter EXPOSED duration set cleanly in 2-3s window (%.2fs)" % tp1.exposed_duration)
+	assert_true(tp1.appear_duration <= 0.30 and tp1.reappear_duration <= 0.22, "Shadow Teleporter materialization transitions are crisp and short")
 	assert_eq(tp1.get_teleporter_state(), NinjaEnemyTeleporter.TeleporterState.APPEAR, "Shadow Teleporter starts in APPEAR state")
 	assert_true(tp1.is_vulnerable_now() and tp1.global_position.distance_to(wp0) < 2.0, "APPEAR renders solid at valid initial waypoint")
 
 	var saw_exposed_1 := false
-	var saw_prepare_clue := false
+	var saw_prepare_no_clue := false
 	var saw_disappear_invuln := false
 	var saw_reappear := false
 	var saw_post_exposed := false
-	var exposed_frames := 0
-	for _f in range(260):
+	var visible_post_reappear_frames := 0
+	var never_revealed_destination := true
+	for _f in range(360):
 		await get_tree().physics_frame
+		if tp1.is_destination_clue_visible():
+			never_revealed_destination = false
 		var st := tp1.get_teleporter_state()
 		if st == NinjaEnemyTeleporter.TeleporterState.EXPOSED and not saw_reappear:
 			saw_exposed_1 = true
 		elif st == NinjaEnemyTeleporter.TeleporterState.PREPARE:
-			if tp1.is_destination_clue_visible() and tp1.get_destination_waypoint_world().distance_to(wp1) < 2.0:
-				saw_prepare_clue = true
+			if not saw_reappear and not tp1.is_destination_clue_visible():
+				saw_prepare_no_clue = true
+			elif saw_post_exposed:
+				visible_post_reappear_frames += 1
 		elif st == NinjaEnemyTeleporter.TeleporterState.DISAPPEAR:
-			if not tp1.is_vulnerable_now() and not tp1.sprite.visible and tp1.is_destination_clue_visible():
+			if not saw_reappear and not tp1.is_vulnerable_now() and not tp1.sprite.visible and not tp1.is_destination_clue_visible():
 				saw_disappear_invuln = true
+			elif saw_post_exposed:
+				break
 		elif st == NinjaEnemyTeleporter.TeleporterState.REAPPEAR:
 			if tp1.global_position.distance_to(wp1) < 2.0 and tp1.is_vulnerable_now():
 				saw_reappear = true
+				visible_post_reappear_frames += 1
 		elif st == NinjaEnemyTeleporter.TeleporterState.EXPOSED and saw_reappear:
 			saw_post_exposed = true
-			exposed_frames += 1
-			if exposed_frames >= 36:
-				break
+			visible_post_reappear_frames += 1
+	var visible_window_secs := float(visible_post_reappear_frames) / 60.0
+	assert_true(never_revealed_destination, "Shadow Teleporter NEVER previews or reveals destination marker in any state")
 	assert_true(saw_exposed_1, "Shadow Teleporter transitions cleanly from APPEAR to EXPOSED")
-	assert_true(saw_prepare_clue, "Shadow Teleporter displays PREPARE warning & DestinationClue marker at predicted destination")
+	assert_true(saw_prepare_no_clue, "Shadow Teleporter enters PREPARE without revealing destination marker")
 	assert_true(saw_disappear_invuln, "Shadow Teleporter hides sprite & becomes strictly invulnerable while in DISAPPEAR smoke")
-	assert_true(saw_reappear, "Shadow Teleporter emerges cleanly at predicted destination waypoint")
-	assert_true(saw_post_exposed and exposed_frames >= 36, "Shadow Teleporter holds a generous vulnerable EXPOSED window after reappearing")
+	assert_true(saw_reappear, "Shadow Teleporter reappears naturally at valid waypoint without prior preview")
+	assert_true(saw_post_exposed and visible_window_secs >= 2.0 and visible_window_secs <= 3.05,
+		"Shadow Teleporter stays exposed and vulnerable for ~2-3s (measured %.2fs)" % visible_window_secs)
 
 	# Invulnerability & zero ammo waste when passing through invisible spot vs 1-hit kill when EXPOSED
+	var tp2 := tp_list[1]
+	tp2.reset_full_run()
+	tp2.set_physics_process(false)
+	lvl._clear_active_projectiles()
 	tp1._enter_disappear_state()
 	p.global_position = Vector2(tp1.global_position.x - 85.0, tp1.global_position.y)
 	p.facing_direction = 1
@@ -2456,8 +2480,13 @@ func test_stage6_shadow_teleporter_and_rolling_logs() -> void:
 
 	tp1._enter_reappear_state(p)
 	tp1._enter_exposed_state()
+	p.global_position = Vector2(tp1.global_position.x - 85.0, tp1.global_position.y)
+	p.facing_direction = 1
+	p._update_facing()
+	p.velocity = Vector2.ZERO
 	p.shuriken_ammo = 10
 	p._shuriken_timer = 0.0
+	await _settle_frames(1)
 	_press_action("shoot")
 	await _settle_frames(1)
 	_release_action("shoot")
@@ -2473,17 +2502,18 @@ func test_stage6_shadow_teleporter_and_rolling_logs() -> void:
 			assert_true(wp.x >= 40.0 and wp.x <= lvl.camera_limit_right - 40.0 and wp.y >= lvl.camera_limit_top and wp.y <= lvl.camera_limit_bottom,
 				"%s waypoint (%.1f, %.1f) stays strictly within playable bounds" % [tp.name, wp.x, wp.y])
 
-	# 2. Rolling Bamboo Log Warning, Safety Entry Guard, Jump Clearance, Boundary Exit & No-Trap Check
+	# 2. Rolling Bamboo Log Natural Entry (NO warning alerts), Safety Entry Guard, Jump Clearance, Boundary Exit & Reset
 	var lane1 := lanes[0]
+	assert_true(lane1.get_node_or_null("WarningIcon") == null, "RollingLogLane removes explicit WarningIcon alert node")
 	lane1.reset_hazard()
-	assert_true(not lane1.is_warning_active() and lane1.get_active_log_count() == 0, "RollingLogLane_1 starts clear on reset_hazard")
-	await _settle_frames(40)
-	assert_true(lane1.is_warning_active(), "RollingLogLane_1 displays WarningIcon cue before dispatching log")
+	assert_true(not lane1.is_warning_active() and lane1.get_active_log_count() == 0, "RollingLogLane_1 starts clear without warning alert")
+	await _settle_frames(20)
+	assert_true(not lane1.is_warning_active(), "RollingLogLane_1 emits zero warning alerts while awaiting natural spawn")
 
 	# Player standing at entry lip prevents unfair log spawn directly on top of player
 	p.is_invulnerable = false
 	p.global_position = Vector2(lane1.get_entry_world_position().x, 325.0)
-	await _settle_frames(55)
+	await _settle_frames(35)
 	assert_eq(lane1.get_active_log_count(), 0, "Entry safety guard prevents log spawning directly onto player")
 
 	# Step onto deck, dispatch log, verify jump clearance & Shuriken non-consumption by environmental hazard
@@ -2665,7 +2695,7 @@ func test_stage6_ammunition_revive_retry_stars_and_world2_progression() -> void:
 	assert_true(not GameManager.can_revive_this_run(), "Stage 6 limits rewarded revive strictly to 1 per run")
 	assert_eq(lvl.calculate_earned_stars(), 2, "Stage 6 revived completion caps stars at 2")
 
-	# Full Retry -> Clean 10/10 Stage 6 clear -> 3 stars + Stage 7 In Progress modal
+	# Full Retry -> Clean 10/10 Stage 6 clear -> 3 stars + Stage 7 unlocked
 	lvl.full_retry_level()
 	await _settle_frames(3)
 	assert_eq(lvl.calculate_earned_stars(), 3, "Stage 6 full retry restores 3-star evaluation")
@@ -2678,12 +2708,312 @@ func test_stage6_ammunition_revive_retry_stars_and_world2_progression() -> void:
 	assert_true(hud.victory_overlay.visible, "Stage 6 VictoryOverlay opens on gate completion")
 	assert_eq(SaveManager.get_nn_level_stars(6), 3, "Stage 6 clean completion awards and saves 3 stars")
 	assert_true(SaveManager.is_nn_level_completed(6), "Stage 6 recorded completed cleanly in SaveManager")
+	assert_true(SaveManager.is_nn_level_unlocked(7), "Completing Stage 6 unlocks Stage 7 cleanly")
+	assert_true(not SaveManager.is_nn_level_unlocked(8), "Stages 8-20 stay LOCKED after Stage 6 completion")
+	assert_eq(SaveManager.completed_levels, orig_ch_comp, "Coin Hell progression completely isolated")
+	assert_eq(SaveManager.bb_completed_levels, orig_bb_comp, "Bullet Betrayal progression completely isolated")
+
+	if AdManager:
+		AdManager.disable_mock_mode()
+	SaveManager.nn_highest_unlocked_level = orig_nn_high
+	SaveManager.nn_completed_levels.assign(orig_nn_comp)
+	SaveManager.nn_stage_stars = orig_nn_stars
+	SaveManager.save_data()
+	lvl.queue_free()
+	await _settle_frames(4)
+
+
+func test_stage7_bamboo_archer_and_curved_arrows() -> void:
+	print("\n--- TEST: Stage 7 Archer's Ambush — Bamboo Archers, Curved Arrows & Combined Encounters ---")
+	var lvl: NinjaNightmareLevelBase = load("res://scenes/ninja_nightmare/nn_level_7.tscn").instantiate()
+	add_child(lvl)
+	await _settle_frames(5)
+
+	assert_eq(lvl.stage_id, 7, "Stage 7 sets stage_id == 7")
+	assert_eq(lvl.stage_title, "W2-2: ARCHER'S AMBUSH", "Stage 7 displays W2-2: ARCHER'S AMBUSH")
+	assert_true(not lvl.enemies_allow_rooftop_jumps, "Stage 7 disables platform jumping")
+	assert_true(lvl.get_node_or_null("Checkpoints") == null, "Stage 7 contains zero checkpoints")
+	assert_eq(lvl.hud.touch_controls.get_child_count(), 4, "Stage 7 preserves strictly 4 touch buttons")
+
+	# Preserve Bamboo Shrine visuals & World 2 enemy composition (7 Bamboo Archers + 3 Shadow Teleporters = 10; 0 World 1 legacy)
+	assert_true(lvl.get_node_or_null("SkyLayer/BambooSkyBackdrop") != null, "Stage 7 preserves World 2 bamboo sky backdrop")
+	assert_true(lvl.get_node_or_null("ShrineSupportsAndBamboo/ToriiProp_Start") != null, "Stage 7 preserves shrine Torii architecture")
+
+	var enemies := lvl.enemies_container.get_children()
+	assert_eq(enemies.size(), 10, "Stage 7 defines strictly 10 enemies")
+	var archers: Array[NinjaEnemyArcher] = []
+	var teleporters: Array[NinjaEnemyTeleporter] = []
+	for e in enemies:
+		if e is NinjaEnemyArcher:
+			archers.append(e)
+		elif e is NinjaEnemyTeleporter:
+			teleporters.append(e)
+		else:
+			assert_true(false, "Unexpected non-World-2 enemy type in Stage 7: %s" % e.name)
+	assert_eq(archers.size(), 7, "Stage 7 places strictly 7 Bamboo Archers")
+	assert_eq(teleporters.size(), 3, "Stage 7 retains strictly 3 Shadow Teleporters")
+
+	var hazards_node := lvl.get_node_or_null("Hazards")
+	var log_lanes := 0
+	if hazards_node:
+		for h in hazards_node.get_children():
+			if h is NinjaRollingLogLane:
+				log_lanes += 1
+	assert_eq(log_lanes, 3, "Stage 7 places 3 Rolling Bamboo Log lanes cleanly")
+
+	var p := lvl.player
+	p.is_invulnerable = true
+	for a in archers:
+		a._peace_timer = 99.0
+	for tp in teleporters:
+		tp._peace_timer = 99.0
+
+	# 1. Bamboo Archer Patrol Boundary Containment (never walks off platform edges)
+	var a1 := archers[0]
+	var bounds := a1.get_patrol_bounds_x()
+	a1._peace_timer = 99.0
+	var min_x_seen := a1.global_position.x
+	var max_x_seen := a1.global_position.x
+	for _pf in range(140):
+		await get_tree().physics_frame
+		min_x_seen = minf(min_x_seen, a1.global_position.x)
+		max_x_seen = maxf(max_x_seen, a1.global_position.x)
+	assert_true(min_x_seen >= bounds.x - 4.0 and max_x_seen <= bounds.y + 4.0 and a1.is_on_floor(),
+		"Bamboo Archer stays safely within platform patrol boundaries [%.1f..%.1f] (seen %.1f..%.1f)" % [bounds.x, bounds.y, min_x_seen, max_x_seen])
+
+	# 2. Bamboo Archer 5-State Cycle (PATROL -> DETECT -> AIM -> ATTACK -> RECOVER -> PATROL) + Curved Ballistic Arrow
+	p.global_position = Vector2(460.0, 336.0)
+	p.velocity = Vector2.ZERO
+	a1.reset_full_run()
+	a1._peace_timer = 0.0
+	a1._attack_cooldown_timer = 0.0
+
+	var states_seen: Array[int] = [a1.get_archer_state()]
+	var fired_arrow: NinjaEnemyArrow = null
+	var min_arrow_vy := 999.0
+	var max_arrow_vy := -999.0
+	for _sf in range(180):
+		await get_tree().physics_frame
+		var st := a1.get_archer_state()
+		if states_seen.is_empty() or states_seen.back() != st:
+			states_seen.append(st)
+		var arrs := get_tree().get_nodes_in_group("nn_enemy_arrows")
+		if arrs.size() > 0 and is_instance_valid(arrs[0]):
+			fired_arrow = arrs[0] as NinjaEnemyArrow
+			min_arrow_vy = minf(min_arrow_vy, fired_arrow.velocity.y)
+			max_arrow_vy = maxf(max_arrow_vy, fired_arrow.velocity.y)
+		if states_seen.has(NinjaEnemyArcher.ArcherState.RECOVER) and st == NinjaEnemyArcher.ArcherState.PATROL:
+			break
+	assert_true(states_seen.has(NinjaEnemyArcher.ArcherState.PATROL), "Bamboo Archer enters PATROL state")
+	assert_true(states_seen.has(NinjaEnemyArcher.ArcherState.DETECT), "Bamboo Archer enters DETECT state")
+	assert_true(states_seen.has(NinjaEnemyArcher.ArcherState.AIM), "Bamboo Archer enters visible AIM state")
+	assert_true(states_seen.has(NinjaEnemyArcher.ArcherState.ATTACK), "Bamboo Archer enters ATTACK state")
+	assert_true(states_seen.has(NinjaEnemyArcher.ArcherState.RECOVER), "Bamboo Archer enters RECOVER pause before repeating")
+	assert_true(min_arrow_vy < -40.0 and max_arrow_vy > min_arrow_vy + 45.0,
+		"Bamboo Arrow follows visible curved parabolic trajectory (vy %.1f -> %.1f)" % [min_arrow_vy, max_arrow_vy])
+
+	# Arrow hurts vulnerable player on contact and clears cleanly on terrain hit
+	lvl._clear_active_projectiles()
+	p.is_invulnerable = false
+	p.global_position = Vector2(460.0, 336.0)
+	var test_arr: NinjaEnemyArrow = load("res://scenes/ninja_nightmare/nn_enemy_arrow.tscn").instantiate()
+	lvl.add_child(test_arr)
+	test_arr.setup(Vector2(-240.0, -40.0), p.global_position + Vector2(22.0, -2.0), 0.0)
+	for _ah in range(10):
+		await get_tree().physics_frame
+		if not p.is_alive:
+			break
+	assert_true(not p.is_alive, "Bamboo Arrow hit kills vulnerable player in 1 hit")
+
+	lvl.full_retry_level()
+	await _settle_frames(3)
+	p = lvl.player
+	p.is_invulnerable = false
+	for e in lvl.enemies_container.get_children():
+		(e as NinjaEnemyBase)._peace_timer = 99.0
+
+	# Player can jump over incoming arrow without taking damage & Shuriken passes cleanly past arrow to kill Archer
+	var low_arr: NinjaEnemyArrow = load("res://scenes/ninja_nightmare/nn_enemy_arrow.tscn").instantiate()
+	lvl.add_child(low_arr)
+	p.global_position = Vector2(480.0, 336.0)
+	p.velocity = Vector2.ZERO
+	low_arr.setup(Vector2(-260.0, 0.0), Vector2(548.0, 338.0), 0.0)
+	p.touch_jump_just_pressed = true
+	p.touch_jump = true
+	for _jd in range(24):
+		await get_tree().physics_frame
+	p.touch_jump = false
+	assert_true(p.is_alive, "Player cleanly jumps over incoming Bamboo Arrow without damage")
+	lvl._clear_active_projectiles()
+
+	# Terrain cleanup test on arrow
+	var g_arr: NinjaEnemyArrow = load("res://scenes/ninja_nightmare/nn_enemy_arrow.tscn").instantiate()
+	lvl.add_child(g_arr)
+	g_arr.setup(Vector2(100.0, 220.0), Vector2(560.0, 326.0), 390.0)
+	for _ga in range(20):
+		if not is_instance_valid(g_arr):
+			break
+		await get_tree().physics_frame
+	await get_tree().process_frame
+	assert_true(not is_instance_valid(g_arr), "Bamboo Arrow frees cleanly upon hitting solid terrain")
+
+	# One horizontal Shuriken defeats Bamboo Archer even during active AIM state (not invulnerable while aiming!)
+	var a_aim := lvl.enemies_container.get_node("EnemyArcher_1") as NinjaEnemyArcher
+	a_aim._enter_aim_state(p)
+	p.global_position = Vector2(a_aim.global_position.x - 90.0, a_aim.global_position.y + 1.0)
+	p.facing_direction = 1
+	p._update_facing()
+	p.velocity = Vector2.ZERO
+	p.shuriken_ammo = 10
+	p._shuriken_timer = 0.0
+	_press_action("shoot")
+	await _settle_frames(1)
+	_release_action("shoot")
+	for _ak in range(25):
+		await get_tree().physics_frame
+		if a_aim.is_dead:
+			break
+	assert_true(a_aim.is_dead and p.shuriken_ammo == 9, "One Shuriken kills Bamboo Archer cleanly even during AIM state")
+
+	# Double-jump validation across key Stage 7 high walls & perches
+	p.is_invulnerable = true
+	var s7_f1 := await _simulate_jump_arc(p, Vector2(212.0, 383.0), false, 20, 6, 55, 75)
+	assert_true(s7_f1.x < 330.0, "Stage 7 Wall #1 unreachable on single jump")
+	var s7_p1 := await _simulate_jump_arc(p, Vector2(212.0, 383.0), true, 18, 8, 60, 86)
+	assert_true(p.is_on_floor() and s7_p1.x >= 352.0 and s7_p1.y <= 340.0, "Stage 7 Wall #1 double jump lands on ShrineDeck_2")
+
+	var s7_f4 := await _simulate_jump_arc(p, Vector2(4206.0, 121.0), false, 20, 6, 55, 75)
+	assert_true(not (p.is_on_floor() and s7_f4.x >= 4354.0 and s7_f4.y <= 108.0), "Stage 7 Sanctuary Wall #4 unreachable on single jump")
+	var s7_p4 := await _simulate_jump_arc(p, Vector2(4206.0, 121.0), true, 19, 8, 60, 95)
+	assert_true(p.is_on_floor() and s7_p4.x >= 4354.0 and s7_p4.y <= 108.0, "Stage 7 Sanctuary Wall #4 double jump lands on ShrineDeck_7")
+
+	lvl.queue_free()
+	await _settle_frames(4)
+
+
+func test_stage7_ammunition_revive_retry_stars_and_progression() -> void:
+	print("\n--- TEST: Stage 7 Ammo Balance, Rewarded Revive, Retry, Stars & Progression ---")
+	if AdManager:
+		AdManager.enable_mock_mode(true)
+
+	var orig_ch_comp := SaveManager.completed_levels.duplicate()
+	var orig_bb_comp := SaveManager.bb_completed_levels.duplicate()
+	var orig_nn_high := SaveManager.nn_highest_unlocked_level
+	var orig_nn_comp := SaveManager.nn_completed_levels.duplicate()
+	var orig_nn_stars := SaveManager.nn_stage_stars.duplicate()
+
+	SaveManager.nn_highest_unlocked_level = 1
+	SaveManager.nn_completed_levels.clear()
+	SaveManager.nn_stage_stars.clear()
+	for sid in [1, 2, 3, 4, 5]:
+		SaveManager.complete_nn_level(sid, 3)
+	assert_true(not SaveManager.is_nn_level_unlocked(7), "Stage 7 stays LOCKED before completing Stage 6")
+	SaveManager.complete_nn_level(6, 3)
+	assert_true(SaveManager.is_nn_level_unlocked(7), "Completing Stage 6 unlocks Stage 7 cleanly")
+	assert_true(not SaveManager.is_nn_level_unlocked(8), "Stages 8-20 remain LOCKED cleanly")
+
+	var lvl: NinjaNightmareLevelBase = load("res://scenes/ninja_nightmare/nn_level_7.tscn").instantiate()
+	add_child(lvl)
+	await _settle_frames(5)
+
+	var p := lvl.player
+	var hud := lvl.hud
+	p.is_invulnerable = true
+	for e in lvl.enemies_container.get_children():
+		(e as NinjaEnemyBase)._peace_timer = 99.0
+
+	assert_eq(lvl.total_enemies, 10, "Stage 7 requires strictly 10 enemies")
+	assert_eq(p.shuriken_ammo, 10, "Stage 7 starts with strictly 10 Shurikens")
+	assert_true(not p.allow_shadow_burst and p.shadow_burst_ammo == 0, "Stage 7 disables Shadow Burst")
+
+	var a1 := lvl.enemies_container.get_node("EnemyArcher_1") as NinjaEnemyArcher
+	var lane1 := lvl.get_node("Hazards/RollingLogLane_1") as NinjaRollingLogLane
+	lane1._spawn_rolling_log()
+	a1.take_hit(1)
+	await _settle_frames(1)
+	lvl.full_retry_level()
+	await _settle_frames(3)
+	assert_eq(lvl.enemies_eliminated, 0, "Stage 7 full retry restores all 10 enemies")
+	assert_eq(p.shuriken_ammo, 10, "Stage 7 full retry restores 10 Shurikens")
+	assert_true(not a1.is_dead and a1.get_archer_state() == NinjaEnemyArcher.ArcherState.PATROL,
+		"Stage 7 full retry restores defeated Bamboo Archer cleanly to PATROL")
+	assert_eq(lane1.get_active_log_count(), 0, "Stage 7 full retry resets Rolling Bamboo Logs")
+	for e in lvl.enemies_container.get_children():
+		(e as NinjaEnemyBase)._peace_timer = 99.0
+
+	# Drain ammo to 0 -> Out-of-Ammo -> Cancelled ad vs Rewarded Revive -> 10 Shurikens restored
+	(lvl.enemies_container.get_node("EnemyArcher_1") as NinjaEnemyBase).take_hit(1)
+	(lvl.enemies_container.get_node("EnemyTeleporter_1") as NinjaEnemyBase).take_hit(1)
+	await _settle_frames(2)
+	assert_eq(lvl.enemies_eliminated, 2, "2 Stage 7 enemies eliminated before death/revive")
+
+	p.global_position = Vector2(500.0, 336.0)
+	p.velocity = Vector2.ZERO
+	p.is_invulnerable = false
+	for _s in range(10):
+		p._shuriken_timer = 0.0
+		_press_action("shoot")
+		await get_tree().physics_frame
+		_release_action("shoot")
+		await _settle_frames(1)
+	await _settle_frames(2)
+	assert_eq(p.shuriken_ammo, 0, "Stage 7 player reaches 0 Shurikens")
+	assert_true(hud.out_of_ammo_banner != null and hud.out_of_ammo_banner.visible, "Stage 7 displays Out-of-Ammo banner")
+
+	p.take_damage(1)
+	await get_tree().create_timer(0.45).timeout
+	assert_true(p.is_dead and hud.death_overlay.visible, "Stage 7 death opens DeathOverlay")
+
+	hud._on_revive_ad_pressed()
+	AdManager.simulate_mock_dismiss_without_reward()
+	await _settle_frames(2)
+	assert_true(p.is_dead and p.shuriken_ammo == 0 and GameManager.can_revive_this_run(),
+		"Cancelled ad in Stage 7 preserves 0 ammo and 1/run revive allowance")
+
+	AdManager.enable_mock_mode(true)
+	hud._update_death_ad_status()
+	hud.death_revive_btn.pressed.emit()
+	AdManager.simulate_mock_reward()
+	await _settle_frames(3)
+	assert_true(p.is_alive and p.is_invulnerable and p._invulnerability_timer >= 2.85, "Stage 7 revive grants ~3.0s shield")
+	assert_eq(p.shuriken_ammo, 10, "Stage 7 rewarded revive restores strictly 10 Shurikens from 0")
+	assert_eq(hud.shuriken_label.text, "✦ SHURIKENS: 10/10", "Stage 7 HUD refreshes to SHURIKENS: 10/10")
+	assert_eq(lvl.enemies_eliminated, 2, "Stage 7 revive preserves 2/10 eliminated targets")
+	assert_true(not GameManager.can_revive_this_run(), "Stage 7 limits rewarded revive strictly to 1 per run")
+	assert_eq(lvl.calculate_earned_stars(), 2, "Stage 7 revived completion caps stars at 2")
+
+	lvl.full_retry_level()
+	await _settle_frames(3)
+	assert_eq(lvl.calculate_earned_stars(), 3, "Stage 7 full retry restores 3-star evaluation")
+	for child in lvl.enemies_container.get_children():
+		(child as NinjaEnemyBase).take_hit(1)
+	await _settle_frames(2)
+	assert_true(lvl.extraction_gate.is_unlocked, "Stage 7 ExtractionGate unlocks strictly at 10/10 eliminated")
+	lvl.extraction_gate._on_body_entered(p)
+	await _settle_frames(2)
+	assert_true(hud.victory_overlay.visible, "Stage 7 VictoryOverlay opens on gate completion")
+	assert_eq(SaveManager.get_nn_level_stars(7), 3, "Stage 7 clean completion awards and saves 3 stars")
+	assert_true(SaveManager.is_nn_level_completed(7), "Stage 7 recorded completed cleanly in SaveManager")
+	assert_true(not SaveManager.is_nn_level_unlocked(9), "Stages 9-20 remain LOCKED in SaveManager after Stage 7 completion")
 	assert_eq(SaveManager.completed_levels, orig_ch_comp, "Coin Hell progression completely isolated")
 	assert_eq(SaveManager.bb_completed_levels, orig_bb_comp, "Bullet Betrayal progression completely isolated")
 
 	hud.victory_next_stage_btn.pressed.emit()
-	assert_true(hud.victory_message_modal.visible and ("STAGE 7 IN PROGRESS" in hud.victory_modal_title.text),
-		"NextStageBtn on Stage 6 Victory opens Stage 7 In Progress modal cleanly")
+	assert_true(hud.victory_message_modal.visible and ("STAGE 8 IN PROGRESS" in hud.victory_modal_title.text),
+		"NextStageBtn on Stage 7 Victory opens Stage 8 In Progress modal cleanly")
+
+	# Verify Stage 8 stays locked/PLANNED in NinjaNightmareMenu even after Stage 7 clear
+	var menu_after7: NinjaNightmareMenu = load("res://scenes/ninja_nightmare/nn_menu.tscn").instantiate()
+	add_child(menu_after7)
+	await _settle_frames(2)
+	var btn_8 := menu_after7.get_level_button(8)
+	assert_true(btn_8 != null and (btn_8.get_child(0).get_child(2) as Label).text == "PLANNED",
+		"Stage 8 tile remains locked/PLANNED in menu after Stage 7 completion")
+	menu_after7._on_level_tile_pressed(8)
+	assert_true(menu_after7.message_modal.visible and ("PLANNED" in menu_after7.modal_title.text),
+		"Clicking Stage 8 after Stage 7 clear opens PLANNED modal cleanly")
+	menu_after7.queue_free()
+	await _settle_frames(2)
 
 	if AdManager:
 		AdManager.disable_mock_mode()

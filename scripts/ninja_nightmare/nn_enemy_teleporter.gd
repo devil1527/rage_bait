@@ -1,13 +1,12 @@
 class_name NinjaEnemyTeleporter
 extends NinjaEnemyBase
 
-## Supernatural Shadow Teleporter enemy for World 2 Stage 6 (Bamboo Crossing).
+## Supernatural Shadow Teleporter enemy for World 2 (Bamboo Shrine).
 ## Cycles deterministically through clear, readable states:
 ##   APPEAR -> EXPOSED -> PREPARE -> DISAPPEAR -> REAPPEAR -> EXPOSED -> REPEAT
-## Communicates the exact destination via a glowing shadow-ripple DestinationClue marker
-## before vanishing, stays strictly invulnerable while invisible (DISAPPEAR), and holds
-## a generous vulnerable window (EXPOSED) after reappearing so players can anticipate
-## the pattern and defeat it with 1 accurate Shuriken.
+## Vanishes into shadow smoke without revealing its next destination, stays strictly
+## invulnerable while invisible (DISAPPEAR), and remains visibly exposed and hittable
+## for ~2–3 seconds per cycle so attentive players can react and defeat it in 1 hit.
 
 enum TeleporterState {
 	APPEAR = 0,
@@ -18,16 +17,16 @@ enum TeleporterState {
 }
 
 @export var waypoint_offsets: Array[Vector2] = [Vector2.ZERO, Vector2(140.0, 0.0)]
-@export var appear_duration: float = 0.40
-@export var prepare_duration: float = 0.62
+@export var appear_duration: float = 0.24
+@export var prepare_duration: float = 0.36
 @export var disappear_duration: float = 0.50
-@export var reappear_duration: float = 0.24
-@export var exposed_duration: float = 1.32
+@export var reappear_duration: float = 0.20
+@export var exposed_duration: float = 2.15
 @export var start_delay: float = 0.0
 @export var require_solid_ground: bool = true
 
 var current_state: TeleporterState = TeleporterState.APPEAR
-var _state_timer: float = 0.40
+var _state_timer: float = 0.24
 var _waypoints: Array[Vector2] = []
 var _waypoint_idx: int = 0
 var _next_waypoint_idx: int = 0
@@ -38,10 +37,8 @@ var _tex_exposed: Texture2D
 var _tex_windup: Texture2D
 var _tex_prepare: Texture2D
 var _tex_smoke: Texture2D
-var _tex_clue: Texture2D
 
 @onready var smoke_sprite: Sprite2D = get_node_or_null("SmokeSprite")
-@onready var destination_clue: Sprite2D = get_node_or_null("DestinationClue")
 
 
 func _ready() -> void:
@@ -68,7 +65,6 @@ func _ready() -> void:
 	_tex_windup = load("res://assets/sprites/nn_enemy_teleporter_windup.png")
 	_tex_prepare = load("res://assets/sprites/nn_enemy_teleporter_prepare.png")
 	_tex_smoke = load("res://assets/sprites/nn_enemy_teleporter_smoke.png")
-	_tex_clue = load("res://assets/sprites/nn_teleporter_clue.png")
 
 	_build_validated_waypoints()
 	_reset_teleporter_cycle()
@@ -201,8 +197,6 @@ func try_receive_shuriken_hit(damage: int = 1, _hit_part: Node = null) -> int:
 func take_hit(damage: int = 1) -> void:
 	if is_dead or current_state == TeleporterState.DISAPPEAR:
 		return
-	if destination_clue:
-		destination_clue.visible = false
 	if smoke_sprite:
 		smoke_sprite.visible = false
 	super.take_hit(damage)
@@ -236,13 +230,11 @@ func _physics_process(delta: float) -> void:
 			_face_player(player)
 			if sprite:
 				sprite.position.x = sin(_vfx_timer * 48.0) * 1.6
-			_update_destination_clue_visual()
 			if _state_timer <= 0.0:
 				_enter_disappear_state()
 		TeleporterState.DISAPPEAR:
 			_cancel_throw_windup()
 			_update_smoke_burst_fade(delta)
-			_update_destination_clue_visual()
 			if _state_timer <= 0.0:
 				_enter_reappear_state(player)
 		TeleporterState.REAPPEAR:
@@ -300,8 +292,6 @@ func _enter_appear_state(initial: bool = false) -> void:
 		smoke_sprite.position = Vector2.ZERO
 		smoke_sprite.scale = Vector2(1.0, 1.0)
 		smoke_sprite.modulate = Color(0.88, 0.62, 1.0, 0.85)
-	if destination_clue:
-		destination_clue.visible = false
 
 
 func _enter_exposed_state() -> void:
@@ -317,8 +307,6 @@ func _enter_exposed_state() -> void:
 			sprite.texture = _tex_exposed
 	if smoke_sprite:
 		smoke_sprite.visible = false
-	if destination_clue:
-		destination_clue.visible = false
 
 
 func _enter_prepare_state() -> void:
@@ -332,7 +320,6 @@ func _enter_prepare_state() -> void:
 		sprite.modulate = Color(1.0, 0.82, 1.0, 1.0)
 		if _tex_prepare:
 			sprite.texture = _tex_prepare
-	_update_destination_clue_visual()
 
 
 func _enter_disappear_state() -> void:
@@ -350,7 +337,6 @@ func _enter_disappear_state() -> void:
 		smoke_sprite.modulate = Color(0.92, 0.56, 1.0, 0.92)
 		if _tex_smoke:
 			smoke_sprite.texture = _tex_smoke
-	_update_destination_clue_visual()
 
 
 func _enter_reappear_state(player: Node2D) -> void:
@@ -372,8 +358,6 @@ func _enter_reappear_state(player: Node2D) -> void:
 		smoke_sprite.position = Vector2.ZERO
 		smoke_sprite.scale = Vector2(1.1, 1.1)
 		smoke_sprite.modulate = Color(1.0, 0.68, 0.92, 0.90)
-	if destination_clue:
-		destination_clue.visible = false
 
 
 func _update_smoke_burst_fade(delta: float) -> void:
@@ -382,18 +366,6 @@ func _update_smoke_burst_fade(delta: float) -> void:
 		smoke_sprite.modulate.a = maxf(0.0, smoke_sprite.modulate.a - delta * 2.8)
 		if smoke_sprite.modulate.a <= 0.02:
 			smoke_sprite.visible = false
-
-
-func _update_destination_clue_visual() -> void:
-	if not destination_clue:
-		return
-	var target_world := get_destination_waypoint_world()
-	destination_clue.global_position = target_world + Vector2(0.0, 2.0)
-	destination_clue.visible = true
-	var pulse := 0.88 + 0.16 * sin(_vfx_timer * 14.0)
-	destination_clue.scale = Vector2(pulse, pulse)
-	var base_a := 0.68 if current_state == TeleporterState.PREPARE else 0.98
-	destination_clue.modulate = Color(1.0, 0.86, 1.0, base_a)
 
 
 func get_teleporter_state() -> int:
@@ -431,4 +403,4 @@ func get_destination_waypoint_world() -> Vector2:
 
 
 func is_destination_clue_visible() -> bool:
-	return destination_clue != null and destination_clue.visible
+	return false

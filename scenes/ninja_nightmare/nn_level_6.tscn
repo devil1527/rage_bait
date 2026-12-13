@@ -762,7 +762,7 @@ lane_right_x = 132.0
 roll_direction = -1
 roll_speed = 118.0
 spawn_interval = 3.10
-warning_lead_time = 0.85
+warning_lead_time = 0.0
 initial_delay = 0.50
 
 [node name="RollingLogLane_2" parent="Hazards" instance=ExtResource("6_loglane")]
@@ -772,7 +772,7 @@ lane_right_x = 126.0
 roll_direction = -1
 roll_speed = 126.0
 spawn_interval = 3.05
-warning_lead_time = 0.85
+warning_lead_time = 0.0
 initial_delay = 0.65
 
 [node name="RollingLogLane_3" parent="Hazards" instance=ExtResource("6_loglane")]
@@ -782,7 +782,7 @@ lane_right_x = 128.0
 roll_direction = 1
 roll_speed = 132.0
 spawn_interval = 3.00
-warning_lead_time = 0.85
+warning_lead_time = 0.0
 initial_delay = 0.70
 
 [node name="RollingLogLane_4" parent="Hazards" instance=ExtResource("6_loglane")]
@@ -792,7 +792,7 @@ lane_right_x = 56.0
 roll_direction = -1
 roll_speed = 112.0
 spawn_interval = 2.95
-warning_lead_time = 0.85
+warning_lead_time = 0.0
 initial_delay = 0.70
 
 [node name="RollingLogLane_5" parent="Hazards" instance=ExtResource("6_loglane")]
@@ -802,7 +802,7 @@ lane_right_x = 140.0
 roll_direction = -1
 roll_speed = 138.0
 spawn_interval = 2.85
-warning_lead_time = 0.85
+warning_lead_time = 0.0
 initial_delay = 0.75
 
 [node name="SpawnPoint" type="Marker2D" parent="."]
@@ -816,101 +816,101 @@ position = Vector2(5016, 71)
 [node name="EnemyTeleporter_1" parent="Enemies" instance=ExtResource("5_teleporter")]
 position = Vector2(1326, 283)
 waypoint_offsets = Array[Vector2]([Vector2(0, 0), Vector2(150, 0)])
-appear_duration = 0.40
-prepare_duration = 0.62
+appear_duration = 0.24
+prepare_duration = 0.36
 disappear_duration = 0.50
-reappear_duration = 0.24
-exposed_duration = 1.40
+reappear_duration = 0.20
+exposed_duration = 2.35
 start_delay = 0.0
 
 [node name="EnemyTeleporter_2" parent="Enemies" instance=ExtResource("5_teleporter")]
 position = Vector2(1454, 186)
 waypoint_offsets = Array[Vector2]([Vector2(0, 0), Vector2(-176, 97)])
-appear_duration = 0.40
-prepare_duration = 0.62
+appear_duration = 0.24
+prepare_duration = 0.36
 disappear_duration = 0.50
-reappear_duration = 0.24
-exposed_duration = 1.35
+reappear_duration = 0.20
+exposed_duration = 2.30
 start_delay = 0.65
 
 [node name="EnemyTeleporter_3" parent="Enemies" instance=ExtResource("5_teleporter")]
 position = Vector2(1804, 253)
 waypoint_offsets = Array[Vector2]([Vector2(0, 0), Vector2(304, 0)])
-appear_duration = 0.40
-prepare_duration = 0.60
+appear_duration = 0.24
+prepare_duration = 0.36
 disappear_duration = 0.50
-reappear_duration = 0.24
-exposed_duration = 1.32
+reappear_duration = 0.20
+exposed_duration = 2.25
 start_delay = 0.15
 
 [node name="EnemyTeleporter_4" parent="Enemies" instance=ExtResource("5_teleporter")]
 position = Vector2(1956, 120)
 waypoint_offsets = Array[Vector2]([Vector2(0, 0), Vector2(198, 133)])
-appear_duration = 0.40
-prepare_duration = 0.60
+appear_duration = 0.24
+prepare_duration = 0.36
 disappear_duration = 0.50
-reappear_duration = 0.24
-exposed_duration = 1.30
+reappear_duration = 0.20
+exposed_duration = 2.22
 start_delay = 0.85
 
 [node name="EnemyTeleporter_5" parent="Enemies" instance=ExtResource("5_teleporter")]
 position = Vector2(2678, 179)
 waypoint_offsets = Array[Vector2]([Vector2(0, 0), Vector2(332, 0)])
-appear_duration = 0.38
-prepare_duration = 0.58
+appear_duration = 0.24
+prepare_duration = 0.36
 disappear_duration = 0.48
-reappear_duration = 0.24
-exposed_duration = 1.28
+reappear_duration = 0.20
+exposed_duration = 2.20
 start_delay = 0.10
 
 [node name="EnemyTeleporter_6" parent="Enemies" instance=ExtResource("5_teleporter")]
 position = Vector2(3042, 179)
 waypoint_offsets = Array[Vector2]([Vector2(0, 0), Vector2(-48, -107)])
-appear_duration = 0.38
-prepare_duration = 0.58
+appear_duration = 0.24
+prepare_duration = 0.36
 disappear_duration = 0.48
-reappear_duration = 0.24
-exposed_duration = 1.26
+reappear_duration = 0.20
+exposed_duration = 2.18
 start_delay = 0.78
 
 [node name="EnemyTeleporter_7" parent="Enemies" instance=ExtResource("5_teleporter")]
 position = Vector2(3640, 129)
 waypoint_offsets = Array[Vector2]([Vector2(0, 0), Vector2(154, -111), Vector2(318, 0)])
-appear_duration = 0.38
-prepare_duration = 0.56
+appear_duration = 0.24
+prepare_duration = 0.36
 disappear_duration = 0.48
-reappear_duration = 0.22
-exposed_duration = 1.24
+reappear_duration = 0.20
+exposed_duration = 2.15
 start_delay = 0.0
 
 [node name="EnemyTeleporter_8" parent="Enemies" instance=ExtResource("5_teleporter")]
 position = Vector2(3794, 18)
 waypoint_offsets = Array[Vector2]([Vector2(0, 0), Vector2(-84, 111), Vector2(124, 111)])
-appear_duration = 0.38
-prepare_duration = 0.56
+appear_duration = 0.24
+prepare_duration = 0.36
 disappear_duration = 0.48
-reappear_duration = 0.22
-exposed_duration = 1.22
+reappear_duration = 0.20
+exposed_duration = 2.12
 start_delay = 0.75
 
 [node name="EnemyTeleporter_9" parent="Enemies" instance=ExtResource("5_teleporter")]
 position = Vector2(4544, 83)
 waypoint_offsets = Array[Vector2]([Vector2(0, 0), Vector2(362, 0)])
-appear_duration = 0.38
-prepare_duration = 0.55
-disappear_duration = 0.46
-reappear_duration = 0.22
-exposed_duration = 1.22
+appear_duration = 0.24
+prepare_duration = 0.36
+disappear_duration = 0.48
+reappear_duration = 0.20
+exposed_duration = 2.10
 start_delay = 0.15
 
 [node name="EnemyTeleporter_10" parent="Enemies" instance=ExtResource("5_teleporter")]
 position = Vector2(4948, 83)
 waypoint_offsets = Array[Vector2]([Vector2(0, 0), Vector2(-170, -121)])
-appear_duration = 0.38
-prepare_duration = 0.55
-disappear_duration = 0.46
-reappear_duration = 0.22
-exposed_duration = 1.20
+appear_duration = 0.24
+prepare_duration = 0.36
+disappear_duration = 0.48
+reappear_duration = 0.20
+exposed_duration = 2.08
 start_delay = 0.85
 
 [node name="Player" parent="." instance=ExtResource("2_player")]
