@@ -3075,19 +3075,21 @@ func test_stage8_living_forest_mimics_and_combined_mechanics() -> void:
 	for h in lvl.get_node("Hazards").get_children():
 		if h is NinjaRollingLogLane:
 			lanes.append(h)
-	assert_eq(lanes.size(), 3, "Stage 8 has strictly 3 Rolling Bamboo Log lanes")
+	assert_eq(lanes.size(), 4, "Stage 8 has strictly 4 Rolling Bamboo Log lanes")
 	for lane in lanes:
 		assert_eq(lane.warning_lead_time, 0.0, "Stage 8 log lane has zero warning alert lead time")
 		assert_true(not lane.is_warning_active(), "Stage 8 log lane never activates warning alert")
 
-	# Teleporter remains destination-clue-free and longer exposed window than Mimic
+	# Teleporter remains destination-clue-free, ~2–3s exposed window, longer than Mimic
 	var min_tp_exposed := 99.0
 	for tp in teleporters:
 		assert_true(not tp.is_destination_clue_visible(), "Stage 8 Teleporter hides destination clue")
+		assert_true(tp.exposed_duration >= 1.98 and tp.exposed_duration <= 3.05,
+			"Stage 8 Teleporter keeps fair ~2-3s exposed window (%.2fs)" % tp.exposed_duration)
 		min_tp_exposed = minf(min_tp_exposed, tp.exposed_duration)
 	for m in mimics:
-		assert_true(m.exposed_duration >= 1.30 and m.exposed_duration <= 1.65,
-			"Bamboo Mimic exposed window stays fair and compact (%.2fs)" % m.exposed_duration)
+		assert_true(m.exposed_duration >= 0.90 and m.exposed_duration <= 1.30,
+			"Bamboo Mimic exposed window stays demanding and fair (%.2fs)" % m.exposed_duration)
 		assert_true(m.exposed_duration < min_tp_exposed,
 			"Bamboo Mimic exposed window (%.2fs) is strictly shorter than Teleporter (%.2fs)" % [m.exposed_duration, min_tp_exposed])
 
@@ -3147,14 +3149,14 @@ func test_stage8_living_forest_mimics_and_combined_mechanics() -> void:
 			break
 	assert_true(hit_ok, "1 Shuriken hit kills Mimic cleanly during EXPOSED window")
 
-	# Verify elevated Archer stays strictly grounded within its perch boundaries
+	# Verify elevated Archer stays strictly grounded within its perch patrol bounds
 	var a1 := archers[0]
 	a1._peace_timer = 0.0
 	a1._attack_cooldown_timer = 99.0
-	var a1_start_x := a1.global_position.x
+	var a1_center_x := a1._patrol_center_x
 	for _i in range(45):
 		await get_tree().physics_frame
-	assert_true(absf(a1.global_position.x - a1_start_x) <= a1.patrol_distance + 10.0, "Stage 8 Archer stays within perch patrol bounds")
+	assert_true(absf(a1.global_position.x - a1_center_x) <= a1.patrol_distance + 10.0, "Stage 8 Archer stays within perch patrol bounds")
 
 	lvl.queue_free()
 	await _settle_frames(4)
