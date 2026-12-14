@@ -76,6 +76,8 @@ func run_all_tests() -> void:
 	await test_stage7_ammunition_revive_retry_stars_and_progression()
 	await test_stage8_living_forest_mimics_and_combined_mechanics()
 	await test_stage8_ammo_revive_retry_stars_and_progression()
+	await test_stage9_rope_bridges_and_suspended_forest()
+	await test_stage9_ammo_revive_retry_stars_and_progression()
 
 
 func test_save_manager_isolation_and_schema_v2() -> void:
@@ -224,8 +226,15 @@ func test_bullet_betrayal_matched_menus() -> void:
 	var btn_stage8 := nn_menu.get_level_button(8)
 	assert_true(btn_stage8 != null and "The Living Forest" in btn_stage8.get_child(0).get_child(1).text, "Stage 8 card displays approved title The Living Forest")
 	SaveManager.nn_highest_unlocked_level = orig_s3_high
+	SaveManager.nn_highest_unlocked_level = 8
 	nn_menu._on_level_tile_pressed(9)
-	assert_true(nn_menu.message_modal.visible and ("PLANNED" in nn_menu.modal_title.text), "Pressing Stage 9 opens Planned modal without launching unbuilt stage")
+	assert_true(nn_menu.message_modal.visible and ("LOCKED" in nn_menu.modal_title.text), "Pressing Stage 9 when locked opens Locked modal cleanly")
+	nn_menu._on_modal_close()
+	var btn_stage9 := nn_menu.get_level_button(9)
+	assert_true(btn_stage9 != null and "Rope Bridge Gauntlet" in btn_stage9.get_child(0).get_child(1).text, "Stage 9 card displays approved title Rope Bridge Gauntlet")
+	SaveManager.nn_highest_unlocked_level = orig_s3_high
+	nn_menu._on_level_tile_pressed(10)
+	assert_true(nn_menu.message_modal.visible and ("PLANNED" in nn_menu.modal_title.text), "Pressing Stage 10 opens Planned modal without launching unbuilt stage")
 	nn_menu._on_back_pressed()
 	assert_eq(nn_menu.current_selected_world, 0, "BackButton from World 2 returns to All Worlds view first")
 	nn_menu.queue_free()
@@ -685,9 +694,9 @@ func test_reference_matched_pause_death_and_victory_overlays() -> void:
 	await _settle_frames(2)
 	assert_true(hud.victory_overlay.visible, "Defeating all 10 enemies & entering Torii Gate opens VictoryOverlay")
 	assert_eq(hud.victory_stars_label.text, "★ ★ ★", "VictoryOverlay displays clear 3-star rating badge")
-	hud.current_stage_id = 8
+	hud.current_stage_id = 9
 	hud.victory_next_stage_btn.pressed.emit()
-	assert_true(hud.victory_message_modal.visible and ("STAGE 9 IN PROGRESS" in hud.victory_modal_title.text), "NextStageBtn on Stage 8 opens Coin Hell-style In Progress modal for unbuilt Stage 9")
+	assert_true(hud.victory_message_modal.visible and ("STAGE 10 IN PROGRESS" in hud.victory_modal_title.text), "NextStageBtn on Stage 9 opens Coin Hell-style In Progress modal for unbuilt Stage 10")
 	hud.victory_modal_ok_btn.pressed.emit()
 	assert_true(not hud.victory_message_modal.visible, "Modal OkButton closes MessageModal cleanly")
 	hud.current_stage_id = 1
@@ -3015,11 +3024,11 @@ func test_stage7_ammunition_revive_retry_stars_and_progression() -> void:
 	assert_true(btn_8 != null and (btn_8.get_child(0).get_child(2) as Label).text == "AVAILABLE",
 		"Stage 8 tile becomes AVAILABLE in menu after Stage 7 completion")
 	var btn_9 := menu_after7.get_level_button(9)
-	assert_true(btn_9 != null and (btn_9.get_child(0).get_child(2) as Label).text == "PLANNED",
-		"Stage 9 tile remains locked/PLANNED in menu after Stage 7 completion")
+	assert_true(btn_9 != null and (btn_9.get_child(0).get_child(2) as Label).text == "LOCKED",
+		"Stage 9 tile remains LOCKED in menu after Stage 7 completion")
 	menu_after7._on_level_tile_pressed(9)
-	assert_true(menu_after7.message_modal.visible and ("PLANNED" in menu_after7.modal_title.text),
-		"Clicking Stage 9 after Stage 7 clear opens PLANNED modal cleanly")
+	assert_true(menu_after7.message_modal.visible and ("LOCKED" in menu_after7.modal_title.text),
+		"Clicking Stage 9 after Stage 7 clear opens LOCKED modal cleanly")
 	menu_after7.queue_free()
 	await _settle_frames(2)
 
@@ -3273,21 +3282,277 @@ func test_stage8_ammo_revive_retry_stars_and_progression() -> void:
 	assert_eq(SaveManager.completed_levels, orig_ch_comp, "Coin Hell progression completely isolated")
 	assert_eq(SaveManager.bb_completed_levels, orig_bb_comp, "Bullet Betrayal progression completely isolated")
 
-	hud.victory_next_stage_btn.pressed.emit()
-	assert_true(hud.victory_message_modal.visible and ("STAGE 9 IN PROGRESS" in hud.victory_modal_title.text),
-		"NextStageBtn on Stage 8 Victory opens Stage 9 In Progress modal cleanly")
-
-	# Verify Stage 9 stays locked/PLANNED in NinjaNightmareMenu even after Stage 8 clear
+	# Verify Stage 9 unlocks in NinjaNightmareMenu and Stage 10 stays locked/PLANNED after Stage 8 clear
 	var menu_after8: NinjaNightmareMenu = load("res://scenes/ninja_nightmare/nn_menu.tscn").instantiate()
 	add_child(menu_after8)
 	await _settle_frames(2)
 	var btn_9 := menu_after8.get_level_button(9)
-	assert_true(btn_9 != null and (btn_9.get_child(0).get_child(2) as Label).text == "PLANNED",
-		"Stage 9 tile remains locked/PLANNED in menu after Stage 8 completion")
-	menu_after8._on_level_tile_pressed(9)
+	assert_true(btn_9 != null and (btn_9.get_child(0).get_child(2) as Label).text == "AVAILABLE",
+		"Stage 9 tile becomes AVAILABLE in menu after Stage 8 completion")
+	var btn_10 := menu_after8.get_level_button(10)
+	assert_true(btn_10 != null and (btn_10.get_child(0).get_child(2) as Label).text == "PLANNED",
+		"Stage 10 tile remains locked/PLANNED in menu after Stage 8 completion")
+	menu_after8._on_level_tile_pressed(10)
 	assert_true(menu_after8.message_modal.visible and ("PLANNED" in menu_after8.modal_title.text),
-		"Clicking Stage 9 after Stage 8 clear opens PLANNED modal cleanly")
+		"Clicking Stage 10 after Stage 8 clear opens PLANNED modal cleanly")
 	menu_after8.queue_free()
+	await _settle_frames(2)
+
+	if AdManager:
+		AdManager.disable_mock_mode()
+	SaveManager.nn_highest_unlocked_level = orig_nn_high
+	SaveManager.nn_completed_levels.assign(orig_nn_comp)
+	SaveManager.nn_stage_stars = orig_nn_stars
+	SaveManager.save_data()
+	lvl.queue_free()
+	await _settle_frames(4)
+
+
+func test_stage9_rope_bridges_and_suspended_forest() -> void:
+	print("\n--- TEST: Stage 9 Rope Bridge Gauntlet (Swaying/Collapsing Bridges & W2 Enemies) ---")
+	var lvl: NinjaNightmareLevelBase = load("res://scenes/ninja_nightmare/nn_level_9.tscn").instantiate()
+	add_child(lvl)
+	await _settle_frames(5)
+
+	assert_eq(lvl.stage_id, 9, "Stage 9 has stage_id = 9")
+	assert_eq(lvl.stage_title, "W2-4: ROPE BRIDGE GAUNTLET", "Stage 9 displays exact title W2-4: ROPE BRIDGE GAUNTLET")
+	assert_true(not lvl.enemies_allow_rooftop_jumps, "Stage 9 forbids enemies from jumping between platforms")
+	assert_true(lvl.get_node_or_null("SkyLayer/BambooSkyBackdrop") != null, "Stage 9 preserves World 2 sky backdrop")
+	assert_true(lvl.get_node_or_null("SkyLayer/SuspendedMistWash") != null, "Stage 9 adds Suspended Bamboo Forest mist wash")
+	assert_true(lvl.get_node_or_null("ChasmMistBands") != null, "Stage 9 adds layered chasm mist bands")
+	assert_true(lvl.get_node_or_null("ParallaxBackground/FarGroveLayer") != null, "Stage 9 has far grove parallax")
+	assert_true(lvl.get_node_or_null("ParallaxBackground/MidForestLayer") != null, "Stage 9 has mid forest parallax")
+	assert_true(lvl.get_node_or_null("Checkpoints") == null, "Stage 9 contains zero checkpoints")
+	assert_true(lvl.get_node_or_null("Pickups") == null, "Stage 9 contains zero ammo pickups")
+
+	# Strictly 3 Mimics + 4 Archers + 3 Teleporters = 10; zero World 1 legacy enemies
+	var mimics: Array[NinjaEnemyMimic] = []
+	var archers: Array[NinjaEnemyArcher] = []
+	var teleporters: Array[NinjaEnemyTeleporter] = []
+	var legacy_count := 0
+	for child in lvl.enemies_container.get_children():
+		if child is NinjaEnemyMimic:
+			mimics.append(child)
+		elif child is NinjaEnemyArcher:
+			archers.append(child)
+		elif child is NinjaEnemyTeleporter:
+			teleporters.append(child)
+		elif child is NinjaEnemyBase:
+			legacy_count += 1
+	assert_eq(lvl.total_enemies, 10, "Stage 9 has strictly 10 enemies")
+	assert_eq(mimics.size(), 3, "Stage 9 has strictly 3 Bamboo Mimics")
+	assert_eq(archers.size(), 4, "Stage 9 has strictly 4 Bamboo Archers")
+	assert_eq(teleporters.size(), 3, "Stage 9 has strictly 3 Shadow Teleporters")
+	assert_eq(legacy_count, 0, "Stage 9 contains zero World 1 legacy enemies")
+
+	# Validate 5 distinct Rope Bridges + 2 natural Rolling Bamboo Log Lanes
+	var bridges: Array[NinjaRopeBridge] = []
+	var lanes: Array[NinjaRollingLogLane] = []
+	for h in lvl.get_node("Hazards").get_children():
+		if h is NinjaRopeBridge:
+			bridges.append(h)
+		elif h is NinjaRollingLogLane:
+			lanes.append(h)
+	assert_eq(bridges.size(), 5, "Stage 9 has strictly 5 functional Rope Bridges")
+	assert_eq(lanes.size(), 2, "Stage 9 has strictly 2 Rolling Bamboo Log lanes")
+	for lane in lanes:
+		assert_eq(lane.warning_lead_time, 0.0, "Stage 9 log lane has zero warning alerts")
+		assert_true(not lane.is_warning_active(), "Stage 9 log lane never activates warning alerts")
+
+	# Teleporter remains clue-free & ~2–3s window; Mimic strictly shorter
+	var min_tp_exposed := 99.0
+	for tp in teleporters:
+		assert_true(not tp.is_destination_clue_visible(), "Stage 9 Teleporter hides destination clue")
+		assert_true(tp.exposed_duration >= 1.98 and tp.exposed_duration <= 3.05,
+			"Stage 9 Teleporter keeps fair ~2-3s exposed window (%.2fs)" % tp.exposed_duration)
+		min_tp_exposed = minf(min_tp_exposed, tp.exposed_duration)
+	for m in mimics:
+		assert_true(m.exposed_duration >= 0.90 and m.exposed_duration <= 1.20,
+			"Stage 9 Mimic exposed window stays compact and fair (%.2fs)" % m.exposed_duration)
+		assert_true(m.exposed_duration < min_tp_exposed, "Stage 9 Mimic exposed strictly shorter than Teleporter")
+
+	# Functional Rope Bridge tests (sway, collapse telegraph -> fall -> respawn, missing plank gaps, revive safety)
+	var p := lvl.player
+	p.is_invulnerable = true
+	for e in lvl.enemies_container.get_children():
+		(e as NinjaEnemyBase)._peace_timer = 99.0
+	for lane in lanes:
+		lane.set_physics_process(false)
+
+	var b1 := lvl.get_node("Hazards/RopeBridge_1_SwayingIntro") as NinjaRopeBridge
+	var b2 := lvl.get_node("Hazards/RopeBridge_2_CollapsingRun") as NinjaRopeBridge
+	var b3 := lvl.get_node("Hazards/RopeBridge_3_BrokenCrossfire") as NinjaRopeBridge
+	var b4 := lvl.get_node("Hazards/RopeBridge_4_GapChain") as NinjaRopeBridge
+	var b5 := lvl.get_node("Hazards/RopeBridge_5_FinalGauntlet") as NinjaRopeBridge
+
+	assert_eq(b1.get_gap_count(), 0, "RopeBridge_1 has zero missing plank gaps")
+	assert_eq(b3.get_gap_count(), 2, "RopeBridge_3 has 2 missing plank gaps")
+	assert_eq(b4.get_gap_count(), 3, "RopeBridge_4 has 3 missing plank gaps")
+	assert_eq(b5.get_gap_count(), 2, "RopeBridge_5 has 2 missing plank gaps")
+
+	# Walk onto RopeBridge_1 -> sways smoothly & is rejected as rescue/revive anchor
+	p.global_position = Vector2(370.0, 379.0)
+	p.velocity = Vector2.ZERO
+	await _settle_frames(18)
+	assert_true(b1.is_player_on_bridge() and b1.get_current_sway_offset() > 1.0,
+		"RopeBridge_1 detects player and sways visually (sag=%.2f)" % b1.get_current_sway_offset())
+	assert_true(not p.is_position_safe_for_rescue(p.global_position),
+		"Rewarded revive strictly rejects unstable rope bridge planks as rescue anchors")
+
+	# Collapsing RopeBridge_2: SHAKING -> FALLING -> GONE -> reset_hazard restores immediately
+	var trig_ok := b2.step_plank_trigger_for_test(2)
+	assert_true(trig_ok and b2.get_plank_state(2) == NinjaRopeBridge.PlankState.SHAKING,
+		"Collapsing plank enters SHAKING warning state before falling")
+	for _i in range(44):
+		await get_tree().physics_frame
+	assert_true(b2.get_plank_state(2) in [NinjaRopeBridge.PlankState.FALLING, NinjaRopeBridge.PlankState.GONE],
+		"Collapsing plank transitions cleanly to FALLING/GONE after warning window")
+	b2.reset_hazard()
+	assert_eq(b2.get_plank_state(2), NinjaRopeBridge.PlankState.SOLID,
+		"reset_hazard restores collapsed rope bridge plank cleanly to SOLID")
+
+	# Short test of automatic plank respawn so players can never get soft-locked
+	b2.respawn_delay = 0.15
+	b2.warn_duration = 0.08
+	b2.step_plank_trigger_for_test(1)
+	for _i in range(60):
+		await get_tree().physics_frame
+	assert_eq(b2.get_plank_state(1), NinjaRopeBridge.PlankState.SOLID,
+		"Collapsed plank automatically reforms after respawn_delay")
+
+	lvl.queue_free()
+	await _settle_frames(4)
+
+
+func test_stage9_ammo_revive_retry_stars_and_progression() -> void:
+	print("\n--- TEST: Stage 9 Ammo, Revive (0->10), Full Retry, Stars & Progression ---")
+	var orig_nn_high := SaveManager.nn_highest_unlocked_level
+	var orig_nn_comp := SaveManager.nn_completed_levels.duplicate()
+	var orig_nn_stars := SaveManager.nn_stage_stars.duplicate()
+	var orig_ch_comp := SaveManager.completed_levels.duplicate()
+	var orig_bb_comp := SaveManager.bb_completed_levels.duplicate()
+
+	SaveManager.nn_highest_unlocked_level = 1
+	SaveManager.nn_completed_levels.clear()
+	SaveManager.nn_stage_stars.clear()
+	for sid in [1, 2, 3, 4, 5, 6, 7]:
+		SaveManager.complete_nn_level(sid, 3)
+	assert_true(not SaveManager.is_nn_level_unlocked(9), "Stage 9 stays LOCKED before completing Stage 8")
+	SaveManager.complete_nn_level(8, 3)
+	assert_true(SaveManager.is_nn_level_unlocked(9), "Completing Stage 8 unlocks Stage 9 cleanly")
+	assert_true(not SaveManager.is_nn_level_unlocked(10), "Stages 10-20 remain LOCKED cleanly")
+
+	var lvl: NinjaNightmareLevelBase = load("res://scenes/ninja_nightmare/nn_level_9.tscn").instantiate()
+	add_child(lvl)
+	await _settle_frames(5)
+
+	var p := lvl.player
+	var hud := lvl.hud
+	p.is_invulnerable = true
+	for e in lvl.enemies_container.get_children():
+		(e as NinjaEnemyBase)._peace_timer = 99.0
+
+	assert_eq(lvl.total_enemies, 10, "Stage 9 requires strictly 10 enemies")
+	assert_eq(p.shuriken_ammo, 10, "Stage 9 starts with strictly 10 Shurikens")
+	assert_true(not p.allow_shadow_burst and p.shadow_burst_ammo == 0, "Stage 9 disables Shadow Burst")
+
+	var m1 := lvl.enemies_container.get_node("EnemyMimic_1") as NinjaEnemyMimic
+	var b2 := lvl.get_node("Hazards/RopeBridge_2_CollapsingRun") as NinjaRopeBridge
+	var lane1 := lvl.get_node("Hazards/RollingLogLane_1") as NinjaRollingLogLane
+	b2.step_plank_trigger_for_test(3)
+	lane1._spawn_rolling_log()
+	m1._enter_exposed_state()
+	m1.take_hit(1)
+	await _settle_frames(1)
+	lvl.full_retry_level()
+	await _settle_frames(3)
+	assert_eq(lvl.enemies_eliminated, 0, "Stage 9 full retry restores all 10 enemies")
+	assert_eq(p.shuriken_ammo, 10, "Stage 9 full retry restores 10 Shurikens")
+	assert_true(not m1.is_dead and m1.get_mimic_state() == NinjaEnemyMimic.MimicState.DISGUISED,
+		"Stage 9 full retry restores defeated Bamboo Mimic cleanly to DISGUISED")
+	assert_eq(b2.get_plank_state(3), NinjaRopeBridge.PlankState.SOLID, "Stage 9 full retry resets collapsing rope bridges")
+	assert_eq(lane1.get_active_log_count(), 0, "Stage 9 full retry resets Rolling Bamboo Logs")
+	for e in lvl.enemies_container.get_children():
+		(e as NinjaEnemyBase)._peace_timer = 99.0
+
+	# Drain ammo to 0 -> Out-of-Ammo -> Cancelled ad vs Rewarded Revive -> 10 Shurikens restored
+	var m1_kill := lvl.enemies_container.get_node("EnemyMimic_1") as NinjaEnemyMimic
+	m1_kill._enter_exposed_state()
+	m1_kill.take_hit(1)
+	(lvl.enemies_container.get_node("EnemyTeleporter_1") as NinjaEnemyBase).take_hit(1)
+	await _settle_frames(2)
+	assert_eq(lvl.enemies_eliminated, 2, "2 Stage 9 enemies eliminated before death/revive")
+
+	p.global_position = Vector2(60.0, 379.0)
+	p.velocity = Vector2.ZERO
+	p.is_invulnerable = false
+	for _s in range(10):
+		p._shuriken_timer = 0.0
+		_press_action("shoot")
+		await get_tree().physics_frame
+		_release_action("shoot")
+		await _settle_frames(1)
+	await _settle_frames(2)
+	assert_eq(p.shuriken_ammo, 0, "Stage 9 player reaches 0 Shurikens")
+	assert_true(hud.out_of_ammo_banner != null and hud.out_of_ammo_banner.visible, "Stage 9 displays Out-of-Ammo banner")
+
+	p.take_damage(1)
+	await get_tree().create_timer(0.45).timeout
+	assert_true(p.is_dead and hud.death_overlay.visible, "Stage 9 death opens DeathOverlay")
+
+	if AdManager:
+		AdManager.enable_mock_mode(true)
+	hud._on_revive_ad_pressed()
+	AdManager.simulate_mock_dismiss_without_reward()
+	await _settle_frames(2)
+	assert_true(p.is_dead and p.shuriken_ammo == 0 and GameManager.can_revive_this_run(),
+		"Cancelled ad in Stage 9 preserves 0 ammo and 1/run revive allowance")
+
+	AdManager.enable_mock_mode(true)
+	hud._update_death_ad_status()
+	hud.death_revive_btn.pressed.emit()
+	AdManager.simulate_mock_reward()
+	await _settle_frames(3)
+	assert_true(p.is_alive and p.is_invulnerable and p._invulnerability_timer >= 2.85, "Stage 9 revive grants ~3.0s shield")
+	assert_eq(p.shuriken_ammo, 10, "Stage 9 rewarded revive restores strictly 10 Shurikens from 0")
+	assert_eq(hud.shuriken_label.text, "✦ SHURIKENS: 10/10", "Stage 9 HUD refreshes to SHURIKENS: 10/10")
+	assert_eq(lvl.enemies_eliminated, 2, "Stage 9 revive preserves 2/10 eliminated targets")
+	assert_true(not GameManager.can_revive_this_run(), "Stage 9 limits rewarded revive strictly to 1 per run")
+	assert_eq(lvl.calculate_earned_stars(), 2, "Stage 9 revived completion caps stars at 2")
+
+	lvl.full_retry_level()
+	await _settle_frames(3)
+	assert_eq(lvl.calculate_earned_stars(), 3, "Stage 9 full retry restores 3-star evaluation")
+	for child in lvl.enemies_container.get_children():
+		if child is NinjaEnemyMimic:
+			(child as NinjaEnemyMimic)._enter_exposed_state()
+		(child as NinjaEnemyBase).take_hit(1)
+	await _settle_frames(2)
+	assert_true(lvl.extraction_gate.is_unlocked, "Stage 9 ExtractionGate unlocks strictly at 10/10 eliminated")
+	lvl.extraction_gate._on_body_entered(p)
+	await _settle_frames(2)
+	assert_true(hud.victory_overlay.visible, "Stage 9 VictoryOverlay opens on gate completion")
+	assert_eq(SaveManager.get_nn_level_stars(9), 3, "Stage 9 clean completion awards and saves 3 stars")
+	assert_true(SaveManager.is_nn_level_completed(9), "Stage 9 recorded completed cleanly in SaveManager")
+	assert_true(not SaveManager.is_nn_level_unlocked(11), "Stages 11-20 remain LOCKED in SaveManager after Stage 9 completion")
+	assert_eq(SaveManager.completed_levels, orig_ch_comp, "Coin Hell progression completely isolated")
+	assert_eq(SaveManager.bb_completed_levels, orig_bb_comp, "Bullet Betrayal progression completely isolated")
+
+	hud.victory_next_stage_btn.pressed.emit()
+	assert_true(hud.victory_message_modal.visible and ("STAGE 10 IN PROGRESS" in hud.victory_modal_title.text),
+		"NextStageBtn on Stage 9 Victory opens Stage 10 In Progress modal cleanly")
+
+	# Verify Stage 10 stays locked/PLANNED in NinjaNightmareMenu even after Stage 9 clear
+	var menu_after9: NinjaNightmareMenu = load("res://scenes/ninja_nightmare/nn_menu.tscn").instantiate()
+	add_child(menu_after9)
+	await _settle_frames(2)
+	var btn_10 := menu_after9.get_level_button(10)
+	assert_true(btn_10 != null and (btn_10.get_child(0).get_child(2) as Label).text == "PLANNED",
+		"Stage 10 tile remains locked/PLANNED in menu after Stage 9 completion")
+	menu_after9._on_level_tile_pressed(10)
+	assert_true(menu_after9.message_modal.visible and ("PLANNED" in menu_after9.modal_title.text),
+		"Clicking Stage 10 after Stage 9 clear opens PLANNED modal cleanly")
+	menu_after9.queue_free()
 	await _settle_frames(2)
 
 	if AdManager:

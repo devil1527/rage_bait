@@ -1601,6 +1601,65 @@ def create_stage8_living_forest_assets() -> None:
 		_draw_mimic_frame(mode).save(SPRITES_DIR / f"nn_enemy_mimic_{mode}.png")
 
 
+def create_stage9_rope_bridge_assets() -> None:
+	# 1. Intact suspended rope-bridge plank (44x14)
+	img = Image.new("RGBA", (44, 14), (0, 0, 0, 0))
+	d = ImageDraw.Draw(img)
+	outline = (16, 18, 26, 255)
+	cedar = (118, 76, 46, 255)
+	cedar_hi = (166, 118, 74, 255)
+	cedar_dark = (72, 44, 26, 255)
+	rope = (196, 154, 92, 255)
+	rope_dark = (122, 88, 48, 255)
+	moss = (64, 156, 108, 255)
+
+	d.rectangle([1, 2, 42, 11], fill=cedar, outline=outline)
+	d.line([(2, 3), (41, 3)], fill=cedar_hi, width=1)
+	d.line([(2, 10), (41, 10)], fill=cedar_dark, width=1)
+	# Plank wood grain slats
+	for gx in (10, 21, 32):
+		d.line([(gx, 3), (gx, 10)], fill=cedar_dark, width=1)
+	# Subtle moss tufts on outer edges
+	d.rectangle([2, 2, 6, 3], fill=moss)
+	d.rectangle([37, 2, 41, 3], fill=moss)
+	# Hemp rope wraps binding the plank ends
+	for rx in (4, 36):
+		d.rectangle([rx, 1, rx + 3, 12], fill=rope, outline=rope_dark)
+		d.line([(rx + 1, 2), (rx + 1, 11)], fill=(232, 198, 132, 255), width=1)
+	img.save(SPRITES_DIR / "nn_rope_plank.png")
+
+	# 2. Warning/cracking unstable plank (44x14) with glowing crimson/amber split seams
+	warn = img.copy()
+	dw = ImageDraw.Draw(warn)
+	crimson = (244, 48, 88, 255)
+	amber = (255, 214, 92, 255)
+	dw.rectangle([1, 2, 42, 11], outline=crimson)
+	dw.line([(16, 3), (19, 6), (17, 10)], fill=crimson, width=2)
+	dw.line([(26, 3), (24, 7), (28, 10)], fill=amber, width=1)
+	dw.line([(17, 4), (18, 6)], fill=amber, width=1)
+	warn.save(SPRITES_DIR / "nn_rope_plank_warn.png")
+
+	# 3. Suspended rope-bridge timber anchor post (18x56)
+	post = Image.new("RGBA", (18, 56), (0, 0, 0, 0))
+	dp = ImageDraw.Draw(post)
+	lacquer = (176, 38, 62, 255)
+	lacquer_hi = (232, 74, 102, 255)
+	# Vertical post beam
+	dp.rectangle([4, 6, 13, 55], fill=cedar_dark, outline=outline)
+	dp.line([(5, 7), (5, 54)], fill=cedar, width=2)
+	dp.line([(6, 7), (6, 54)], fill=cedar_hi, width=1)
+	# Post cap & crimson shrine band
+	dp.rectangle([2, 3, 15, 7], fill=lacquer, outline=outline)
+	dp.line([(3, 4), (14, 4)], fill=lacquer_hi, width=1)
+	dp.rectangle([4, 14, 13, 17], fill=lacquer, outline=outline)
+	# Coiled hemp rope knot around top & lower tie
+	for ry in (9, 25):
+		dp.rectangle([3, ry, 14, ry + 4], fill=rope, outline=rope_dark)
+		dp.line([(4, ry + 1), (13, ry + 1)], fill=(236, 202, 138, 255), width=1)
+		dp.line([(4, ry + 3), (13, ry + 3)], fill=rope_dark, width=1)
+	post.save(SPRITES_DIR / "nn_rope_post.png")
+
+
 if __name__ == "__main__":
 	import sys
 	if "--stage2-only" in sys.argv:
@@ -1628,6 +1687,9 @@ if __name__ == "__main__":
 	elif "--stage8-only" in sys.argv:
 		create_stage8_living_forest_assets()
 		print("Ninja Nightmare Stage 8 Living Forest assets generated cleanly.")
+	elif "--stage9-only" in sys.argv:
+		create_stage9_rope_bridge_assets()
+		print("Ninja Nightmare Stage 9 Rope Bridge assets generated cleanly.")
 	else:
 		create_touch_buttons()
 		create_ninja_player()
