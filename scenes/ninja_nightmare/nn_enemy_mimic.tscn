@@ -1,0 +1,54 @@
+[gd_scene load_steps=5 format=3 uid="uid://nnenemymimic001"]
+
+[ext_resource type="Script" path="res://scripts/ninja_nightmare/nn_enemy_mimic.gd" id="1_scr"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nn_enemy_mimic_disguised.png" id="2_tex"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_mbody"]
+size = Vector2(20, 32)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_mhurt"]
+size = Vector2(26, 36)
+
+[node name="NinjaEnemyMimic" type="CharacterBody2D"]
+z_index = 2
+collision_layer = 16
+collision_mask = 0
+motion_mode = 1
+script = ExtResource("1_scr")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+z_index = 2
+texture = ExtResource("2_tex")
+
+[node name="AttackSlash" type="Polygon2D" parent="."]
+visible = false
+z_index = 3
+position = Vector2(14, -2)
+color = Color(1, 0.34, 0.46, 0.88)
+polygon = PackedVector2Array(0, -10, 14, -4, 18, 0, 14, 4, 0, 10, 5, 0)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, 1)
+shape = SubResource("RectangleShape2D_mbody")
+
+[node name="Hurtbox" type="Area2D" parent="." groups=["enemy_hurtbox"]]
+collision_layer = 16
+collision_mask = 1153
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
+position = Vector2(0, 0)
+shape = SubResource("RectangleShape2D_mhurt")
+
+[node name="MuzzlePos" type="Marker2D" parent="."]
+position = Vector2(-18, -4)
+
+[node name="AlertIcon" type="Label" parent="."]
+visible = false
+offset_left = -8.0
+offset_top = -35.0
+offset_right = 8.0
+offset_bottom = -19.0
+theme_override_colors/font_color = Color(1, 0.32, 0.46, 1)
+theme_override_font_sizes/font_size = 14
+text = "!"
+horizontal_alignment = 1

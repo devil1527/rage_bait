@@ -1516,6 +1516,91 @@ def create_stage7_bamboo_archer_assets() -> None:
 	ar.save(SPRITES_DIR / "nn_enemy_arrow.png")
 
 
+def _draw_mimic_frame(mode: str) -> Image.Image:
+	"""28x38 Bamboo Mimic disguised as a lashed bamboo shrine cluster, bursting open into a supernatural spirit."""
+	img = Image.new("RGBA", (28, 38), (0, 0, 0, 0))
+	d = ImageDraw.Draw(img)
+	outline = (10, 16, 14, 255)
+	bamboo = (38, 112, 76, 255)
+	bamboo_hi = (98, 198, 136, 255)
+	bamboo_dark = (22, 62, 46, 255)
+	rope = (164, 122, 72, 255)
+	crimson = (242, 44, 86, 255)
+	glow_core = (255, 92, 136, 255)
+	amber = (255, 224, 102, 255)
+	spirit = (28, 14, 32, 255)
+
+	if mode == "disguised":
+		# Natural-looking 3-stalk lashed bamboo shrine bundle with subtle crimson seam & tiny eyes clue
+		for bx in (5, 11, 17):
+			d.rectangle([bx, 5 if bx == 11 else 8, bx + 5, 36], fill=bamboo, outline=outline)
+			d.line([(bx + 1, 6 if bx == 11 else 9), (bx + 1, 35)], fill=bamboo_hi, width=1)
+			d.line([(bx, 16), (bx + 5, 16)], fill=bamboo_dark, width=1)
+			d.line([(bx, 27), (bx + 5, 27)], fill=bamboo_dark, width=1)
+		# Small natural leaves at top edge
+		d.polygon([(5, 9), (1, 5), (6, 4)], fill=bamboo_hi)
+		d.polygon([(22, 10), (26, 5), (21, 5)], fill=bamboo)
+		# Cedar/rope bands
+		d.rectangle([4, 12, 23, 14], fill=rope, outline=(36, 24, 16, 255))
+		d.rectangle([4, 28, 23, 30], fill=rope, outline=(36, 24, 16, 255))
+		# Subtle observation clue: faint crimson talisman seam + tiny glowing amber-red eyes in the center split
+		d.line([(13, 16), (13, 25)], fill=(192, 34, 62, 215), width=1)
+		d.point((12, 19), fill=(255, 86, 112, 220))
+		d.point((15, 19), fill=(255, 86, 112, 220))
+	elif mode == "detect":
+		# Stalks shudder slightly outward, bright crimson crack & awakened eyes glowing
+		for bx, top_y in ((4, 8), (11, 4), (18, 8)):
+			d.rectangle([bx, top_y, bx + 5, 36], fill=bamboo, outline=outline)
+			d.line([(bx + 1, top_y + 1), (bx + 1, 35)], fill=bamboo_hi, width=1)
+		d.rectangle([9, 14, 18, 26], fill=spirit, outline=crimson)
+		d.line([(13, 15), (13, 25)], fill=crimson, width=2)
+		d.rectangle([10, 17, 12, 19], fill=amber)
+		d.rectangle([15, 17, 17, 19], fill=amber)
+		d.rectangle([4, 28, 23, 30], fill=rope, outline=(36, 24, 16, 255))
+	elif mode == "hide":
+		# Shell snapping shut with lingering violet-crimson seam sparks
+		for bx in (5, 11, 17):
+			d.rectangle([bx, 7, bx + 5, 36], fill=bamboo_dark, outline=outline)
+			d.line([(bx + 1, 8), (bx + 1, 35)], fill=bamboo, width=1)
+		d.rectangle([4, 13, 23, 15], fill=rope, outline=(36, 24, 16, 255))
+		d.rectangle([4, 28, 23, 30], fill=rope, outline=(36, 24, 16, 255))
+		d.line([(13, 15), (13, 26)], fill=(182, 54, 116, 200), width=1)
+	else:
+		# Hostile open spirit form ("reveal", "attack", "exposed")
+		# Splayed outer bamboo shell wings framing dark crimson-lit forest spirit!
+		wing_spread = 1 if mode == "reveal" else 0
+		d.polygon([(0 + wing_spread, 4), (7, 8), (6, 35), (1 + wing_spread, 34)], fill=bamboo, outline=outline)
+		d.polygon([(27 - wing_spread, 4), (20, 8), (21, 35), (26 - wing_spread, 34)], fill=bamboo, outline=outline)
+		d.line([(2 + wing_spread, 6), (3 + wing_spread, 33)], fill=bamboo_hi, width=1)
+		d.line([(25 - wing_spread, 6), (24 - wing_spread, 33)], fill=bamboo_hi, width=1)
+		# Dark supernatural body cavity
+		d.rectangle([6, 8, 21, 35], fill=spirit, outline=crimson)
+		# Top jagged bamboo crown / horns
+		d.polygon([(7, 9), (10, 1), (13, 8)], fill=bamboo_dark, outline=crimson)
+		d.polygon([(14, 8), (17, 1), (20, 9)], fill=bamboo_dark, outline=crimson)
+		# Glowing fierce spirit eyes
+		eye_fill = amber if mode == "attack" else glow_core
+		d.rectangle([9, 12, 12, 15], fill=eye_fill)
+		d.rectangle([16, 12, 19, 15], fill=eye_fill)
+		# Exposed pulsing crimson core / jaw teeth
+		if mode == "exposed":
+			d.ellipse([9, 18, 19, 29], fill=crimson, outline=amber, width=1)
+			d.ellipse([12, 21, 16, 26], fill=(255, 228, 238, 255))
+		elif mode == "attack":
+			d.polygon([(8, 19), (20, 19), (22, 26), (14, 24), (6, 26)], fill=crimson, outline=amber)
+			d.polygon([(16, 20), (27, 22), (16, 25)], fill=(255, 218, 118, 255))
+		else:
+			d.ellipse([10, 19, 17, 27], fill=(192, 32, 74, 255), outline=glow_core, width=1)
+		# Grounded bamboo pedestal base
+		d.rectangle([5, 33, 22, 37], fill=rope, outline=(28, 18, 12, 255))
+	return img
+
+
+def create_stage8_living_forest_assets() -> None:
+	for mode in ("disguised", "detect", "reveal", "attack", "exposed", "hide"):
+		_draw_mimic_frame(mode).save(SPRITES_DIR / f"nn_enemy_mimic_{mode}.png")
+
+
 if __name__ == "__main__":
 	import sys
 	if "--stage2-only" in sys.argv:
@@ -1540,6 +1625,9 @@ if __name__ == "__main__":
 	elif "--stage7-only" in sys.argv:
 		create_stage7_bamboo_archer_assets()
 		print("Ninja Nightmare Stage 7 Bamboo Archer assets generated cleanly.")
+	elif "--stage8-only" in sys.argv:
+		create_stage8_living_forest_assets()
+		print("Ninja Nightmare Stage 8 Living Forest assets generated cleanly.")
 	else:
 		create_touch_buttons()
 		create_ninja_player()
@@ -1553,4 +1641,5 @@ if __name__ == "__main__":
 		create_stage6_bamboo_crossing_assets()
 		create_stage6_redesign_assets()
 		create_stage7_bamboo_archer_assets()
-		print("Ninja Nightmare Stage 1–7 assets generated cleanly.")
+		create_stage8_living_forest_assets()
+		print("Ninja Nightmare Stage 1–8 assets generated cleanly.")

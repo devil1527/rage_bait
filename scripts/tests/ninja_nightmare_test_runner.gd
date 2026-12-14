@@ -74,6 +74,8 @@ func run_all_tests() -> void:
 	await test_stage6_ammunition_revive_retry_stars_and_world2_progression()
 	await test_stage7_bamboo_archer_and_curved_arrows()
 	await test_stage7_ammunition_revive_retry_stars_and_progression()
+	await test_stage8_living_forest_mimics_and_combined_mechanics()
+	await test_stage8_ammo_revive_retry_stars_and_progression()
 
 
 func test_save_manager_isolation_and_schema_v2() -> void:
@@ -215,8 +217,15 @@ func test_bullet_betrayal_matched_menus() -> void:
 	var btn_stage7 := nn_menu.get_level_button(7)
 	assert_true(btn_stage7 != null and "Archer's Ambush" in btn_stage7.get_child(0).get_child(1).text, "Stage 7 card displays approved title 'Archer's Ambush'")
 	SaveManager.nn_highest_unlocked_level = orig_s3_high
+	SaveManager.nn_highest_unlocked_level = 7
 	nn_menu._on_level_tile_pressed(8)
-	assert_true(nn_menu.message_modal.visible and ("PLANNED" in nn_menu.modal_title.text), "Pressing Stage 8 opens Planned modal without launching unbuilt stage")
+	assert_true(nn_menu.message_modal.visible and ("LOCKED" in nn_menu.modal_title.text), "Pressing Stage 8 when locked opens Locked modal cleanly")
+	nn_menu._on_modal_close()
+	var btn_stage8 := nn_menu.get_level_button(8)
+	assert_true(btn_stage8 != null and "The Living Forest" in btn_stage8.get_child(0).get_child(1).text, "Stage 8 card displays approved title The Living Forest")
+	SaveManager.nn_highest_unlocked_level = orig_s3_high
+	nn_menu._on_level_tile_pressed(9)
+	assert_true(nn_menu.message_modal.visible and ("PLANNED" in nn_menu.modal_title.text), "Pressing Stage 9 opens Planned modal without launching unbuilt stage")
 	nn_menu._on_back_pressed()
 	assert_eq(nn_menu.current_selected_world, 0, "BackButton from World 2 returns to All Worlds view first")
 	nn_menu.queue_free()
@@ -676,9 +685,9 @@ func test_reference_matched_pause_death_and_victory_overlays() -> void:
 	await _settle_frames(2)
 	assert_true(hud.victory_overlay.visible, "Defeating all 10 enemies & entering Torii Gate opens VictoryOverlay")
 	assert_eq(hud.victory_stars_label.text, "★ ★ ★", "VictoryOverlay displays clear 3-star rating badge")
-	hud.current_stage_id = 7
+	hud.current_stage_id = 8
 	hud.victory_next_stage_btn.pressed.emit()
-	assert_true(hud.victory_message_modal.visible and ("STAGE 8 IN PROGRESS" in hud.victory_modal_title.text), "NextStageBtn on Stage 7 opens Coin Hell-style In Progress modal for unbuilt Stage 8")
+	assert_true(hud.victory_message_modal.visible and ("STAGE 9 IN PROGRESS" in hud.victory_modal_title.text), "NextStageBtn on Stage 8 opens Coin Hell-style In Progress modal for unbuilt Stage 9")
 	hud.victory_modal_ok_btn.pressed.emit()
 	assert_true(not hud.victory_message_modal.visible, "Modal OkButton closes MessageModal cleanly")
 	hud.current_stage_id = 1
@@ -2998,21 +3007,285 @@ func test_stage7_ammunition_revive_retry_stars_and_progression() -> void:
 	assert_eq(SaveManager.completed_levels, orig_ch_comp, "Coin Hell progression completely isolated")
 	assert_eq(SaveManager.bb_completed_levels, orig_bb_comp, "Bullet Betrayal progression completely isolated")
 
-	hud.victory_next_stage_btn.pressed.emit()
-	assert_true(hud.victory_message_modal.visible and ("STAGE 8 IN PROGRESS" in hud.victory_modal_title.text),
-		"NextStageBtn on Stage 7 Victory opens Stage 8 In Progress modal cleanly")
-
-	# Verify Stage 8 stays locked/PLANNED in NinjaNightmareMenu even after Stage 7 clear
+	# Verify Stage 8 unlocks in NinjaNightmareMenu and Stage 9 stays locked/PLANNED after Stage 7 clear
 	var menu_after7: NinjaNightmareMenu = load("res://scenes/ninja_nightmare/nn_menu.tscn").instantiate()
 	add_child(menu_after7)
 	await _settle_frames(2)
 	var btn_8 := menu_after7.get_level_button(8)
-	assert_true(btn_8 != null and (btn_8.get_child(0).get_child(2) as Label).text == "PLANNED",
-		"Stage 8 tile remains locked/PLANNED in menu after Stage 7 completion")
-	menu_after7._on_level_tile_pressed(8)
+	assert_true(btn_8 != null and (btn_8.get_child(0).get_child(2) as Label).text == "AVAILABLE",
+		"Stage 8 tile becomes AVAILABLE in menu after Stage 7 completion")
+	var btn_9 := menu_after7.get_level_button(9)
+	assert_true(btn_9 != null and (btn_9.get_child(0).get_child(2) as Label).text == "PLANNED",
+		"Stage 9 tile remains locked/PLANNED in menu after Stage 7 completion")
+	menu_after7._on_level_tile_pressed(9)
 	assert_true(menu_after7.message_modal.visible and ("PLANNED" in menu_after7.modal_title.text),
-		"Clicking Stage 8 after Stage 7 clear opens PLANNED modal cleanly")
+		"Clicking Stage 9 after Stage 7 clear opens PLANNED modal cleanly")
 	menu_after7.queue_free()
+	await _settle_frames(2)
+
+	if AdManager:
+		AdManager.disable_mock_mode()
+	SaveManager.nn_highest_unlocked_level = orig_nn_high
+	SaveManager.nn_completed_levels.assign(orig_nn_comp)
+	SaveManager.nn_stage_stars = orig_nn_stars
+	SaveManager.save_data()
+	lvl.queue_free()
+	await _settle_frames(4)
+
+
+func test_stage8_living_forest_mimics_and_combined_mechanics() -> void:
+	print("\n--- TEST: Stage 8 The Living Forest (Bamboo Mimics, Combined W2 Mechanics & Fairness) ---")
+	var lvl: NinjaNightmareLevelBase = load("res://scenes/ninja_nightmare/nn_level_8.tscn").instantiate()
+	add_child(lvl)
+	await _settle_frames(5)
+
+	assert_eq(lvl.stage_id, 8, "Stage 8 has stage_id = 8")
+	assert_eq(lvl.stage_title, "W2-3: THE LIVING FOREST", "Stage 8 displays exact title W2-3: THE LIVING FOREST")
+	assert_true(not lvl.enemies_allow_rooftop_jumps, "Stage 8 forbids enemies from jumping between platforms")
+	assert_true(lvl.get_node_or_null("SkyLayer/BambooSkyBackdrop") != null, "Stage 8 preserves World 2 sky backdrop")
+	assert_true(lvl.get_node_or_null("SkyLayer/CrimsonMistWash") != null, "Stage 8 adds Living Forest crimson mist wash")
+	assert_true(lvl.get_node_or_null("ForestMistBands") != null, "Stage 8 adds layered forest mist bands")
+	assert_true(lvl.get_node_or_null("ParallaxBackground/FarGroveLayer") != null, "Stage 8 has far grove parallax")
+	assert_true(lvl.get_node_or_null("ParallaxBackground/MidForestLayer") != null, "Stage 8 has mid bamboo forest parallax")
+	assert_true(lvl.get_node_or_null("Checkpoints") == null, "Stage 8 contains zero checkpoints")
+	assert_true(lvl.get_node_or_null("Pickups") == null, "Stage 8 contains zero ammo pickups")
+
+	# Strictly 4 Mimics + 3 Archers + 3 Teleporters = 10 enemies; zero World 1 legacy enemies
+	var mimics: Array[NinjaEnemyMimic] = []
+	var archers: Array[NinjaEnemyArcher] = []
+	var teleporters: Array[NinjaEnemyTeleporter] = []
+	var legacy_count := 0
+	for child in lvl.enemies_container.get_children():
+		if child is NinjaEnemyMimic:
+			mimics.append(child)
+		elif child is NinjaEnemyArcher:
+			archers.append(child)
+		elif child is NinjaEnemyTeleporter:
+			teleporters.append(child)
+		elif child is NinjaEnemyBase:
+			legacy_count += 1
+	assert_eq(lvl.total_enemies, 10, "Stage 8 has strictly 10 enemies")
+	assert_eq(mimics.size(), 4, "Stage 8 has strictly 4 Bamboo Mimics")
+	assert_eq(archers.size(), 3, "Stage 8 has strictly 3 Bamboo Archers")
+	assert_eq(teleporters.size(), 3, "Stage 8 has strictly 3 Shadow Teleporters")
+	assert_eq(legacy_count, 0, "Stage 8 contains zero World 1 legacy enemies")
+
+	# Rolling Bamboo Log lanes (natural, zero warning alerts)
+	var lanes: Array[NinjaRollingLogLane] = []
+	for h in lvl.get_node("Hazards").get_children():
+		if h is NinjaRollingLogLane:
+			lanes.append(h)
+	assert_eq(lanes.size(), 3, "Stage 8 has strictly 3 Rolling Bamboo Log lanes")
+	for lane in lanes:
+		assert_eq(lane.warning_lead_time, 0.0, "Stage 8 log lane has zero warning alert lead time")
+		assert_true(not lane.is_warning_active(), "Stage 8 log lane never activates warning alert")
+
+	# Teleporter remains destination-clue-free and longer exposed window than Mimic
+	var min_tp_exposed := 99.0
+	for tp in teleporters:
+		assert_true(not tp.is_destination_clue_visible(), "Stage 8 Teleporter hides destination clue")
+		min_tp_exposed = minf(min_tp_exposed, tp.exposed_duration)
+	for m in mimics:
+		assert_true(m.exposed_duration >= 1.30 and m.exposed_duration <= 1.65,
+			"Bamboo Mimic exposed window stays fair and compact (%.2fs)" % m.exposed_duration)
+		assert_true(m.exposed_duration < min_tp_exposed,
+			"Bamboo Mimic exposed window (%.2fs) is strictly shorter than Teleporter (%.2fs)" % [m.exposed_duration, min_tp_exposed])
+
+	# Verify full Bamboo Mimic state machine live using Mimic_1
+	var p := lvl.player
+	p.is_invulnerable = true
+	for e in lvl.enemies_container.get_children():
+		(e as NinjaEnemyBase)._peace_timer = 99.0
+	for h in lanes:
+		h.set_physics_process(false)
+
+	var m1 := mimics[0]
+	var seen_states: Dictionary = {}
+	m1.state_changed.connect(func(st: int) -> void: seen_states[st] = true)
+	assert_eq(m1.get_mimic_state(), NinjaEnemyMimic.MimicState.DISGUISED, "Mimic spawns DISGUISED")
+	assert_true(not m1.is_vulnerable_now(), "Mimic is protected while DISGUISED")
+
+	# Protected shell blocks player Shuriken while DISGUISED without killing Mimic
+	var blocked_hits: Array[int] = [0]
+	m1.shell_blocked.connect(func() -> void: blocked_hits[0] += 1)
+	var block_code := m1.try_receive_shuriken_hit(1)
+	assert_eq(block_code, 0, "DISGUISED Mimic shell stops Shuriken cleanly (return 0)")
+	assert_true(not m1.is_dead and blocked_hits[0] == 1, "DISGUISED Mimic survives blocked hit and emits feedback")
+
+	# Player enters activation range -> observe DETECTING -> REVEALING -> ATTACKING -> EXPOSED -> HIDING -> DISGUISED
+	m1._peace_timer = 0.0
+	m1._reactivate_timer = 0.0
+	p.global_position = m1.global_position + Vector2(-120.0, 2.0)
+	p.velocity = Vector2.ZERO
+	var shard_hits: Array[int] = [0]
+	m1.shuriken_thrown.connect(func(_proj: Area2D) -> void: shard_hits[0] += 1)
+
+	for _i in range(210):
+		await get_tree().physics_frame
+		if seen_states.has(NinjaEnemyMimic.MimicState.HIDING) and m1.get_mimic_state() == NinjaEnemyMimic.MimicState.DISGUISED:
+			break
+
+	assert_true(seen_states.has(NinjaEnemyMimic.MimicState.DETECTING), "Mimic enters DETECTING when player nears")
+	assert_true(seen_states.has(NinjaEnemyMimic.MimicState.REVEALING), "Mimic enters REVEALING after telegraph")
+	assert_true(seen_states.has(NinjaEnemyMimic.MimicState.ATTACKING), "Mimic enters ATTACKING cleanly")
+	assert_true(shard_hits[0] >= 1, "Mimic fires a readable crimson shard during ATTACKING")
+	assert_true(seen_states.has(NinjaEnemyMimic.MimicState.EXPOSED), "Mimic holds EXPOSED vulnerability window")
+	assert_true(seen_states.has(NinjaEnemyMimic.MimicState.HIDING), "Mimic enters HIDING after exposure expires")
+	assert_eq(m1.get_mimic_state(), NinjaEnemyMimic.MimicState.DISGUISED, "Mimic returns to DISGUISED to repeat cycle")
+	assert_true(not m1.is_dead, "Mimic survives missed window and returns safely to disguise")
+
+	# Reactivation -> kill in 1 hit during EXPOSED window
+	m1._reactivate_timer = 0.0
+	m1._peace_timer = 0.0
+	var hit_ok := false
+	for _i in range(80):
+		await get_tree().physics_frame
+		if m1.get_mimic_state() == NinjaEnemyMimic.MimicState.EXPOSED:
+			assert_true(m1.is_vulnerable_now(), "EXPOSED Mimic reports vulnerable")
+			var kc := m1.try_receive_shuriken_hit(1)
+			hit_ok = (kc == 1 and m1.is_dead)
+			break
+	assert_true(hit_ok, "1 Shuriken hit kills Mimic cleanly during EXPOSED window")
+
+	# Verify elevated Archer stays strictly grounded within its perch boundaries
+	var a1 := archers[0]
+	a1._peace_timer = 0.0
+	a1._attack_cooldown_timer = 99.0
+	var a1_start_x := a1.global_position.x
+	for _i in range(45):
+		await get_tree().physics_frame
+	assert_true(absf(a1.global_position.x - a1_start_x) <= a1.patrol_distance + 10.0, "Stage 8 Archer stays within perch patrol bounds")
+
+	lvl.queue_free()
+	await _settle_frames(4)
+
+
+func test_stage8_ammo_revive_retry_stars_and_progression() -> void:
+	print("\n--- TEST: Stage 8 Ammo, Revive (0->10), Full Retry, Stars & Progression ---")
+	var orig_nn_high := SaveManager.nn_highest_unlocked_level
+	var orig_nn_comp := SaveManager.nn_completed_levels.duplicate()
+	var orig_nn_stars := SaveManager.nn_stage_stars.duplicate()
+	var orig_ch_comp := SaveManager.completed_levels.duplicate()
+	var orig_bb_comp := SaveManager.bb_completed_levels.duplicate()
+
+	SaveManager.nn_highest_unlocked_level = 1
+	SaveManager.nn_completed_levels.clear()
+	SaveManager.nn_stage_stars.clear()
+	for sid in [1, 2, 3, 4, 5, 6]:
+		SaveManager.complete_nn_level(sid, 3)
+	assert_true(not SaveManager.is_nn_level_unlocked(8), "Stage 8 stays LOCKED before completing Stage 7")
+	SaveManager.complete_nn_level(7, 3)
+	assert_true(SaveManager.is_nn_level_unlocked(8), "Completing Stage 7 unlocks Stage 8 cleanly")
+	assert_true(not SaveManager.is_nn_level_unlocked(9), "Stages 9-20 remain LOCKED cleanly")
+
+	var lvl: NinjaNightmareLevelBase = load("res://scenes/ninja_nightmare/nn_level_8.tscn").instantiate()
+	add_child(lvl)
+	await _settle_frames(5)
+
+	var p := lvl.player
+	var hud := lvl.hud
+	p.is_invulnerable = true
+	for e in lvl.enemies_container.get_children():
+		(e as NinjaEnemyBase)._peace_timer = 99.0
+
+	assert_eq(lvl.total_enemies, 10, "Stage 8 requires strictly 10 enemies")
+	assert_eq(p.shuriken_ammo, 10, "Stage 8 starts with strictly 10 Shurikens")
+	assert_true(not p.allow_shadow_burst and p.shadow_burst_ammo == 0, "Stage 8 disables Shadow Burst")
+
+	var m1 := lvl.enemies_container.get_node("EnemyMimic_1") as NinjaEnemyMimic
+	var lane1 := lvl.get_node("Hazards/RollingLogLane_1") as NinjaRollingLogLane
+	lane1._spawn_rolling_log()
+	m1._enter_exposed_state()
+	m1.take_hit(1)
+	await _settle_frames(1)
+	lvl.full_retry_level()
+	await _settle_frames(3)
+	assert_eq(lvl.enemies_eliminated, 0, "Stage 8 full retry restores all 10 enemies")
+	assert_eq(p.shuriken_ammo, 10, "Stage 8 full retry restores 10 Shurikens")
+	assert_true(not m1.is_dead and m1.get_mimic_state() == NinjaEnemyMimic.MimicState.DISGUISED,
+		"Stage 8 full retry restores defeated Bamboo Mimic cleanly to DISGUISED")
+	assert_eq(lane1.get_active_log_count(), 0, "Stage 8 full retry resets Rolling Bamboo Logs")
+	for e in lvl.enemies_container.get_children():
+		(e as NinjaEnemyBase)._peace_timer = 99.0
+
+	# Drain ammo to 0 -> Out-of-Ammo -> Cancelled ad vs Rewarded Revive -> 10 Shurikens restored
+	var m1_kill := lvl.enemies_container.get_node("EnemyMimic_1") as NinjaEnemyMimic
+	m1_kill._enter_exposed_state()
+	m1_kill.take_hit(1)
+	(lvl.enemies_container.get_node("EnemyTeleporter_1") as NinjaEnemyBase).take_hit(1)
+	await _settle_frames(2)
+	assert_eq(lvl.enemies_eliminated, 2, "2 Stage 8 enemies eliminated before death/revive")
+
+	p.global_position = Vector2(480.0, 335.0)
+	p.velocity = Vector2.ZERO
+	p.is_invulnerable = false
+	for _s in range(10):
+		p._shuriken_timer = 0.0
+		_press_action("shoot")
+		await get_tree().physics_frame
+		_release_action("shoot")
+		await _settle_frames(1)
+	await _settle_frames(2)
+	assert_eq(p.shuriken_ammo, 0, "Stage 8 player reaches 0 Shurikens")
+	assert_true(hud.out_of_ammo_banner != null and hud.out_of_ammo_banner.visible, "Stage 8 displays Out-of-Ammo banner")
+
+	p.take_damage(1)
+	await get_tree().create_timer(0.45).timeout
+	assert_true(p.is_dead and hud.death_overlay.visible, "Stage 8 death opens DeathOverlay")
+
+	if AdManager:
+		AdManager.enable_mock_mode(true)
+	hud._on_revive_ad_pressed()
+	AdManager.simulate_mock_dismiss_without_reward()
+	await _settle_frames(2)
+	assert_true(p.is_dead and p.shuriken_ammo == 0 and GameManager.can_revive_this_run(),
+		"Cancelled ad in Stage 8 preserves 0 ammo and 1/run revive allowance")
+
+	AdManager.enable_mock_mode(true)
+	hud._update_death_ad_status()
+	hud.death_revive_btn.pressed.emit()
+	AdManager.simulate_mock_reward()
+	await _settle_frames(3)
+	assert_true(p.is_alive and p.is_invulnerable and p._invulnerability_timer >= 2.85, "Stage 8 revive grants ~3.0s shield")
+	assert_eq(p.shuriken_ammo, 10, "Stage 8 rewarded revive restores strictly 10 Shurikens from 0")
+	assert_eq(hud.shuriken_label.text, "✦ SHURIKENS: 10/10", "Stage 8 HUD refreshes to SHURIKENS: 10/10")
+	assert_eq(lvl.enemies_eliminated, 2, "Stage 8 revive preserves 2/10 eliminated targets")
+	assert_true(not GameManager.can_revive_this_run(), "Stage 8 limits rewarded revive strictly to 1 per run")
+	assert_eq(lvl.calculate_earned_stars(), 2, "Stage 8 revived completion caps stars at 2")
+
+	lvl.full_retry_level()
+	await _settle_frames(3)
+	assert_eq(lvl.calculate_earned_stars(), 3, "Stage 8 full retry restores 3-star evaluation")
+	for child in lvl.enemies_container.get_children():
+		if child is NinjaEnemyMimic:
+			(child as NinjaEnemyMimic)._enter_exposed_state()
+		(child as NinjaEnemyBase).take_hit(1)
+	await _settle_frames(2)
+	assert_true(lvl.extraction_gate.is_unlocked, "Stage 8 ExtractionGate unlocks strictly at 10/10 eliminated")
+	lvl.extraction_gate._on_body_entered(p)
+	await _settle_frames(2)
+	assert_true(hud.victory_overlay.visible, "Stage 8 VictoryOverlay opens on gate completion")
+	assert_eq(SaveManager.get_nn_level_stars(8), 3, "Stage 8 clean completion awards and saves 3 stars")
+	assert_true(SaveManager.is_nn_level_completed(8), "Stage 8 recorded completed cleanly in SaveManager")
+	assert_true(not SaveManager.is_nn_level_unlocked(10), "Stages 10-20 remain LOCKED in SaveManager after Stage 8 completion")
+	assert_eq(SaveManager.completed_levels, orig_ch_comp, "Coin Hell progression completely isolated")
+	assert_eq(SaveManager.bb_completed_levels, orig_bb_comp, "Bullet Betrayal progression completely isolated")
+
+	hud.victory_next_stage_btn.pressed.emit()
+	assert_true(hud.victory_message_modal.visible and ("STAGE 9 IN PROGRESS" in hud.victory_modal_title.text),
+		"NextStageBtn on Stage 8 Victory opens Stage 9 In Progress modal cleanly")
+
+	# Verify Stage 9 stays locked/PLANNED in NinjaNightmareMenu even after Stage 8 clear
+	var menu_after8: NinjaNightmareMenu = load("res://scenes/ninja_nightmare/nn_menu.tscn").instantiate()
+	add_child(menu_after8)
+	await _settle_frames(2)
+	var btn_9 := menu_after8.get_level_button(9)
+	assert_true(btn_9 != null and (btn_9.get_child(0).get_child(2) as Label).text == "PLANNED",
+		"Stage 9 tile remains locked/PLANNED in menu after Stage 8 completion")
+	menu_after8._on_level_tile_pressed(9)
+	assert_true(menu_after8.message_modal.visible and ("PLANNED" in menu_after8.modal_title.text),
+		"Clicking Stage 9 after Stage 8 clear opens PLANNED modal cleanly")
+	menu_after8.queue_free()
 	await _settle_frames(2)
 
 	if AdManager:
