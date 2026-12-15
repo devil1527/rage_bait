@@ -78,6 +78,8 @@ func run_all_tests() -> void:
 	await test_stage8_ammo_revive_retry_stars_and_progression()
 	await test_stage9_rope_bridges_and_suspended_forest()
 	await test_stage9_ammo_revive_retry_stars_and_progression()
+	await test_stage10_dragon_boss_health_ammo_and_phases()
+	await test_stage10_boss_revive_retry_stars_and_world2_clear()
 
 
 func test_save_manager_isolation_and_schema_v2() -> void:
@@ -233,8 +235,15 @@ func test_bullet_betrayal_matched_menus() -> void:
 	var btn_stage9 := nn_menu.get_level_button(9)
 	assert_true(btn_stage9 != null and "Rope Bridge Gauntlet" in btn_stage9.get_child(0).get_child(1).text, "Stage 9 card displays approved title Rope Bridge Gauntlet")
 	SaveManager.nn_highest_unlocked_level = orig_s3_high
+	SaveManager.nn_highest_unlocked_level = 9
 	nn_menu._on_level_tile_pressed(10)
-	assert_true(nn_menu.message_modal.visible and ("PLANNED" in nn_menu.modal_title.text), "Pressing Stage 10 opens Planned modal without launching unbuilt stage")
+	assert_true(nn_menu.message_modal.visible and ("LOCKED" in nn_menu.modal_title.text), "Pressing Stage 10 when locked opens Locked modal cleanly")
+	nn_menu._on_modal_close()
+	var btn_stage10 := nn_menu.get_level_button(10)
+	assert_true(btn_stage10 != null and "Dragon's Wrath" in btn_stage10.get_child(0).get_child(1).text, "Stage 10 card displays approved title Dragon's Wrath")
+	SaveManager.nn_highest_unlocked_level = orig_s3_high
+	nn_menu._on_level_tile_pressed(11)
+	assert_true(nn_menu.message_modal.visible and ("PLANNED" in nn_menu.modal_title.text), "Pressing Stage 11 opens Planned modal without launching unbuilt stage")
 	nn_menu._on_back_pressed()
 	assert_eq(nn_menu.current_selected_world, 0, "BackButton from World 2 returns to All Worlds view first")
 	nn_menu.queue_free()
@@ -694,9 +703,9 @@ func test_reference_matched_pause_death_and_victory_overlays() -> void:
 	await _settle_frames(2)
 	assert_true(hud.victory_overlay.visible, "Defeating all 10 enemies & entering Torii Gate opens VictoryOverlay")
 	assert_eq(hud.victory_stars_label.text, "★ ★ ★", "VictoryOverlay displays clear 3-star rating badge")
-	hud.current_stage_id = 9
+	hud.current_stage_id = 10
 	hud.victory_next_stage_btn.pressed.emit()
-	assert_true(hud.victory_message_modal.visible and ("STAGE 10 IN PROGRESS" in hud.victory_modal_title.text), "NextStageBtn on Stage 9 opens Coin Hell-style In Progress modal for unbuilt Stage 10")
+	assert_true(hud.victory_message_modal.visible and ("WORLD 3 COMING SOON" in hud.victory_modal_title.text), "NextStageBtn on Stage 10 opens World 3 Coming Soon modal")
 	hud.victory_modal_ok_btn.pressed.emit()
 	assert_true(not hud.victory_message_modal.visible, "Modal OkButton closes MessageModal cleanly")
 	hud.current_stage_id = 1
@@ -3290,11 +3299,11 @@ func test_stage8_ammo_revive_retry_stars_and_progression() -> void:
 	assert_true(btn_9 != null and (btn_9.get_child(0).get_child(2) as Label).text == "AVAILABLE",
 		"Stage 9 tile becomes AVAILABLE in menu after Stage 8 completion")
 	var btn_10 := menu_after8.get_level_button(10)
-	assert_true(btn_10 != null and (btn_10.get_child(0).get_child(2) as Label).text == "PLANNED",
-		"Stage 10 tile remains locked/PLANNED in menu after Stage 8 completion")
+	assert_true(btn_10 != null and (btn_10.get_child(0).get_child(2) as Label).text == "LOCKED",
+		"Stage 10 tile remains LOCKED in menu after Stage 8 completion")
 	menu_after8._on_level_tile_pressed(10)
-	assert_true(menu_after8.message_modal.visible and ("PLANNED" in menu_after8.modal_title.text),
-		"Clicking Stage 10 after Stage 8 clear opens PLANNED modal cleanly")
+	assert_true(menu_after8.message_modal.visible and ("LOCKED" in menu_after8.modal_title.text),
+		"Clicking Stage 10 after Stage 8 clear opens LOCKED modal cleanly")
 	menu_after8.queue_free()
 	await _settle_frames(2)
 
@@ -3538,21 +3547,244 @@ func test_stage9_ammo_revive_retry_stars_and_progression() -> void:
 	assert_eq(SaveManager.completed_levels, orig_ch_comp, "Coin Hell progression completely isolated")
 	assert_eq(SaveManager.bb_completed_levels, orig_bb_comp, "Bullet Betrayal progression completely isolated")
 
-	hud.victory_next_stage_btn.pressed.emit()
-	assert_true(hud.victory_message_modal.visible and ("STAGE 10 IN PROGRESS" in hud.victory_modal_title.text),
-		"NextStageBtn on Stage 9 Victory opens Stage 10 In Progress modal cleanly")
-
-	# Verify Stage 10 stays locked/PLANNED in NinjaNightmareMenu even after Stage 9 clear
+	# Verify Stage 10 unlocks in NinjaNightmareMenu and Stage 11 stays locked/PLANNED after Stage 9 clear
 	var menu_after9: NinjaNightmareMenu = load("res://scenes/ninja_nightmare/nn_menu.tscn").instantiate()
 	add_child(menu_after9)
 	await _settle_frames(2)
 	var btn_10 := menu_after9.get_level_button(10)
-	assert_true(btn_10 != null and (btn_10.get_child(0).get_child(2) as Label).text == "PLANNED",
-		"Stage 10 tile remains locked/PLANNED in menu after Stage 9 completion")
-	menu_after9._on_level_tile_pressed(10)
+	assert_true(btn_10 != null and (btn_10.get_child(0).get_child(2) as Label).text == "AVAILABLE",
+		"Stage 10 tile becomes AVAILABLE in menu after Stage 9 completion")
+	var btn_11 := menu_after9.get_level_button(11)
+	assert_true(btn_11 != null and (btn_11.get_child(0).get_child(2) as Label).text == "PLANNED",
+		"Stage 11 tile remains locked/PLANNED in menu after Stage 9 completion")
+	menu_after9._on_level_tile_pressed(11)
 	assert_true(menu_after9.message_modal.visible and ("PLANNED" in menu_after9.modal_title.text),
-		"Clicking Stage 10 after Stage 9 clear opens PLANNED modal cleanly")
+		"Clicking Stage 11 after Stage 9 clear opens PLANNED modal cleanly")
 	menu_after9.queue_free()
+	await _settle_frames(2)
+
+	if AdManager:
+		AdManager.disable_mock_mode()
+	SaveManager.nn_highest_unlocked_level = orig_nn_high
+	SaveManager.nn_completed_levels.assign(orig_nn_comp)
+	SaveManager.nn_stage_stars = orig_nn_stars
+	SaveManager.save_data()
+	lvl.queue_free()
+	await _settle_frames(4)
+
+
+func test_stage10_dragon_boss_health_ammo_and_phases() -> void:
+	print("\n--- TEST: Stage 10 Dragon's Wrath (10 HP Boss, 1-Shuriken Loop & 4 Phases) ---")
+	var lvl: NinjaLevel10Boss = load("res://scenes/ninja_nightmare/nn_level_10.tscn").instantiate()
+	add_child(lvl)
+	await _settle_frames(5)
+
+	assert_eq(lvl.stage_id, 10, "Stage 10 has stage_id = 10")
+	assert_eq(lvl.stage_title, "W2-5: DRAGON'S WRATH", "Stage 10 displays exact title W2-5: DRAGON'S WRATH")
+	assert_true(lvl.get_node_or_null("Terrain/DragonShrineArenaFloor") != null, "Dedicated dragon shrine floor present")
+	assert_true(lvl.get_node_or_null("Terrain/LeftBoundaryWall") != null and lvl.get_node_or_null("Terrain/RightBoundaryWall") != null,
+		"Enclosed arena walls prevent accidental falling deaths")
+	assert_true(lvl.get_node_or_null("Checkpoints") == null and lvl.get_node_or_null("Pickups") == null,
+		"Zero checkpoints or scattered arena pickups exist")
+
+	var p := lvl.player
+	var boss := lvl.boss
+	var hud := lvl.hud
+	assert_true(boss != null, "Dragon Ninja boss instance present")
+	assert_eq(boss.max_health, 10, "Dragon Ninja max HP is strictly 10")
+	assert_eq(boss.current_health, 10, "Dragon Ninja starts at strictly 10 HP")
+	assert_true(hud.get_boss_bar_visible() and hud.get_boss_segment_count() == 10, "10-segment Dragon Ninja health bar visible")
+	assert_eq(p.shuriken_ammo, 1, "Stage 10 player starts with strictly 1 Shuriken")
+	assert_eq(p.max_shuriken_ammo, 1, "Stage 10 max Shuriken cap is strictly 1")
+	assert_true(not p.allow_shadow_burst and p.shadow_burst_ammo == 0, "Shadow Burst disabled in Stage 10")
+
+	p.is_invulnerable = true
+	boss.set_physics_process(false)
+
+	# 1. Missed shot against arena wall recovers as 1 collectible pickup without damaging boss
+	boss.global_position = Vector2(760.0, 200.0) # high out of horizontal line
+	p.global_position = Vector2(860.0, 395.0)
+	p.facing_direction = 1
+	p._update_facing()
+	p._shuriken_timer = 0.0
+	_press_action("shoot")
+	await get_tree().physics_frame
+	_release_action("shoot")
+	assert_eq(p.shuriken_ammo, 0, "Throwing Shuriken drops Stage 10 ammo strictly to 0")
+	assert_true(hud.out_of_ammo_banner.visible and hud.out_of_ammo_banner.offset_top >= 100.0,
+		"Boss recovery banner renders cleanly below Boss Health Bar")
+
+	# Dry-fire blocked while ammo == 0
+	var dry_fired: Array[int] = [0]
+	p.dry_fire.connect(func() -> void: dry_fired[0] += 1)
+	p._shuriken_timer = 0.0
+	_press_action("shoot")
+	await get_tree().physics_frame
+	_release_action("shoot")
+	assert_true(dry_fired[0] >= 1 and p.shuriken_ammo == 0, "Cannot throw Shuriken while ammo is 0")
+
+	for _i in range(25):
+		await get_tree().physics_frame
+		if lvl.get_active_pickup_count() > 0:
+			break
+	assert_eq(boss.current_health, 10, "Missed shot deals zero damage to Dragon Ninja")
+	assert_eq(lvl.get_active_pickup_count(), 1, "Missed shot spawns strictly 1 recoverable Shuriken pickup")
+
+	# Move player onto pickup -> restores strictly +1 (never > 1), single-collection guarded
+	var missed_pk := get_tree().get_nodes_in_group("nn_shuriken_pickups")[0] as Node2D
+	p.global_position = missed_pk.global_position
+	await _settle_frames(12)
+	assert_eq(p.shuriken_ammo, 1, "Collecting missed Shuriken restores strictly 1 Shuriken")
+	assert_true(not p.restore_shuriken(1), "restore_shuriken strictly enforces cap of 1")
+
+	# 2. Teleport safety + projectile/arrow/flying checks across all 4 HP phases
+	boss._complete_teleport(p)
+	assert_true(absf(boss.global_position.x - p.global_position.x) >= 165.0,
+		"Dragon Ninja teleportation never spawns inside player collision area")
+	boss.current_phase = 2
+	boss._fire_boss_shuriken(p)
+	boss._fire_boss_arrow(p)
+	assert_true(get_tree().get_nodes_in_group("nn_enemy_projectiles").size() >= 2,
+		"Phase 2 boss fires both Shuriken volley and curved arrow projectiles")
+	lvl._clear_active_projectiles()
+
+	# 3. Exactly 10 hits -> strictly 1 HP per hit (even if caller passes damage=5), 1 drop per surviving hit, 4 phases, defeat exactly once!
+	var drops: Array[int] = [0]
+	var defeated_count: Array[int] = [0]
+	boss.boss_hit_drop_requested.connect(func(_o: Vector2, _d: float) -> void: drops[0] += 1)
+	boss.boss_defeated.connect(func() -> void: defeated_count[0] += 1)
+	assert_eq(boss.get_phase(), 1, "HP 10 is Phase 1")
+
+	for hit_num in range(1, 11):
+		lvl._clear_active_pickups()
+		await _settle_frames(2)
+		boss._hurt_invuln_timer = 0.0
+		var rc := boss.try_receive_shuriken_hit(5)
+		assert_eq(rc, 1, "Boss hit %d accepted" % hit_num)
+		var expected_hp := 10 - hit_num
+		assert_eq(boss.current_health, expected_hp, "Boss hit %d removes strictly 1 HP (hp=%d)" % [hit_num, expected_hp])
+		if hit_num < 10:
+			assert_true(not boss.is_dead, "Boss cannot die before the 10th hit (hp=%d)" % expected_hp)
+			assert_eq(drops[0], hit_num, "Boss emits strictly 1 pickup drop on hit %d" % hit_num)
+			if expected_hp == 8:
+				assert_eq(boss.get_phase(), 1, "HP 8 stays Phase 1")
+			elif expected_hp == 7:
+				assert_eq(boss.get_phase(), 2, "HP 7 enters Phase 2")
+			elif expected_hp == 5:
+				assert_eq(boss.get_phase(), 2, "HP 5 stays Phase 2")
+			elif expected_hp == 4:
+				assert_eq(boss.get_phase(), 3, "HP 4 enters Phase 3")
+			elif expected_hp == 2:
+				assert_eq(boss.get_phase(), 3, "HP 2 stays Phase 3")
+			elif expected_hp == 1:
+				assert_eq(boss.get_phase(), 4, "HP 1 enters Phase 4 (Enraged)")
+		else:
+			assert_true(boss.is_dead, "10th hit defeats Dragon Ninja immediately")
+			assert_eq(drops[0], 9, "No extra Shuriken drop emitted on fatal 10th hit")
+
+	# Wait for defeat animation tween to complete cleanly and emit boss_defeated exactly once
+	await get_tree().create_timer(1.55).timeout
+	assert_eq(defeated_count[0], 1, "boss_defeated signal emitted strictly once")
+	assert_true(lvl.hud.victory_overlay.visible and lvl.hud.victory_title.text == "WORLD 2 CLEARED!",
+		"Boss defeat opens WORLD 2 CLEARED celebration overlay")
+
+	# Restore clean state in case Stage 10 saved
+	lvl.queue_free()
+	await _settle_frames(4)
+
+
+func test_stage10_boss_revive_retry_stars_and_world2_clear() -> void:
+	print("\n--- TEST: Stage 10 Boss Revive (1 Shuriken, Keep Boss HP), Retry & World 2 Clear ---")
+	var orig_nn_high := SaveManager.nn_highest_unlocked_level
+	var orig_nn_comp := SaveManager.nn_completed_levels.duplicate()
+	var orig_nn_stars := SaveManager.nn_stage_stars.duplicate()
+	var orig_ch_comp := SaveManager.completed_levels.duplicate()
+	var orig_bb_comp := SaveManager.bb_completed_levels.duplicate()
+
+	SaveManager.nn_highest_unlocked_level = 1
+	SaveManager.nn_completed_levels.clear()
+	SaveManager.nn_stage_stars.clear()
+	for sid in [1, 2, 3, 4, 5, 6, 7, 8]:
+		SaveManager.complete_nn_level(sid, 3)
+	assert_true(not SaveManager.is_nn_level_unlocked(10), "Stage 10 stays LOCKED before completing Stage 9")
+	SaveManager.complete_nn_level(9, 3)
+	assert_true(SaveManager.is_nn_level_unlocked(10), "Completing Stage 9 unlocks Stage 10 cleanly")
+	assert_true(not SaveManager.is_nn_level_unlocked(11), "Stages 11-20 remain LOCKED before Stage 10 clear")
+
+	var lvl: NinjaLevel10Boss = load("res://scenes/ninja_nightmare/nn_level_10.tscn").instantiate()
+	add_child(lvl)
+	await _settle_frames(5)
+
+	var p := lvl.player
+	var boss := lvl.boss
+	var hud := lvl.hud
+	boss.set_physics_process(false)
+
+	# Deal 4 hits -> Boss at 6/10 HP, empty player ammo -> die -> cancelled ad -> rewarded revive
+	for _i in range(4):
+		boss._hurt_invuln_timer = 0.0
+		boss.try_receive_shuriken_hit(1)
+	assert_eq(boss.current_health, 6, "Boss damaged down to 6/10 HP before revive test")
+	p.shuriken_ammo = 0
+	p.shuriken_ammo_updated.emit(0, 1)
+	p.is_invulnerable = false
+	p.take_damage(1)
+	await get_tree().create_timer(0.45).timeout
+	assert_true(p.is_dead and hud.death_overlay.visible, "Stage 10 death opens DeathOverlay")
+
+	if AdManager:
+		AdManager.enable_mock_mode(true)
+	hud._on_revive_ad_pressed()
+	AdManager.simulate_mock_dismiss_without_reward()
+	await _settle_frames(2)
+	assert_true(p.is_dead and p.shuriken_ammo == 0 and boss.current_health == 6 and GameManager.can_revive_this_run(),
+		"Cancelled ad preserves 0 ammo, boss 6/10 HP, and 1/run revive allowance")
+
+	AdManager.enable_mock_mode(true)
+	hud._update_death_ad_status()
+	hud.death_revive_btn.pressed.emit()
+	AdManager.simulate_mock_reward()
+	await _settle_frames(3)
+	assert_true(p.is_alive and p.is_invulnerable and p._invulnerability_timer >= 2.85,
+		"Stage 10 revive grants ~3.0s shield")
+	assert_eq(p.shuriken_ammo, 1, "Stage 10 rewarded revive restores STRICTLY 1 Shuriken (not 10)")
+	assert_eq(hud.shuriken_label.text, "✦ SHURIKENS: 1/1", "Stage 10 HUD refreshes to SHURIKENS: 1/1")
+	assert_eq(boss.current_health, 6, "Stage 10 rewarded revive strictly preserves boss 6/10 HP")
+	assert_eq(lvl.get_active_pickup_count(), 0, "Stage 10 rewarded revive clears duplicate pickups")
+	assert_true(not GameManager.can_revive_this_run(), "Stage 10 allows strictly 1 rewarded revive per run")
+	assert_eq(lvl.calculate_earned_stars(), 2, "Stage 10 revived clear caps stars at 2")
+
+	# Full retry resets boss to 10/10 HP, player to 1/1 Shuriken, fresh 3-star evaluation
+	lvl.full_retry_level()
+	await _settle_frames(3)
+	boss.set_physics_process(false)
+	assert_eq(boss.current_health, 10, "Stage 10 full retry restores boss to 10/10 HP")
+	assert_eq(boss.get_phase(), 1, "Stage 10 full retry resets boss to Phase 1")
+	assert_eq(p.shuriken_ammo, 1, "Stage 10 full retry restores player to 1 Shuriken")
+	assert_eq(lvl.get_active_pickup_count(), 0, "Stage 10 full retry clears pickups")
+	assert_eq(lvl.calculate_earned_stars(), 3, "Stage 10 full retry restores 3-star evaluation")
+
+	# Clean completion -> 3 stars + World 2 Cleared + World 3 Coming Soon modal + Stage 11 stays PLANNED
+	lvl._on_boss_defeated()
+	await _settle_frames(3)
+	assert_true(hud.victory_overlay.visible and hud.victory_title.text == "WORLD 2 CLEARED!",
+		"Stage 10 clean clear displays WORLD 2 CLEARED!")
+	assert_eq(SaveManager.get_nn_level_stars(10), 3, "Stage 10 clean clear awards and saves 3 stars")
+	assert_true(SaveManager.is_nn_level_completed(10), "Stage 10 recorded completed cleanly")
+	assert_eq(SaveManager.completed_levels, orig_ch_comp, "Coin Hell progression completely isolated")
+	assert_eq(SaveManager.bb_completed_levels, orig_bb_comp, "Bullet Betrayal progression completely isolated")
+
+	hud.victory_next_stage_btn.pressed.emit()
+	assert_true(hud.victory_message_modal.visible and ("WORLD 3 COMING SOON" in hud.victory_modal_title.text),
+		"NextStageBtn on Stage 10 Victory opens World 3 Coming Soon modal cleanly")
+
+	var menu_after10: NinjaNightmareMenu = load("res://scenes/ninja_nightmare/nn_menu.tscn").instantiate()
+	add_child(menu_after10)
+	await _settle_frames(2)
+	var btn_11 := menu_after10.get_level_button(11)
+	assert_true(btn_11 != null and (btn_11.get_child(0).get_child(2) as Label).text == "PLANNED",
+		"Stage 11 stays locked/PLANNED in menu after completing World 2")
+	menu_after10.queue_free()
 	await _settle_frames(2)
 
 	if AdManager:

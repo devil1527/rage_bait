@@ -13,7 +13,7 @@ signal menu_requested
 signal arcade_requested
 
 @export var current_stage_id: int = 1
-const HIGHEST_IMPLEMENTED_STAGE: int = 9
+const HIGHEST_IMPLEMENTED_STAGE: int = 10
 const LEVEL_2_SCENE: String = "res://scenes/ninja_nightmare/nn_level_2.tscn"
 const LEVEL_3_SCENE: String = "res://scenes/ninja_nightmare/nn_level_3.tscn"
 const LEVEL_4_SCENE: String = "res://scenes/ninja_nightmare/nn_level_4.tscn"
@@ -22,6 +22,7 @@ const LEVEL_6_SCENE: String = "res://scenes/ninja_nightmare/nn_level_6.tscn"
 const LEVEL_7_SCENE: String = "res://scenes/ninja_nightmare/nn_level_7.tscn"
 const LEVEL_8_SCENE: String = "res://scenes/ninja_nightmare/nn_level_8.tscn"
 const LEVEL_9_SCENE: String = "res://scenes/ninja_nightmare/nn_level_9.tscn"
+const LEVEL_10_SCENE: String = "res://scenes/ninja_nightmare/nn_level_10.tscn"
 
 @onready var top_bar_panel: PanelContainer = $TopBar
 @onready var health_label: Label = $TopBar/Margin/HBox/HealthBox/HealthLabel
@@ -74,6 +75,13 @@ var _last_enemies_eliminated: int = 0
 var _last_total_enemies: int = 10
 var _stage_cleared: bool = false
 var _stage_clear_subtitle: String = "MOONLIT ROOFTOPS COMPLETE"
+var _boss_mode: bool = false
+var _boss_bar_panel: PanelContainer = null
+var _boss_name_label: Label = null
+var _boss_hp_label: Label = null
+var _boss_segments: Array[ColorRect] = []
+var _boss_max_hp: int = 10
+var _boss_current_hp: int = 10
 
 
 func _ready() -> void:
@@ -104,6 +112,7 @@ func _ready() -> void:
 		AdManager.rewarded_ad_failed_to_load.connect(func(_t, _c, _m): if death_overlay.visible: _update_death_ad_status())
 		AdManager.network_state_changed.connect(func(_n): if death_overlay.visible: _update_death_ad_status())
 
+	_build_boss_health_bar_ui()
 	hide_all_overlays()
 	_update_sfx_btn_text()
 	apply_responsive_touch_layout()
@@ -348,9 +357,131 @@ func set_stage_cleared(cleared: bool) -> void:
 	_refresh_out_of_ammo_warning()
 
 
+func set_boss_mode(enabled: bool) -> void:
+	_boss_mode = enabled
+	if not enabled:
+		hide_boss_health_bar()
+	_refresh_out_of_ammo_warning()
+
+
+func _build_boss_health_bar_ui() -> void:
+	if _boss_bar_panel:
+		return
+	var panel := PanelContainer.new()
+	panel.name = "BossHealthBar"
+	panel.visible = false
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.anchor_left = 0.5
+	panel.anchor_right = 0.5
+	panel.anchor_top = 0.0
+	panel.anchor_bottom = 0.0
+	panel.offset_left = -220.0
+	panel.offset_right = 220.0
+	panel.offset_top = 52.0
+	panel.offset_bottom = 100.0
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.08, 0.025, 0.06, 0.90)
+	sb.set_border_width_all(2)
+	sb.border_color = Color(1.0, 0.24, 0.42, 0.95)
+	sb.set_corner_radius_all(8)
+	sb.content_margin_left = 12.0
+	sb.content_margin_right = 12.0
+	sb.content_margin_top = 5.0
+	sb.content_margin_bottom = 6.0
+	panel.add_theme_stylebox_override("panel", sb)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 4)
+	panel.add_child(vb)
+
+	var hdr := HBoxContainer.new()
+	vb.add_child(hdr)
+
+	var name_lbl := Label.new()
+	name_lbl.text = "DRAGON NINJA"
+	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_lbl.add_theme_font_size_override("font_size", 13)
+	name_lbl.add_theme_color_override("font_color", Color(1.0, 0.84, 0.34, 1.0))
+	hdr.add_child(name_lbl)
+
+	var hp_lbl := Label.new()
+	hp_lbl.text = "10 / 10"
+	hp_lbl.add_theme_font_size_override("font_size", 12)
+	hp_lbl.add_theme_color_override("font_color", Color(1.0, 0.46, 0.56, 1.0))
+	hdr.add_child(hp_lbl)
+
+	var seg_row := HBoxContainer.new()
+	seg_row.add_theme_constant_override("separation", 4)
+	vb.add_child(seg_row)
+
+	add_child(panel)
+	_boss_bar_panel = panel
+	_boss_name_label = name_lbl
+	_boss_hp_label = hp_lbl
+	_boss_bar_panel.set_meta("seg_row", seg_row)
+
+
+func setup_boss_health_bar(boss_name: String, max_hp: int) -> void:
+	if not _boss_bar_panel:
+		_build_boss_health_bar_ui()
+	_boss_max_hp = maxi(1, max_hp)
+	_boss_current_hp = _boss_max_hp
+	_boss_name_label.text = boss_name
+	var seg_row := _boss_bar_panel.get_meta("seg_row") as HBoxContainer
+	for c in seg_row.get_children():
+		c.queue_free()
+	_boss_segments.clear()
+	for i in range(_boss_max_hp):
+		var seg := ColorRect.new()
+		seg.custom_minimum_size = Vector2(0, 12)
+		seg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		seg.color = Color(0.98, 0.20, 0.38, 1.0)
+		seg_row.add_child(seg)
+		_boss_segments.append(seg)
+	_boss_bar_panel.visible = true
+	update_boss_health(_boss_current_hp, _boss_max_hp)
+
+
+func update_boss_health(current_hp: int, max_hp: int) -> void:
+	_boss_max_hp = maxi(1, max_hp)
+	var prev_hp := _boss_current_hp
+	_boss_current_hp = clampi(current_hp, 0, _boss_max_hp)
+	if _boss_hp_label:
+		_boss_hp_label.text = "%d / %d" % [_boss_current_hp, _boss_max_hp]
+	for i in range(_boss_segments.size()):
+		var seg := _boss_segments[i]
+		if not is_instance_valid(seg):
+			continue
+		if i < _boss_current_hp:
+			seg.color = Color(1.0, 0.72, 0.16, 1.0) if _boss_current_hp <= 1 else Color(0.98, 0.20, 0.38, 1.0)
+		elif i < prev_hp:
+			seg.color = Color(1.0, 0.94, 0.76, 1.0)
+			var tw := create_tween()
+			tw.tween_property(seg, "color", Color(0.18, 0.08, 0.14, 0.85), 0.22)
+		else:
+			seg.color = Color(0.18, 0.08, 0.14, 0.85)
+
+
+func hide_boss_health_bar() -> void:
+	if _boss_bar_panel:
+		_boss_bar_panel.visible = false
+
+
+func get_boss_bar_visible() -> bool:
+	return _boss_bar_panel != null and _boss_bar_panel.visible
+
+
+func get_boss_segment_count() -> int:
+	return _boss_segments.size()
+
+
 func _refresh_out_of_ammo_warning() -> void:
 	if not out_of_ammo_banner:
 		return
+	if out_of_ammo_label:
+		out_of_ammo_label.text = "RECOVER YOUR SHURIKEN" if _boss_mode else "OUT OF AMMO — OPEN PAUSE FOR FULL RETRY"
+	out_of_ammo_banner.offset_top = 108.0 if _boss_mode else 50.0
+	out_of_ammo_banner.offset_bottom = 136.0 if _boss_mode else 80.0
 	var no_ammo := (_last_shuriken_ammo <= 0)
 	var enemies_remain := (_last_total_enemies > 0) and (_last_enemies_eliminated < _last_total_enemies)
 	out_of_ammo_banner.visible = no_ammo and enemies_remain and not _stage_cleared
@@ -575,7 +706,7 @@ func show_victory_overlay(stars: int, shurikens_left: int, _bursts_left: int, en
 		victory_message_modal.visible = false
 
 	if victory_title:
-		victory_title.text = "STAGE %d CLEARED!" % current_stage_id
+		victory_title.text = "WORLD 2 CLEARED!" if current_stage_id == 10 else ("STAGE %d CLEARED!" % current_stage_id)
 	if victory_stars_label:
 		var clamped := clampi(stars, 1, 3)
 		if clamped == 3:
@@ -590,9 +721,12 @@ func show_victory_overlay(stars: int, shurikens_left: int, _bursts_left: int, en
 
 	if victory_stats_label:
 		var rating_txt := "PERFECT CLEAR! (NO REVIVES)" if stars >= 3 else "REVIVED CLEAR (2 STARS)"
-		victory_stats_label.text = "%s\nTARGETS: %d / %d  |  SHURIKENS: %d\n%s" % [
-			_stage_clear_subtitle, enemies_killed, total_enemies, shurikens_left, rating_txt
-		]
+		if current_stage_id == 10:
+			victory_stats_label.text = "BAMBOO SHRINE CONQUERED — DRAGON NINJA DEFEATED!\nWORLD 2 COMPLETE  |  %s" % rating_txt
+		else:
+			victory_stats_label.text = "%s\nTARGETS: %d / %d  |  SHURIKENS: %d\n%s" % [
+				_stage_clear_subtitle, enemies_killed, total_enemies, shurikens_left, rating_txt
+			]
 	victory_overlay.visible = true
 
 
@@ -601,10 +735,16 @@ func _on_next_stage_pressed() -> void:
 		AudioManager.play_sfx("click")
 	var next_stage := current_stage_id + 1
 	if next_stage > HIGHEST_IMPLEMENTED_STAGE and victory_message_modal:
-		if victory_modal_title:
-			victory_modal_title.text = "STAGE %d IN PROGRESS" % next_stage
-		if victory_modal_label:
-			victory_modal_label.text = "Stage %d is planned for future milestones. Replay Stages 1–%d for now!" % [next_stage, HIGHEST_IMPLEMENTED_STAGE]
+		if current_stage_id == 10:
+			if victory_modal_title:
+				victory_modal_title.text = "WORLD 3 COMING SOON"
+			if victory_modal_label:
+				victory_modal_label.text = "World 2: Bamboo Shrine is complete! World 3 (Stages 11–15) is planned for future milestones."
+		else:
+			if victory_modal_title:
+				victory_modal_title.text = "STAGE %d IN PROGRESS" % next_stage
+			if victory_modal_label:
+				victory_modal_label.text = "Stage %d is planned for future milestones. Replay Stages 1–%d for now!" % [next_stage, HIGHEST_IMPLEMENTED_STAGE]
 		victory_message_modal.visible = true
 		return
 
@@ -632,6 +772,8 @@ func _on_next_stage_pressed() -> void:
 				next_scene = LEVEL_8_SCENE
 			elif next_stage == 9:
 				next_scene = LEVEL_9_SCENE
+			elif next_stage == 10:
+				next_scene = LEVEL_10_SCENE
 			tree.change_scene_to_file(next_scene)
 
 

@@ -4,11 +4,17 @@ extends Area2D
 ## Fast horizontal shuriken thrown by the Ninja Nightmare protagonist.
 ## One hit kills one ordinary enemy; destroyed cleanly on solid terrain or first living target.
 
+const PICKUP_SCENE: PackedScene = preload("res://scenes/ninja_nightmare/nn_shuriken_pickup.tscn")
+
 @export var speed: float = 660.0
 @export var damage: int = 1
 @export var max_lifetime: float = 2.0
 
 var direction: Vector2 = Vector2.RIGHT
+var recoverable_on_miss: bool = false
+var arena_floor_y: float = 412.0
+var arena_left_x: float = 42.0
+var arena_right_x: float = 918.0
 var _life_timer: float = 0.0
 var _has_impacted: bool = false
 
@@ -32,13 +38,35 @@ func _physics_process(delta: float) -> void:
 
 	_life_timer += delta
 	if _life_timer >= max_lifetime:
+		if recoverable_on_miss:
+			_spawn_recovery_pickup()
 		queue_free()
 		return
 
 	global_position += direction * speed * delta
+	if recoverable_on_miss and (global_position.x <= arena_left_x - 10.0 or global_position.x >= arena_right_x + 10.0):
+		_spawn_recovery_pickup()
+		_has_impacted = true
+		queue_free()
+		return
 	if sprite:
 		var dir_sign := 1.0 if direction.x >= 0.0 else -1.0
 		sprite.rotation += 22.0 * dir_sign * delta
+
+
+func _spawn_recovery_pickup() -> void:
+	if _has_impacted or not recoverable_on_miss or not PICKUP_SCENE or not get_parent():
+		return
+	_has_impacted = true
+	var parent_node := get_parent()
+	var pk := PICKUP_SCENE.instantiate() as Area2D
+	if not pk:
+		return
+	var bounce_dir := -1.0 if direction.x >= 0.0 else 1.0
+	var sx := clampf(global_position.x + bounce_dir * 22.0, arena_left_x, arena_right_x)
+	var sy := minf(global_position.y, arena_floor_y - 20.0)
+	parent_node.call_deferred("add_child", pk)
+	pk.call_deferred("setup", Vector2(sx, sy), Vector2(bounce_dir * 95.0, -170.0), arena_floor_y, arena_left_x, arena_right_x)
 
 
 func _resolve_enemy_and_part(node: Node) -> Array:
@@ -67,7 +95,11 @@ func _on_area_entered(area: Area2D) -> void:
 			var res: int = enemy.try_receive_shuriken_hit(damage, hit_part)
 			if res < 0:
 				return
-			_has_impacted = true
+			# res == 0 means deflected/blocked without dealing damage -> recover missed shot in boss arena
+			if res == 0 and recoverable_on_miss:
+				_spawn_recovery_pickup()
+			else:
+				_has_impacted = true
 			queue_free()
 		else:
 			_has_impacted = true
@@ -86,7 +118,10 @@ func _on_body_entered(body: Node) -> void:
 			var res: int = enemy.try_receive_shuriken_hit(damage, hit_part)
 			if res < 0:
 				return
-			_has_impacted = true
+			if res == 0 and recoverable_on_miss:
+				_spawn_recovery_pickup()
+			else:
+				_has_impacted = true
 			queue_free()
 		else:
 			_has_impacted = true
@@ -95,5 +130,8 @@ func _on_body_entered(body: Node) -> void:
 		return
 
 	if body is StaticBody2D or body is TileMapLayer or body is TileMap:
-		_has_impacted = true
+		if recoverable_on_miss:
+			_spawn_recovery_pickup()
+		else:
+			_has_impacted = true
 		queue_free()

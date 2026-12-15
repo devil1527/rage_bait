@@ -1660,6 +1660,136 @@ def create_stage9_rope_bridge_assets() -> None:
 	post.save(SPRITES_DIR / "nn_rope_post.png")
 
 
+def _draw_dragon_ninja_frame(mode: str) -> Image.Image:
+	# 46x54 (~1.65x player size) distinct horned Dragon Ninja boss sprite (right-facing default)
+	img = Image.new("RGBA", (46, 54), (0, 0, 0, 0))
+	d = ImageDraw.Draw(img)
+
+	outline = (10, 10, 18, 255)
+	armor = (28, 24, 42, 255)
+	armor_hi = (68, 52, 92, 255)
+	dragon_red = (212, 32, 68, 255)
+	dragon_hi = (255, 78, 108, 255)
+	gold = (255, 206, 86, 255)
+	eye_glow = (255, 232, 118, 255) if mode in ("windup", "enraged", "slash") else (255, 58, 92, 255)
+	if mode == "hurt":
+		armor = (242, 224, 236, 255)
+		armor_hi = (255, 255, 255, 255)
+		dragon_red = (255, 92, 128, 255)
+	elif mode == "enraged":
+		armor = (44, 18, 36, 255)
+		armor_hi = (118, 34, 68, 255)
+		dragon_red = (255, 42, 74, 255)
+
+	# Enraged outer aura glow
+	if mode == "enraged":
+		d.ellipse([2, 2, 43, 52], fill=(224, 34, 68, 72), outline=(255, 196, 82, 150))
+	elif mode == "fly":
+		# Dramatic unfurled shadow-dragon wings
+		d.polygon([(19, 20), (2, 8), (6, 28), (16, 30)], fill=(38, 16, 38, 255), outline=dragon_red)
+		d.polygon([(27, 20), (44, 8), (40, 28), (30, 30)], fill=(38, 16, 38, 255), outline=dragon_red)
+		d.line([(4, 12), (14, 24)], fill=dragon_hi, width=1)
+		d.line([(42, 12), (32, 24)], fill=dragon_hi, width=1)
+
+	y_off = 4 if mode in ("windup", "defeat") else (-2 if mode == "fly" else 0)
+
+	# Flowing tattered crimson dragon scarf behind shoulders
+	if mode != "defeat":
+		d.polygon([(16, 17 + y_off), (3, 14 + y_off), (7, 24 + y_off), (16, 22 + y_off)], fill=dragon_red, outline=outline)
+		d.polygon([(7, 21 + y_off), (1, 26 + y_off), (10, 28 + y_off)], fill=dragon_hi)
+
+	# Legs & armored shin greaves
+	if mode == "defeat":
+		d.rectangle([13, 38 + y_off, 33, 49], fill=armor, outline=outline)
+		d.rectangle([11, 45, 35, 51], fill=dragon_red, outline=outline)
+	elif mode == "fly":
+		d.polygon([(16, 34 + y_off), (22, 34 + y_off), (20, 48 + y_off), (13, 44 + y_off)], fill=armor, outline=outline)
+		d.polygon([(24, 34 + y_off), (30, 34 + y_off), (33, 44 + y_off), (26, 48 + y_off)], fill=armor, outline=outline)
+		d.line([(16, 46 + y_off), (20, 50 + y_off)], fill=dragon_hi, width=2)
+		d.line([(26, 50 + y_off), (30, 46 + y_off)], fill=dragon_hi, width=2)
+	else:
+		stance = 3 if mode in ("slash", "windup") else 0
+		d.rectangle([14 - stance, 34 + y_off, 21 - stance, 50], fill=armor, outline=outline)
+		d.rectangle([25 + stance, 34 + y_off, 32 + stance, 50], fill=armor, outline=outline)
+		d.rectangle([13 - stance, 42 + y_off, 21 - stance, 45 + y_off], fill=dragon_red)
+		d.rectangle([25 + stance, 42 + y_off, 33 + stance, 45 + y_off], fill=dragon_red)
+		d.rectangle([13 - stance, 48, 22 - stance, 52], fill=(20, 18, 28, 255), outline=outline)
+		d.rectangle([24 + stance, 48, 33 + stance, 52], fill=(20, 18, 28, 255), outline=outline)
+
+	# Torso breastplate with gold dragon crest
+	d.rectangle([14, 19 + y_off, 32, 36 + y_off], fill=armor, outline=outline)
+	d.line([(16, 20 + y_off), (16, 35 + y_off)], fill=armor_hi, width=1)
+	d.polygon([(23, 21 + y_off), (28, 26 + y_off), (23, 31 + y_off), (18, 26 + y_off)], fill=dragon_red, outline=gold)
+	d.rectangle([14, 32 + y_off, 32, 35 + y_off], fill=gold, outline=outline)
+
+	# Jagged dragon pauldrons
+	d.polygon([(14, 19 + y_off), (6, 15 + y_off), (9, 25 + y_off), (15, 25 + y_off)], fill=dragon_red, outline=outline)
+	d.polygon([(32, 19 + y_off), (40, 15 + y_off), (37, 25 + y_off), (31, 25 + y_off)], fill=dragon_red, outline=outline)
+	d.line([(8, 17 + y_off), (13, 20 + y_off)], fill=gold, width=1)
+	d.line([(38, 17 + y_off), (33, 20 + y_off)], fill=gold, width=1)
+
+	# Armored dragon helmet & sweeping crimson-gold horns
+	head_y = 6 + y_off
+	d.rectangle([15, head_y + 3, 31, head_y + 15], fill=armor, outline=outline)
+	d.line([(16, head_y + 4), (30, head_y + 4)], fill=armor_hi, width=1)
+	# Swept dragon horns
+	d.polygon([(16, head_y + 5), (7, max(0, head_y - 3)), (13, head_y + 9)], fill=gold, outline=outline)
+	d.polygon([(30, head_y + 5), (39, max(0, head_y - 3)), (33, head_y + 9)], fill=gold, outline=outline)
+	d.polygon([(22, head_y + 4), (24, max(0, head_y - 4)), (26, head_y + 4)], fill=dragon_hi, outline=outline)
+	# Menacing visor mask & glowing eyes
+	d.rectangle([17, head_y + 8, 29, head_y + 12], fill=(12, 8, 18, 255))
+	d.rectangle([19, head_y + 9, 22, head_y + 11], fill=eye_glow)
+	d.rectangle([25, head_y + 9, 28, head_y + 11], fill=eye_glow)
+
+	# Action-specific weapon / energy flash
+	if mode == "slash":
+		d.polygon([(30, 14 + y_off), (45, 22 + y_off), (42, 34 + y_off), (28, 30 + y_off)], fill=dragon_hi, outline=gold)
+		d.line([(32, 18 + y_off), (44, 24 + y_off)], fill=(255, 244, 212, 255), width=2)
+	elif mode == "throw":
+		d.rectangle([30, 21 + y_off, 40, 26 + y_off], fill=armor, outline=outline)
+		d.polygon([(41, 18 + y_off), (45, 23 + y_off), (41, 28 + y_off), (37, 23 + y_off)], fill=dragon_hi, outline=gold)
+	elif mode == "windup":
+		d.ellipse([10, 14 + y_off, 36, 38 + y_off], outline=(255, 212, 92, 180))
+	elif mode == "defeat":
+		d.line([(16, 12 + y_off), (30, 26 + y_off)], fill=gold, width=2)
+		d.line([(29, 12 + y_off), (16, 26 + y_off)], fill=dragon_hi, width=1)
+	return img
+
+
+def create_stage10_boss_assets() -> None:
+	for mode in ("idle", "windup", "slash", "throw", "fly", "hurt", "enraged", "defeat"):
+		_draw_dragon_ninja_frame(mode).save(SPRITES_DIR / f"nn_boss_dragon_{mode}.png")
+
+	# Arena dragon shrine pillar ornament (64x96)
+	statue = Image.new("RGBA", (64, 96), (0, 0, 0, 0))
+	ds = ImageDraw.Draw(statue)
+	stone = (38, 42, 62, 255)
+	stone_hi = (72, 78, 108, 255)
+	stone_dark = (20, 22, 36, 255)
+	crimson = (214, 34, 68, 255)
+	gold = (232, 188, 84, 255)
+	# Pedestal & column
+	ds.rectangle([10, 82, 54, 95], fill=stone_dark, outline=(12, 12, 20, 255))
+	ds.rectangle([18, 22, 46, 82], fill=stone, outline=(12, 12, 20, 255))
+	ds.line([(20, 24), (20, 80)], fill=stone_hi, width=2)
+	ds.rectangle([12, 14, 52, 23], fill=stone_hi, outline=(12, 12, 20, 255))
+	# Carved crimson dragon seal & glowing lantern core
+	ds.polygon([(32, 28), (42, 42), (32, 56), (22, 42)], fill=crimson, outline=gold)
+	ds.ellipse([27, 37, 37, 47], fill=(255, 226, 120, 255))
+	# Stylized stone dragon crest horns at top
+	ds.polygon([(20, 14), (10, 2), (26, 14)], fill=stone_hi, outline=crimson)
+	ds.polygon([(44, 14), (54, 2), (38, 14)], fill=stone_hi, outline=crimson)
+	ds.rectangle([28, 62, 36, 78], fill=crimson, outline=gold)
+	statue.save(SPRITES_DIR / "nn_arena_dragon_statue.png")
+
+	# Collectible Shuriken pickup halo glow (28x28)
+	halo = Image.new("RGBA", (28, 28), (0, 0, 0, 0))
+	dh = ImageDraw.Draw(halo)
+	dh.ellipse([1, 1, 26, 26], fill=(42, 230, 255, 78), outline=(140, 250, 255, 220), width=2)
+	dh.ellipse([6, 6, 21, 21], fill=(255, 240, 165, 110))
+	halo.save(SPRITES_DIR / "nn_shuriken_pickup_glow.png")
+
+
 if __name__ == "__main__":
 	import sys
 	if "--stage2-only" in sys.argv:
@@ -1690,6 +1820,9 @@ if __name__ == "__main__":
 	elif "--stage9-only" in sys.argv:
 		create_stage9_rope_bridge_assets()
 		print("Ninja Nightmare Stage 9 Rope Bridge assets generated cleanly.")
+	elif "--stage10-only" in sys.argv:
+		create_stage10_boss_assets()
+		print("Ninja Nightmare Stage 10 Dragon Boss assets generated cleanly.")
 	else:
 		create_touch_buttons()
 		create_ninja_player()

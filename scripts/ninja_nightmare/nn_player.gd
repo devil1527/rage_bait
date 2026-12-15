@@ -41,6 +41,12 @@ const REVIVE_INVULN_DURATION: float = 3.0
 @export var allow_shadow_burst: bool = false
 
 @export var max_health: int = 1
+@export var initial_shuriken_count: int = INITIAL_SHURIKENS
+@export var max_shuriken_ammo: int = INITIAL_SHURIKENS
+@export var allow_shuriken_recovery: bool = false
+@export var arena_floor_y: float = 412.0
+@export var arena_left_x: float = 42.0
+@export var arena_right_x: float = 918.0
 @export var revive_min_x: float = 40.0
 @export var revive_max_x: float = 3200.0
 @export var revive_min_y: float = -40.0
@@ -119,7 +125,7 @@ func _ready() -> void:
 			hurtbox.body_entered.connect(_on_hurtbox_body_entered)
 
 	current_health = max_health
-	shuriken_ammo = INITIAL_SHURIKENS
+	shuriken_ammo = initial_shuriken_count
 	shadow_burst_ammo = INITIAL_SHADOW_BURSTS if allow_shadow_burst else 0
 	air_jumps_remaining = max_air_jumps
 	_was_on_floor = true
@@ -131,7 +137,7 @@ func _ready() -> void:
 
 func _emit_initial_stats() -> void:
 	health_updated.emit(current_health, max_health)
-	shuriken_ammo_updated.emit(shuriken_ammo, INITIAL_SHURIKENS)
+	shuriken_ammo_updated.emit(shuriken_ammo, max_shuriken_ammo)
 	shadow_burst_ammo_updated.emit(shadow_burst_ammo, INITIAL_SHADOW_BURSTS if allow_shadow_burst else 0)
 
 
@@ -296,7 +302,7 @@ func _attempt_throw_shuriken() -> void:
 		return
 
 	shuriken_ammo -= 1
-	shuriken_ammo_updated.emit(shuriken_ammo, INITIAL_SHURIKENS)
+	shuriken_ammo_updated.emit(shuriken_ammo, max_shuriken_ammo)
 	_throw_anim_timer = 0.16
 	if sprite:
 		sprite.scale = Vector2(1.10, 0.94)
@@ -305,6 +311,16 @@ func _attempt_throw_shuriken() -> void:
 		AudioManager.play_sfx("nn_shuriken")
 	if proj:
 		shuriken_fired.emit(proj)
+
+
+func restore_shuriken(amount: int = 1) -> bool:
+	if shuriken_ammo >= max_shuriken_ammo:
+		return false
+	shuriken_ammo = mini(max_shuriken_ammo, shuriken_ammo + maxi(1, amount))
+	shuriken_ammo_updated.emit(shuriken_ammo, max_shuriken_ammo)
+	if AudioManager:
+		AudioManager.play_sfx("ammo_pickup")
+	return true
 
 
 func _attempt_shadow_burst() -> void:
@@ -336,6 +352,11 @@ func _spawn_projectile(scene: PackedScene) -> Area2D:
 	var proj := scene.instantiate() as Area2D
 	if not proj:
 		return null
+	if allow_shuriken_recovery and "recoverable_on_miss" in proj:
+		proj.recoverable_on_miss = true
+		proj.arena_floor_y = arena_floor_y
+		proj.arena_left_x = arena_left_x
+		proj.arena_right_x = arena_right_x
 	var spawn_pos: Vector2 = muzzle_pos.global_position if muzzle_pos else global_position + Vector2(16.0 * facing_direction, 0.0)
 	get_parent().add_child(proj)
 	if proj.has_method("setup"):
@@ -442,21 +463,21 @@ func die() -> void:
 
 
 func revive_near_death(safe_position: Vector2 = Vector2.ZERO, invuln_seconds: float = REVIVE_INVULN_DURATION) -> void:
-	## Rewarded-ad revive rescue near death location with full 10 Shurikens and 3.0s invulnerability.
+	## Rewarded-ad revive rescue near death location with initial Shurikens (10 ordinary, 1 boss) and 3.0s shield.
 	var target_pos: Vector2 = safe_position
 	if target_pos == Vector2.ZERO:
 		target_pos = get_safe_rescue_position_near(last_death_position)
 	if target_pos != Vector2.ZERO:
 		global_position = target_pos
-	shuriken_ammo = INITIAL_SHURIKENS
+	shuriken_ammo = initial_shuriken_count
 	shadow_burst_ammo = INITIAL_SHADOW_BURSTS if allow_shadow_burst else 0
 	_restore_living_state(invuln_seconds)
 
 
 func reset_full_run(spawn_pos: Vector2) -> void:
-	## Full stage retry: restores position, 10 Shurikens, and clears anchor history.
+	## Full stage retry: restores position, initial Shurikens, and clears anchor history.
 	global_position = spawn_pos
-	shuriken_ammo = INITIAL_SHURIKENS
+	shuriken_ammo = initial_shuriken_count
 	shadow_burst_ammo = INITIAL_SHADOW_BURSTS if allow_shadow_burst else 0
 	_safe_anchors.clear()
 	facing_direction = 1
@@ -502,7 +523,7 @@ func _restore_living_state(invuln_seconds: float) -> void:
 		_invulnerability_timer = 0.0
 
 	health_updated.emit(current_health, max_health)
-	shuriken_ammo_updated.emit(shuriken_ammo, INITIAL_SHURIKENS)
+	shuriken_ammo_updated.emit(shuriken_ammo, max_shuriken_ammo)
 	shadow_burst_ammo_updated.emit(shadow_burst_ammo, INITIAL_SHADOW_BURSTS if allow_shadow_burst else 0)
 
 

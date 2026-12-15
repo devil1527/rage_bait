@@ -12,7 +12,7 @@ const STAGE_SFX_PALETTE: Array[String] = [
 	"click", "jump", "nn_double_jump", "land",
 	"nn_shuriken", "nn_shadow_burst", "nn_enemy_shuriken",
 	"enemy_hit", "enemy_kill", "player_hit", "death",
-	"dry_fire", "complete", "warning",
+	"dry_fire", "complete", "warning", "ammo_pickup",
 ]
 
 @export var stage_id: int = 1
@@ -175,7 +175,7 @@ func _on_rewarded_revive_requested() -> void:
 	player.revive_near_death(rescue_pos, NinjaNightmarePlayer.REVIVE_INVULN_DURATION)
 	if hud:
 		hud.update_health(player.current_health, player.max_health)
-		hud.update_shurikens(player.shuriken_ammo, NinjaNightmarePlayer.INITIAL_SHURIKENS)
+		hud.update_shurikens(player.shuriken_ammo, player.max_shuriken_ammo)
 		hud.update_targets(enemies_eliminated, total_enemies)
 
 
