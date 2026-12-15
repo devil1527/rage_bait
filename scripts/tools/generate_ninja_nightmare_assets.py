@@ -1934,6 +1934,25 @@ def create_stage10_boss_assets() -> None:
 	dpo.rectangle([1, 55, 20, 61], fill=(26, 26, 38, 255), outline=(10, 10, 18, 255))
 	post.save(SPRITES_DIR / "nn_arena_shrine_post.png")
 
+	# Arena repeatable elevated horizontal jumpable shrine platform tile (32x14) — matches dragon-stage one-way slabs
+	plat = Image.new("RGBA", (32, 14), (0, 0, 0, 0))
+	dpl = ImageDraw.Draw(plat)
+	# Crisp moonlit top landing surface (y=0..2)
+	dpl.rectangle([0, 0, 31, 3], fill=(72, 86, 118, 255))
+	dpl.line([(0, 0), (31, 0)], fill=(182, 226, 252, 255))
+	dpl.line([(0, 1), (31, 1)], fill=(118, 168, 208, 255))
+	# Lacquered dark timber deck planks & vertical seam ticks
+	dpl.rectangle([0, 4, 31, 10], fill=(48, 30, 44, 255))
+	dpl.line([(0, 4), (31, 4)], fill=crimson)
+	for sx in (8, 16, 24):
+		dpl.line([(sx, 4), (sx, 10)], fill=(24, 14, 24, 255))
+	dpl.point((4, 7), fill=gold)
+	dpl.point((20, 7), fill=gold)
+	# Bottom bevel & crimson-gold under-trim
+	dpl.rectangle([0, 11, 31, 13], fill=(26, 14, 26, 255))
+	dpl.line([(0, 11), (31, 11)], fill=(168, 34, 62, 255))
+	plat.save(SPRITES_DIR / "nn_arena_shrine_platform.png")
+
 
 if __name__ == "__main__":
 	import sys

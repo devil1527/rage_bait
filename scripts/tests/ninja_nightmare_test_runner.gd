@@ -3642,29 +3642,45 @@ func test_stage10_dragon_boss_health_ammo_and_phases() -> void:
 	var b_tex_sz := boss.sprite.texture.get_size() if (boss.sprite and boss.sprite.texture) else Vector2.ZERO
 	assert_eq(b_tex_sz, p_tex_sz * 1.5, "Dragon Ninja sprite (42x51) is exact 1.5x scale of playable ninja (28x34)")
 
+	# Zero vertical walls/barriers — dragon arena uses elevated horizontal jumpable one-way platforms (matching CH20 / BB20)
 	var barriers := get_tree().get_nodes_in_group("nn_arena_barriers")
-	assert_eq(barriers.size(), 4, "Stage 10 arena has 4 vertical shrine pillars/posts")
-	var sorted_bars: Array = barriers.duplicate()
-	sorted_bars.sort_custom(func(a: Node, b: Node) -> bool: return (a as Node2D).global_position.x < (b as Node2D).global_position.x)
-	for i in range(sorted_bars.size()):
-		var br: Node = sorted_bars[i]
-		assert_true(br is StaticBody2D and (br as StaticBody2D).collision_layer == 2,
-			"Arena vertical pillar/post %s is solid terrain on collision_layer 2" % br.name)
-		var col := br.get_node_or_null("CollisionShape2D") as CollisionShape2D
+	assert_eq(barriers.size(), 0, "Stage 10 dragon arena has zero vertical pillar walls or horizontal barrier walls")
+
+	var jump_plats := get_tree().get_nodes_in_group("nn_jumpable_platforms")
+	assert_eq(jump_plats.size(), 5, "Stage 10 dragon arena has 5 elevated horizontal jumpable platforms")
+	var low_y := 999.0
+	var mid_y := 999.0
+	var high_y := 999.0
+	for jp in jump_plats:
+		assert_true(jp is StaticBody2D and (jp as StaticBody2D).collision_layer == 2,
+			"Jumpable platform %s is solid terrain on collision_layer 2" % jp.name)
+		var col := jp.get_node_or_null("CollisionShape2D") as CollisionShape2D
 		var sz := (col.shape as RectangleShape2D).size if (col and col.shape is RectangleShape2D) else Vector2.ZERO
-		assert_true(sz.y > sz.x * 2.0,
-			"Arena obstacle %s is strictly vertical (h=%.0f > 2*w=%.0f, no horizontal barrier)" % [br.name, sz.y, sz.x * 2.0])
-		var bottom_y := (br as Node2D).global_position.y + col.position.y + sz.y * 0.5
-		assert_true(absf(bottom_y - lvl.arena_floor_y) <= 1.0,
-			"Vertical pillar/post %s rises flush from continuous arena floor (bottom=%.1f)" % [br.name, bottom_y])
-		if i > 0:
-			var prev_br: Node = sorted_bars[i - 1]
-			var prev_col := prev_br.get_node_or_null("CollisionShape2D") as CollisionShape2D
-			var prev_sz := (prev_col.shape as RectangleShape2D).size
-			var prev_right := (prev_br as Node2D).global_position.x + prev_col.position.x + prev_sz.x * 0.5
-			var cur_left := (br as Node2D).global_position.x + col.position.x - sz.x * 0.5
-			assert_true((cur_left - prev_right) >= 90.0,
-				"Clear horizontal gap >= 90px between %s and %s (actual=%.1fpx)" % [prev_br.name, br.name, cur_left - prev_right])
+		assert_true(col != null and col.one_way_collision,
+			"Jumpable platform %s uses one_way_collision so player jumps cleanly up through and lands on top" % jp.name)
+		assert_true(sz.x >= 140.0 and sz.y <= 18.0 and sz.x > sz.y * 8.0,
+			"Jumpable platform %s is a wide thin horizontal slab (%.0fx%.0f)" % [jp.name, sz.x, sz.y])
+		var top_y := (jp as Node2D).global_position.y + col.position.y - sz.y * 0.5
+		if "Low" in jp.name:
+			low_y = minf(low_y, top_y)
+		elif "Mid" in jp.name:
+			mid_y = minf(mid_y, top_y)
+		elif "High" in jp.name:
+			high_y = minf(high_y, top_y)
+	assert_true((lvl.arena_floor_y - low_y) <= 85.0 and (lvl.arena_floor_y - (low_y + 14.0)) >= 60.0,
+		"Low tier reachable in 1 jump (step=%.1fpx) with wide-open ground firing corridor (headroom=%.1fpx)" % [lvl.arena_floor_y - low_y, lvl.arena_floor_y - (low_y + 14.0)])
+	assert_true((low_y - mid_y) <= 85.0 and (mid_y - high_y) <= 85.0,
+		"Mid and High tiers reachable with normal/double jump (low->mid=%.1fpx, mid->high=%.1fpx)" % [low_y - mid_y, mid_y - high_y])
+
+	# Verify actual player physics landing cleanly on an elevated horizontal platform
+	p.global_position = Vector2(192.0, 305.0)
+	p.velocity = Vector2.ZERO
+	await _settle_frames(22)
+	assert_true(p.is_on_floor() and absf(p.global_position.y - (low_y - 17.0)) <= 4.0,
+		"Player stands solidly atop LowLeft elevated horizontal platform (y=%.1f)" % p.global_position.y)
+	p.global_position = Vector2(164.0, 395.0)
+	p.velocity = Vector2.ZERO
+	await _settle_frames(4)
 
 	assert_eq(boss.get_available_abilities().size(), 5, "All 5 boss abilities are active from opening (10 HP)")
 
@@ -3713,8 +3729,8 @@ func test_stage10_dragon_boss_health_ammo_and_phases() -> void:
 	for _s in range(3):
 		boss._emit_volley_step(p)
 	boss.shuriken_thrown.disconnect(stack_cb)
-	assert_true(stacked_ys.size() == 3 and stacked_ys.has(396.0) and stacked_ys.has(326.0) and stacked_ys.has(272.0),
-		"TRIPLE_STACKED emits 3 distinct vertical lanes (396/326/272)")
+	assert_true(stacked_ys.size() == 3 and stacked_ys.has(396.0) and stacked_ys.has(316.0) and stacked_ys.has(240.0),
+		"TRIPLE_STACKED emits 3 distinct tier-aligned lanes (396/316/240)")
 	lvl._clear_active_projectiles()
 
 	boss._fire_boss_arrow(p)

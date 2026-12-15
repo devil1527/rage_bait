@@ -41,7 +41,7 @@ enum BossState {
 @export var arena_left_x: float = 66.0
 @export var arena_right_x: float = 894.0
 @export var boss_half_height: float = 25.0
-@export var fly_height_above_floor: float = 118.0
+@export var fly_height_above_floor: float = 147.0
 
 var current_state: BossState = BossState.INTRO
 var current_phase: int = 1
@@ -713,12 +713,12 @@ func _emit_volley_step(player: Node2D) -> void:
 				_fire_boss_shuriken_at(player, origin, deg_to_rad(deg))
 			_volley_shots_left = 0
 		"TRIPLE_STACKED":
-			# 3 distinguishable vertical lanes with fair stagger: LOW (floor-16), HIGH (floor-140), MID (floor-86, clears tall pillar top!)
+			# 3 distinguishable vertical lanes aligned to arena tiers: GROUND (396), HIGH/TIER-2 (240), MID/TIER-1 (316)
 			var lane_y := arena_floor_y - 16.0
 			if _volley_index == 1:
-				lane_y = arena_floor_y - 140.0
+				lane_y = arena_floor_y - 172.0
 			elif _volley_index == 2:
-				lane_y = arena_floor_y - 86.0
+				lane_y = arena_floor_y - 96.0
 			_fire_boss_shuriken_at(player, Vector2(global_position.x + 22.0 * dir_x, lane_y), 0.0)
 			_volley_index += 1
 			_volley_shots_left -= 1
