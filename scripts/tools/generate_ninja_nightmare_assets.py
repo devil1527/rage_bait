@@ -1917,6 +1917,23 @@ def create_stage10_boss_assets() -> None:
 	dp.rectangle([0, 74, 27, 81], fill=(26, 26, 38, 255), outline=(10, 10, 18, 255))
 	pil.save(SPRITES_DIR / "nn_arena_shrine_pillar.png")
 
+	# Arena slender vertical outer shrine post (22x62) — matching vertical dragon pillar style, zero horizontal barriers
+	post = Image.new("RGBA", (22, 62), (0, 0, 0, 0))
+	dpo = ImageDraw.Draw(post)
+	dpo.rectangle([3, 8, 18, 61], fill=(50, 32, 46, 255), outline=(12, 10, 18, 255))
+	dpo.line([(5, 10), (5, 57)], fill=(86, 56, 74, 255), width=2)
+	dpo.rectangle([3, 15, 18, 20], fill=crimson, outline=(18, 10, 18, 255))
+	dpo.rectangle([3, 42, 18, 47], fill=crimson, outline=(18, 10, 18, 255))
+	dpo.line([(4, 17), (17, 17)], fill=gold, width=1)
+	dpo.line([(4, 44), (17, 44)], fill=gold, width=1)
+	dpo.polygon([(11, 24), (15, 31), (11, 38), (7, 31)], fill=(184, 30, 62, 255), outline=gold)
+	dpo.point((11, 31), fill=(255, 224, 128, 255))
+	dpo.rectangle([0, 0, 21, 8], fill=(64, 74, 102, 255), outline=(14, 16, 26, 255))
+	dpo.line([(1, 1), (20, 1)], fill=(176, 218, 246, 255), width=2)
+	dpo.line([(1, 7), (20, 7)], fill=crimson, width=1)
+	dpo.rectangle([1, 55, 20, 61], fill=(26, 26, 38, 255), outline=(10, 10, 18, 255))
+	post.save(SPRITES_DIR / "nn_arena_shrine_post.png")
+
 
 if __name__ == "__main__":
 	import sys

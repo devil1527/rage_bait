@@ -20,7 +20,7 @@ signal boss_hit_drop_requested(origin: Vector2, prefer_dir: float)
 signal boss_defeated
 
 const ENEMY_ARROW_SCENE: PackedScene = preload("res://scenes/ninja_nightmare/nn_enemy_arrow.tscn")
-const OPEN_LANE_CENTERS: Array[float] = [118.0, 198.0, 346.0, 480.0, 614.0, 762.0, 842.0]
+const OPEN_LANE_CENTERS: Array[float] = [118.0, 198.0, 340.0, 480.0, 620.0, 762.0, 842.0]
 
 enum BossState {
 	INTRO = 0,

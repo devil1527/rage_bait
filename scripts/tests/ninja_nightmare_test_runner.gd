@@ -3643,10 +3643,28 @@ func test_stage10_dragon_boss_health_ammo_and_phases() -> void:
 	assert_eq(b_tex_sz, p_tex_sz * 1.5, "Dragon Ninja sprite (42x51) is exact 1.5x scale of playable ninja (28x34)")
 
 	var barriers := get_tree().get_nodes_in_group("nn_arena_barriers")
-	assert_eq(barriers.size(), 4, "Stage 10 arena has 4 strategic shrine barriers/pillars")
-	for br in barriers:
+	assert_eq(barriers.size(), 4, "Stage 10 arena has 4 vertical shrine pillars/posts")
+	var sorted_bars: Array = barriers.duplicate()
+	sorted_bars.sort_custom(func(a: Node, b: Node) -> bool: return (a as Node2D).global_position.x < (b as Node2D).global_position.x)
+	for i in range(sorted_bars.size()):
+		var br: Node = sorted_bars[i]
 		assert_true(br is StaticBody2D and (br as StaticBody2D).collision_layer == 2,
-			"Arena barrier %s is solid terrain on collision_layer 2" % br.name)
+			"Arena vertical pillar/post %s is solid terrain on collision_layer 2" % br.name)
+		var col := br.get_node_or_null("CollisionShape2D") as CollisionShape2D
+		var sz := (col.shape as RectangleShape2D).size if (col and col.shape is RectangleShape2D) else Vector2.ZERO
+		assert_true(sz.y > sz.x * 2.0,
+			"Arena obstacle %s is strictly vertical (h=%.0f > 2*w=%.0f, no horizontal barrier)" % [br.name, sz.y, sz.x * 2.0])
+		var bottom_y := (br as Node2D).global_position.y + col.position.y + sz.y * 0.5
+		assert_true(absf(bottom_y - lvl.arena_floor_y) <= 1.0,
+			"Vertical pillar/post %s rises flush from continuous arena floor (bottom=%.1f)" % [br.name, bottom_y])
+		if i > 0:
+			var prev_br: Node = sorted_bars[i - 1]
+			var prev_col := prev_br.get_node_or_null("CollisionShape2D") as CollisionShape2D
+			var prev_sz := (prev_col.shape as RectangleShape2D).size
+			var prev_right := (prev_br as Node2D).global_position.x + prev_col.position.x + prev_sz.x * 0.5
+			var cur_left := (br as Node2D).global_position.x + col.position.x - sz.x * 0.5
+			assert_true((cur_left - prev_right) >= 90.0,
+				"Clear horizontal gap >= 90px between %s and %s (actual=%.1fpx)" % [prev_br.name, br.name, cur_left - prev_right])
 
 	assert_eq(boss.get_available_abilities().size(), 5, "All 5 boss abilities are active from opening (10 HP)")
 
