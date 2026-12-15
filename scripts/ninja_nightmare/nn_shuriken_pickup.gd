@@ -40,6 +40,113 @@ func setup(start_pos: Vector2, initial_vel: Vector2, p_floor_y: float = 412.0, l
 	_spawn_grace = 0.14
 
 
+static func get_barrier_intervals(tree: SceneTree, pad: float = 20.0) -> Array[Vector3]:
+	## Returns Vector3(min_x, max_x, top_y) for every arena barrier in group "nn_arena_barriers".
+	var intervals: Array[Vector3] = []
+	if not tree:
+		return intervals
+	for b in tree.get_nodes_in_group("nn_arena_barriers"):
+		if not is_instance_valid(b) or not (b is Node2D):
+			continue
+		var col := b.get_node_or_null("CollisionShape2D") as CollisionShape2D
+		if not col or not (col.shape is RectangleShape2D):
+			continue
+		var sz := (col.shape as RectangleShape2D).size
+		var cx := (b as Node2D).global_position.x + col.position.x
+		var cy := (b as Node2D).global_position.y + col.position.y
+		intervals.append(Vector3(cx - sz.x * 0.5 - pad, cx + sz.x * 0.5 + pad, cy - sz.y * 0.5))
+	return intervals
+
+
+static func is_x_inside_barrier(x: float, intervals: Array[Vector3]) -> bool:
+	for iv in intervals:
+		if x > iv.x and x < iv.y:
+			return true
+	return false
+
+
+static func resolve_safe_arena_x(
+	tree: SceneTree,
+	desired_x: float,
+	player_x: float,
+	left_x: float = 42.0,
+	right_x: float = 918.0,
+	min_dist_from_player: float = 0.0,
+	pad: float = 20.0
+) -> float:
+	## Projects X strictly inside playable arena bounds, clear of all shrine barrier X-spans,
+	## and at least min_dist_from_player away from the player when requested.
+	var lo := left_x + 26.0
+	var hi := right_x - 26.0
+	var intervals := get_barrier_intervals(tree, pad)
+
+	var target_x := clampf(desired_x, lo, hi)
+	if min_dist_from_player > 0.0 and absf(target_x - player_x) < min_dist_from_player:
+		var push_right := player_x + min_dist_from_player + 36.0
+		var push_left := player_x - min_dist_from_player - 36.0
+		var right_ok := push_right <= hi
+		var left_ok := push_left >= lo
+		if right_ok and left_ok:
+			# Favor the longer open side (or away from player impact side)
+			target_x = push_right if (hi - player_x) >= (player_x - lo) else push_left
+		elif right_ok:
+			target_x = push_right
+		elif left_ok:
+			target_x = push_left
+		else:
+			target_x = hi if (hi - player_x) >= (player_x - lo) else lo
+	target_x = clampf(target_x, lo, hi)
+
+	if not is_x_inside_barrier(target_x, intervals) and (min_dist_from_player <= 0.0 or absf(target_x - player_x) >= min_dist_from_player):
+		return target_x
+
+	# Build deterministic open candidate spots (interval edges + open lane midpoints)
+	var candidates: Array[float] = [lo, hi, target_x]
+	var sorted_ivs := intervals.duplicate()
+	sorted_ivs.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.x < b.x)
+	var cursor := lo
+	for iv in sorted_ivs:
+		if iv.x > cursor + 2.0:
+			candidates.append((cursor + minf(iv.x, hi)) * 0.5)
+		candidates.append(clampf(iv.x - 1.0, lo, hi))
+		candidates.append(clampf(iv.y + 1.0, lo, hi))
+		cursor = maxf(cursor, iv.y)
+	if cursor < hi - 2.0:
+		candidates.append((cursor + hi) * 0.5)
+
+	var best_x := target_x
+	var best_score := INF
+	var found_far := false
+	for c in candidates:
+		var cx := clampf(c, lo, hi)
+		if is_x_inside_barrier(cx, intervals):
+			continue
+		var pdist := absf(cx - player_x)
+		if min_dist_from_player > 0.0 and pdist < min_dist_from_player:
+			continue
+		found_far = true
+		var score := absf(cx - target_x)
+		if score < best_score:
+			best_score = score
+			best_x = cx
+
+	if found_far:
+		return best_x
+
+	# Fallback: nearest barrier-clear point maximizing distance from player
+	var fallback_x := lo if (lo - player_x) * (lo - player_x) >= (hi - player_x) * (hi - player_x) else hi
+	var best_pdist := -1.0
+	for c in candidates:
+		var cx := clampf(c, lo, hi)
+		if is_x_inside_barrier(cx, intervals):
+			continue
+		var pdist := absf(cx - player_x)
+		if pdist > best_pdist:
+			best_pdist = pdist
+			fallback_x = cx
+	return fallback_x
+
+
 func _physics_process(delta: float) -> void:
 	if _collected:
 		return
@@ -48,14 +155,27 @@ func _physics_process(delta: float) -> void:
 	_bob_phase += delta
 
 	if not _grounded:
+		var prev_x := global_position.x
 		_vel.y += fall_gravity * delta
 		global_position += _vel * delta
-		if global_position.x <= arena_left_x:
-			global_position.x = arena_left_x
+		if global_position.x <= arena_left_x + 12.0:
+			global_position.x = arena_left_x + 12.0
 			_vel.x = absf(_vel.x) * 0.45
-		elif global_position.x >= arena_right_x:
-			global_position.x = arena_right_x
+		elif global_position.x >= arena_right_x - 12.0:
+			global_position.x = arena_right_x - 12.0
 			_vel.x = -absf(_vel.x) * 0.45
+
+		# Prevent bouncing pickups from clipping inside shrine barriers
+		var intervals := get_barrier_intervals(get_tree(), 14.0)
+		for iv in intervals:
+			if global_position.y > iv.z - 8.0 and global_position.x > iv.x and global_position.x < iv.y:
+				if absf(prev_x - iv.x) <= absf(prev_x - iv.y):
+					global_position.x = iv.x
+					_vel.x = -absf(_vel.x) * 0.35
+				else:
+					global_position.x = iv.y
+					_vel.x = absf(_vel.x) * 0.35
+
 		if global_position.y >= floor_y - 16.0:
 			global_position.y = floor_y - 16.0
 			if absf(_vel.y) > 150.0:
@@ -63,6 +183,7 @@ func _physics_process(delta: float) -> void:
 				_vel.x *= 0.60
 			else:
 				_vel = Vector2.ZERO
+				global_position.x = resolve_safe_arena_x(get_tree(), global_position.x, -9999.0, arena_left_x, arena_right_x, 0.0, 20.0)
 				_grounded = true
 	else:
 		# Subtle floating bob on safe arena floor so pickup stands out instantly

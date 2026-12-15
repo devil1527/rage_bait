@@ -1661,98 +1661,192 @@ def create_stage9_rope_bridge_assets() -> None:
 
 
 def _draw_dragon_ninja_frame(mode: str) -> Image.Image:
-	# 46x54 (~1.65x player size) distinct horned Dragon Ninja boss sprite (right-facing default)
-	img = Image.new("RGBA", (46, 54), (0, 0, 0, 0))
+	"""42x51 (exact 1.5x scale of the 28x34 playable ninja) corrupted Dragon Ninja boss.
+	Built directly from the playable shinobi's silhouette, cowl, scarf, back scabbard,
+	diagonal chest trim, obi, and stance proportions — darker obsidian armor, subtle swept
+	dragon-crest headband accents, glowing crimson eyes, and supernatural energy wisps.
+	Faces RIGHT (+X) to match NinjaEnemyBase._update_facing() flip_h convention.
+	"""
+	img = Image.new("RGBA", (42, 51), (0, 0, 0, 0))
 	d = ImageDraw.Draw(img)
 
-	outline = (10, 10, 18, 255)
-	armor = (28, 24, 42, 255)
-	armor_hi = (68, 52, 92, 255)
-	dragon_red = (212, 32, 68, 255)
-	dragon_hi = (255, 78, 108, 255)
-	gold = (255, 206, 86, 255)
-	eye_glow = (255, 232, 118, 255) if mode in ("windup", "enraged", "slash") else (255, 58, 92, 255)
+	# Corrupted shadow-dragon shinobi palette (distinctly darker/stronger than player, readable on dark backdrop)
+	body_dark = (20, 18, 36, 255)
+	body_mid = (36, 26, 54, 255)
+	body_hi = (78, 44, 88, 255)
+	outline = (8, 6, 16, 255)
+	trim_col = (232, 42, 82, 255)
+	trim_hi = (255, 118, 96, 255)
+	scarf_col = (208, 24, 62, 255)
+	scarf_hi = (255, 92, 112, 255)
+	gold = (242, 194, 82, 255)
+	skin = (212, 160, 138, 255)
+	eye_glow = (255, 52, 76, 255)
+	eye_core = (255, 232, 214, 255)
+
 	if mode == "hurt":
-		armor = (242, 224, 236, 255)
-		armor_hi = (255, 255, 255, 255)
-		dragon_red = (255, 92, 128, 255)
+		body_dark = (236, 210, 226, 255)
+		body_mid = (252, 234, 242, 255)
+		body_hi = (255, 255, 255, 255)
+		trim_col = (255, 92, 128, 255)
+		scarf_col = (255, 108, 138, 255)
+		scarf_hi = (255, 230, 236, 255)
 	elif mode == "enraged":
-		armor = (44, 18, 36, 255)
-		armor_hi = (118, 34, 68, 255)
-		dragon_red = (255, 42, 74, 255)
+		body_dark = (30, 12, 34, 255)
+		body_mid = (58, 20, 44, 255)
+		body_hi = (128, 38, 76, 255)
+		trim_col = (255, 62, 88, 255)
+		trim_hi = (255, 204, 92, 255)
+		eye_glow = (255, 216, 86, 255)
+		eye_core = (255, 252, 232, 255)
 
-	# Enraged outer aura glow
+	# Supernatural aura wisps behind silhouette (keeps crisp ninja silhouette primary)
 	if mode == "enraged":
-		d.ellipse([2, 2, 43, 52], fill=(224, 34, 68, 72), outline=(255, 196, 82, 150))
-	elif mode == "fly":
-		# Dramatic unfurled shadow-dragon wings
-		d.polygon([(19, 20), (2, 8), (6, 28), (16, 30)], fill=(38, 16, 38, 255), outline=dragon_red)
-		d.polygon([(27, 20), (44, 8), (40, 28), (30, 30)], fill=(38, 16, 38, 255), outline=dragon_red)
-		d.line([(4, 12), (14, 24)], fill=dragon_hi, width=1)
-		d.line([(42, 12), (32, 24)], fill=dragon_hi, width=1)
-
-	y_off = 4 if mode in ("windup", "defeat") else (-2 if mode == "fly" else 0)
-
-	# Flowing tattered crimson dragon scarf behind shoulders
-	if mode != "defeat":
-		d.polygon([(16, 17 + y_off), (3, 14 + y_off), (7, 24 + y_off), (16, 22 + y_off)], fill=dragon_red, outline=outline)
-		d.polygon([(7, 21 + y_off), (1, 26 + y_off), (10, 28 + y_off)], fill=dragon_hi)
-
-	# Legs & armored shin greaves
-	if mode == "defeat":
-		d.rectangle([13, 38 + y_off, 33, 49], fill=armor, outline=outline)
-		d.rectangle([11, 45, 35, 51], fill=dragon_red, outline=outline)
-	elif mode == "fly":
-		d.polygon([(16, 34 + y_off), (22, 34 + y_off), (20, 48 + y_off), (13, 44 + y_off)], fill=armor, outline=outline)
-		d.polygon([(24, 34 + y_off), (30, 34 + y_off), (33, 44 + y_off), (26, 48 + y_off)], fill=armor, outline=outline)
-		d.line([(16, 46 + y_off), (20, 50 + y_off)], fill=dragon_hi, width=2)
-		d.line([(26, 50 + y_off), (30, 46 + y_off)], fill=dragon_hi, width=2)
-	else:
-		stance = 3 if mode in ("slash", "windup") else 0
-		d.rectangle([14 - stance, 34 + y_off, 21 - stance, 50], fill=armor, outline=outline)
-		d.rectangle([25 + stance, 34 + y_off, 32 + stance, 50], fill=armor, outline=outline)
-		d.rectangle([13 - stance, 42 + y_off, 21 - stance, 45 + y_off], fill=dragon_red)
-		d.rectangle([25 + stance, 42 + y_off, 33 + stance, 45 + y_off], fill=dragon_red)
-		d.rectangle([13 - stance, 48, 22 - stance, 52], fill=(20, 18, 28, 255), outline=outline)
-		d.rectangle([24 + stance, 48, 33 + stance, 52], fill=(20, 18, 28, 255), outline=outline)
-
-	# Torso breastplate with gold dragon crest
-	d.rectangle([14, 19 + y_off, 32, 36 + y_off], fill=armor, outline=outline)
-	d.line([(16, 20 + y_off), (16, 35 + y_off)], fill=armor_hi, width=1)
-	d.polygon([(23, 21 + y_off), (28, 26 + y_off), (23, 31 + y_off), (18, 26 + y_off)], fill=dragon_red, outline=gold)
-	d.rectangle([14, 32 + y_off, 32, 35 + y_off], fill=gold, outline=outline)
-
-	# Jagged dragon pauldrons
-	d.polygon([(14, 19 + y_off), (6, 15 + y_off), (9, 25 + y_off), (15, 25 + y_off)], fill=dragon_red, outline=outline)
-	d.polygon([(32, 19 + y_off), (40, 15 + y_off), (37, 25 + y_off), (31, 25 + y_off)], fill=dragon_red, outline=outline)
-	d.line([(8, 17 + y_off), (13, 20 + y_off)], fill=gold, width=1)
-	d.line([(38, 17 + y_off), (33, 20 + y_off)], fill=gold, width=1)
-
-	# Armored dragon helmet & sweeping crimson-gold horns
-	head_y = 6 + y_off
-	d.rectangle([15, head_y + 3, 31, head_y + 15], fill=armor, outline=outline)
-	d.line([(16, head_y + 4), (30, head_y + 4)], fill=armor_hi, width=1)
-	# Swept dragon horns
-	d.polygon([(16, head_y + 5), (7, max(0, head_y - 3)), (13, head_y + 9)], fill=gold, outline=outline)
-	d.polygon([(30, head_y + 5), (39, max(0, head_y - 3)), (33, head_y + 9)], fill=gold, outline=outline)
-	d.polygon([(22, head_y + 4), (24, max(0, head_y - 4)), (26, head_y + 4)], fill=dragon_hi, outline=outline)
-	# Menacing visor mask & glowing eyes
-	d.rectangle([17, head_y + 8, 29, head_y + 12], fill=(12, 8, 18, 255))
-	d.rectangle([19, head_y + 9, 22, head_y + 11], fill=eye_glow)
-	d.rectangle([25, head_y + 9, 28, head_y + 11], fill=eye_glow)
-
-	# Action-specific weapon / energy flash
-	if mode == "slash":
-		d.polygon([(30, 14 + y_off), (45, 22 + y_off), (42, 34 + y_off), (28, 30 + y_off)], fill=dragon_hi, outline=gold)
-		d.line([(32, 18 + y_off), (44, 24 + y_off)], fill=(255, 244, 212, 255), width=2)
-	elif mode == "throw":
-		d.rectangle([30, 21 + y_off, 40, 26 + y_off], fill=armor, outline=outline)
-		d.polygon([(41, 18 + y_off), (45, 23 + y_off), (41, 28 + y_off), (37, 23 + y_off)], fill=dragon_hi, outline=gold)
+		d.polygon([(14, 18), (4, 8), (11, 24), (3, 36), (14, 34)], fill=(224, 32, 72, 120))
+		d.polygon([(28, 18), (38, 7), (31, 23), (39, 36), (28, 34)], fill=(255, 142, 68, 110))
+		d.polygon([(17, 7), (21, 0), (26, 7), (29, 2), (31, 10)], fill=(255, 76, 98, 150))
+		d.arc([4, 6, 38, 48], start=130, end=230, fill=(255, 198, 86, 195), width=2)
+		d.arc([4, 6, 38, 48], start=310, end=50, fill=(255, 78, 108, 195), width=2)
 	elif mode == "windup":
-		d.ellipse([10, 14 + y_off, 36, 38 + y_off], outline=(255, 212, 92, 180))
+		d.arc([6, 8, 37, 45], start=145, end=355, fill=(255, 176, 72, 190), width=2)
+		d.line([(8, 26), (13, 18)], fill=(255, 86, 108, 180), width=1)
+		d.line([(34, 24), (29, 16)], fill=(255, 212, 92, 180), width=1)
+	elif mode == "fly":
+		# Sleek swept shadow-energy wing wisps (keeps ninja silhouette primary)
+		d.polygon([(17, 22), (2, 11), (6, 24), (15, 28)], fill=(48, 16, 46, 215), outline=trim_col)
+		d.polygon([(15, 25), (1, 22), (5, 31), (14, 31)], fill=(138, 28, 66, 175), outline=trim_hi)
+		d.line([(4, 14), (14, 24)], fill=trim_hi, width=1)
+		d.arc([5, 6, 37, 42], start=165, end=340, fill=(255, 78, 108, 175), width=2)
+
+	by = 0
+	if mode == "windup":
+		by = 3
+	elif mode == "fly":
+		by = -2
 	elif mode == "defeat":
-		d.line([(16, 12 + y_off), (30, 26 + y_off)], fill=gold, width=2)
-		d.line([(29, 12 + y_off), (16, 26 + y_off)], fill=dragon_hi, width=1)
+		by = 10
+
+	hx = 2 if mode in ("slash", "throw") else (1 if mode == "windup" else 0)
+	tx = 2 if mode in ("slash", "throw") else 0
+
+	# Back katana scabbard (same diagonal silhouette as player, dragon-gold hilt clearly visible above scarf!)
+	d.line([(8, 11 + by), (27, 33 + by)], fill=(26, 22, 38, 255), width=4)
+	d.line([(5, 6 + by), (11, 13 + by)], fill=gold, width=3)
+	d.line([(4, 5 + by), (6, 8 + by)], fill=trim_hi, width=2)
+
+	# Trailing twin-tail crimson dragon scarf (slightly lower so back katana hilt peeks out cleanly)
+	if mode == "defeat":
+		d.line([(16 + hx, 12 + by), (5, 23 + by)], fill=scarf_col, width=3)
+		d.line([(14 + hx, 15 + by), (4, 29 + by)], fill=scarf_hi, width=2)
+	elif mode in ("throw", "slash"):
+		d.line([(16 + hx, 11 + by), (2, 10 + by)], fill=scarf_col, width=3)
+		d.line([(15 + hx, 14 + by), (3, 15 + by)], fill=scarf_hi, width=2)
+	elif mode == "fly":
+		d.line([(16, 12 + by), (2, 18 + by)], fill=scarf_col, width=3)
+		d.line([(14, 15 + by), (2, 24 + by)], fill=scarf_hi, width=2)
+	else:
+		dy_s = -2 if mode == "enraged" else 0
+		d.line([(15 + hx, 11 + by), (4, 14 + dy_s + by)], fill=scarf_col, width=3)
+		d.line([(14 + hx, 14 + by), (2, 19 + dy_s + by)], fill=scarf_hi, width=2)
+
+	# Shinobi cowl & head (exact 1.5x player head: x=15..28, y=5..18)
+	d.rectangle([15 + hx, 5 + by, 28 + hx, 18 + by], fill=body_dark, outline=outline)
+	d.line([(16 + hx, 6 + by), (27 + hx, 6 + by)], fill=body_hi, width=1)
+	d.line([(27 + hx, 6 + by), (27 + hx, 17 + by)], fill=body_hi, width=1)
+	# Swept-back subtle dragon-crest headband fins (keeps ninja cowl silhouette unmistakable!)
+	d.polygon([(16 + hx, 8 + by), (10 + hx, max(0, 3 + by)), (18 + hx, 7 + by)], fill=trim_col, outline=outline)
+	d.polygon([(22 + hx, 6 + by), (19 + hx, max(0, 1 + by)), (25 + hx, 6 + by)], fill=gold, outline=outline)
+	d.line([(12 + hx, max(0, 4 + by)), (17 + hx, 7 + by)], fill=gold, width=1)
+	# Crimson dragon headband across brow
+	d.rectangle([15 + hx, 8 + by, 28 + hx, 11 + by], fill=scarf_col)
+	d.line([(16 + hx, 9 + by), (27 + hx, 9 + by)], fill=trim_hi, width=1)
+	# Visor eye slit matching player proportion + glowing crimson eyes + tiny energy trail
+	d.rectangle([20 + hx, 12 + by, 27 + hx, 15 + by], fill=(22, 14, 28, 255))
+	d.rectangle([21 + hx, 12 + by, 23 + hx, 14 + by], fill=skin)
+	d.rectangle([23 + hx, 13 + by, 26 + hx, 14 + by], fill=eye_glow)
+	d.point((25 + hx, 13 + by), fill=eye_core)
+	d.line([(17 + hx, 13 + by), (22 + hx, 13 + by)], fill=(255, 58, 86, 175), width=1)
+
+	# Nimble shinobi torso + diagonal crimson energy strap + crimson-gold waist obi
+	d.rectangle([15 + tx, 19 + by, 27 + tx, 33 + by], fill=body_mid, outline=outline)
+	d.line([(16 + tx, 20 + by), (16 + tx, 29 + by)], fill=body_hi, width=1)
+	d.line([(17 + tx, 20 + by), (25 + tx, 29 + by)], fill=trim_col, width=2)
+	d.line([(18 + tx, 20 + by), (25 + tx, 28 + by)], fill=trim_hi, width=1)
+	d.rectangle([15 + tx, 30 + by, 27 + tx, 33 + by], fill=scarf_col, outline=outline)
+	d.rectangle([20 + tx, 31 + by, 23 + tx, 32 + by], fill=gold)
+
+	# Arms & pose-specific energy action
+	if mode == "throw":
+		# Extended horizontal shuriken release matching playable ninja throw pose
+		d.rectangle([11, 21 + by, 17, 25 + by], fill=body_dark, outline=outline)
+		d.rectangle([24, 19 + by, 35, 24 + by], fill=body_mid, outline=outline)
+		d.rectangle([33, 19 + by, 37, 24 + by], fill=skin)
+		# Glowing crimson dragon-star projectile
+		d.polygon([(38, 17 + by), (40, 21 + by), (41, 21 + by), (39, 25 + by), (36, 22 + by)], fill=trim_hi, outline=gold)
+		d.line([(29, 18 + by), (40, 18 + by)], fill=(255, 196, 118, 255), width=1)
+	elif mode == "slash":
+		# Drawn katana sweeping blazing crimson-gold crescent forward
+		d.rectangle([11, 21 + by, 17, 25 + by], fill=body_dark, outline=outline)
+		d.rectangle([24, 20 + by, 33, 25 + by], fill=body_mid, outline=outline)
+		d.line([(27, 23 + by), (39, 16 + by)], fill=(255, 244, 220, 255), width=2)
+		d.arc([24, 11 + by, 41, 35 + by], start=280, end=75, fill=trim_col, width=3)
+		d.arc([26, 13 + by, 40, 33 + by], start=295, end=60, fill=gold, width=1)
+	elif mode == "fly":
+		d.rectangle([22, 18 + by, 31, 23 + by], fill=body_dark, outline=outline)
+		d.rectangle([29, 17 + by, 32, 20 + by], fill=trim_hi)
+	elif mode == "windup":
+		d.rectangle([12, 22 + by, 17, 26 + by], fill=body_dark, outline=outline)
+		d.rectangle([23, 21 + by, 31, 25 + by], fill=body_mid, outline=outline)
+		d.ellipse([28, 19 + by, 34, 25 + by], fill=(255, 108, 72, 255), outline=gold)
+	elif mode == "defeat":
+		d.rectangle([21, 24 + by, 29, 29 + by], fill=body_dark, outline=outline)
+		d.line([(13, 30 + by), (31, 38 + by)], fill=trim_col, width=1)
+	else:
+		d.rectangle([22, 21 + by, 32, 25 + by], fill=body_dark, outline=outline)
+		d.rectangle([30, 22 + by, 33, 25 + by], fill=skin)
+
+	# Legs & split-toe shinobi boots aligned cleanly to footline y=50
+	if mode == "fly":
+		# Crisp mid-air tucked ninja kick matching player jump/double_jump silhouette
+		d.rectangle([14, 32 + by, 21, 40 + by], fill=body_dark, outline=outline)
+		d.rectangle([23, 29 + by, 33, 37 + by], fill=body_mid, outline=outline)
+		d.rectangle([30, 31 + by, 35, 36 + by], fill=trim_col)
+		d.line([(11, 38 + by), (22, 44 + by)], fill=(255, 92, 128, 220), width=2)
+	elif mode == "defeat":
+		# Kneeling bowed defeat pose
+		d.rectangle([13, 34 + by, 22, 40 + by], fill=body_dark, outline=outline)
+		d.rectangle([21, 35 + by, 30, 40 + by], fill=body_mid, outline=outline)
+		d.rectangle([12, 38 + by, 30, 40 + by], fill=trim_col)
+		d.line([(11, 41 + by), (32, 41 + by)], fill=gold, width=1)
+	elif mode == "slash":
+		# Dynamic ninja forward lunge stance
+		d.polygon([(14, 34), (19, 34), (15, 45), (10, 45)], fill=body_dark, outline=outline)
+		d.polygon([(24, 34), (30, 34), (32, 45), (26, 45)], fill=body_mid, outline=outline)
+		d.rectangle([8, 45, 16, 50], fill=(16, 14, 24, 255), outline=outline)
+		d.rectangle([25, 45, 33, 50], fill=trim_col, outline=outline)
+	elif mode == "throw":
+		# Grounded planted brace stance matching player throw
+		d.rectangle([13, 34, 19, 45], fill=body_dark, outline=outline)
+		d.rectangle([24, 34, 30, 45], fill=body_mid, outline=outline)
+		d.rectangle([11, 45, 19, 50], fill=(16, 14, 24, 255), outline=outline)
+		d.rectangle([23, 45, 31, 50], fill=trim_col, outline=outline)
+	elif mode == "windup":
+		# Low coiled crouch stance
+		d.polygon([(13, 34 + by), (19, 34 + by), (17, 45), (11, 45)], fill=body_dark, outline=outline)
+		d.polygon([(23, 34 + by), (29, 34 + by), (30, 45), (24, 45)], fill=body_mid, outline=outline)
+		d.rectangle([10, 45, 18, 50], fill=(16, 14, 24, 255), outline=outline)
+		d.rectangle([23, 45, 31, 50], fill=trim_col, outline=outline)
+	else:
+		# Idle / hurt / enraged poised shinobi stance matching player idle
+		d.rectangle([15, 34, 20, 45], fill=body_dark, outline=outline)
+		d.rectangle([22, 34, 27, 45], fill=body_mid, outline=outline)
+		d.rectangle([13, 45, 20, 50], fill=(16, 14, 24, 255), outline=outline)
+		d.rectangle([22, 45, 29, 50], fill=(16, 14, 24, 255), outline=outline)
+		d.point((15, 47), fill=trim_col)
+		d.point((16, 47), fill=trim_hi)
+		d.point((24, 47), fill=trim_col)
+		d.point((25, 47), fill=trim_hi)
+
 	return img
 
 
@@ -1788,6 +1882,40 @@ def create_stage10_boss_assets() -> None:
 	dh.ellipse([1, 1, 26, 26], fill=(42, 230, 255, 78), outline=(140, 250, 255, 220), width=2)
 	dh.ellipse([6, 6, 21, 21], fill=(255, 240, 165, 110))
 	halo.save(SPRITES_DIR / "nn_shuriken_pickup_glow.png")
+
+	# Arena low shrine protective barrier (42x48) — flat moonlit stone cap, crimson lattice
+	bar = Image.new("RGBA", (42, 48), (0, 0, 0, 0))
+	db = ImageDraw.Draw(bar)
+	db.rectangle([1, 8, 40, 47], fill=(44, 34, 48, 255), outline=(12, 10, 18, 255))
+	db.rectangle([4, 12, 37, 44], fill=(68, 28, 42, 255), outline=(28, 16, 26, 255))
+	# Vertical lacquer slats & gold emblem
+	for lx in (10, 18, 26, 34):
+		db.line([(lx, 12), (lx, 44)], fill=(122, 32, 52, 255), width=2)
+	db.rectangle([0, 0, 41, 8], fill=(64, 74, 102, 255), outline=(14, 16, 26, 255))
+	db.line([(1, 1), (40, 1)], fill=(176, 218, 246, 255), width=2)  # crisp landing rim
+	db.line([(2, 7), (39, 7)], fill=crimson, width=1)
+	db.polygon([(21, 20), (27, 28), (21, 36), (15, 28)], fill=crimson, outline=gold)
+	db.rectangle([0, 43, 41, 47], fill=(26, 26, 38, 255), outline=(10, 10, 18, 255))
+	bar.save(SPRITES_DIR / "nn_arena_shrine_barrier.png")
+
+	# Arena mid tall shrine pillar (28x82) — flat jumpable cap, vermilion bands & carved stone
+	pil = Image.new("RGBA", (28, 82), (0, 0, 0, 0))
+	dp = ImageDraw.Draw(pil)
+	dp.rectangle([3, 10, 24, 81], fill=(50, 32, 46, 255), outline=(12, 10, 18, 255))
+	dp.line([(6, 12), (6, 78)], fill=(86, 56, 74, 255), width=2)
+	# Vermilion shrine bands & lantern diamond
+	dp.rectangle([3, 18, 24, 24], fill=crimson, outline=(18, 10, 18, 255))
+	dp.rectangle([3, 56, 24, 62], fill=crimson, outline=(18, 10, 18, 255))
+	dp.line([(4, 21), (23, 21)], fill=gold, width=1)
+	dp.line([(4, 59), (23, 59)], fill=gold, width=1)
+	dp.polygon([(14, 30), (20, 40), (14, 50), (8, 40)], fill=(184, 30, 62, 255), outline=gold)
+	dp.ellipse([11, 37, 17, 43], fill=(255, 218, 120, 255))
+	# Flat readable landing cap
+	dp.rectangle([0, 0, 27, 10], fill=(64, 74, 102, 255), outline=(14, 16, 26, 255))
+	dp.line([(1, 1), (26, 1)], fill=(176, 218, 246, 255), width=2)
+	dp.line([(1, 9), (26, 9)], fill=crimson, width=1)
+	dp.rectangle([0, 74, 27, 81], fill=(26, 26, 38, 255), outline=(10, 10, 18, 255))
+	pil.save(SPRITES_DIR / "nn_arena_shrine_pillar.png")
 
 
 if __name__ == "__main__":

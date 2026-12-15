@@ -63,10 +63,11 @@ func _spawn_recovery_pickup() -> void:
 	if not pk:
 		return
 	var bounce_dir := -1.0 if direction.x >= 0.0 else 1.0
-	var sx := clampf(global_position.x + bounce_dir * 22.0, arena_left_x, arena_right_x)
+	var raw_sx := clampf(global_position.x + bounce_dir * 26.0, arena_left_x + 26.0, arena_right_x - 26.0)
+	var sx := NinjaShurikenPickup.resolve_safe_arena_x(get_tree(), raw_sx, -9999.0, arena_left_x, arena_right_x, 0.0, 22.0)
 	var sy := minf(global_position.y, arena_floor_y - 20.0)
 	parent_node.call_deferred("add_child", pk)
-	pk.call_deferred("setup", Vector2(sx, sy), Vector2(bounce_dir * 95.0, -170.0), arena_floor_y, arena_left_x, arena_right_x)
+	pk.call_deferred("setup", Vector2(sx, sy), Vector2(bounce_dir * 65.0, -165.0), arena_floor_y, arena_left_x, arena_right_x)
 
 
 func _resolve_enemy_and_part(node: Node) -> Array:

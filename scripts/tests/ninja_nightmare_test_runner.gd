@@ -3637,16 +3637,92 @@ func test_stage10_dragon_boss_health_ammo_and_phases() -> void:
 	assert_eq(p.shuriken_ammo, 1, "Collecting missed Shuriken restores strictly 1 Shuriken")
 	assert_true(not p.restore_shuriken(1), "restore_shuriken strictly enforces cap of 1")
 
-	# 2. Teleport safety + projectile/arrow/flying checks across all 4 HP phases
+	# 2. 1.5x sprite scale, shrine barriers, all 5 powers at opening, teleport safety & per-hit escalation
+	var p_tex_sz := p.sprite.texture.get_size() if (p.sprite and p.sprite.texture) else Vector2.ZERO
+	var b_tex_sz := boss.sprite.texture.get_size() if (boss.sprite and boss.sprite.texture) else Vector2.ZERO
+	assert_eq(b_tex_sz, p_tex_sz * 1.5, "Dragon Ninja sprite (42x51) is exact 1.5x scale of playable ninja (28x34)")
+
+	var barriers := get_tree().get_nodes_in_group("nn_arena_barriers")
+	assert_eq(barriers.size(), 4, "Stage 10 arena has 4 strategic shrine barriers/pillars")
+	for br in barriers:
+		assert_true(br is StaticBody2D and (br as StaticBody2D).collision_layer == 2,
+			"Arena barrier %s is solid terrain on collision_layer 2" % br.name)
+
+	assert_eq(boss.get_available_abilities().size(), 5, "All 5 boss abilities are active from opening (10 HP)")
+
+	# Per-hit monotonic escalation across every HP 10 -> 1
+	var prev_rec := 999.0
+	var prev_wind := 999.0
+	var prev_dash := -1.0
+	var prev_pspd := -1.0
+	var all_mono := true
+	for hp_check in range(10, 0, -1):
+		boss.current_health = hp_check
+		var r := boss.get_phase_recover_time()
+		var w := boss.get_phase_windup_time()
+		var ds := boss.get_dash_speed()
+		var ps := boss.get_projectile_speed()
+		if not (r < prev_rec and w < prev_wind and ds > prev_dash and ps > prev_pspd):
+			all_mono = false
+		prev_rec = r
+		prev_wind = w
+		prev_dash = ds
+		prev_pspd = ps
+	boss.current_health = 10
+	assert_true(all_mono, "Boss recover, windup, dash & projectile speed escalate strictly on EVERY hit (10->1)")
+
+	# Teleport stays >= 155px from player AND strictly clear of every barrier
 	boss._complete_teleport(p)
-	assert_true(absf(boss.global_position.x - p.global_position.x) >= 165.0,
-		"Dragon Ninja teleportation never spawns inside player collision area")
-	boss.current_phase = 2
-	boss._fire_boss_shuriken(p)
-	boss._fire_boss_arrow(p)
-	assert_true(get_tree().get_nodes_in_group("nn_enemy_projectiles").size() >= 2,
-		"Phase 2 boss fires both Shuriken volley and curved arrow projectiles")
+	var bar_ivs := NinjaShurikenPickup.get_barrier_intervals(get_tree(), 12.0)
+	assert_true(absf(boss.global_position.x - p.global_position.x) >= 155.0 and not NinjaShurikenPickup.is_x_inside_barrier(boss.global_position.x, bar_ivs),
+		"Dragon Ninja teleportation never spawns on player or inside a barrier")
+
+	# Verify TRIPLE_SPREAD (3 stars) and TRIPLE_STACKED (3 distinct vertical lanes) + curved arrow
+	boss.current_health = 6
+	boss.global_position = Vector2(480.0, boss._ground_y())
+	boss._setup_throw_volley(4)
+	boss._emit_volley_step(p)
+	assert_eq(get_tree().get_nodes_in_group("nn_enemy_projectiles").size(), 3, "TRIPLE_SPREAD emits 3 spread-angle Shurikens")
 	lvl._clear_active_projectiles()
+
+	var stacked_ys: Array[float] = []
+	var stack_cb := func(pr: Area2D) -> void:
+		if is_instance_valid(pr):
+			stacked_ys.append(snappedf(pr.global_position.y, 1.0))
+	boss.shuriken_thrown.connect(stack_cb)
+	boss.current_health = 4
+	boss._setup_throw_volley(6)
+	for _s in range(3):
+		boss._emit_volley_step(p)
+	boss.shuriken_thrown.disconnect(stack_cb)
+	assert_true(stacked_ys.size() == 3 and stacked_ys.has(396.0) and stacked_ys.has(326.0) and stacked_ys.has(272.0),
+		"TRIPLE_STACKED emits 3 distinct vertical lanes (396/326/272)")
+	lvl._clear_active_projectiles()
+
+	boss._fire_boss_arrow(p)
+	assert_true(get_tree().get_nodes_in_group("nn_enemy_arrows").size() >= 1,
+		"Dragon Ninja fires curved arrow projectiles")
+	lvl._clear_active_projectiles()
+
+	# Close-range hit drop must land >= 190px from player AND strictly outside all barriers
+	boss.current_health = 10
+	boss._hurt_invuln_timer = 0.0
+	p.global_position = Vector2(164.0, 395.0)
+	p.shuriken_ammo = 0
+	boss.global_position = Vector2(215.0, boss._ground_y())
+	boss.take_hit(1)
+	await _settle_frames(58)
+	var drop_nodes := get_tree().get_nodes_in_group("nn_shuriken_pickups")
+	assert_eq(drop_nodes.size(), 1, "Close-range hit drops strictly 1 pickup")
+	var drop_x: float = (drop_nodes[0] as Node2D).global_position.x
+	assert_true(absf(drop_x - p.global_position.x) >= 190.0 and not NinjaShurikenPickup.is_x_inside_barrier(drop_x, bar_ivs),
+		"Hit Shuriken drop settles >= 190px away from player (dist=%.1f) and clear of barriers" % absf(drop_x - p.global_position.x))
+	lvl._clear_active_pickups()
+	boss.current_health = 10
+	boss.current_phase = 1
+	boss._last_phase_seen = 1
+	boss.boss_health_changed.emit(10, 10)
+	await _settle_frames(2)
 
 	# 3. Exactly 10 hits -> strictly 1 HP per hit (even if caller passes damage=5), 1 drop per surviving hit, 4 phases, defeat exactly once!
 	var drops: Array[int] = [0]

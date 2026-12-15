@@ -9,12 +9,15 @@ extends NinjaNightmareLevelBase
 ## - World 2 Bamboo Shrine clear celebration upon boss defeat (no World 3 stage started)
 
 const PICKUP_SCENE: PackedScene = preload("res://scenes/ninja_nightmare/nn_shuriken_pickup.tscn")
+const MIN_DROP_DIST_FROM_PLAYER: float = 210.0
+const PICKUP_BARRIER_PAD: float = 22.0
 
 @export var arena_floor_y: float = 412.0
 @export var arena_left_x: float = 42.0
 @export var arena_right_x: float = 918.0
 
 var boss: NinjaBossDragonNinja = null
+var last_drop_target_x: float = 0.0
 var _softlock_grace_timer: float = 0.0
 var _boss_victory_triggered: bool = false
 
@@ -66,12 +69,18 @@ func _physics_process(delta: float) -> void:
 		return
 
 	# Mathematical anti-softlock safeguard: if ammo==0, zero player shurikens in flight,
-	# and zero pickups exist in arena for >0.45s, drop 1 recovery Shuriken safely on floor.
+	# and zero pickups exist in arena for >0.45s, drop 1 recovery Shuriken safely on open ground away from player.
 	if player.shuriken_ammo <= 0 and get_active_shuriken_projectiles_count() == 0 and get_active_pickup_count() == 0:
 		_softlock_grace_timer += delta
 		if _softlock_grace_timer >= 0.45:
 			_softlock_grace_timer = 0.0
-			_spawn_shuriken_pickup(Vector2(clampf(player.global_position.x + 120.0, arena_left_x + 40.0, arena_right_x - 40.0), arena_floor_y - 36.0), Vector2(0.0, -90.0))
+			var desired_x := boss.global_position.x if (boss and is_instance_valid(boss)) else (player.global_position.x + 220.0)
+			var safe_x := NinjaShurikenPickup.resolve_safe_arena_x(
+				get_tree(), desired_x, player.global_position.x,
+				arena_left_x, arena_right_x, MIN_DROP_DIST_FROM_PLAYER, PICKUP_BARRIER_PAD
+			)
+			last_drop_target_x = safe_x
+			_spawn_shuriken_pickup(Vector2(safe_x, arena_floor_y - 38.0), Vector2(0.0, -90.0))
 	else:
 		_softlock_grace_timer = 0.0
 
@@ -125,7 +134,37 @@ func _on_boss_hit_drop_requested(origin: Vector2, prefer_dir: float) -> void:
 	# Strictly 1 pickup per surviving hit — never drop duplicate pickups if one is already active
 	if get_active_pickup_count() > 0:
 		return
-	_spawn_shuriken_pickup(origin, Vector2(prefer_dir * 135.0, -255.0))
+	var px := player.global_position.x if (player and is_instance_valid(player)) else 164.0
+	# Drop near boss impact location, enforced >= MIN_DROP_DIST_FROM_PLAYER away from player & clear of barriers.
+	var bias_x := origin.x + prefer_dir * 34.0
+	var target_x := NinjaShurikenPickup.resolve_safe_arena_x(
+		get_tree(), bias_x, px, arena_left_x, arena_right_x, MIN_DROP_DIST_FROM_PLAYER, PICKUP_BARRIER_PAD
+	)
+	last_drop_target_x = target_x
+	var spawn_x := clampf(origin.x, arena_left_x + 26.0, arena_right_x - 26.0)
+	var spawn_y := minf(origin.y, arena_floor_y - 44.0)
+	# Analytically compute launch velocity under pickup fall_gravity=920 so the drop lands cleanly at target_x.
+	var vy := -240.0
+	var grav := 920.0
+	var dy := maxf(4.0, (arena_floor_y - 16.0) - spawn_y)
+	var disc := vy * vy + 2.0 * grav * dy
+	var t_flight := maxf(0.28, (-vy + sqrt(maxf(0.0, disc))) / grav)
+	var vx := clampf((target_x - spawn_x) / t_flight, -360.0, 360.0)
+	# Avoid tall pillars deflecting the pickup back toward the player; drop cleanly on the target open lane.
+	var intervals := NinjaShurikenPickup.get_barrier_intervals(get_tree(), 14.0)
+	var span_lo := minf(spawn_x, target_x)
+	var span_hi := maxf(spawn_x, target_x)
+	var blocked_by_pillar := NinjaShurikenPickup.is_x_inside_barrier(spawn_x, intervals)
+	if not blocked_by_pillar:
+		for iv in intervals:
+			if iv.z < arena_floor_y - 52.0 and iv.y > span_lo and iv.x < span_hi:
+				blocked_by_pillar = true
+				break
+	if blocked_by_pillar:
+		spawn_x = target_x
+		vx = 0.0
+		vy = -210.0
+	_spawn_shuriken_pickup(Vector2(spawn_x, spawn_y), Vector2(vx, vy))
 
 
 func _on_boss_defeated() -> void:

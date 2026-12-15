@@ -1,4 +1,4 @@
-[gd_scene load_steps=20 format=3 uid="uid://nnlevel010"]
+[gd_scene load_steps=24 format=3 uid="uid://nnlevel010"]
 
 [ext_resource type="Script" path="res://scripts/ninja_nightmare/nn_level_10_boss.gd" id="1_lvl"]
 [ext_resource type="PackedScene" path="res://scenes/ninja_nightmare/nn_player.tscn" id="2_player"]
@@ -18,12 +18,20 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/nn_lantern_hanging_large.png" id="16_lantern_gold"]
 [ext_resource type="Texture2D" path="res://assets/sprites/nn_crimson_banner.png" id="17_banner"]
 [ext_resource type="Texture2D" path="res://assets/sprites/nn_arena_dragon_statue.png" id="18_dragon_statue"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nn_arena_shrine_barrier.png" id="19_shrine_barrier"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nn_arena_shrine_pillar.png" id="20_shrine_pillar"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_floor"]
 size = Vector2(960, 28)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_wall"]
 size = Vector2(32, 620)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_barrier_low"]
+size = Vector2(42, 48)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_pillar_tall"]
+size = Vector2(28, 82)
 
 [node name="NinjaNightmareLevel10" type="Node2D"]
 script = ExtResource("1_lvl")
@@ -144,11 +152,11 @@ flip_h = true
 texture = ExtResource("18_dragon_statue")
 
 [node name="Toro_L" type="Sprite2D" parent="ArenaBackdrop"]
-position = Vector2(284, 390)
+position = Vector2(346, 390)
 texture = ExtResource("13_toro")
 
 [node name="Toro_R" type="Sprite2D" parent="ArenaBackdrop"]
-position = Vector2(676, 390)
+position = Vector2(614, 390)
 texture = ExtResource("13_toro")
 
 [node name="LanternRed_1" type="Sprite2D" parent="ArenaBackdrop"]
@@ -228,6 +236,52 @@ collision_mask = 0
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/RightBoundaryWall"]
 shape = SubResource("RectangleShape2D_wall")
 
+[node name="Barriers" type="Node2D" parent="Terrain"]
+
+[node name="ShrineBarrier_LeftLow" type="StaticBody2D" parent="Terrain/Barriers" groups=["nn_arena_barriers"]]
+position = Vector2(278, 388)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Sprite2D" type="Sprite2D" parent="Terrain/Barriers/ShrineBarrier_LeftLow"]
+texture = ExtResource("19_shrine_barrier")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Barriers/ShrineBarrier_LeftLow"]
+shape = SubResource("RectangleShape2D_barrier_low")
+
+[node name="ShrinePillar_MidLeft" type="StaticBody2D" parent="Terrain/Barriers" groups=["nn_arena_barriers"]]
+position = Vector2(408, 371)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Sprite2D" type="Sprite2D" parent="Terrain/Barriers/ShrinePillar_MidLeft"]
+texture = ExtResource("20_shrine_pillar")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Barriers/ShrinePillar_MidLeft"]
+shape = SubResource("RectangleShape2D_pillar_tall")
+
+[node name="ShrinePillar_MidRight" type="StaticBody2D" parent="Terrain/Barriers" groups=["nn_arena_barriers"]]
+position = Vector2(552, 371)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Sprite2D" type="Sprite2D" parent="Terrain/Barriers/ShrinePillar_MidRight"]
+texture = ExtResource("20_shrine_pillar")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Barriers/ShrinePillar_MidRight"]
+shape = SubResource("RectangleShape2D_pillar_tall")
+
+[node name="ShrineBarrier_RightLow" type="StaticBody2D" parent="Terrain/Barriers" groups=["nn_arena_barriers"]]
+position = Vector2(682, 388)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Sprite2D" type="Sprite2D" parent="Terrain/Barriers/ShrineBarrier_RightLow"]
+texture = ExtResource("19_shrine_barrier")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Barriers/ShrineBarrier_RightLow"]
+shape = SubResource("RectangleShape2D_barrier_low")
+
 [node name="Hazards" type="Node2D" parent="."]
 
 [node name="SpawnPoint" type="Marker2D" parent="."]
@@ -242,7 +296,7 @@ monitorable = false
 [node name="Enemies" type="Node2D" parent="."]
 
 [node name="BossDragonNinja" parent="Enemies" instance=ExtResource("5_boss")]
-position = Vector2(748, 386)
+position = Vector2(762, 387)
 
 [node name="Player" parent="." instance=ExtResource("2_player")]
 position = Vector2(164, 395)
