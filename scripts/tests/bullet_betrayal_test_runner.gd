@@ -1430,6 +1430,7 @@ func test_level_2_final_jump_over_bar_and_landing() -> void:
 	add_child(level)
 	
 	var player: BulletBetrayalPlayer = level.player
+	var enemy9: BulletBetrayalEnemySoldier = level.get_node_or_null("Enemies/Enemy9_BunkerCommander")
 	var enemy10: BulletBetrayalEnemySoldier = level.get_node_or_null("Enemies/Enemy10_WatchtowerSniper")
 	var plat4: StaticBody2D = level.get_node_or_null("Platforms/Platform4_Watchtower")
 	var ladder: Area2D = level.get_node_or_null("Ladder_Watchtower")
@@ -1477,6 +1478,8 @@ func test_level_2_final_jump_over_bar_and_landing() -> void:
 	
 	# 6. Physics Simulation: Running jump from ground clears complete collision area of the bar
 	enemy10.can_shoot = false # Isolate platforming kinematics
+	if enemy9:
+		enemy9.can_shoot = false # Isolate platforming kinematics from rear bunker gunfire
 	player.global_position = Vector2(2360, 394)
 	player.velocity = Vector2.ZERO
 	player.reset_touch_inputs()
