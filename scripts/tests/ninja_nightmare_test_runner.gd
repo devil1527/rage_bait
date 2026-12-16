@@ -3684,6 +3684,76 @@ func test_stage10_dragon_boss_health_ammo_and_phases() -> void:
 
 	assert_eq(boss.get_available_abilities().size(), 5, "All 5 boss abilities are active from opening (10 HP)")
 
+	# Platform-aware boss physics, station graph, jumping, dropping & autonomous pursuit
+	assert_true(boss.motion_mode == CharacterBody2D.MOTION_MODE_GROUNDED and boss.collision_mask == 2,
+		"Dragon Ninja uses real grounded platform physics (collision_mask=2)")
+	assert_eq(boss.stations.size(), 6, "Boss navigation graph includes Ground + all 5 elevated platforms")
+
+	boss.set_physics_process(true)
+	boss.global_position = Vector2(762.0, boss._ground_y())
+	boss.current_station_id = "Ground"
+	boss.visited_stations = ["Ground"]
+	p.global_position = Vector2(480.0, 166.0)
+	boss.start_jump_to_station("LowRight", p)
+	for _f in range(70):
+		await get_tree().physics_frame
+		if boss.current_station_id == "LowRight":
+			break
+	assert_true(boss.current_station_id == "LowRight" and absf(boss.global_position.y - 309.0) <= 6.0,
+		"Boss jumps parabolically from Ground onto LowRight (y=%.1f)" % boss.global_position.y)
+
+	boss.start_jump_to_station("MidRight", p)
+	for _f in range(70):
+		await get_tree().physics_frame
+		if boss.current_station_id == "MidRight":
+			break
+	assert_true(boss.current_station_id == "MidRight" and absf(boss.global_position.y - 233.0) <= 6.0,
+		"Boss climbs from LowRight onto MidRight (y=%.1f)" % boss.global_position.y)
+
+	boss.start_jump_to_station("HighCenter", p)
+	for _f in range(70):
+		await get_tree().physics_frame
+		if boss.current_station_id == "HighCenter":
+			break
+	assert_true(boss.current_station_id == "HighCenter" and absf(boss.global_position.y - 159.0) <= 6.0,
+		"Boss climbs from MidRight onto HighCenter crown platform (y=%.1f)" % boss.global_position.y)
+
+	boss.start_jump_to_station("MidLeft", p)
+	for _f in range(70):
+		await get_tree().physics_frame
+		if boss.current_station_id == "MidLeft":
+			break
+	assert_true(boss.current_station_id == "MidLeft" and absf(boss.global_position.y - 233.0) <= 6.0,
+		"Boss drops cleanly from HighCenter onto MidLeft (y=%.1f)" % boss.global_position.y)
+
+	boss.start_jump_to_station("Ground", p)
+	for _f in range(70):
+		await get_tree().physics_frame
+		if boss.current_station_id == "Ground":
+			break
+	assert_true(boss.current_station_id == "Ground" and absf(boss.global_position.y - boss._ground_y()) <= 4.0,
+		"Boss drops cleanly from MidLeft to Ground without falling through (y=%.1f)" % boss.global_position.y)
+
+	# Autonomous AI pursuit without manual jump commands or teleport reliance
+	boss.visited_stations = [boss.current_station_id]
+	boss._attacks_on_station = 0
+	boss._enter_recover_state(0.12)
+	p.global_position = Vector2(768.0, 316.0)
+	for _f in range(260):
+		await get_tree().physics_frame
+		if boss.visited_stations.size() >= 2:
+			break
+	assert_true(boss.visited_stations.size() >= 2,
+		"Autonomous boss AI pursues player onto elevated platforms (visited=%s)" % str(boss.visited_stations))
+	lvl._clear_active_projectiles()
+	boss.set_physics_process(false)
+	boss.current_health = 10
+	boss.current_station_id = "Ground"
+	boss.global_position = Vector2(762.0, boss._ground_y())
+	boss.velocity = Vector2.ZERO
+	boss.collision_mask = 2
+	p.global_position = Vector2(164.0, 395.0)
+
 	# Per-hit monotonic escalation across every HP 10 -> 1
 	var prev_rec := 999.0
 	var prev_wind := 999.0

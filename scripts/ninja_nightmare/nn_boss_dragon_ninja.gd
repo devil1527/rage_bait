@@ -3,24 +3,26 @@ extends NinjaEnemyBase
 
 ## World 2 Final Boss — DRAGON NINJA (Stage 10: Dragon's Wrath).
 ## Corrupted 1.5x dark-dragon mirror of the playable ninja (42x51 sprites).
+## Uses real CharacterBody2D platform physics (collision_mask=2, motion_mode=GROUNDED)
+## to run, jump parabolically onto elevated one-way shrine platforms, drop cleanly down
+## through them, actively pursue the player across all 6 arena stations, and maintain
+## intelligent fighting distance without camping or blindly colliding into the player.
 ## Strictly 10 HP; damaged ONLY by player Shurikens (1 HP per hit, ignores contact/jumps).
-## ALL 5 abilities are active from the very start of the fight (10 HP):
-##   1. Teleportation (barrier-safe open lanes, anti-camp pressure)
-##   2. Shuriken volleys (single -> double -> triple spread -> triple stacked vertical -> combos)
-##   3. Curved arrows (arcing over shrine barriers)
-##   4. Flying aerial attacks (horizontal drift above pillars, reachable by double jump)
-##   5. Fast close-range slash dashes
-## Every single successful hit (hits_taken 0..9) strictly escalates attack intensity, speed,
-## projectile patterns, and recovery/windup cadence while preserving fair windups and dodge gaps.
+## ALL 5 abilities are active from the start (10 HP) and escalate after EVERY hit (0..9).
 
 signal boss_health_changed(current_hp: int, max_hp: int)
 signal boss_phase_changed(new_phase: int)
 signal boss_difficulty_escalated(hits_taken: int, pattern_name: String)
 signal boss_hit_drop_requested(origin: Vector2, prefer_dir: float)
 signal boss_defeated
+signal boss_platform_changed(from_station: String, to_station: String)
 
 const ENEMY_ARROW_SCENE: PackedScene = preload("res://scenes/ninja_nightmare/nn_enemy_arrow.tscn")
 const OPEN_LANE_CENTERS: Array[float] = [118.0, 198.0, 340.0, 480.0, 620.0, 762.0, 842.0]
+const PLATFORM_GRAVITY: float = 1120.0
+const MIN_FIGHT_DIST: float = 148.0
+const IDEAL_FIGHT_DIST: float = 240.0
+const MAX_FIGHT_DIST: float = 340.0
 
 enum BossState {
 	INTRO = 0,
@@ -35,17 +37,28 @@ enum BossState {
 	FLY_DESCEND = 9,
 	HURT = 10,
 	DEFEATED = 11,
+	PLATFORM_MOVE = 12,
+	PLATFORM_JUMP = 13,
+	PLATFORM_DROP = 14,
 }
 
 @export var arena_floor_y: float = 412.0
 @export var arena_left_x: float = 66.0
 @export var arena_right_x: float = 894.0
-@export var boss_half_height: float = 25.0
+@export var boss_half_height: float = 24.0
 @export var fly_height_above_floor: float = 147.0
 
 var current_state: BossState = BossState.INTRO
 var current_phase: int = 1
 var last_pattern_used: String = "SINGLE"
+
+# Platform-aware navigation graph (synced dynamically with nn_jumpable_platforms in _ready)
+var stations: Dictionary = {}
+var current_station_id: String = "Ground"
+var target_station_id: String = ""
+var last_station_id: String = ""
+var visited_stations: Array[String] = []
+
 var _state_timer: float = 0.72
 var _pending_action: BossState = BossState.THROW_VOLLEY
 var _queued_followup: int = -1
@@ -57,6 +70,7 @@ var _active_volley_mode: String = "SINGLE"
 var _fly_shots_left: int = 0
 var _fly_timer: float = 0.0
 var _fly_drift_dir: float = -1.0
+var _fly_target_y: float = 240.0
 var _hurt_invuln_timer: float = 0.0
 var _dash_dir: int = -1
 var _anim_timer: float = 0.0
@@ -65,6 +79,16 @@ var _last_phase_seen: int = 1
 var _last_player_x: float = 164.0
 var _camp_timer: float = 0.0
 var _combo_toggle: int = 0
+var _attacks_on_station: int = 0
+var _nav_target_x: float = 762.0
+var _jump_elapsed: float = 0.0
+var _jump_flight_time: float = 0.55
+var _jump_vx: float = 0.0
+var _jump_target_pos: Vector2 = Vector2.ZERO
+var _jump_target_surface_y: float = 412.0
+var _drop_origin_surface_y: float = 412.0
+var _drop_elapsed: float = 0.0
+var _nav_after_recover: bool = true
 
 var _tex_idle: Texture2D
 var _tex_windup: Texture2D
@@ -80,21 +104,29 @@ var _tex_defeat: Texture2D
 
 func _ready() -> void:
 	max_health = 10
-	gravity = 0.0
+	gravity = PLATFORM_GRAVITY
 	jump_enabled = false
 	throw_enabled = false
 	allow_airborne_throw = false
-	collision_mask = 0
-	floor_snap_length = 0.0
+	collision_mask = 2
+	motion_mode = CharacterBody2D.MOTION_MODE_GROUNDED
+	floor_snap_length = 8.0
 	facing_direction = -1
 	super._ready()
+	_base_body_mask = 2
 	current_health = 10
 	current_phase = 1
 	_last_phase_seen = 1
 	_defeat_emitted = false
 	_queued_followup = -1
 	_camp_timer = 0.0
+	_attacks_on_station = 0
 	last_pattern_used = "SINGLE"
+
+	_build_platform_stations()
+	current_station_id = _detect_station_for_point(global_position)
+	last_station_id = ""
+	visited_stations = [current_station_id]
 
 	_tex_idle = load("res://assets/sprites/nn_boss_dragon_idle.png")
 	_tex_windup = load("res://assets/sprites/nn_boss_dragon_windup.png")
@@ -107,6 +139,138 @@ func _ready() -> void:
 
 	_enter_intro_state()
 	call_deferred("_emit_boss_health")
+
+
+func _build_platform_stations() -> void:
+	## Mirrors Stage 10's verified ground + 5 one-way elevated platforms and syncs bounds dynamically.
+	stations = {
+		"Ground": {
+			"surface_y": arena_floor_y,
+			"center_y": arena_floor_y - boss_half_height,
+			"min_x": arena_left_x + 4.0,
+			"max_x": arena_right_x - 4.0,
+			"center_x": 480.0,
+			"connections": ["LowLeft", "LowRight"],
+		},
+		"LowLeft": {
+			"surface_y": 333.0,
+			"center_y": 333.0 - boss_half_height,
+			"min_x": 126.0,
+			"max_x": 258.0,
+			"center_x": 192.0,
+			"connections": ["Ground", "MidLeft"],
+		},
+		"LowRight": {
+			"surface_y": 333.0,
+			"center_y": 333.0 - boss_half_height,
+			"min_x": 702.0,
+			"max_x": 834.0,
+			"center_x": 768.0,
+			"connections": ["Ground", "MidRight"],
+		},
+		"MidLeft": {
+			"surface_y": 257.0,
+			"center_y": 257.0 - boss_half_height,
+			"min_x": 304.0,
+			"max_x": 424.0,
+			"center_x": 364.0,
+			"connections": ["LowLeft", "HighCenter", "MidRight", "Ground"],
+		},
+		"MidRight": {
+			"surface_y": 257.0,
+			"center_y": 257.0 - boss_half_height,
+			"min_x": 536.0,
+			"max_x": 656.0,
+			"center_x": 596.0,
+			"connections": ["LowRight", "HighCenter", "MidLeft", "Ground"],
+		},
+		"HighCenter": {
+			"surface_y": 183.0,
+			"center_y": 183.0 - boss_half_height,
+			"min_x": 410.0,
+			"max_x": 550.0,
+			"center_x": 480.0,
+			"connections": ["MidLeft", "MidRight"],
+		},
+	}
+
+	var tree := get_tree()
+	if not tree:
+		return
+	for node in tree.get_nodes_in_group("nn_jumpable_platforms"):
+		if not is_instance_valid(node) or not (node is Node2D):
+			continue
+		var col := node.get_node_or_null("CollisionShape2D") as CollisionShape2D
+		if not col or not (col.shape is RectangleShape2D):
+			continue
+		var sz := (col.shape as RectangleShape2D).size
+		var cx := (node as Node2D).global_position.x + col.position.x
+		var top_y := (node as Node2D).global_position.y + col.position.y - sz.y * 0.5
+		var key := ""
+		if "LowLeft" in node.name: key = "LowLeft"
+		elif "LowRight" in node.name: key = "LowRight"
+		elif "MidLeft" in node.name: key = "MidLeft"
+		elif "MidRight" in node.name: key = "MidRight"
+		elif "HighCenter" in node.name: key = "HighCenter"
+		if key != "" and stations.has(key):
+			stations[key]["surface_y"] = top_y
+			stations[key]["center_y"] = top_y - boss_half_height
+			stations[key]["min_x"] = cx - sz.x * 0.5 + 14.0
+			stations[key]["max_x"] = cx + sz.x * 0.5 - 14.0
+			stations[key]["center_x"] = cx
+
+
+func _detect_station_for_point(pt: Vector2) -> String:
+	## Identifies which arena surface (Ground or elevated platform) a character sits on/near.
+	var best_key := "Ground"
+	var best_score := INF
+	for key in ["HighCenter", "MidLeft", "MidRight", "LowLeft", "LowRight"]:
+		var st: Dictionary = stations[key]
+		var min_x: float = float(st["min_x"]) - 20.0
+		var max_x: float = float(st["max_x"]) + 20.0
+		var surf_y: float = float(st["surface_y"])
+		if pt.x >= min_x and pt.x <= max_x and pt.y <= surf_y + 6.0:
+			var dy := absf((surf_y - 20.0) - pt.y)
+			if dy < 38.0 and dy < best_score:
+				best_score = dy
+				best_key = key
+	return best_key
+
+
+func _record_station(new_id: String) -> void:
+	if new_id == "" or not stations.has(new_id):
+		return
+	if new_id != current_station_id:
+		var prev := current_station_id
+		last_station_id = prev
+		current_station_id = new_id
+		_attacks_on_station = 0
+		if not visited_stations.has(new_id):
+			visited_stations.append(new_id)
+		boss_platform_changed.emit(prev, new_id)
+
+
+func _bfs_next_station(start_id: String, goal_id: String) -> String:
+	if start_id == goal_id or not stations.has(start_id) or not stations.has(goal_id):
+		return start_id
+	var queue: Array[String] = [start_id]
+	var parent_map: Dictionary = {start_id: ""}
+	while not queue.is_empty():
+		var cur: String = queue.pop_front()
+		if cur == goal_id:
+			break
+		var conns: Array = stations[cur]["connections"]
+		for nxt in conns:
+			var nxt_id := str(nxt)
+			if not parent_map.has(nxt_id):
+				parent_map[nxt_id] = cur
+				queue.append(nxt_id)
+	if not parent_map.has(goal_id):
+		return start_id
+	var step := goal_id
+	while str(parent_map[step]) != start_id and str(parent_map[step]) != "":
+		step = str(parent_map[step])
+	return step
 
 
 func _emit_boss_health() -> void:
@@ -173,6 +337,9 @@ func get_state_name() -> String:
 		BossState.FLY_DESCEND: return "FLY_DESCEND"
 		BossState.HURT: return "HURT"
 		BossState.DEFEATED: return "DEFEATED"
+		BossState.PLATFORM_MOVE: return "PLATFORM_MOVE"
+		BossState.PLATFORM_JUMP: return "PLATFORM_JUMP"
+		BossState.PLATFORM_DROP: return "PLATFORM_DROP"
 	return "UNKNOWN"
 
 
@@ -183,6 +350,7 @@ func is_vulnerable_now() -> bool:
 func _set_collisions_active(active: bool) -> void:
 	if active and not is_dead:
 		collision_layer = _base_body_layer
+		collision_mask = 2
 		if collision_shape:
 			collision_shape.set_deferred("disabled", false)
 		if hurtbox:
@@ -194,6 +362,7 @@ func _set_collisions_active(active: bool) -> void:
 			hurtbox_col.set_deferred("disabled", false)
 	else:
 		collision_layer = 0
+		collision_mask = 0
 		if collision_shape:
 			collision_shape.set_deferred("disabled", true)
 		if hurtbox:
@@ -251,12 +420,12 @@ func take_hit(_damage: int = 1) -> void:
 		drop_dir = -1.0
 	boss_hit_drop_requested.emit(global_position + Vector2(drop_dir * 12.0, -8.0), drop_dir)
 
-	# Brief readable hurt stagger; escalate immediately into aggressive recovery
+	# Brief readable hurt stagger; after hurt, actively reposition/navigate platforms
 	velocity = Vector2.ZERO
 	_queued_followup = -1
-	if global_position.y < _ground_y() - 4.0:
-		global_position.y = minf(global_position.y, _ground_y() - 4.0)
+	collision_mask = 2
 	current_state = BossState.HURT
+	_nav_after_recover = true
 	_state_timer = maxf(0.18, 0.26 - float(get_hits_taken()) * 0.008)
 	if alert_icon:
 		alert_icon.visible = false
@@ -306,7 +475,7 @@ func _trigger_defeat() -> void:
 
 
 func _on_alive_respawn_reset() -> void:
-	## Rewarded revive preserves boss HP and per-hit escalation; moves boss safely onto an open lane.
+	## Rewarded revive preserves boss HP and per-hit escalation; moves boss safely onto opposite Ground lane.
 	var player := _get_active_player()
 	var px := player.global_position.x if (player and is_instance_valid(player)) else 164.0
 	var safe_x := 762.0 if px < (arena_left_x + arena_right_x) * 0.5 else 198.0
@@ -315,12 +484,15 @@ func _on_alive_respawn_reset() -> void:
 	_hurt_invuln_timer = 0.0
 	_queued_followup = -1
 	_camp_timer = 0.0
+	_attacks_on_station = 0
+	current_station_id = "Ground"
 	_set_collisions_active(true)
 	if sprite:
 		sprite.visible = true
 		sprite.scale = Vector2.ONE
 		sprite.modulate = Color.WHITE
-	_enter_recover_state(1.15)
+	_nav_after_recover = true
+	_enter_recover_state(1.05)
 
 
 func _on_full_run_reset() -> void:
@@ -337,9 +509,13 @@ func _on_full_run_reset() -> void:
 	_fly_shots_left = 0
 	_camp_timer = 0.0
 	_combo_toggle = 0
+	_attacks_on_station = 0
 	last_pattern_used = "SINGLE"
-	global_position = _spawn_pos
+	global_position = Vector2(_spawn_pos.x, _ground_y())
 	velocity = Vector2.ZERO
+	current_station_id = _detect_station_for_point(global_position)
+	last_station_id = ""
+	visited_stations = [current_station_id]
 	visible = true
 	_set_collisions_active(true)
 	set_physics_process(true)
@@ -350,6 +526,24 @@ func _on_full_run_reset() -> void:
 	_enter_intro_state()
 	boss_health_changed.emit(current_health, max_health)
 	boss_phase_changed.emit(1)
+
+
+func _apply_gravity_and_slide(delta: float, clamp_to_station: bool = true) -> void:
+	if not is_on_floor():
+		velocity.y += PLATFORM_GRAVITY * delta
+	else:
+		velocity.y = maxf(0.0, velocity.y)
+	move_and_slide()
+	if clamp_to_station and stations.has(current_station_id):
+		var st: Dictionary = stations[current_station_id]
+		global_position.x = clampf(global_position.x, float(st["min_x"]), float(st["max_x"]))
+	# Absolute floor safeguard prevents falling out of arena under any circumstance
+	if global_position.y >= _ground_y():
+		global_position.y = _ground_y()
+		velocity.y = 0.0
+		if current_station_id != "Ground" and current_state != BossState.PLATFORM_JUMP:
+			_record_station("Ground")
+	global_position.x = clampf(global_position.x, arena_left_x + 4.0, arena_right_x - 4.0)
 
 
 func _physics_process(delta: float) -> void:
@@ -380,24 +574,38 @@ func _physics_process(delta: float) -> void:
 	match current_state:
 		BossState.INTRO:
 			_face_player(player)
+			velocity.x = 0.0
+			_apply_gravity_and_slide(delta, false)
 			if _state_timer <= 0.0:
-				_schedule_next_attack(player)
+				_begin_platform_navigation(player)
 		BossState.RECOVER:
 			_face_player(player)
-			if global_position.y < _ground_y() - 1.0:
-				global_position.y = move_toward(global_position.y, _ground_y(), 260.0 * delta)
+			velocity.x = move_toward(velocity.x, 0.0, 700.0 * delta)
+			_apply_gravity_and_slide(delta, true)
 			_apply_idle_texture()
 			if _state_timer <= 0.0:
-				_schedule_next_attack(player)
+				if _nav_after_recover:
+					_begin_platform_navigation(player)
+				else:
+					_schedule_next_attack(player)
 		BossState.HURT:
-			if global_position.y < _ground_y() - 1.0:
-				global_position.y = move_toward(global_position.y, _ground_y(), 220.0 * delta)
+			velocity.x = move_toward(velocity.x, 0.0, 620.0 * delta)
+			_apply_gravity_and_slide(delta, true)
 			if _state_timer <= 0.0:
 				if sprite:
 					sprite.modulate = Color.WHITE
-				_enter_recover_state(_get_phase_recover_time() * 0.60)
+				_nav_after_recover = true
+				_enter_recover_state(_get_phase_recover_time() * 0.45)
+		BossState.PLATFORM_MOVE:
+			_process_platform_move(delta, player)
+		BossState.PLATFORM_JUMP:
+			_process_platform_jump(delta, player)
+		BossState.PLATFORM_DROP:
+			_process_platform_drop(delta, player)
 		BossState.WINDUP:
 			_face_player(player)
+			velocity.x = 0.0
+			_apply_gravity_and_slide(delta, true)
 			if sprite:
 				sprite.position.x = sin(_anim_timer * 48.0) * 1.9
 			if _state_timer <= 0.0:
@@ -405,19 +613,18 @@ func _physics_process(delta: float) -> void:
 					sprite.position = Vector2.ZERO
 				_execute_pending_action(player)
 		BossState.SLASH_DASH:
-			global_position.x = clampf(global_position.x + float(_dash_dir) * _get_dash_speed() * delta, arena_left_x + 18.0, arena_right_x - 18.0)
+			velocity.x = float(_dash_dir) * _get_dash_speed()
+			_apply_gravity_and_slide(delta, true)
 			if _state_timer <= 0.0:
-				global_position.x = NinjaShurikenPickup.resolve_safe_arena_x(get_tree(), global_position.x, -9999.0, arena_left_x, arena_right_x, 0.0, 18.0)
+				velocity.x = 0.0
 				_finish_action_or_followup(player)
 		BossState.TELEPORT_OUT:
 			if _state_timer <= 0.0:
 				_complete_teleport(player)
 		BossState.THROW_VOLLEY:
 			_face_player(player)
-			# If a nearby shrine barrier/pillar sits directly ahead, leap smoothly clear of it while throwing.
-			var target_y := _ground_y() - (92.0 if _has_tall_barrier_ahead(player) and _active_volley_mode == "TRIPLE_SPREAD" else 0.0)
-			if absf(global_position.y - target_y) > 1.5:
-				global_position.y = move_toward(global_position.y, target_y, 440.0 * delta)
+			velocity.x = 0.0
+			_apply_gravity_and_slide(delta, true)
 			_volley_timer -= delta
 			if _volley_shots_left > 0 and _volley_timer <= 0.0:
 				_emit_volley_step(player)
@@ -425,14 +632,16 @@ func _physics_process(delta: float) -> void:
 				_finish_action_or_followup(player)
 		BossState.ARROW_SHOT:
 			_face_player(player)
+			velocity.x = 0.0
+			_apply_gravity_and_slide(delta, true)
 			if _state_timer <= 0.0:
 				_fire_boss_arrow(player)
 				_finish_action_or_followup(player)
 		BossState.FLY_ASCEND:
-			var target_y := _ground_y() - fly_height_above_floor
-			global_position.y = move_toward(global_position.y, target_y, 285.0 * delta)
+			collision_mask = 0
+			global_position.y = move_toward(global_position.y, _fly_target_y, 285.0 * delta)
 			_face_player(player)
-			if absf(global_position.y - target_y) <= 2.0:
+			if absf(global_position.y - _fly_target_y) <= 2.0:
 				current_state = BossState.FLY_ATTACK
 				var fly_shots := get_fly_shot_count()
 				_fly_shots_left = fly_shots
@@ -441,7 +650,7 @@ func _physics_process(delta: float) -> void:
 				_state_timer = 0.72 + float(fly_shots) * 0.28
 		BossState.FLY_ATTACK:
 			_face_player(player)
-			var drift_spd := 72.0 + float(h) * 8.0
+			var drift_spd := 78.0 + float(h) * 8.0
 			global_position.x += _fly_drift_dir * drift_spd * delta
 			if global_position.x <= 122.0:
 				global_position.x = 122.0
@@ -449,7 +658,7 @@ func _physics_process(delta: float) -> void:
 			elif global_position.x >= 838.0:
 				global_position.x = 838.0
 				_fly_drift_dir = -1.0
-			global_position.y = (_ground_y() - fly_height_above_floor) + sin(_anim_timer * 6.5) * 6.0
+			global_position.y = _fly_target_y + sin(_anim_timer * 6.5) * 6.0
 			_fly_timer -= delta
 			if _fly_shots_left > 0 and _fly_timer <= 0.0:
 				if h >= 6 and _fly_shots_left % 2 == 0:
@@ -459,18 +668,281 @@ func _physics_process(delta: float) -> void:
 				_fly_shots_left -= 1
 				_fly_timer = maxf(0.32, 0.46 - float(h) * 0.015)
 			if _fly_shots_left <= 0 and _state_timer <= 0.0:
+				var land_id := _pick_landing_station_after_fly(player)
+				target_station_id = land_id
+				_jump_target_pos = Vector2(
+					clampf(global_position.x, float(stations[land_id]["min_x"]), float(stations[land_id]["max_x"])),
+					float(stations[land_id]["center_y"])
+				)
+				_jump_target_surface_y = float(stations[land_id]["surface_y"])
+				collision_mask = 2 if (global_position.y + boss_half_height <= _jump_target_surface_y + 4.0) else 0
 				current_state = BossState.FLY_DESCEND
 		BossState.FLY_DESCEND:
-			global_position.y = move_toward(global_position.y, _ground_y(), 295.0 * delta)
-			global_position.x = move_toward(
-				global_position.x,
-				NinjaShurikenPickup.resolve_safe_arena_x(get_tree(), global_position.x, -9999.0, arena_left_x, arena_right_x, 0.0, 18.0),
-				220.0 * delta
-			)
-			if absf(global_position.y - _ground_y()) <= 2.0:
-				global_position.y = _ground_y()
-				global_position.x = NinjaShurikenPickup.resolve_safe_arena_x(get_tree(), global_position.x, -9999.0, arena_left_x, arena_right_x, 0.0, 18.0)
+			global_position.x = move_toward(global_position.x, _jump_target_pos.x, 220.0 * delta)
+			global_position.y = move_toward(global_position.y, _jump_target_pos.y, 295.0 * delta)
+			if absf(global_position.y - _jump_target_pos.y) <= 3.0:
+				global_position = _jump_target_pos
+				velocity = Vector2.ZERO
+				collision_mask = 2
+				_record_station(target_station_id if target_station_id != "" else "Ground")
 				_finish_action_or_followup(player)
+
+
+func _pick_landing_station_after_fly(player: Node2D) -> String:
+	## Land smoothly on a reachable elevated platform below the boss (or Ground) keeping safe spacing from player.
+	var px := player.global_position.x if (player and is_instance_valid(player)) else 164.0
+	var best_id := "Ground"
+	var best_score := -INF
+	for id in ["MidLeft", "MidRight", "LowLeft", "LowRight", "Ground"]:
+		var st: Dictionary = stations[id]
+		var surf_y: float = float(st["surface_y"])
+		if surf_y < global_position.y + 12.0:
+			continue
+		var cx := clampf(global_position.x, float(st["min_x"]), float(st["max_x"]))
+		var dist_x := absf(cx - global_position.x)
+		var pdist := absf(cx - px)
+		if pdist < 90.0:
+			continue
+		# Favor elevated platforms near boss so fight flows organically across tiers
+		var elev_bonus := 95.0 if id != "Ground" else 0.0
+		var score := elev_bonus - dist_x * 0.5 - absf(pdist - IDEAL_FIGHT_DIST) * 0.2
+		if score > best_score:
+			best_score = score
+			best_id = id
+	return best_id
+
+
+func _get_move_speed() -> float:
+	return 190.0 + float(get_hits_taken()) * 11.0
+
+
+func _compute_spacing_x_on_station(station_id: String, player_x: float) -> float:
+	var st: Dictionary = stations[station_id]
+	var min_x: float = float(st["min_x"])
+	var max_x: float = float(st["max_x"])
+	var side := 1.0 if global_position.x >= player_x else -1.0
+	var desired := player_x + side * IDEAL_FIGHT_DIST
+	if desired < min_x or desired > max_x:
+		var alt := player_x - side * IDEAL_FIGHT_DIST
+		if alt >= min_x and alt <= max_x:
+			desired = alt
+	return clampf(desired, min_x, max_x)
+
+
+func _choose_next_station(player: Node2D) -> String:
+	## Smart pursuit & anti-camping platform selection across the 6-station arena graph.
+	var p_pos := player.global_position if (player and is_instance_valid(player)) else Vector2(164.0, 395.0)
+	var player_station := _detect_station_for_point(p_pos)
+	var cur_st: Dictionary = stations.get(current_station_id, stations["Ground"])
+	var conns: Array = cur_st["connections"]
+
+	# 1. Pursue player actively when they stand on a different platform!
+	if player_station != current_station_id:
+		var step := _bfs_next_station(current_station_id, player_station)
+		if step != current_station_id:
+			return step
+
+	# 2. If on the same station and boss has already fought here (or camping too close), hop to a connected platform!
+	var should_relocate := (_attacks_on_station >= 1) or (_camp_timer >= 1.8)
+	var pdist := absf(global_position.x - p_pos.x)
+	if pdist < MIN_FIGHT_DIST and current_station_id != "Ground":
+		should_relocate = true
+
+	if should_relocate and not conns.is_empty():
+		var best_id := ""
+		var best_score := -INF
+		for c in conns:
+			var cid := str(c)
+			var cst: Dictionary = stations[cid]
+			var cx := float(cst["center_x"])
+			var cy := float(cst["center_y"])
+			var d_player := absf(cx - p_pos.x)
+			var score := -absf(d_player - IDEAL_FIGHT_DIST) * 0.45
+			if cid != last_station_id:
+				score += 55.0
+			# Encourage visiting elevated platforms instead of camping Ground!
+			if current_station_id == "Ground" and cid != "Ground":
+				score += 90.0
+			if cid == "HighCenter" and player_station in ["MidLeft", "MidRight", "HighCenter"]:
+				score += 45.0
+			if absf(cy - p_pos.y) < 110.0:
+				score += 30.0
+			if score > best_score:
+				best_score = score
+				best_id = cid
+		if best_id != "":
+			return best_id
+
+	return current_station_id
+
+
+func _begin_platform_navigation(player: Node2D) -> void:
+	if not player or not is_instance_valid(player):
+		_schedule_next_attack(player)
+		return
+	var next_id := _choose_next_station(player)
+	if next_id != current_station_id and stations.has(next_id):
+		_start_station_transition(next_id, player)
+		return
+
+	# Stay on current station briefly to reposition at intelligent fighting spacing before attacking
+	var target_x := _compute_spacing_x_on_station(current_station_id, player.global_position.x)
+	if absf(target_x - global_position.x) > 28.0:
+		_nav_target_x = target_x
+		current_state = BossState.PLATFORM_MOVE
+		_state_timer = maxf(0.28, 0.62 - float(get_hits_taken()) * 0.03)
+		_apply_idle_texture()
+	else:
+		_schedule_next_attack(player)
+
+
+func _start_station_transition(dest_id: String, player: Node2D) -> void:
+	if not stations.has(dest_id):
+		_schedule_next_attack(player)
+		return
+	var cur_surf: float = float(stations[current_station_id]["surface_y"])
+	var dst_st: Dictionary = stations[dest_id]
+	var dst_surf: float = float(dst_st["surface_y"])
+	var p_x := player.global_position.x if (player and is_instance_valid(player)) else 164.0
+	var land_x := _compute_spacing_x_on_station(dest_id, p_x)
+	# Avoid jumping directly onto player's head if both share the target platform
+	if _detect_station_for_point(player.global_position if (player and is_instance_valid(player)) else Vector2.ZERO) == dest_id:
+		if absf(land_x - p_x) < 110.0:
+			var push_r := float(dst_st["max_x"])
+			var push_l := float(dst_st["min_x"])
+			land_x = push_r if absf(push_r - p_x) >= absf(push_l - p_x) else push_l
+
+	target_station_id = dest_id
+	_jump_target_pos = Vector2(land_x, dst_surf - boss_half_height)
+	_jump_target_surface_y = dst_surf
+
+	# Moving DOWN onto a lower platform or Ground -> clean drop-through solved to land smoothly on target!
+	if dst_surf > cur_surf + 16.0:
+		current_state = BossState.PLATFORM_DROP
+		_drop_origin_surface_y = cur_surf
+		_drop_elapsed = 0.0
+		collision_mask = 0
+		var v0 := 90.0
+		var dy_drop := maxf(16.0, dst_surf - cur_surf)
+		var t_drop := maxf(0.22, (-v0 + sqrt(v0 * v0 + 2.0 * PLATFORM_GRAVITY * dy_drop)) / PLATFORM_GRAVITY)
+		velocity = Vector2(clampf((land_x - global_position.x) / t_drop, -380.0, 380.0), v0)
+		facing_direction = 1 if velocity.x >= 0.0 else -1
+		_update_facing()
+		if sprite and _tex_fly:
+			sprite.texture = _tex_fly
+		return
+
+	# Jumping UP or across horizontally -> exact kinematic parabola with real gravity!
+	var dy := _jump_target_pos.y - global_position.y
+	var apex_above_highest := 42.0
+	var highest_y := minf(global_position.y, _jump_target_pos.y) - apex_above_highest
+	var rise := maxf(24.0, global_position.y - highest_y)
+	var fall := maxf(16.0, _jump_target_pos.y - highest_y)
+	var vy := -sqrt(2.0 * PLATFORM_GRAVITY * rise)
+	var t_up := absf(vy) / PLATFORM_GRAVITY
+	var t_down := sqrt(2.0 * fall / PLATFORM_GRAVITY)
+	var total_t := maxf(0.32, t_up + t_down)
+	var dx := _jump_target_pos.x - global_position.x
+
+	_jump_elapsed = 0.0
+	_jump_flight_time = total_t
+	_jump_vx = clampf(dx / total_t, -420.0, 420.0)
+	velocity = Vector2(_jump_vx, vy)
+	facing_direction = 1 if dx >= 0.0 else -1
+	_update_facing()
+	collision_mask = 2
+	current_state = BossState.PLATFORM_JUMP
+	if sprite and _tex_fly:
+		sprite.texture = _tex_fly
+
+
+func start_jump_to_station(dest_id: String, player: Node2D = null) -> void:
+	## Public helper (used by AI and automated tests) to trigger a physics jump/drop onto any valid station.
+	_start_station_transition(dest_id, player if player else _get_active_player())
+
+
+func _process_platform_move(delta: float, player: Node2D) -> void:
+	var spd := _get_move_speed()
+	var dx := _nav_target_x - global_position.x
+	if absf(dx) > 10.0:
+		velocity.x = signf(dx) * spd
+		facing_direction = 1 if dx >= 0.0 else -1
+		_update_facing()
+	else:
+		velocity.x = 0.0
+		_face_player(player)
+	_apply_gravity_and_slide(delta, true)
+	if sprite:
+		sprite.texture = _tex_enraged if (get_hits_taken() >= 8 and _tex_enraged) else _tex_idle
+	if absf(dx) <= 10.0 or _state_timer <= 0.0:
+		velocity.x = 0.0
+		_schedule_next_attack(player)
+
+
+func _process_platform_jump(delta: float, player: Node2D) -> void:
+	_jump_elapsed += delta
+	velocity.x = _jump_vx
+	velocity.y += PLATFORM_GRAVITY * delta
+
+	# Disable floor collision while rising or still above higher target to pass cleanly through one-way slabs
+	if velocity.y < 0.0 or (global_position.y + boss_half_height) < (_jump_target_surface_y - 10.0):
+		collision_mask = 0
+	else:
+		collision_mask = 2
+
+	move_and_slide()
+	global_position.x = clampf(global_position.x, arena_left_x + 4.0, arena_right_x - 4.0)
+
+	var landed := false
+	if velocity.y >= 0.0 and _jump_elapsed >= _jump_flight_time * 0.45:
+		if is_on_floor() and absf((global_position.y + boss_half_height) - _jump_target_surface_y) <= 14.0:
+			landed = true
+		elif (global_position.y + boss_half_height) >= _jump_target_surface_y and _jump_elapsed >= _jump_flight_time * 0.85:
+			global_position.y = _jump_target_surface_y - boss_half_height
+			landed = true
+	if global_position.y >= _ground_y():
+		global_position.y = _ground_y()
+		velocity = Vector2.ZERO
+		collision_mask = 2
+		_record_station("Ground")
+		_schedule_next_attack(player)
+		return
+
+	if landed:
+		velocity = Vector2.ZERO
+		collision_mask = 2
+		var st: Dictionary = stations[target_station_id]
+		global_position.x = clampf(global_position.x, float(st["min_x"]), float(st["max_x"]))
+		global_position.y = float(st["center_y"])
+		_record_station(target_station_id)
+		_face_player(player)
+		_schedule_next_attack(player)
+
+
+func _process_platform_drop(delta: float, player: Node2D) -> void:
+	_drop_elapsed += delta
+	velocity.y += PLATFORM_GRAVITY * delta
+	# Pass cleanly through origin and intermediate one-way slabs; re-enable collision right before target surface!
+	if (global_position.y + boss_half_height) >= (_jump_target_surface_y - 18.0):
+		collision_mask = 2
+	else:
+		collision_mask = 0
+	move_and_slide()
+	global_position.x = clampf(global_position.x, arena_left_x + 4.0, arena_right_x - 4.0)
+
+	var landed := false
+	if (is_on_floor() and (global_position.y + boss_half_height) >= _jump_target_surface_y - 10.0) or (global_position.y + boss_half_height) >= _jump_target_surface_y:
+		landed = true
+	if landed or global_position.y >= _ground_y():
+		var land_id := "Ground" if global_position.y >= _ground_y() - 6.0 else target_station_id
+		var st: Dictionary = stations[land_id]
+		global_position.y = float(st["center_y"])
+		global_position.x = clampf(global_position.x, float(st["min_x"]), float(st["max_x"]))
+		velocity = Vector2.ZERO
+		collision_mask = 2
+		_record_station(land_id)
+		_face_player(player)
+		_schedule_next_attack(player)
 
 
 func get_phase_recover_time() -> float:
@@ -553,40 +1025,40 @@ func _enter_recover_state(duration: float) -> void:
 
 
 func _finish_action_or_followup(player: Node2D) -> void:
+	_attacks_on_station += 1
 	if _queued_followup >= 0:
 		var next_act: BossState = _queued_followup as BossState
 		_queued_followup = -1
 		_begin_windup(next_act, _get_phase_windup_time() * 0.88)
 		return
-	_enter_recover_state(_get_phase_recover_time())
+	_nav_after_recover = true
+	_enter_recover_state(_get_phase_recover_time() * 0.72)
 
 
 func _schedule_next_attack(player: Node2D = null) -> void:
 	var h := get_hits_taken()
 	var seq: Array[BossState] = []
 	if h <= 1:
-		# Opening (10-9 HP): ALL 5 powers active immediately in readable order
-		seq = [BossState.THROW_VOLLEY, BossState.TELEPORT_OUT, BossState.ARROW_SHOT, BossState.FLY_ASCEND, BossState.SLASH_DASH]
+		# Opening (10-9 HP): ALL 5 powers active; teleport less frequent since boss navigates platforms natively!
+		seq = [BossState.THROW_VOLLEY, BossState.ARROW_SHOT, BossState.FLY_ASCEND, BossState.SLASH_DASH, BossState.TELEPORT_OUT]
 	elif h <= 4:
-		# Early damage (8-6 HP): heavier teleport cadence + 2-3 shuriken volleys
-		seq = [BossState.TELEPORT_OUT, BossState.THROW_VOLLEY, BossState.SLASH_DASH, BossState.FLY_ASCEND, BossState.TELEPORT_OUT, BossState.ARROW_SHOT]
+		seq = [BossState.THROW_VOLLEY, BossState.SLASH_DASH, BossState.ARROW_SHOT, BossState.FLY_ASCEND, BossState.TELEPORT_OUT, BossState.THROW_VOLLEY]
 	elif h <= 7:
-		# Middle/Late (5-3 HP): triple spread / stacked lanes + flying + frequent teleports
-		seq = [BossState.THROW_VOLLEY, BossState.TELEPORT_OUT, BossState.FLY_ASCEND, BossState.ARROW_SHOT, BossState.TELEPORT_OUT, BossState.SLASH_DASH, BossState.THROW_VOLLEY]
+		seq = [BossState.THROW_VOLLEY, BossState.FLY_ASCEND, BossState.ARROW_SHOT, BossState.SLASH_DASH, BossState.THROW_VOLLEY, BossState.TELEPORT_OUT]
 	else:
-		# Final HP (2-1 HP): aggressive combos & rapid repositioning
-		seq = [BossState.THROW_VOLLEY, BossState.FLY_ASCEND, BossState.TELEPORT_OUT, BossState.SLASH_DASH, BossState.ARROW_SHOT, BossState.TELEPORT_OUT, BossState.THROW_VOLLEY]
+		seq = [BossState.THROW_VOLLEY, BossState.FLY_ASCEND, BossState.SLASH_DASH, BossState.ARROW_SHOT, BossState.TELEPORT_OUT, BossState.THROW_VOLLEY]
 
 	var chosen := seq[_pattern_step % seq.size()]
 	_pattern_step += 1
 
-	# Anti-camping override: punish stationary players hiding behind barriers with teleport / arc arrow / aerial
+	# Anti-camping override: punish stationary players with arrow arc or aerial assault
 	if _camp_timer >= 2.0 and player and is_instance_valid(player):
 		_camp_timer = 0.0
-		match _pattern_step % 3:
-			0: chosen = BossState.TELEPORT_OUT
-			1: chosen = BossState.ARROW_SHOT
-			_: chosen = BossState.FLY_ASCEND
+		chosen = BossState.ARROW_SHOT if (_pattern_step % 2 == 0) else BossState.FLY_ASCEND
+
+	# Avoid useless close-range slash dash off tiny elevated platforms when player is far below/above
+	if chosen == BossState.SLASH_DASH and player and absf(player.global_position.y - global_position.y) > 95.0:
+		chosen = BossState.ARROW_SHOT if (_pattern_step % 2 == 0) else BossState.THROW_VOLLEY
 
 	# Late-fight chained combos with fair readable windup between moves
 	_queued_followup = -1
@@ -603,6 +1075,7 @@ func _begin_windup(action: BossState, duration: float) -> void:
 	_pending_action = action
 	current_state = BossState.WINDUP
 	_state_timer = duration
+	velocity.x = 0.0
 	if alert_icon:
 		alert_icon.visible = true
 	if sprite and _tex_windup:
@@ -619,7 +1092,7 @@ func _execute_pending_action(player: Node2D) -> void:
 			_dash_dir = 1 if (player and player.global_position.x >= global_position.x) else -1
 			facing_direction = _dash_dir
 			_update_facing()
-			_state_timer = 0.36 + (0.04 if h >= 7 else 0.0)
+			_state_timer = 0.34 + (0.04 if h >= 7 else 0.0)
 			if sprite and _tex_slash:
 				sprite.texture = _tex_slash
 		BossState.TELEPORT_OUT:
@@ -637,21 +1110,11 @@ func _execute_pending_action(player: Node2D) -> void:
 				sprite.texture = _tex_throw
 		BossState.FLY_ASCEND:
 			current_state = BossState.FLY_ASCEND
+			_fly_target_y = minf(arena_floor_y - boss_half_height - fly_height_above_floor, global_position.y - 46.0)
+			_fly_target_y = maxf(148.0, _fly_target_y)
 			_state_timer = 0.54
 			if sprite and _tex_fly:
 				sprite.texture = _tex_fly
-
-
-func _has_tall_barrier_ahead(player: Node2D) -> bool:
-	var dir_x := 1.0 if (player and player.global_position.x >= global_position.x) else float(facing_direction)
-	for iv in NinjaShurikenPickup.get_barrier_intervals(get_tree(), 4.0):
-		if iv.z >= arena_floor_y - 52.0:
-			continue
-		var center_x := (iv.x + iv.y) * 0.5
-		var dx := (center_x - global_position.x) * dir_x
-		if dx > 0.0 and dx < 120.0:
-			return true
-	return false
 
 
 func _setup_throw_volley(h: int) -> void:
@@ -670,9 +1133,6 @@ func _setup_throw_volley(h: int) -> void:
 		_active_volley_mode = "TRIPLE_SPREAD"
 		_volley_shots_left = 1  # Single burst emitting 3 spread angles simultaneously
 		_state_timer = 0.36
-		if _has_tall_barrier_ahead(_get_active_player()):
-			_volley_timer = 0.22  # Brief shinobi hop upward before releasing fan over pillar
-			_state_timer = 0.56
 	else:
 		# Alternate spread fan and 3-lane vertical stacked barrage so patterns remain crisp & learnable
 		var use_stacked := (h == 6 or h == 8 or (_combo_toggle % 2 == 0))
@@ -680,15 +1140,12 @@ func _setup_throw_volley(h: int) -> void:
 			_combo_toggle += 1
 		if use_stacked:
 			_active_volley_mode = "TRIPLE_STACKED"
-			_volley_shots_left = 3  # Low -> High -> Mid staggered lanes
+			_volley_shots_left = 3  # Ground (396) -> Tier 2 (240) -> Tier 1 (316)
 			_state_timer = 0.56 if h < 9 else 0.48
 		else:
 			_active_volley_mode = "TRIPLE_SPREAD"
 			_volley_shots_left = 1
 			_state_timer = 0.34
-			if _has_tall_barrier_ahead(_get_active_player()):
-				_volley_timer = 0.22
-				_state_timer = 0.54
 	last_pattern_used = _active_volley_mode
 	if sprite and _tex_throw:
 		sprite.texture = _tex_throw
@@ -699,10 +1156,10 @@ func _emit_volley_step(player: Node2D) -> void:
 	var h := get_hits_taken()
 	match _active_volley_mode:
 		"SINGLE":
-			_fire_boss_shuriken_at(player, global_position + Vector2(22.0 * dir_x, 8.0), 0.0)
+			_fire_boss_shuriken_at(player, global_position + Vector2(22.0 * dir_x, 4.0), 0.0)
 			_volley_shots_left = 0
 		"DOUBLE_VOLLEY":
-			var y_off := 8.0 if _volley_index == 0 else -18.0
+			var y_off := 4.0 if _volley_index == 0 else -18.0
 			_fire_boss_shuriken_at(player, global_position + Vector2(22.0 * dir_x, y_off), 0.0)
 			_volley_index += 1
 			_volley_shots_left -= 1
@@ -713,7 +1170,7 @@ func _emit_volley_step(player: Node2D) -> void:
 				_fire_boss_shuriken_at(player, origin, deg_to_rad(deg))
 			_volley_shots_left = 0
 		"TRIPLE_STACKED":
-			# 3 distinguishable vertical lanes aligned to arena tiers: GROUND (396), HIGH/TIER-2 (240), MID/TIER-1 (316)
+			# 3 distinguishable vertical lanes aligned to arena tiers: GROUND (396), TIER-2 (240), TIER-1 (316)
 			var lane_y := arena_floor_y - 16.0
 			if _volley_index == 1:
 				lane_y = arena_floor_y - 172.0
@@ -726,35 +1183,56 @@ func _emit_volley_step(player: Node2D) -> void:
 
 
 func _complete_teleport(player: Node2D) -> void:
+	## Teleports fairly onto a valid Ground or elevated shrine platform spot >= 155px away from player.
 	var px := player.global_position.x if (player and is_instance_valid(player)) else 480.0
-	var chosen := OPEN_LANE_CENTERS[0]
-	var best_score := -INF
+	var py := player.global_position.y if (player and is_instance_valid(player)) else 395.0
 	var h := get_hits_taken()
+	var candidates: Array[Dictionary] = []
 	for cx in OPEN_LANE_CENTERS:
-		var pdist := absf(cx - px)
-		# Strictly forbid teleporting onto player collision area
+		candidates.append({"station": "Ground", "pos": Vector2(cx, _ground_y())})
+	for id in ["LowLeft", "LowRight", "MidLeft", "MidRight", "HighCenter"]:
+		var st: Dictionary = stations[id]
+		candidates.append({"station": id, "pos": Vector2(float(st["center_x"]), float(st["center_y"]))})
+
+	var chosen_id := "Ground"
+	var chosen_pos := Vector2(762.0, _ground_y())
+	var best_score := -INF
+	for cand in candidates:
+		var cid: String = str(cand["station"])
+		var cpos: Vector2 = cand["pos"]
+		var pdist := absf(cpos.x - px)
 		if pdist < 155.0:
 			continue
-		var moved := absf(cx - global_position.x)
+		var moved := cpos.distance_to(global_position)
 		if moved < 110.0:
 			continue
-		# Early fight keeps comfortable spacing; late fight flanks aggressively across barriers
-		var target_dist := 440.0 if h < 4 else 255.0
-		var score := -absf(pdist - target_dist) + moved * 0.15
+		var target_dist := 420.0 if h < 4 else 255.0
+		var score := -absf(pdist - target_dist) + moved * 0.12
+		# Mild preference to mix elevated platforms into teleports (never stuck on ground)
+		if cid != "Ground":
+			score += 36.0
+		if absf(cpos.y - py) < 100.0:
+			score += 22.0
+		if cid != current_station_id:
+			score += 28.0
 		if score > best_score:
 			best_score = score
-			chosen = cx
-	global_position = Vector2(chosen, _ground_y())
+			chosen_id = cid
+			chosen_pos = cpos
+
+	global_position = chosen_pos
+	velocity = Vector2.ZERO
+	_record_station(chosen_id)
 	_face_player(player)
 	_set_collisions_active(true)
 	if sprite:
 		sprite.visible = true
 		sprite.modulate = Color.WHITE
-	# After early damage, teleport chains quickly into an attack with fair windup
 	if h >= 3:
 		var followup := BossState.THROW_VOLLEY if (_pattern_step % 2 == 0) else BossState.ARROW_SHOT
 		_begin_windup(followup, _get_phase_windup_time() * 0.92)
 	else:
+		_nav_after_recover = false
 		_enter_recover_state(_get_phase_recover_time() * 0.72)
 
 
