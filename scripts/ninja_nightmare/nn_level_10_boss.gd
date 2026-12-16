@@ -20,6 +20,8 @@ var boss: NinjaBossDragonNinja = null
 var last_drop_target_x: float = 0.0
 var _softlock_grace_timer: float = 0.0
 var _boss_victory_triggered: bool = false
+var _shake_timer: float = 0.0
+var _shake_strength: float = 0.0
 
 
 func _ready() -> void:
@@ -64,6 +66,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
+	_update_camera_shake(delta)
 	if level_completed or _boss_victory_triggered or not boss or boss.is_dead or not player or not player.is_alive:
 		_softlock_grace_timer = 0.0
 		return
@@ -128,9 +131,32 @@ func _on_boss_health_changed(current_hp: int, max_hp: int) -> void:
 		hud.update_boss_health(current_hp, max_hp)
 
 
+func _trigger_micro_shake(strength: float, duration: float) -> void:
+	_shake_strength = maxf(_shake_strength, strength)
+	_shake_timer = maxf(_shake_timer, duration)
+
+
+func _update_camera_shake(delta: float) -> void:
+	if not player:
+		return
+	var cam := player.get_node_or_null("Camera2D") as Camera2D
+	if not cam:
+		return
+	if _shake_timer > 0.0:
+		_shake_timer = maxf(0.0, _shake_timer - delta)
+		var decay := _shake_timer / 0.14
+		var mag := _shake_strength * minf(1.0, decay)
+		cam.offset = Vector2(randf_range(-mag, mag), randf_range(-mag, mag))
+	else:
+		_shake_strength = 0.0
+		if cam.offset != Vector2.ZERO:
+			cam.offset = Vector2.ZERO
+
+
 func _on_boss_hit_drop_requested(origin: Vector2, prefer_dir: float) -> void:
 	if _boss_victory_triggered or not boss or boss.is_dead:
 		return
+	_trigger_micro_shake(3.0, 0.12)
 	# Strictly 1 pickup per surviving hit — never drop duplicate pickups if one is already active
 	if get_active_pickup_count() > 0:
 		return
@@ -173,6 +199,7 @@ func _on_boss_defeated() -> void:
 	_boss_victory_triggered = true
 	level_completed = true
 	enemies_eliminated = 1
+	_trigger_micro_shake(5.0, 0.22)
 	_clear_active_projectiles()
 	_clear_active_pickups()
 	if GameManager:
@@ -218,6 +245,12 @@ func _on_rewarded_revive_requested() -> void:
 func full_retry_level() -> void:
 	_boss_victory_triggered = false
 	_softlock_grace_timer = 0.0
+	_shake_timer = 0.0
+	_shake_strength = 0.0
+	if player:
+		var cam := player.get_node_or_null("Camera2D") as Camera2D
+		if cam:
+			cam.offset = Vector2.ZERO
 	_clear_active_pickups()
 	if player:
 		player.initial_shuriken_count = 1

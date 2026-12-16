@@ -89,6 +89,8 @@ var _jump_target_surface_y: float = 412.0
 var _drop_origin_surface_y: float = 412.0
 var _drop_elapsed: float = 0.0
 var _nav_after_recover: bool = true
+var _recent_stations: Array[String] = []
+var _windup_ring: Line2D = null
 
 var _tex_idle: Texture2D
 var _tex_windup: Texture2D
@@ -127,6 +129,8 @@ func _ready() -> void:
 	current_station_id = _detect_station_for_point(global_position)
 	last_station_id = ""
 	visited_stations = [current_station_id]
+	_recent_stations = [current_station_id]
+	_ensure_windup_ring()
 
 	_tex_idle = load("res://assets/sprites/nn_boss_dragon_idle.png")
 	_tex_windup = load("res://assets/sprites/nn_boss_dragon_windup.png")
@@ -247,6 +251,9 @@ func _record_station(new_id: String) -> void:
 		_attacks_on_station = 0
 		if not visited_stations.has(new_id):
 			visited_stations.append(new_id)
+		_recent_stations.append(new_id)
+		if _recent_stations.size() > 3:
+			_recent_stations.pop_front()
 		boss_platform_changed.emit(prev, new_id)
 
 
@@ -426,12 +433,20 @@ func take_hit(_damage: int = 1) -> void:
 	collision_mask = 2
 	current_state = BossState.HURT
 	_nav_after_recover = true
+	_hide_windup_ring()
+	_spawn_ring_burst(global_position, Color(1.0, 0.94, 0.82, 0.88), 2.5, 0.24)
+	if get_hits_taken() in [2, 4, 6, 8, 9]:
+		_spawn_ring_burst(global_position, Color(1.0, 0.62, 0.18, 0.78), 3.3, 0.34)
 	_state_timer = maxf(0.18, 0.26 - float(get_hits_taken()) * 0.008)
 	if alert_icon:
 		alert_icon.visible = false
+		alert_icon.text = "!"
 	if sprite and _tex_hurt:
 		sprite.texture = _tex_hurt
-		sprite.modulate = Color(1.0, 0.72, 0.80, 1.0)
+		sprite.modulate = Color(1.0, 0.86, 0.90, 1.0)
+		sprite.scale = Vector2(1.26, 0.78)
+		var stw := create_tween()
+		stw.tween_property(sprite, "scale", Vector2.ONE, 0.18)
 
 
 func _trigger_defeat() -> void:
@@ -445,8 +460,13 @@ func _trigger_defeat() -> void:
 	set_physics_process(false)
 	global_position.y = minf(global_position.y, _ground_y())
 
+	_hide_windup_ring()
+	_spawn_ring_burst(global_position, Color(1.0, 0.34, 0.44, 0.92), 3.6, 0.38)
+	_spawn_ring_burst(global_position, Color(1.0, 0.88, 0.42, 0.84), 2.8, 0.46)
+	_spawn_ring_burst(global_position, Color(1.0, 1.0, 1.0, 0.75), 2.0, 0.24)
 	if alert_icon:
 		alert_icon.visible = false
+		alert_icon.text = "!"
 	if aura_ring:
 		aura_ring.visible = false
 	if sprite:
@@ -516,6 +536,8 @@ func _on_full_run_reset() -> void:
 	current_station_id = _detect_station_for_point(global_position)
 	last_station_id = ""
 	visited_stations = [current_station_id]
+	_recent_stations = [current_station_id]
+	_hide_windup_ring()
 	visible = true
 	_set_collisions_active(true)
 	set_physics_process(true)
@@ -534,7 +556,7 @@ func _apply_gravity_and_slide(delta: float, clamp_to_station: bool = true) -> vo
 	else:
 		velocity.y = maxf(0.0, velocity.y)
 	move_and_slide()
-	if clamp_to_station and stations.has(current_station_id):
+	if clamp_to_station and is_on_floor() and stations.has(current_station_id):
 		var st: Dictionary = stations[current_station_id]
 		global_position.x = clampf(global_position.x, float(st["min_x"]), float(st["max_x"]))
 	# Absolute floor safeguard prevents falling out of arena under any circumstance
@@ -736,18 +758,38 @@ func _choose_next_station(player: Node2D) -> String:
 	var cur_st: Dictionary = stations.get(current_station_id, stations["Ground"])
 	var conns: Array = cur_st["connections"]
 
-	# 1. Pursue player actively when they stand on a different platform!
+	var pdist := absf(global_position.x - p_pos.x)
+	# 1. Pursue player across platforms while respecting flanking combat distance on compact elevated slabs!
 	if player_station != current_station_id:
 		var step := _bfs_next_station(current_station_id, player_station)
+		var player_on_compact := (player_station != "Ground")
+		# If next step would drop boss onto the player on a compact platform while already close horizontally, flank instead.
+		if step == player_station and player_on_compact and pdist < MAX_FIGHT_DIST and conns.size() > 1:
+			var flank_id := ""
+			var flank_score := -INF
+			for c in conns:
+				var cid := str(c)
+				if cid == player_station:
+					continue
+				var cst: Dictionary = stations[cid]
+				var fd := absf(float(cst["center_x"]) - p_pos.x)
+				var fscore := -absf(fd - IDEAL_FIGHT_DIST) * 0.5
+				if fd >= MIN_FIGHT_DIST:
+					fscore += 65.0
+				if cid != "Ground":
+					fscore += 38.0
+				if not _recent_stations.has(cid):
+					fscore += 42.0
+				if fscore > flank_score:
+					flank_score = fscore
+					flank_id = cid
+			if flank_id != "" and flank_id != current_station_id:
+				return flank_id
 		if step != current_station_id:
 			return step
 
-	# 2. If on the same station and boss has already fought here (or camping too close), hop to a connected platform!
-	var should_relocate := (_attacks_on_station >= 1) or (_camp_timer >= 1.8)
-	var pdist := absf(global_position.x - p_pos.x)
-	if pdist < MIN_FIGHT_DIST and current_station_id != "Ground":
-		should_relocate = true
-
+	# 2. Anti-camp & fighting-distance reposition: leave platform after fighting or when player gets too close!
+	var should_relocate := (_attacks_on_station >= 1) or (_camp_timer >= 1.8) or (pdist < MIN_FIGHT_DIST and current_station_id != "Ground")
 	if should_relocate and not conns.is_empty():
 		var best_id := ""
 		var best_score := -INF
@@ -758,11 +800,15 @@ func _choose_next_station(player: Node2D) -> String:
 			var cy := float(cst["center_y"])
 			var d_player := absf(cx - p_pos.x)
 			var score := -absf(d_player - IDEAL_FIGHT_DIST) * 0.45
+			if d_player >= MIN_FIGHT_DIST:
+				score += 40.0
 			if cid != last_station_id:
-				score += 55.0
+				score += 60.0
+			if _recent_stations.count(cid) >= 2:
+				score -= 55.0
 			# Encourage visiting elevated platforms instead of camping Ground!
 			if current_station_id == "Ground" and cid != "Ground":
-				score += 90.0
+				score += 92.0
 			if cid == "HighCenter" and player_station in ["MidLeft", "MidRight", "HighCenter"]:
 				score += 45.0
 			if absf(cy - p_pos.y) < 110.0:
@@ -950,8 +996,8 @@ func get_phase_recover_time() -> float:
 
 
 func _get_phase_recover_time() -> float:
-	# Strictly decreases with every single hit taken (1.00s @ 10 HP -> 0.406s @ 1 HP)
-	return maxf(0.38, 1.00 - float(get_hits_taken()) * 0.066)
+	# Strictly decreases on every hit: 0.96s (10 HP) -> 0.384s (1 HP)
+	return maxf(0.38, 0.96 - float(get_hits_taken()) * 0.064)
 
 
 func get_phase_windup_time() -> float:
@@ -959,8 +1005,8 @@ func get_phase_windup_time() -> float:
 
 
 func _get_phase_windup_time() -> float:
-	# Strictly decreases per hit while staying readable (0.56s @ 10 HP -> 0.353s @ 1 HP)
-	return maxf(0.34, 0.56 - float(get_hits_taken()) * 0.023)
+	# Strictly decreases per hit while staying fair & readable: 0.58s (10 HP) -> 0.346s (1 HP)
+	return maxf(0.34, 0.58 - float(get_hits_taken()) * 0.026)
 
 
 func get_dash_speed() -> float:
@@ -968,13 +1014,13 @@ func get_dash_speed() -> float:
 
 
 func _get_dash_speed() -> float:
-	# Strictly increases per hit (340 @ 10 HP -> 475 @ 1 HP)
-	return 340.0 + float(get_hits_taken()) * 15.0
+	# Strictly increases per hit: 330 (10 HP) -> 474 (1 HP)
+	return 330.0 + float(get_hits_taken()) * 16.0
 
 
 func get_projectile_speed() -> float:
-	# Strictly increases per hit while remaining dodgeable (268 @ 10 HP -> 349 @ 1 HP)
-	return 268.0 + float(get_hits_taken()) * 9.0
+	# Strictly increases per hit while remaining dodgeable: 262 (10 HP) -> 352 (1 HP)
+	return 262.0 + float(get_hits_taken()) * 10.0
 
 
 func get_teleport_duration() -> float:
@@ -1039,14 +1085,20 @@ func _schedule_next_attack(player: Node2D = null) -> void:
 	var h := get_hits_taken()
 	var seq: Array[BossState] = []
 	if h <= 1:
-		# Opening (10-9 HP): ALL 5 powers active; teleport less frequent since boss navigates platforms natively!
+		# Hits 1-2 (10-9 HP): Learnable opening attacks & single projectiles (all 5 abilities active)
 		seq = [BossState.THROW_VOLLEY, BossState.ARROW_SHOT, BossState.FLY_ASCEND, BossState.SLASH_DASH, BossState.TELEPORT_OUT]
-	elif h <= 4:
-		seq = [BossState.THROW_VOLLEY, BossState.SLASH_DASH, BossState.ARROW_SHOT, BossState.FLY_ASCEND, BossState.TELEPORT_OUT, BossState.THROW_VOLLEY]
+	elif h <= 3:
+		# Hits 3-4 (8-7 HP): Faster movement & two-projectile combinations
+		seq = [BossState.THROW_VOLLEY, BossState.SLASH_DASH, BossState.THROW_VOLLEY, BossState.ARROW_SHOT, BossState.FLY_ASCEND, BossState.TELEPORT_OUT]
+	elif h <= 5:
+		# Hits 5-6 (6-5 HP): Three-projectile patterns & mixed attacks
+		seq = [BossState.THROW_VOLLEY, BossState.ARROW_SHOT, BossState.FLY_ASCEND, BossState.THROW_VOLLEY, BossState.TELEPORT_OUT, BossState.SLASH_DASH]
 	elif h <= 7:
-		seq = [BossState.THROW_VOLLEY, BossState.FLY_ASCEND, BossState.ARROW_SHOT, BossState.SLASH_DASH, BossState.THROW_VOLLEY, BossState.TELEPORT_OUT]
+		# Hits 7-8 (4-3 HP): Frequent aerial strafes & combined attacks
+		seq = [BossState.FLY_ASCEND, BossState.THROW_VOLLEY, BossState.ARROW_SHOT, BossState.FLY_ASCEND, BossState.TELEPORT_OUT, BossState.SLASH_DASH, BossState.THROW_VOLLEY]
 	else:
-		seq = [BossState.THROW_VOLLEY, BossState.FLY_ASCEND, BossState.SLASH_DASH, BossState.ARROW_SHOT, BossState.TELEPORT_OUT, BossState.THROW_VOLLEY]
+		# Hits 9-10 (2-1 HP): Most demanding combos & shortest fair recovery
+		seq = [BossState.THROW_VOLLEY, BossState.FLY_ASCEND, BossState.SLASH_DASH, BossState.THROW_VOLLEY, BossState.ARROW_SHOT, BossState.TELEPORT_OUT, BossState.FLY_ASCEND]
 
 	var chosen := seq[_pattern_step % seq.size()]
 	_pattern_step += 1
@@ -1057,7 +1109,7 @@ func _schedule_next_attack(player: Node2D = null) -> void:
 		chosen = BossState.ARROW_SHOT if (_pattern_step % 2 == 0) else BossState.FLY_ASCEND
 
 	# Avoid useless close-range slash dash off tiny elevated platforms when player is far below/above
-	if chosen == BossState.SLASH_DASH and player and absf(player.global_position.y - global_position.y) > 95.0:
+	if chosen == BossState.SLASH_DASH and player and absf(player.global_position.y - global_position.y) > 65.0:
 		chosen = BossState.ARROW_SHOT if (_pattern_step % 2 == 0) else BossState.THROW_VOLLEY
 
 	# Late-fight chained combos with fair readable windup between moves
@@ -1076,15 +1128,40 @@ func _begin_windup(action: BossState, duration: float) -> void:
 	current_state = BossState.WINDUP
 	_state_timer = duration
 	velocity.x = 0.0
+	var ring_col := Color(1.0, 0.36, 0.24, 0.72)
+	var glyph := "!"
+	match action:
+		BossState.ARROW_SHOT:
+			ring_col = Color(1.0, 0.88, 0.24, 0.90)
+			glyph = "^"
+		BossState.FLY_ASCEND:
+			ring_col = Color(0.86, 0.32, 1.0, 0.88)
+			glyph = "*"
+		BossState.SLASH_DASH:
+			ring_col = Color(1.0, 0.14, 0.30, 0.92)
+		BossState.TELEPORT_OUT:
+			ring_col = Color(0.62, 0.30, 1.0, 0.88)
+			glyph = "~"
 	if alert_icon:
+		alert_icon.text = glyph
+		alert_icon.add_theme_color_override("font_color", Color(ring_col.r, ring_col.g, ring_col.b, 1.0))
 		alert_icon.visible = true
+	_ensure_windup_ring()
+	if _windup_ring:
+		_windup_ring.visible = true
+		_windup_ring.default_color = ring_col
+		_windup_ring.scale = Vector2(1.42, 1.42)
+		var wtw := create_tween()
+		wtw.tween_property(_windup_ring, "scale", Vector2(0.82, 0.82), maxf(0.12, duration))
 	if sprite and _tex_windup:
 		sprite.texture = _tex_windup
 
 
 func _execute_pending_action(player: Node2D) -> void:
+	_hide_windup_ring()
 	if alert_icon:
 		alert_icon.visible = false
+		alert_icon.text = "!"
 	var h := get_hits_taken()
 	match _pending_action:
 		BossState.SLASH_DASH:
@@ -1096,6 +1173,7 @@ func _execute_pending_action(player: Node2D) -> void:
 			if sprite and _tex_slash:
 				sprite.texture = _tex_slash
 		BossState.TELEPORT_OUT:
+			_spawn_ring_burst(global_position, Color(0.64, 0.32, 1.0, 0.85), 2.2, 0.24)
 			current_state = BossState.TELEPORT_OUT
 			_state_timer = get_teleport_duration()
 			_set_collisions_active(false)
@@ -1221,6 +1299,7 @@ func _complete_teleport(player: Node2D) -> void:
 			chosen_pos = cpos
 
 	global_position = chosen_pos
+	_spawn_ring_burst(chosen_pos, Color(0.84, 0.38, 1.0, 0.85), 2.2, 0.24)
 	velocity = Vector2.ZERO
 	_record_station(chosen_id)
 	_face_player(player)
@@ -1246,8 +1325,16 @@ func _fire_boss_shuriken_at(player: Node2D, spawn_pos: Vector2, angle_rad: float
 		return
 	if "speed" in proj:
 		proj.speed = get_projectile_speed()
-	proj.modulate = Color(1.0, 0.34, 0.46, 1.0)
-	proj.scale = Vector2(1.18, 1.18)
+	proj.modulate = Color(1.0, 0.88, 0.62, 1.0)
+	proj.scale = Vector2(1.34, 1.34)
+	var sh_halo := Polygon2D.new()
+	sh_halo.z_index = -1
+	sh_halo.color = Color(1.0, 0.26, 0.38, 0.56)
+	sh_halo.polygon = PackedVector2Array([
+		Vector2(-9, 0), Vector2(-6, -6), Vector2(0, -9), Vector2(6, -6),
+		Vector2(9, 0), Vector2(6, 6), Vector2(0, 9), Vector2(-6, 6),
+	])
+	proj.add_child(sh_halo)
 	get_parent().add_child(proj)
 	if proj.has_method("setup"):
 		proj.setup(dir_vec, spawn_pos)
@@ -1272,9 +1359,60 @@ func _fire_boss_arrow(player: Node2D) -> void:
 	var arrow := ENEMY_ARROW_SCENE.instantiate() as Area2D
 	if not arrow:
 		return
+	arrow.modulate = Color(1.0, 0.94, 0.54, 1.0)
+	arrow.scale = Vector2(1.34, 1.34)
+	var ar_halo := Polygon2D.new()
+	ar_halo.z_index = -1
+	ar_halo.color = Color(1.0, 0.72, 0.14, 0.52)
+	ar_halo.polygon = PackedVector2Array([Vector2(-12, 0), Vector2(-4, -4), Vector2(10, 0), Vector2(-4, 4)])
+	arrow.add_child(ar_halo)
 	get_parent().add_child(arrow)
 	if arrow.has_method("setup"):
 		arrow.setup(Vector2(vx, vy), spawn_pos, g)
 	if AudioManager:
 		AudioManager.play_sfx("nn_enemy_shuriken")
 	shuriken_thrown.emit(arrow)
+
+
+func _ensure_windup_ring() -> void:
+	if _windup_ring and is_instance_valid(_windup_ring):
+		return
+	var r := Line2D.new()
+	r.name = "WindupRing"
+	r.z_index = 3
+	r.closed = true
+	r.width = 2.6
+	r.visible = false
+	r.default_color = Color(1.0, 0.36, 0.24, 0.88)
+	r.points = PackedVector2Array([
+		Vector2(-24, 0), Vector2(-18, -20), Vector2(0, -27), Vector2(18, -20),
+		Vector2(24, 0), Vector2(18, 20), Vector2(0, 27), Vector2(-18, 20),
+	])
+	add_child(r)
+	_windup_ring = r
+
+
+func _hide_windup_ring() -> void:
+	if _windup_ring and is_instance_valid(_windup_ring):
+		_windup_ring.visible = false
+
+
+func _spawn_ring_burst(world_pos: Vector2, col: Color, end_scale: float, duration: float) -> void:
+	var parent_node := get_parent()
+	if not parent_node or not is_inside_tree():
+		return
+	var burst := Line2D.new()
+	burst.z_index = 4
+	burst.closed = true
+	burst.width = 3.0
+	burst.global_position = world_pos
+	burst.default_color = col
+	burst.points = PackedVector2Array([
+		Vector2(-14, 0), Vector2(-10, -10), Vector2(0, -14), Vector2(10, -10),
+		Vector2(14, 0), Vector2(10, 10), Vector2(0, 14), Vector2(-10, 10),
+	])
+	parent_node.add_child(burst)
+	var tw := create_tween()
+	tw.tween_property(burst, "scale", Vector2(end_scale, end_scale), duration)
+	tw.parallel().tween_property(burst, "modulate:a", 0.0, duration)
+	tw.tween_callback(burst.queue_free)

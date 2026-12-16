@@ -3821,7 +3821,84 @@ func test_stage10_dragon_boss_health_ammo_and_phases() -> void:
 	var drop_x: float = (drop_nodes[0] as Node2D).global_position.x
 	assert_true(absf(drop_x - p.global_position.x) >= 190.0 and not NinjaShurikenPickup.is_x_inside_barrier(drop_x, bar_ivs),
 		"Hit Shuriken drop settles >= 190px away from player (dist=%.1f) and clear of barriers" % absf(drop_x - p.global_position.x))
+	var grounded_ok := false
+	var drop_pk := drop_nodes[0] as NinjaShurikenPickup
+	for _gf in range(120):
+		if drop_pk and is_instance_valid(drop_pk) and drop_pk._grounded:
+			grounded_ok = true
+			break
+		await get_tree().physics_frame
+	var pk_beacon := drop_pk.get_node_or_null("PickupBeacon") as Polygon2D if (drop_pk and is_instance_valid(drop_pk)) else null
+	assert_true(grounded_ok and pk_beacon != null and pk_beacon.visible and pk_beacon.polygon.size() == 4,
+		"Grounded Shuriken pickup displays 4-vertex vertical PickupBeacon")
 	lvl._clear_active_pickups()
+
+	# 2b. Stage 10 polish checks: airborne hit no-snap, flanking pursuit, hollow WindupRing + ASCII glyph, haloed projectiles, monotonic 10-hit escalation
+	boss.current_station_id = "LowRight"
+	boss.global_position = Vector2(480.0, 240.0)
+	boss._hurt_invuln_timer = 0.0
+	boss.take_hit(1)
+	await _settle_frames(4)
+	assert_true(absf(boss.global_position.x - 480.0) < 10.0,
+		"Airborne boss hit does not snap X horizontally (x=%.1f)" % boss.global_position.x)
+	lvl._clear_active_pickups()
+
+	boss.current_station_id = "Ground"
+	boss._recent_stations = ["Ground"]
+	boss.global_position = Vector2(480.0, boss._ground_y())
+	p.global_position = Vector2(364.0, 240.0)
+	var flank_next := boss._choose_next_station(p)
+	assert_true(flank_next in ["LowLeft", "LowRight"],
+		"Boss leaves Ground to pursue player on MidLeft (chosen=%s)" % flank_next)
+
+	boss._begin_windup(NinjaBossDragonNinja.BossState.ARROW_SHOT, 0.55)
+	assert_true(boss.alert_icon != null and boss.alert_icon.visible and boss.alert_icon.text == "^",
+		"ARROW_SHOT windup uses ASCII '^' glyph (no emoji tofu square)")
+	assert_true(boss._windup_ring != null and boss._windup_ring is Line2D and boss._windup_ring.visible and boss._windup_ring.points.size() == 8,
+		"ARROW_SHOT windup displays hollow 8-point Line2D WindupRing")
+	boss._hide_windup_ring()
+	if boss.alert_icon:
+		boss.alert_icon.visible = false
+		boss.alert_icon.text = "!"
+
+	var halo_sh_ok := [false]
+	var halo_ar_ok := [false]
+	var halo_cb := func(proj: Node) -> void:
+		if not is_instance_valid(proj) or not (proj is Node2D):
+			return
+		var sc := (proj as Node2D).scale
+		for ch in proj.get_children():
+			if ch is Polygon2D and (ch as Polygon2D).polygon.size() >= 4:
+				if proj.is_in_group("nn_enemy_arrows"):
+					halo_ar_ok[0] = (sc.x >= 1.3 and (ch as Polygon2D).polygon.size() == 4)
+				else:
+					halo_sh_ok[0] = (sc.x >= 1.3 and (ch as Polygon2D).polygon.size() == 8)
+	boss.shuriken_thrown.connect(halo_cb)
+	boss._fire_boss_shuriken_at(p, boss.global_position, 0.0)
+	boss._fire_boss_arrow(p)
+	boss.shuriken_thrown.disconnect(halo_cb)
+	assert_true(halo_sh_ok[0] and halo_ar_ok[0],
+		"Boss Shuriken and Arrow spawn at 1.34x scale with valid Polygon2D halos")
+	lvl._clear_active_projectiles()
+
+	var esc_prev_rec := 999.0
+	var esc_prev_wnd := 999.0
+	var esc_prev_psp := -1.0
+	var esc_mono := true
+	for esc_hp in range(10, 0, -1):
+		boss.current_health = esc_hp
+		var r_t := boss.get_phase_recover_time()
+		var w_t := boss.get_phase_windup_time()
+		var ps_v := boss.get_projectile_speed()
+		if not (r_t < esc_prev_rec and w_t < esc_prev_wnd and ps_v > esc_prev_psp):
+			esc_mono = false
+		esc_prev_rec = r_t
+		esc_prev_wnd = w_t
+		esc_prev_psp = ps_v
+	assert_true(esc_mono, "Boss recover, windup, and projectile speed escalate strictly across all 10 HP")
+
+	boss.global_position = Vector2(762.0, boss._ground_y())
+	boss.current_station_id = "Ground"
 	boss.current_health = 10
 	boss.current_phase = 1
 	boss._last_phase_seen = 1

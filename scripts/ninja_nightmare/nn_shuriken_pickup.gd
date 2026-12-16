@@ -19,6 +19,7 @@ var _grounded: bool = false
 var _collected: bool = false
 var _bob_phase: float = 0.0
 var _spawn_grace: float = 0.14
+var _beacon: Polygon2D = null
 
 @onready var sprite: Sprite2D = get_node_or_null("Sprite2D")
 @onready var halo: Sprite2D = get_node_or_null("Halo")
@@ -28,6 +29,15 @@ func _ready() -> void:
 	add_to_group("nn_shuriken_pickups")
 	body_entered.connect(_on_body_entered)
 	area_entered.connect(_on_area_entered)
+	# Subtle vertical light beacon makes dropped Shuriken immediately readable across the shrine arena
+	var beam := Polygon2D.new()
+	beam.name = "PickupBeacon"
+	beam.z_index = -2
+	beam.color = Color(0.42, 0.96, 1.0, 0.22)
+	beam.polygon = PackedVector2Array([Vector2(-4, 12), Vector2(4, 12), Vector2(2, -52), Vector2(-2, -52)])
+	beam.visible = false
+	add_child(beam)
+	_beacon = beam
 
 
 func setup(start_pos: Vector2, initial_vel: Vector2, p_floor_y: float = 412.0, left_x: float = 42.0, right_x: float = 918.0) -> void:
@@ -38,6 +48,23 @@ func setup(start_pos: Vector2, initial_vel: Vector2, p_floor_y: float = 412.0, l
 	_vel = initial_vel
 	_grounded = false
 	_spawn_grace = 0.14
+	if _beacon:
+		_beacon.visible = false
+	# Brief crisp spawn burst ring so player tracks drop immediately from boss impact
+	var ring := Line2D.new()
+	ring.z_index = -1
+	ring.closed = true
+	ring.width = 2.6
+	ring.default_color = Color(0.45, 0.98, 1.0, 0.85)
+	ring.points = PackedVector2Array([
+		Vector2(-12, 0), Vector2(-8, -8), Vector2(0, -12), Vector2(8, -8),
+		Vector2(12, 0), Vector2(8, 8), Vector2(0, 12), Vector2(-8, 8),
+	])
+	add_child(ring)
+	var tw := create_tween()
+	tw.tween_property(ring, "scale", Vector2(2.6, 2.6), 0.24)
+	tw.parallel().tween_property(ring, "modulate:a", 0.0, 0.24)
+	tw.tween_callback(ring.queue_free)
 
 
 static func get_barrier_intervals(tree: SceneTree, pad: float = 20.0) -> Array[Vector3]:
@@ -186,11 +213,14 @@ func _physics_process(delta: float) -> void:
 				global_position.x = resolve_safe_arena_x(get_tree(), global_position.x, -9999.0, arena_left_x, arena_right_x, 0.0, 20.0)
 				_grounded = true
 	else:
-		# Subtle floating bob on safe arena floor so pickup stands out instantly
+		# Subtle floating bob & vertical light beacon on safe arena floor so pickup stands out instantly
 		if sprite:
 			sprite.position.y = sin(_bob_phase * 5.0) * 3.0
 		if halo:
 			halo.position.y = sin(_bob_phase * 5.0) * 3.0
+		if _beacon:
+			_beacon.visible = true
+			_beacon.color.a = 0.14 + 0.14 * absf(sin(_bob_phase * 4.5))
 
 	if sprite:
 		sprite.rotation += 7.5 * delta
@@ -229,6 +259,8 @@ func _try_collect(node: Node) -> void:
 	if not node.restore_shuriken(1):
 		return
 	_collected = true
+	if _beacon:
+		_beacon.visible = false
 	set_deferred("monitoring", false)
 	set_deferred("monitorable", false)
 	collected.emit()

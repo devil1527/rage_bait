@@ -448,6 +448,16 @@ func update_boss_health(current_hp: int, max_hp: int) -> void:
 	_boss_current_hp = clampi(current_hp, 0, _boss_max_hp)
 	if _boss_hp_label:
 		_boss_hp_label.text = "%d / %d" % [_boss_current_hp, _boss_max_hp]
+	if _boss_bar_panel and _boss_current_hp < prev_hp:
+		_boss_bar_panel.pivot_offset = _boss_bar_panel.size * 0.5
+		var btw := create_tween()
+		btw.tween_property(_boss_bar_panel, "scale", Vector2(1.03, 1.08), 0.06)
+		btw.tween_property(_boss_bar_panel, "scale", Vector2.ONE, 0.14)
+		var sb := _boss_bar_panel.get_theme_stylebox("panel") as StyleBoxFlat
+		if sb:
+			sb.border_color = Color(1.0, 0.92, 0.62, 1.0)
+			var bctw := create_tween()
+			bctw.tween_property(sb, "border_color", Color(1.0, 0.24, 0.42, 0.95), 0.22)
 	for i in range(_boss_segments.size()):
 		var seg := _boss_segments[i]
 		if not is_instance_valid(seg):
