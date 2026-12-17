@@ -1,0 +1,37 @@
+[gd_scene load_steps=5 format=3 uid="uid://nntrapfortblade01"]
+
+[ext_resource type="Script" path="res://scripts/ninja_nightmare/nn_fortress_blade_trap.gd" id="1_scr"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nn_empire_trap_grate.png" id="2_grate"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nn_empire_trap_blades.png" id="3_blades"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_trapblade"]
+size = Vector2(40, 26)
+
+[node name="NinjaFortressBladeTrap" type="Node2D"]
+z_index = 2
+script = ExtResource("1_scr")
+
+[node name="WarningGlow" type="Polygon2D" parent="."]
+visible = false
+color = Color(1, 0.22, 0.32, 0.55)
+polygon = PackedVector2Array(-22, -2, 22, -2, 18, -10, -18, -10)
+
+[node name="BladeSprite" type="Sprite2D" parent="."]
+visible = false
+position = Vector2(0, -18)
+texture = ExtResource("3_blades")
+
+[node name="GrateSprite" type="Sprite2D" parent="."]
+position = Vector2(0, -4)
+texture = ExtResource("2_grate")
+
+[node name="BladeHazard" type="Area2D" parent="." groups=["hazard"]]
+collision_layer = 0
+collision_mask = 1
+monitoring = false
+monitorable = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="BladeHazard"]
+position = Vector2(0, -18)
+shape = SubResource("RectangleShape2D_trapblade")
+disabled = true

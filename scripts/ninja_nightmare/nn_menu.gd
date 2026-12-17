@@ -16,7 +16,8 @@ const LEVEL_7_SCENE: String = "res://scenes/ninja_nightmare/nn_level_7.tscn"
 const LEVEL_8_SCENE: String = "res://scenes/ninja_nightmare/nn_level_8.tscn"
 const LEVEL_9_SCENE: String = "res://scenes/ninja_nightmare/nn_level_9.tscn"
 const LEVEL_10_SCENE: String = "res://scenes/ninja_nightmare/nn_level_10.tscn"
-const HIGHEST_IMPLEMENTED_STAGE: int = 10
+const LEVEL_11_SCENE: String = "res://scenes/ninja_nightmare/nn_level_11.tscn"
+const HIGHEST_IMPLEMENTED_STAGE: int = 11
 const TOTAL_STAGES: int = 20
 const ARCADE_MAIN_MENU: String = "res://scenes/ui/main_menu.tscn"
 
@@ -80,7 +81,7 @@ const DRAG_DECEL_FRICTION: float = 10.0
 const WORLD_NAMES: Dictionary = {
 	1: "MOONLIT ROOFTOPS",
 	2: "BAMBOO SHRINE",
-	3: "MIST FORTRESS",
+	3: "SHADOW EMPIRE",
 	4: "CRIMSON CITADEL",
 }
 
@@ -95,11 +96,11 @@ const STAGE_NAMES: Dictionary = {
 	8: "The Living Forest",
 	9: "Rope Bridge Gauntlet",
 	10: "Dragon's Wrath",
-	11: "Cloud Ridge",
-	12: "Suspended Eaves",
-	13: "Rampart Crossing",
-	14: "Iron Bell Tower",
-	15: "Silver Castle Keep",
+	11: "Blade Assassins",
+	12: "Shield Ninja",
+	13: "Smoke Ninja",
+	14: "Mixed Ninja Army",
+	15: "Shadow Master",
 	16: "Crimson Approach",
 	17: "Ember Pavilions",
 	18: "Blood Moon Terrace",
@@ -137,11 +138,11 @@ func _init_styles() -> void:
 	_style_w2_avail_normal = _create_card_style(Color(0.04, 0.12, 0.11, 0.96), Color(0.32, 0.94, 0.58, 1.0), 2, Color(0.24, 0.88, 0.50, 0.45), 8)
 	_style_w2_avail_hover = _create_card_style(Color(0.07, 0.18, 0.16, 0.98), Color(0.56, 1.0, 0.74, 1.0), 3, Color(0.36, 0.96, 0.62, 0.72), 12)
 
-	# World 3: Mist Fortress (Violet-indigo)
-	_style_w3_comp_normal = _create_card_style(Color(0.09, 0.08, 0.19, 0.96), Color(0.70, 0.65, 0.98, 1.0), 2, Color(0.65, 0.55, 0.9, 0.4), 8)
-	_style_w3_comp_hover = _create_card_style(Color(0.13, 0.11, 0.26, 0.98), Color(0.84, 0.80, 1.0, 1.0), 2, Color(0.75, 0.65, 1.0, 0.65), 12)
-	_style_w3_avail_normal = _create_card_style(Color(0.08, 0.08, 0.16, 0.96), Color(1.0, 0.84, 0.28, 1.0), 2, Color(1.0, 0.8, 0.2, 0.45), 8)
-	_style_w3_avail_hover = _create_card_style(Color(0.12, 0.11, 0.22, 0.98), Color(1.0, 0.94, 0.45, 1.0), 3, Color(1.0, 0.86, 0.3, 0.7), 12)
+	# World 3: Shadow Empire (Obsidian black / Deep crimson)
+	_style_w3_comp_normal = _create_card_style(Color(0.10, 0.03, 0.05, 0.97), Color(0.95, 0.24, 0.34, 1.0), 2, Color(0.88, 0.16, 0.26, 0.45), 8)
+	_style_w3_comp_hover = _create_card_style(Color(0.16, 0.045, 0.07, 0.99), Color(1.0, 0.42, 0.48, 1.0), 2, Color(0.98, 0.24, 0.34, 0.68), 12)
+	_style_w3_avail_normal = _create_card_style(Color(0.08, 0.025, 0.045, 0.97), Color(0.98, 0.28, 0.38, 1.0), 2, Color(0.92, 0.18, 0.28, 0.48), 8)
+	_style_w3_avail_hover = _create_card_style(Color(0.14, 0.04, 0.065, 0.99), Color(1.0, 0.48, 0.54, 1.0), 3, Color(1.0, 0.28, 0.38, 0.72), 12)
 
 	# World 4: Crimson Citadel (Crimson / Dragon Ember)
 	_style_w4_comp_normal = _create_card_style(Color(0.16, 0.05, 0.10, 0.96), Color(0.98, 0.42, 0.52, 1.0), 2, Color(0.92, 0.32, 0.42, 0.4), 8)
@@ -188,7 +189,7 @@ func _build_world_navigation_cards() -> void:
 	var world_configs: Array[Dictionary] = [
 		{"id": 1, "title": "W1: MOONLIT ROOFTOPS", "sub": "Stages 1–5", "col": Color(0.24, 0.95, 0.78)},
 		{"id": 2, "title": "W2: BAMBOO SHRINE", "sub": "Stages 6–10", "col": Color(0.32, 0.90, 0.56)},
-		{"id": 3, "title": "W3: MIST FORTRESS", "sub": "Stages 11–15", "col": Color(0.70, 0.65, 0.98)},
+		{"id": 3, "title": "W3: SHADOW EMPIRE", "sub": "Stages 11–15", "col": Color(0.95, 0.24, 0.34)},
 		{"id": 4, "title": "W4: CRIMSON CITADEL", "sub": "Stages 16–20", "col": Color(0.98, 0.42, 0.52)},
 	]
 
@@ -257,7 +258,7 @@ func _update_world_filter() -> void:
 		match int(wid):
 			1: theme_col = Color(0.24, 0.95, 0.78)
 			2: theme_col = Color(0.32, 0.90, 0.56)
-			3: theme_col = Color(0.70, 0.65, 0.98)
+			3: theme_col = Color(0.95, 0.24, 0.34)
 			4: theme_col = Color(0.98, 0.42, 0.52)
 		if is_selected:
 			var sb_active := _create_card_style(Color(0.10, 0.14, 0.27, 0.98), theme_col, 3, theme_col * 0.5, 8)
@@ -328,7 +329,7 @@ func _build_level_tiles() -> void:
 		match wid:
 			1: header_color = Color(0.24, 0.95, 0.78)
 			2: header_color = Color(0.32, 0.90, 0.56)
-			3: header_color = Color(0.70, 0.65, 0.98)
+			3: header_color = Color(0.95, 0.24, 0.34)
 			4: header_color = Color(0.98, 0.42, 0.52)
 		title_label.add_theme_color_override("font_color", header_color)
 		header_bar.add_child(title_label)
@@ -465,7 +466,7 @@ func _refresh_tile_states() -> void:
 				3:
 					sb_norm = _style_w3_comp_normal
 					sb_hov = _style_w3_comp_hover
-					num_col = Color(0.70, 0.65, 0.98)
+					num_col = Color(0.98, 0.34, 0.42)
 				4:
 					sb_norm = _style_w4_comp_normal
 					sb_hov = _style_w4_comp_hover
@@ -505,7 +506,7 @@ func _refresh_tile_states() -> void:
 				3:
 					sb_norm = _style_w3_avail_normal
 					sb_hov = _style_w3_avail_hover
-					avail_num_col = Color(0.76, 0.72, 1.0)
+					avail_num_col = Color(1.0, 0.38, 0.46)
 				4:
 					sb_norm = _style_w4_avail_normal
 					sb_hov = _style_w4_avail_hover
@@ -585,6 +586,8 @@ func _on_level_tile_pressed(level_id: int) -> void:
 		tree.change_scene_to_file(LEVEL_9_SCENE)
 	elif level_id == 10:
 		tree.change_scene_to_file(LEVEL_10_SCENE)
+	elif level_id == 11:
+		tree.change_scene_to_file(LEVEL_11_SCENE)
 
 
 func _on_back_pressed() -> void:
