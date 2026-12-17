@@ -33,8 +33,8 @@ func _ready() -> void:
 	var beam := Polygon2D.new()
 	beam.name = "PickupBeacon"
 	beam.z_index = -2
-	beam.color = Color(0.42, 0.96, 1.0, 0.22)
-	beam.polygon = PackedVector2Array([Vector2(-4, 12), Vector2(4, 12), Vector2(2, -52), Vector2(-2, -52)])
+	beam.color = Color(0.42, 0.96, 1.0, 0.28)
+	beam.polygon = PackedVector2Array([Vector2(-4.5, 12), Vector2(4.5, 12), Vector2(2, -56), Vector2(-2, -56)])
 	beam.visible = false
 	add_child(beam)
 	_beacon = beam
@@ -220,7 +220,7 @@ func _physics_process(delta: float) -> void:
 			halo.position.y = sin(_bob_phase * 5.0) * 3.0
 		if _beacon:
 			_beacon.visible = true
-			_beacon.color.a = 0.14 + 0.14 * absf(sin(_bob_phase * 4.5))
+			_beacon.color.a = 0.18 + 0.16 * absf(sin(_bob_phase * 4.5))
 
 	if sprite:
 		sprite.rotation += 7.5 * delta
@@ -261,6 +261,26 @@ func _try_collect(node: Node) -> void:
 	_collected = true
 	if _beacon:
 		_beacon.visible = false
+	if AudioManager:
+		AudioManager.play_sfx("ammo_pickup")
+	var host := get_parent()
+	if host and is_inside_tree():
+		var burst := Line2D.new()
+		burst.name = "PickupCollectBurst"
+		burst.z_index = 5
+		burst.closed = true
+		burst.width = 2.8
+		burst.global_position = global_position
+		burst.default_color = Color(0.55, 1.0, 1.0, 0.95)
+		burst.points = PackedVector2Array([
+			Vector2(-12, 0), Vector2(-8, -8), Vector2(0, -12), Vector2(8, -8),
+			Vector2(12, 0), Vector2(8, 8), Vector2(0, 12), Vector2(-8, 8),
+		])
+		host.add_child(burst)
+		var ctw := host.create_tween()
+		ctw.tween_property(burst, "scale", Vector2(2.9, 2.9), 0.22)
+		ctw.parallel().tween_property(burst, "modulate:a", 0.0, 0.22)
+		ctw.tween_callback(burst.queue_free)
 	set_deferred("monitoring", false)
 	set_deferred("monitorable", false)
 	collected.emit()

@@ -3897,6 +3897,108 @@ func test_stage10_dragon_boss_health_ammo_and_phases() -> void:
 		esc_prev_psp = ps_v
 	assert_true(esc_mono, "Boss recover, windup, and projectile speed escalate strictly across all 10 HP")
 
+	# 2c. Stage 10 AI refinement checks: opening adaptation, MuzzleFlare, distance-aware tactics, flank toggle, fair speed, collect burst
+	boss.current_health = 10
+	var ai_ps0 := boss.get_projectile_speed()
+	boss.current_health = 1
+	var ai_ps9 := boss.get_projectile_speed()
+	assert_true(ai_ps0 == 258.0 and ai_ps9 <= 300.0 and ai_ps9 > ai_ps0,
+		"Boss projectile speed scales modestly and fairly (10HP=%.1f -> 1HP=%.1f)" % [ai_ps0, ai_ps9])
+
+	boss.current_health = 10
+	boss.current_station_id = "Ground"
+	boss.global_position = Vector2(762.0, boss._ground_y())
+	p.global_position = Vector2(164.0, 395.0)
+	boss._begin_opening_engagement(p)
+	assert_true(boss.current_state == NinjaBossDragonNinja.BossState.PLATFORM_MOVE and boss._forced_next_action == int(NinjaBossDragonNinja.BossState.THROW_VOLLEY),
+		"Opening (far Ground) closes distance and queues learnable THROW_VOLLEY")
+
+	p.global_position = Vector2(364.0, 240.0)
+	boss.global_position = Vector2(762.0, boss._ground_y())
+	boss._begin_opening_engagement(p)
+	assert_true(boss.current_state == NinjaBossDragonNinja.BossState.PLATFORM_JUMP and boss.target_station_id == "LowRight" and boss._forced_next_action == int(NinjaBossDragonNinja.BossState.ARROW_SHOT),
+		"Opening (elevated player) leaps onto LowRight and queues ARROW_SHOT")
+
+	boss.velocity = Vector2.ZERO
+	boss._begin_windup(NinjaBossDragonNinja.BossState.ARROW_SHOT, 0.55)
+	assert_true(boss._muzzle_flare != null and boss._muzzle_flare.visible,
+		"ARROW_SHOT windup displays directional MuzzleFlare aim cue")
+	boss._begin_windup(NinjaBossDragonNinja.BossState.TELEPORT_OUT, 0.45)
+	assert_true(boss._muzzle_flare != null and not boss._muzzle_flare.visible,
+		"TELEPORT_OUT hides MuzzleFlare (no destination preview)")
+	boss._hide_windup_ring()
+
+	boss.current_station_id = "Ground"
+	boss.global_position = Vector2(460.0, boss._ground_y())
+	p.global_position = Vector2(360.0, 395.0)
+	boss._last_attack_type = -1
+	boss._pattern_step = 0
+	boss._forced_next_action = -1
+	boss._schedule_next_attack(p)
+	assert_true(boss._pending_action in [NinjaBossDragonNinja.BossState.SLASH_DASH, NinjaBossDragonNinja.BossState.TELEPORT_OUT],
+		"Too-close boss picks SLASH_DASH or TELEPORT_OUT instead of slow ranged toss")
+
+	boss.global_position = Vector2(820.0, boss._ground_y())
+	p.global_position = Vector2(180.0, 395.0)
+	boss._last_attack_type = -1
+	boss._pattern_step = 0
+	boss._forced_next_action = -1
+	boss._schedule_next_attack(p)
+	assert_true(boss._pending_action in [NinjaBossDragonNinja.BossState.ARROW_SHOT, NinjaBossDragonNinja.BossState.TELEPORT_OUT, NinjaBossDragonNinja.BossState.FLY_ASCEND],
+		"Too-far boss chooses ARROW_SHOT/TELEPORT_OUT/FLY_ASCEND instead of whiffing SLASH_DASH")
+
+	boss.current_health = 10
+	boss.current_station_id = "Ground"
+	boss.global_position = Vector2(540.0, boss._ground_y())
+	p.global_position = Vector2(300.0, 395.0)
+	boss._last_attack_type = -1
+	boss._pattern_step = 0
+	boss._forced_next_action = -1
+	boss._schedule_next_attack(p)
+	assert_true(boss._pending_action in [NinjaBossDragonNinja.BossState.THROW_VOLLEY, NinjaBossDragonNinja.BossState.ARROW_SHOT, NinjaBossDragonNinja.BossState.FLY_ASCEND, NinjaBossDragonNinja.BossState.TELEPORT_OUT],
+		"Suitable-range same-tier boss selects typed attack pool cleanly at 10 HP")
+	p.global_position = Vector2(300.0, 240.0)
+	boss._schedule_next_attack(p)
+	assert_true(boss._pending_action in [NinjaBossDragonNinja.BossState.ARROW_SHOT, NinjaBossDragonNinja.BossState.FLY_ASCEND, NinjaBossDragonNinja.BossState.THROW_VOLLEY],
+		"Suitable-range cross-tier boss selects typed attack pool cleanly at 10 HP")
+
+	boss.current_station_id = "MidRight"
+	boss.global_position = Vector2(540.0, 233.0)
+	p.global_position = Vector2(420.0, 233.0)
+	assert_true(not boss._has_dash_room_toward(p),
+		"Compact elevated platform edge guard prevents awkward SLASH_DASH into invisible wall")
+
+	boss.current_health = 6
+	boss.current_station_id = "Ground"
+	boss._recent_stations = ["Ground", "LowLeft", "LowLeft"]
+	boss.global_position = Vector2(480.0, boss._ground_y())
+	p.global_position = Vector2(364.0, 240.0)
+	boss._ai_decision_count = 2
+	var ai_flank := boss._choose_next_station(p)
+	assert_eq(ai_flank, "LowRight", "Boss chooses surprise opposite flank LowRight when LowLeft repeated")
+
+	lvl._clear_active_pickups()
+	p.shuriken_ammo = 0
+	p.global_position = Vector2(480.0, 395.0)
+	var ai_pk := NinjaLevel10Boss.PICKUP_SCENE.instantiate() as NinjaShurikenPickup
+	lvl.add_child(ai_pk)
+	ai_pk.setup(Vector2(480.0, 396.0), Vector2.ZERO, 412.0, 42.0, 918.0)
+	ai_pk._spawn_grace = 0.0
+	ai_pk._try_collect(p)
+	assert_true(p.shuriken_ammo == 1 and lvl.get_node_or_null("PickupCollectBurst") != null,
+		"Shuriken pickup collection restores 1 ammo and spawns PickupCollectBurst ring")
+	lvl._clear_active_pickups()
+	boss._hide_windup_ring()
+	if boss.alert_icon:
+		boss.alert_icon.visible = false
+		boss.alert_icon.text = "!"
+	boss._forced_next_action = -1
+	boss._first_engagement_pending = true
+	boss.velocity = Vector2.ZERO
+	boss._recent_stations = ["Ground"]
+	boss._last_attack_type = -1
+	boss._ai_decision_count = 0
+
 	boss.global_position = Vector2(762.0, boss._ground_y())
 	boss.current_station_id = "Ground"
 	boss.current_health = 10

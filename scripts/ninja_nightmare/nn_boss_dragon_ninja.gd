@@ -91,6 +91,13 @@ var _drop_elapsed: float = 0.0
 var _nav_after_recover: bool = true
 var _recent_stations: Array[String] = []
 var _windup_ring: Line2D = null
+var _muzzle_flare: Line2D = null
+var _last_player_station: String = "Ground"
+var _player_station_changed_flag: bool = false
+var _ai_decision_count: int = 0
+var _last_attack_type: int = -1
+var _first_engagement_pending: bool = true
+var _forced_next_action: int = -1
 
 var _tex_idle: Texture2D
 var _tex_windup: Texture2D
@@ -130,6 +137,12 @@ func _ready() -> void:
 	last_station_id = ""
 	visited_stations = [current_station_id]
 	_recent_stations = [current_station_id]
+	_last_player_station = "Ground"
+	_player_station_changed_flag = false
+	_ai_decision_count = 0
+	_last_attack_type = -1
+	_first_engagement_pending = true
+	_forced_next_action = -1
 	_ensure_windup_ring()
 
 	_tex_idle = load("res://assets/sprites/nn_boss_dragon_idle.png")
@@ -252,7 +265,7 @@ func _record_station(new_id: String) -> void:
 		if not visited_stations.has(new_id):
 			visited_stations.append(new_id)
 		_recent_stations.append(new_id)
-		if _recent_stations.size() > 3:
+		if _recent_stations.size() > 4:
 			_recent_stations.pop_front()
 		boss_platform_changed.emit(prev, new_id)
 
@@ -435,8 +448,19 @@ func take_hit(_damage: int = 1) -> void:
 	_nav_after_recover = true
 	_hide_windup_ring()
 	_spawn_ring_burst(global_position, Color(1.0, 0.94, 0.82, 0.88), 2.5, 0.24)
-	if get_hits_taken() in [2, 4, 6, 8, 9]:
+	var ht := get_hits_taken()
+	if ht in [2, 4, 6, 8, 9]:
 		_spawn_ring_burst(global_position, Color(1.0, 0.62, 0.18, 0.78), 3.3, 0.34)
+		var tag := "DOUBLE!"
+		if ht == 4:
+			tag = "TRIPLE!"
+		elif ht == 6:
+			tag = "AERIAL!"
+		elif ht == 8:
+			tag = "COMBO!"
+		elif ht == 9:
+			tag = "ENRAGED!"
+		_spawn_callout(tag, Color(1.0, 0.86, 0.32, 1.0) if ht < 9 else Color(1.0, 0.34, 0.44, 1.0))
 	_state_timer = maxf(0.18, 0.26 - float(get_hits_taken()) * 0.008)
 	if alert_icon:
 		alert_icon.visible = false
@@ -505,6 +529,11 @@ func _on_alive_respawn_reset() -> void:
 	_queued_followup = -1
 	_camp_timer = 0.0
 	_attacks_on_station = 0
+	_last_player_station = "Ground"
+	_player_station_changed_flag = false
+	_forced_next_action = -1
+	_first_engagement_pending = false
+	_hide_windup_ring()
 	current_station_id = "Ground"
 	_set_collisions_active(true)
 	if sprite:
@@ -530,6 +559,12 @@ func _on_full_run_reset() -> void:
 	_camp_timer = 0.0
 	_combo_toggle = 0
 	_attacks_on_station = 0
+	_last_player_station = "Ground"
+	_player_station_changed_flag = false
+	_ai_decision_count = 0
+	_last_attack_type = -1
+	_first_engagement_pending = true
+	_forced_next_action = -1
 	last_pattern_used = "SINGLE"
 	global_position = Vector2(_spawn_pos.x, _ground_y())
 	velocity = Vector2.ZERO
@@ -592,6 +627,10 @@ func _physics_process(delta: float) -> void:
 		else:
 			_camp_timer = 0.0
 			_last_player_x = player.global_position.x
+		var cur_p_station := _detect_station_for_point(player.global_position)
+		if cur_p_station != _last_player_station:
+			_last_player_station = cur_p_station
+			_player_station_changed_flag = true
 
 	match current_state:
 		BossState.INTRO:
@@ -599,7 +638,10 @@ func _physics_process(delta: float) -> void:
 			velocity.x = 0.0
 			_apply_gravity_and_slide(delta, false)
 			if _state_timer <= 0.0:
-				_begin_platform_navigation(player)
+				if _first_engagement_pending:
+					_begin_opening_engagement(player)
+				else:
+					_begin_platform_navigation(player)
 		BossState.RECOVER:
 			_face_player(player)
 			velocity.x = move_toward(velocity.x, 0.0, 700.0 * delta)
@@ -735,7 +777,42 @@ func _pick_landing_station_after_fly(player: Node2D) -> String:
 
 
 func _get_move_speed() -> float:
-	return 190.0 + float(get_hits_taken()) * 11.0
+	return 196.0 + float(get_hits_taken()) * 14.0
+
+
+func _has_dash_room_toward(player: Node2D) -> bool:
+	if not player or not is_instance_valid(player):
+		return false
+	var dir_x := 1.0 if player.global_position.x >= global_position.x else -1.0
+	if current_station_id == "Ground" or not stations.has(current_station_id):
+		var room := (arena_right_x - global_position.x) if dir_x > 0.0 else (global_position.x - arena_left_x)
+		return room >= 88.0
+	var st: Dictionary = stations[current_station_id]
+	var edge_room := (float(st["max_x"]) - global_position.x) if dir_x > 0.0 else (global_position.x - float(st["min_x"]))
+	return edge_room >= 88.0
+
+
+func _begin_opening_engagement(player: Node2D) -> void:
+	## Dynamic, fair opening: never passive-sniped, never instant unavoidable hit.
+	_first_engagement_pending = false
+	_spawn_ring_burst(global_position, Color(1.0, 0.28, 0.42, 0.85), 2.1, 0.24)
+	if not player or not is_instance_valid(player):
+		_schedule_next_attack(player)
+		return
+	var p_station := _detect_station_for_point(player.global_position)
+	var pdist := absf(global_position.x - player.global_position.x)
+	_last_player_station = p_station
+	_player_station_changed_flag = false
+	if p_station == "Ground" and pdist > 360.0:
+		_forced_next_action = int(BossState.THROW_VOLLEY)
+		_nav_target_x = clampf(player.global_position.x + 280.0, arena_left_x + 48.0, arena_right_x - 48.0)
+		current_state = BossState.PLATFORM_MOVE
+		_state_timer = 0.42
+		_apply_idle_texture()
+	else:
+		_forced_next_action = int(BossState.ARROW_SHOT)
+		var opener_dest := "LowRight" if player.global_position.x < 480.0 else "LowLeft"
+		_start_station_transition(opener_dest, player)
 
 
 func _compute_spacing_x_on_station(station_id: String, player_x: float) -> float:
@@ -759,17 +836,20 @@ func _choose_next_station(player: Node2D) -> String:
 	var conns: Array = cur_st["connections"]
 
 	var pdist := absf(global_position.x - p_pos.x)
-	# 1. Pursue player across platforms while respecting flanking combat distance on compact elevated slabs!
+	# 1. Pursue player across platforms while respecting flanking combat distance & occasional surprise angles!
 	if player_station != current_station_id:
 		var step := _bfs_next_station(current_station_id, player_station)
 		var player_on_compact := (player_station != "Ground")
-		# If next step would drop boss onto the player on a compact platform while already close horizontally, flank instead.
-		if step == player_station and player_on_compact and pdist < MAX_FIGHT_DIST and conns.size() > 1:
+		var try_surprise := (get_hits_taken() >= 2 and current_station_id in ["Ground", "HighCenter"] and conns.size() > 1 and ((_ai_decision_count % 3 == 2) or _recent_stations.count(step) >= 2))
+		# If next step would drop boss onto the player on a compact platform while close horizontally, OR boss chooses a surprise flank angle:
+		if ((step == player_station and player_on_compact and pdist < MAX_FIGHT_DIST) or try_surprise) and conns.size() > 1:
 			var flank_id := ""
 			var flank_score := -INF
 			for c in conns:
 				var cid := str(c)
 				if cid == player_station:
+					continue
+				if try_surprise and cid == step and conns.size() > 2:
 					continue
 				var cst: Dictionary = stations[cid]
 				var fd := absf(float(cst["center_x"]) - p_pos.x)
@@ -780,6 +860,8 @@ func _choose_next_station(player: Node2D) -> String:
 					fscore += 38.0
 				if not _recent_stations.has(cid):
 					fscore += 42.0
+				elif _recent_stations.count(cid) >= 2:
+					fscore -= 60.0
 				if fscore > flank_score:
 					flank_score = fscore
 					flank_id = cid
@@ -788,11 +870,14 @@ func _choose_next_station(player: Node2D) -> String:
 		if step != current_station_id:
 			return step
 
-	# 2. Anti-camp & fighting-distance reposition: leave platform after fighting or when player gets too close!
-	var should_relocate := (_attacks_on_station >= 1) or (_camp_timer >= 1.8) or (pdist < MIN_FIGHT_DIST and current_station_id != "Ground")
+	# 2. Anti-camp, platform-change reaction & fighting-distance reposition
+	var too_far_ground := (current_station_id == "Ground" and pdist > MAX_FIGHT_DIST and (_ai_decision_count % 2 == 1))
+	var should_relocate := (_attacks_on_station >= 1) or (_camp_timer >= 1.6) or (pdist < MIN_FIGHT_DIST and current_station_id != "Ground") or _player_station_changed_flag or too_far_ground
 	if should_relocate and not conns.is_empty():
 		var best_id := ""
 		var best_score := -INF
+		var idx := 0
+		var surprise_idx := _ai_decision_count % conns.size()
 		for c in conns:
 			var cid := str(c)
 			var cst: Dictionary = stations[cid]
@@ -801,18 +886,25 @@ func _choose_next_station(player: Node2D) -> String:
 			var d_player := absf(cx - p_pos.x)
 			var score := -absf(d_player - IDEAL_FIGHT_DIST) * 0.45
 			if d_player >= MIN_FIGHT_DIST:
-				score += 40.0
+				score += 42.0
+			else:
+				score -= 35.0
 			if cid != last_station_id:
-				score += 60.0
+				score += 62.0
+			else:
+				score -= 45.0
 			if _recent_stations.count(cid) >= 2:
-				score -= 55.0
-			# Encourage visiting elevated platforms instead of camping Ground!
+				score -= 70.0
+			# Encourage visiting elevated platforms instead of camping Ground
 			if current_station_id == "Ground" and cid != "Ground":
 				score += 92.0
 			if cid == "HighCenter" and player_station in ["MidLeft", "MidRight", "HighCenter"]:
-				score += 45.0
+				score += 48.0
 			if absf(cy - p_pos.y) < 110.0:
-				score += 30.0
+				score += 34.0
+			if idx == surprise_idx:
+				score += 24.0
+			idx += 1
 			if score > best_score:
 				best_score = score
 				best_id = cid
@@ -826,7 +918,9 @@ func _begin_platform_navigation(player: Node2D) -> void:
 	if not player or not is_instance_valid(player):
 		_schedule_next_attack(player)
 		return
+	_ai_decision_count += 1
 	var next_id := _choose_next_station(player)
+	_player_station_changed_flag = false
 	if next_id != current_station_id and stations.has(next_id):
 		_start_station_transition(next_id, player)
 		return
@@ -996,8 +1090,8 @@ func get_phase_recover_time() -> float:
 
 
 func _get_phase_recover_time() -> float:
-	# Strictly decreases on every hit: 0.96s (10 HP) -> 0.384s (1 HP)
-	return maxf(0.38, 0.96 - float(get_hits_taken()) * 0.064)
+	# Strictly decreases on every hit with fair breathing room: 0.96s (10 HP) -> 0.42s (1 HP)
+	return maxf(0.42, 0.96 - float(get_hits_taken()) * 0.060)
 
 
 func get_phase_windup_time() -> float:
@@ -1005,8 +1099,8 @@ func get_phase_windup_time() -> float:
 
 
 func _get_phase_windup_time() -> float:
-	# Strictly decreases per hit while staying fair & readable: 0.58s (10 HP) -> 0.346s (1 HP)
-	return maxf(0.34, 0.58 - float(get_hits_taken()) * 0.026)
+	# Strictly decreases per hit while preserving crisp reaction time: 0.58s (10 HP) -> 0.382s (1 HP)
+	return maxf(0.38, 0.58 - float(get_hits_taken()) * 0.022)
 
 
 func get_dash_speed() -> float:
@@ -1014,17 +1108,17 @@ func get_dash_speed() -> float:
 
 
 func _get_dash_speed() -> float:
-	# Strictly increases per hit: 330 (10 HP) -> 474 (1 HP)
-	return 330.0 + float(get_hits_taken()) * 16.0
+	# Strictly increases per hit: 325 (10 HP) -> 442 (1 HP)
+	return 325.0 + float(get_hits_taken()) * 13.0
 
 
 func get_projectile_speed() -> float:
-	# Strictly increases per hit while remaining dodgeable: 262 (10 HP) -> 352 (1 HP)
-	return 262.0 + float(get_hits_taken()) * 10.0
+	# Modest fair scaling (+15% total) so difficulty comes from AI, patterns, & combos: 258 (10 HP) -> 298.5 (1 HP)
+	return 258.0 + float(get_hits_taken()) * 4.5
 
 
 func get_teleport_duration() -> float:
-	return maxf(0.20, 0.34 - float(get_hits_taken()) * 0.014)
+	return maxf(0.22, 0.34 - float(get_hits_taken()) * 0.013)
 
 
 func get_fly_shot_count() -> int:
@@ -1054,7 +1148,7 @@ func _face_player(player: Node2D) -> void:
 
 func _enter_intro_state() -> void:
 	current_state = BossState.INTRO
-	_state_timer = 0.72
+	_state_timer = 0.62
 	_set_collisions_active(true)
 	if alert_icon:
 		alert_icon.visible = false
@@ -1083,42 +1177,85 @@ func _finish_action_or_followup(player: Node2D) -> void:
 
 func _schedule_next_attack(player: Node2D = null) -> void:
 	var h := get_hits_taken()
-	var seq: Array[BossState] = []
-	if h <= 1:
-		# Hits 1-2 (10-9 HP): Learnable opening attacks & single projectiles (all 5 abilities active)
-		seq = [BossState.THROW_VOLLEY, BossState.ARROW_SHOT, BossState.FLY_ASCEND, BossState.SLASH_DASH, BossState.TELEPORT_OUT]
-	elif h <= 3:
-		# Hits 3-4 (8-7 HP): Faster movement & two-projectile combinations
-		seq = [BossState.THROW_VOLLEY, BossState.SLASH_DASH, BossState.THROW_VOLLEY, BossState.ARROW_SHOT, BossState.FLY_ASCEND, BossState.TELEPORT_OUT]
-	elif h <= 5:
-		# Hits 5-6 (6-5 HP): Three-projectile patterns & mixed attacks
-		seq = [BossState.THROW_VOLLEY, BossState.ARROW_SHOT, BossState.FLY_ASCEND, BossState.THROW_VOLLEY, BossState.TELEPORT_OUT, BossState.SLASH_DASH]
-	elif h <= 7:
-		# Hits 7-8 (4-3 HP): Frequent aerial strafes & combined attacks
-		seq = [BossState.FLY_ASCEND, BossState.THROW_VOLLEY, BossState.ARROW_SHOT, BossState.FLY_ASCEND, BossState.TELEPORT_OUT, BossState.SLASH_DASH, BossState.THROW_VOLLEY]
+	var chosen: BossState = BossState.THROW_VOLLEY
+	var used_forced := false
+
+	if _forced_next_action >= 0:
+		chosen = _forced_next_action as BossState
+		_forced_next_action = -1
+		used_forced = true
 	else:
-		# Hits 9-10 (2-1 HP): Most demanding combos & shortest fair recovery
-		seq = [BossState.THROW_VOLLEY, BossState.FLY_ASCEND, BossState.SLASH_DASH, BossState.THROW_VOLLEY, BossState.ARROW_SHOT, BossState.TELEPORT_OUT, BossState.FLY_ASCEND]
+		var p_valid := (player != null and is_instance_valid(player))
+		var pdist := absf(player.global_position.x - global_position.x) if p_valid else IDEAL_FIGHT_DIST
+		var dy := absf(player.global_position.y - global_position.y) if p_valid else 0.0
+		var same_tier := dy <= 58.0
+		var dash_room := _has_dash_room_toward(player) if p_valid else false
+		var pool: Array[BossState] = []
 
-	var chosen := seq[_pattern_step % seq.size()]
-	_pattern_step += 1
+		if pdist < MIN_FIGHT_DIST:
+			# Too close: punish with close-range slash (if aligned & room) or evade/elevate cleanly
+			if same_tier and dash_room and _last_attack_type != int(BossState.SLASH_DASH):
+				pool = [BossState.SLASH_DASH, BossState.TELEPORT_OUT]
+			elif h >= 4:
+				pool = [BossState.TELEPORT_OUT, BossState.FLY_ASCEND]
+			else:
+				pool = [BossState.TELEPORT_OUT, BossState.FLY_ASCEND]
+		elif pdist > MAX_FIGHT_DIST:
+			# Too far: pressure with arcing arrow or aerial gap-closer, or teleport closer
+			if h >= 4:
+				pool = [BossState.ARROW_SHOT, BossState.FLY_ASCEND, BossState.TELEPORT_OUT]
+			else:
+				pool = [BossState.ARROW_SHOT, BossState.TELEPORT_OUT, BossState.FLY_ASCEND]
+		else:
+			# Suitable fighting range: adapt to vertical alignment and hit-tier escalation
+			if h <= 1:
+				if same_tier:
+					pool = [BossState.THROW_VOLLEY, BossState.ARROW_SHOT, BossState.FLY_ASCEND, BossState.TELEPORT_OUT]
+				else:
+					pool = [BossState.ARROW_SHOT, BossState.FLY_ASCEND, BossState.THROW_VOLLEY]
+			elif h <= 3:
+				pool = [BossState.THROW_VOLLEY, BossState.ARROW_SHOT, BossState.THROW_VOLLEY, BossState.FLY_ASCEND, BossState.TELEPORT_OUT]
+			elif h <= 5:
+				pool = [BossState.THROW_VOLLEY, BossState.ARROW_SHOT, BossState.FLY_ASCEND, BossState.THROW_VOLLEY, BossState.TELEPORT_OUT]
+			elif h <= 7:
+				pool = [BossState.FLY_ASCEND, BossState.THROW_VOLLEY, BossState.ARROW_SHOT, BossState.FLY_ASCEND, BossState.TELEPORT_OUT]
+			else:
+				pool = [BossState.THROW_VOLLEY, BossState.FLY_ASCEND, BossState.ARROW_SHOT, BossState.TELEPORT_OUT, BossState.FLY_ASCEND]
+			if same_tier and dash_room and h >= 2:
+				pool.append(BossState.SLASH_DASH)
 
-	# Anti-camping override: punish stationary players with arrow arc or aerial assault
-	if _camp_timer >= 2.0 and player and is_instance_valid(player):
-		_camp_timer = 0.0
-		chosen = BossState.ARROW_SHOT if (_pattern_step % 2 == 0) else BossState.FLY_ASCEND
+		# Anti-camping override: punish stationary players with arcing arrow or aerial assault
+		if _camp_timer >= 1.8 and p_valid:
+			_camp_timer = 0.0
+			chosen = BossState.ARROW_SHOT if (_pattern_step % 2 == 0) else BossState.FLY_ASCEND
+		else:
+			chosen = pool[_pattern_step % pool.size()]
+			if pool.size() > 1 and int(chosen) == _last_attack_type:
+				chosen = pool[(_pattern_step + 1) % pool.size()]
+		_pattern_step += 1
 
-	# Avoid useless close-range slash dash off tiny elevated platforms when player is far below/above
-	if chosen == BossState.SLASH_DASH and player and absf(player.global_position.y - global_position.y) > 65.0:
+	# Guard SLASH_DASH against cross-height whiffs or dashing into compact platform edges
+	if chosen == BossState.SLASH_DASH and player and (absf(player.global_position.y - global_position.y) > 58.0 or not _has_dash_room_toward(player)):
 		chosen = BossState.ARROW_SHOT if (_pattern_step % 2 == 0) else BossState.THROW_VOLLEY
 
-	# Late-fight chained combos with fair readable windup between moves
+	_last_attack_type = int(chosen)
+
+	# Progressive chained combos across tiers 5-6, 7-8, and 9-10 (always separated by readable windup)
 	_queued_followup = -1
-	if h >= 8 and chosen == BossState.THROW_VOLLEY:
-		_queued_followup = int(BossState.ARROW_SHOT if (_combo_toggle % 2 == 0) else BossState.TELEPORT_OUT)
-		_combo_toggle += 1
-	elif h == 9 and chosen == BossState.SLASH_DASH:
-		_queued_followup = int(BossState.TELEPORT_OUT)
+	if not used_forced:
+		if h == 5 and chosen == BossState.THROW_VOLLEY:
+			_queued_followup = int(BossState.ARROW_SHOT)
+		elif h in [6, 7] and chosen == BossState.ARROW_SHOT:
+			_queued_followup = int(BossState.TELEPORT_OUT)
+		elif h in [6, 7] and chosen == BossState.FLY_ASCEND:
+			_queued_followup = int(BossState.THROW_VOLLEY)
+		elif h >= 8 and chosen == BossState.THROW_VOLLEY:
+			_queued_followup = int(BossState.ARROW_SHOT if (_combo_toggle % 2 == 0) else BossState.TELEPORT_OUT)
+			_combo_toggle += 1
+		elif h >= 8 and chosen == BossState.FLY_ASCEND:
+			_queued_followup = int(BossState.THROW_VOLLEY)
+		elif h == 9 and chosen == BossState.SLASH_DASH:
+			_queued_followup = int(BossState.TELEPORT_OUT)
 
 	_begin_windup(chosen, _get_phase_windup_time())
 
@@ -1153,6 +1290,7 @@ func _begin_windup(action: BossState, duration: float) -> void:
 		_windup_ring.scale = Vector2(1.42, 1.42)
 		var wtw := create_tween()
 		wtw.tween_property(_windup_ring, "scale", Vector2(0.82, 0.82), maxf(0.12, duration))
+	_update_muzzle_flare(action, ring_col, duration)
 	if sprite and _tex_windup:
 		sprite.texture = _tex_windup
 
@@ -1395,6 +1533,63 @@ func _ensure_windup_ring() -> void:
 func _hide_windup_ring() -> void:
 	if _windup_ring and is_instance_valid(_windup_ring):
 		_windup_ring.visible = false
+	if _muzzle_flare and is_instance_valid(_muzzle_flare):
+		_muzzle_flare.visible = false
+
+
+func _update_muzzle_flare(action: BossState, col: Color, duration: float) -> void:
+	# Crisp short directional aim cue during windup (never reveals teleport destination)
+	if action == BossState.TELEPORT_OUT:
+		if _muzzle_flare and is_instance_valid(_muzzle_flare):
+			_muzzle_flare.visible = false
+		return
+	if not _muzzle_flare or not is_instance_valid(_muzzle_flare):
+		var ln := Line2D.new()
+		ln.name = "MuzzleFlare"
+		ln.z_index = 4
+		ln.width = 2.4
+		ln.visible = false
+		add_child(ln)
+		_muzzle_flare = ln
+	var fx := float(facing_direction)
+	var start_pt := Vector2(18.0 * fx, -4.0)
+	var end_pt := Vector2(52.0 * fx, -4.0)
+	if action == BossState.ARROW_SHOT:
+		start_pt = Vector2(14.0 * fx, -10.0)
+		end_pt = Vector2(44.0 * fx, -34.0)
+	elif action == BossState.FLY_ASCEND:
+		start_pt = Vector2(0.0, -24.0)
+		end_pt = Vector2(0.0, -54.0)
+	elif action == BossState.SLASH_DASH:
+		start_pt = Vector2(18.0 * fx, 4.0)
+		end_pt = Vector2(58.0 * fx, 4.0)
+	_muzzle_flare.default_color = Color(col.r, col.g, col.b, 0.92)
+	_muzzle_flare.points = PackedVector2Array([start_pt, end_pt])
+	_muzzle_flare.visible = true
+	_muzzle_flare.modulate.a = 1.0
+	var mtw := create_tween()
+	mtw.tween_property(_muzzle_flare, "modulate:a", 0.35, maxf(0.12, duration))
+
+
+func _spawn_callout(text_str: String, col: Color) -> void:
+	var parent_node := get_parent()
+	if not parent_node or not is_inside_tree():
+		return
+	var lbl := Label.new()
+	lbl.z_index = 6
+	lbl.text = text_str
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.add_theme_font_size_override("font_size", 12)
+	lbl.add_theme_color_override("font_color", col)
+	lbl.add_theme_color_override("font_outline_color", Color(0.05, 0.02, 0.06, 0.95))
+	lbl.add_theme_constant_override("outline_size", 3)
+	lbl.global_position = global_position + Vector2(-36.0, -56.0)
+	lbl.size = Vector2(72.0, 18.0)
+	parent_node.add_child(lbl)
+	var tw := parent_node.create_tween()
+	tw.tween_property(lbl, "global_position:y", lbl.global_position.y - 26.0, 0.65)
+	tw.parallel().tween_property(lbl, "modulate:a", 0.0, 0.65)
+	tw.tween_callback(lbl.queue_free)
 
 
 func _spawn_ring_burst(world_pos: Vector2, col: Color, end_scale: float, duration: float) -> void:
