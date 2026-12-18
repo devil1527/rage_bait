@@ -31,12 +31,24 @@ enum AssassinState {
 @export var recover_duration: float = 0.62
 @export var post_attack_cooldown: float = 1.05
 @export var turn_pause_duration: float = 0.16
+@export var attack_lunge_speed: float = 0.0
+@export var attack_lunge_duration: float = 0.10
+@export var chain_reengage: bool = false
+@export var peace_timer_override: float = -1.0
+@export var partner_path: NodePath = NodePath("")
+@export var stagger_delay: float = 0.0
+@export var max_partner_alert_dy: float = 135.0
 
 var current_state: AssassinState = AssassinState.PATROL
+var coordinated_alert_count: int = 0
+var reengage_count: int = 0
 
 var _state_timer: float = 0.0
 var _attack_cooldown_timer: float = 0.0
 var _turn_pause_timer: float = 0.0
+var _attack_lunge_timer: float = 0.0
+var _partner_notify_cooldown: float = 0.0
+var _coordinated_from_partner: bool = false
 var _anim_timer: float = 0.0
 var _run_frame: int = 1
 var _rush_dir: int = -1
@@ -61,6 +73,8 @@ func _ready() -> void:
 	detection_range = 290.0 if not use_custom_combat_stats else detection_range
 	vertical_aggro_tolerance = 68.0 if not use_custom_combat_stats else vertical_aggro_tolerance
 	super._ready()
+	if peace_timer_override >= 0.0:
+		_peace_timer = peace_timer_override
 
 	_tex_idle = load("res://assets/sprites/nn_blade_assassin_idle.png")
 	_tex_run1 = load("res://assets/sprites/nn_blade_assassin_run_1.png")
@@ -162,6 +176,56 @@ func _enter_prepare(player: Node2D) -> void:
 		alert_icon.visible = true
 	if sprite and _tex_prepare:
 		sprite.texture = _tex_prepare
+	if not _coordinated_from_partner:
+		_notify_partner(player)
+	_coordinated_from_partner = false
+
+
+func _has_clear_alert_sightline(target: Node2D) -> bool:
+	if not target or not is_instance_valid(target):
+		return false
+	var space := get_world_2d().direct_space_state if get_world_2d() else null
+	if not space:
+		return true
+	var q := PhysicsRayQueryParameters2D.create(
+		global_position + Vector2(0.0, -4.0),
+		target.global_position + Vector2(0.0, -4.0),
+		2
+	)
+	return space.intersect_ray(q).is_empty()
+
+
+func _notify_partner(player: Node2D) -> void:
+	if partner_path.is_empty() or _partner_notify_cooldown > 0.0 or not player or not is_instance_valid(player):
+		return
+	var partner := get_node_or_null(partner_path) as NinjaEnemyBladeAssassin
+	if not partner or not is_instance_valid(partner) or partner == self or partner.is_dead:
+		return
+	if absf(partner.global_position.y - global_position.y) > max_partner_alert_dy:
+		return
+	if not partner._has_clear_alert_sightline(player):
+		return
+	_partner_notify_cooldown = 1.25
+	partner.trigger_coordinated_alert(player, stagger_delay)
+
+
+func trigger_coordinated_alert(player: Node2D, delay_sec: float) -> void:
+	## Staggered partner alert: faces player with clear warning before preparing its rush.
+	if is_dead or not player or not is_instance_valid(player):
+		return
+	if current_state != AssassinState.PATROL and current_state != AssassinState.RETURN:
+		return
+	if _attack_cooldown_timer > 0.0:
+		return
+	if absf(player.global_position.y - global_position.y) > vertical_aggro_tolerance:
+		return
+	if not _has_clear_alert_sightline(player):
+		return
+	_peace_timer = 0.0
+	_coordinated_from_partner = true
+	coordinated_alert_count += 1
+	_enter_detect(player)
+	_state_timer = maxf(detect_duration, delay_sec)
 
 
 func _enter_rush() -> void:
@@ -178,6 +242,7 @@ func _enter_rush() -> void:
 func _enter_attack() -> void:
 	current_state = AssassinState.ATTACK
 	_state_timer = attack_duration
+	_attack_lunge_timer = attack_lunge_duration if attack_lunge_speed > 0.0 else 0.0
 	velocity.x = 0.0
 	_hide_telegraph()
 	_set_slash_active(true)
@@ -216,21 +281,30 @@ func take_hit(damage: int = 1) -> void:
 func _on_alive_respawn_reset() -> void:
 	_attack_cooldown_timer = 0.85
 	_turn_pause_timer = 0.0
+	_attack_lunge_timer = 0.0
+	_partner_notify_cooldown = 0.0
+	_coordinated_from_partner = false
 	velocity.x = 0.0
 	_enter_patrol()
 	_update_facing()
 
 
 func _on_full_run_reset() -> void:
+	coordinated_alert_count = 0
+	reengage_count = 0
 	_on_alive_respawn_reset()
+	if peace_timer_override >= 0.0:
+		_peace_timer = peace_timer_override
 
 
 func get_patrol_bounds_x() -> Vector2:
 	return Vector2(_patrol_center_x - patrol_distance, _patrol_center_x + patrol_distance)
 
 
-func _player_in_detect_range(player: Node2D) -> bool:
-	if not player or not is_instance_valid(player) or _peace_timer > 0.0 or _attack_cooldown_timer > 0.0:
+func _player_in_detect_range(player: Node2D, ignore_cooldown: bool = false) -> bool:
+	if not player or not is_instance_valid(player) or _peace_timer > 0.0:
+		return false
+	if not ignore_cooldown and _attack_cooldown_timer > 0.0:
 		return false
 	var dx := absf(player.global_position.x - global_position.x)
 	var dy := absf(player.global_position.y - global_position.y)
@@ -259,6 +333,7 @@ func _physics_process(delta: float) -> void:
 	_state_timer = maxf(0.0, _state_timer - delta)
 	_attack_cooldown_timer = maxf(0.0, _attack_cooldown_timer - delta)
 	_turn_pause_timer = maxf(0.0, _turn_pause_timer - delta)
+	_partner_notify_cooldown = maxf(0.0, _partner_notify_cooldown - delta)
 
 	var player := _get_active_player()
 
@@ -313,14 +388,24 @@ func _physics_process(delta: float) -> void:
 				sprite.texture = _tex_rush
 
 		AssassinState.ATTACK:
-			velocity.x = 0.0
+			if _attack_lunge_timer > 0.0 and on_floor_now and _can_move_dir_safely(_rush_dir) and not is_on_wall():
+				_attack_lunge_timer = maxf(0.0, _attack_lunge_timer - delta)
+				var lunge_frac := _attack_lunge_timer / maxf(0.01, attack_lunge_duration)
+				velocity.x = float(_rush_dir) * attack_lunge_speed * lunge_frac
+			else:
+				_attack_lunge_timer = 0.0
+				velocity.x = 0.0
 			if _state_timer <= 0.0:
 				_enter_recover()
 
 		AssassinState.RECOVER:
 			velocity.x = 0.0
 			if _state_timer <= 0.0:
-				if absf(global_position.x - _patrol_center_x) > 18.0:
+				if chain_reengage and on_floor_now and _player_in_detect_range(player, true) and _has_clear_alert_sightline(player):
+					_attack_cooldown_timer = 0.0
+					reengage_count += 1
+					_enter_prepare(player)
+				elif absf(global_position.x - _patrol_center_x) > 18.0:
 					_enter_return()
 				else:
 					_enter_patrol()

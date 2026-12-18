@@ -243,12 +243,13 @@ func test_bullet_betrayal_matched_menus() -> void:
 	nn_menu._on_modal_close()
 	var btn_stage10 := nn_menu.get_level_button(10)
 	assert_true(btn_stage10 != null and "Dragon's Wrath" in btn_stage10.get_child(0).get_child(1).text, "Stage 10 card displays approved title Dragon's Wrath")
-	SaveManager.nn_highest_unlocked_level = orig_s3_high
+	SaveManager.nn_highest_unlocked_level = 10
 	nn_menu._on_level_tile_pressed(11)
 	assert_true(nn_menu.message_modal.visible and ("LOCKED" in nn_menu.modal_title.text), "Pressing Stage 11 when locked opens Locked modal cleanly")
 	nn_menu._on_modal_close()
 	var btn_stage11 := nn_menu.get_level_button(11)
 	assert_true(btn_stage11 != null and "Blade Assassins" in btn_stage11.get_child(0).get_child(1).text, "Stage 11 card displays approved title Blade Assassins")
+	SaveManager.nn_highest_unlocked_level = orig_s3_high
 	nn_menu._on_level_tile_pressed(12)
 	assert_true(nn_menu.message_modal.visible and ("PLANNED" in nn_menu.modal_title.text), "Pressing Stage 12 opens Planned modal without launching unbuilt stage")
 	nn_menu._on_back_pressed()
@@ -4263,6 +4264,80 @@ func test_stage11_shadow_empire_and_blade_assassins() -> void:
 	assert_true(trap1.blade_hazard.collision_layer == 0,
 		"BladeTrap RETRACT disables hazard immediately")
 	trap1.set_physics_process(true)
+
+	# Difficulty progression, coordination, chain re-engage, lunge containment & progressive blade traps
+	var s11_ba1 := lvl.enemies_container.get_node("BA_1") as NinjaEnemyBladeAssassin
+	var s11_ba3 := lvl.enemies_container.get_node("BA_3") as NinjaEnemyBladeAssassin
+	var s11_ba4 := lvl.enemies_container.get_node("BA_4") as NinjaEnemyBladeAssassin
+	var s11_ba5 := lvl.enemies_container.get_node("BA_5") as NinjaEnemyBladeAssassin
+	var s11_ba6 := lvl.enemies_container.get_node("BA_6") as NinjaEnemyBladeAssassin
+	var s11_ba9 := lvl.enemies_container.get_node("BA_9") as NinjaEnemyBladeAssassin
+	var s11_ba10 := lvl.enemies_container.get_node("BA_10") as NinjaEnemyBladeAssassin
+	assert_true(
+		s11_ba10.detection_range > s11_ba1.detection_range
+		and s11_ba10.rush_speed > s11_ba1.rush_speed
+		and s11_ba10.attack_lunge_speed > s11_ba1.attack_lunge_speed
+		and s11_ba10.prepare_duration < s11_ba1.prepare_duration
+		and s11_ba10.detect_duration < s11_ba1.detect_duration
+		and s11_ba10.recover_duration < s11_ba1.recover_duration
+		and s11_ba10.post_attack_cooldown < s11_ba1.post_attack_cooldown,
+		"Stage 11 escalates detection, rush, lunge, telegraph, recover & cooldown from BA_1 to BA_10"
+	)
+	assert_true(s11_ba10.detect_duration + s11_ba10.prepare_duration >= 0.38,
+		"BA_10 maintains fair readable telegraph window (>= 0.38s)")
+	assert_true(s11_ba1.peace_timer_override >= 0.0 and s11_ba10.peace_timer_override >= 0.0 and s11_ba10.peace_timer_override < s11_ba1.peace_timer_override,
+		"Stage 11 applies progressive peace_timer_override")
+
+	# Progressive BladeTrap timings (faster idle/active yet >= 0.46s warning on all 5 traps)
+	var s11_t5 := lvl.hazards_container.get_node("BladeTrap_5") as NinjaFortressBladeTrap
+	assert_true(
+		s11_t5.idle_duration < trap1.idle_duration
+		and s11_t5.active_duration > trap1.active_duration
+		and s11_t5.warning_duration >= 0.46,
+		"Stage 11 escalates BladeTrap uptime from Trap 1 to Trap 5 while preserving >= 0.46s warning"
+	)
+
+	# Coordinated staggered alert on BA_3 -> BA_4 (plus non-looping partner guard)
+	p.global_position = Vector2(1950.0, 255.0)
+	s11_ba3._peace_timer = 0.0
+	s11_ba4._peace_timer = 0.0
+	s11_ba3._enter_prepare(p)
+	assert_true(
+		s11_ba4.coordinated_alert_count == 1
+		and s11_ba4.current_state == NinjaEnemyBladeAssassin.AssassinState.DETECT
+		and s11_ba4._state_timer >= s11_ba3.stagger_delay - 0.02,
+		"BA_3 notifies partner BA_4 into staggered DETECT state"
+	)
+	# Dual-tier coordination on BA_5 -> BA_6 (elevated KeepLedge_5B)
+	p.global_position = Vector2(2920.0, 315.0)
+	s11_ba5._peace_timer = 0.0
+	s11_ba6._peace_timer = 0.0
+	s11_ba5._enter_prepare(p)
+	assert_true(s11_ba6.coordinated_alert_count == 1 and s11_ba6.vertical_aggro_tolerance >= 100.0,
+		"BA_5 coordinates alert cleanly with elevated KeepLedge_5B partner BA_6")
+
+	# Quick chain re-engage on BA_5 when player stays in range after RECOVER
+	s11_ba5._enter_recover()
+	s11_ba5._state_timer = 0.01
+	await _settle_frames(3)
+	assert_true(s11_ba5.reengage_count >= 1 and s11_ba5.current_state == NinjaEnemyBladeAssassin.AssassinState.PREPARE,
+		"BA_5 chain re-engages straight into PREPARE after RECOVER")
+
+	# Wall/sightline block guard: partner blocked behind RampartWall_2 must NOT alert
+	s11_ba9._peace_timer = 0.0
+	s11_ba10._peace_timer = 0.0
+	p.global_position = Vector2(3350.0, 295.0) # behind RampartWall_2!
+	s11_ba10.trigger_coordinated_alert(p, 0.2)
+	assert_eq(s11_ba10.coordinated_alert_count, 0,
+		"Coordinated alert blocked when solid fortress wall obstructs partner sightline")
+
+	# Attack lunge containment near left edge of ImperialInnerGate
+	s11_ba9.global_position = Vector2(4420.0, 295.0)
+	s11_ba9._rush_dir = -1
+	s11_ba9._enter_attack()
+	await _settle_frames(12)
+	assert_true(s11_ba9.global_position.x >= 4390.0 and s11_ba9.global_position.y <= 312.0,
+		"BA_9 attack lunge halts safely inside ImperialInnerGate edge")
 
 	# Defeat remaining 9 Blade Assassins -> gate unlocks strictly at 10/10
 	for ch in lvl.enemies_container.get_children():
