@@ -1,10 +1,10 @@
 [gd_scene load_steps=32 format=3 uid="uid://nnlevel011"]
 
-[ext_resource type="Script" path="res://scripts/ninja_nightmare/nn_level_base.gd" id="1_lvl"]
+[ext_resource type="Script" path="res://scripts/ninja_nightmare/nn_level_11_shield.gd" id="1_lvl"]
 [ext_resource type="PackedScene" path="res://scenes/ninja_nightmare/nn_player.tscn" id="2_player"]
 [ext_resource type="PackedScene" path="res://scenes/ninja_nightmare/nn_hud.tscn" id="3_hud"]
 [ext_resource type="PackedScene" path="res://scenes/ninja_nightmare/nn_extraction_gate.tscn" id="4_gate"]
-[ext_resource type="PackedScene" path="res://scenes/ninja_nightmare/nn_enemy_blade_assassin.tscn" id="5_assassin"]
+[ext_resource type="PackedScene" path="res://scenes/ninja_nightmare/nn_enemy_shield_ninja.tscn" id="5_shield"]
 [ext_resource type="PackedScene" path="res://scenes/ninja_nightmare/nn_fortress_blade_trap.tscn" id="6_trap"]
 [ext_resource type="Texture2D" path="res://assets/sprites/nn_empire_sky_bg.png" id="7_sky"]
 [ext_resource type="Texture2D" path="res://assets/sprites/nn_empire_far.png" id="8_far"]
@@ -66,7 +66,7 @@ size = Vector2(32, 760)
 [node name="NinjaNightmareLevel11" type="Node2D"]
 script = ExtResource("1_lvl")
 stage_id = 11
-stage_title = "W3-1: BLADE ASSASSINS"
+stage_title = "W3-1: SHIELD NINJA"
 void_kill_y = 540.0
 enemies_allow_rooftop_jumps = false
 camera_limit_top = -180.0
@@ -622,198 +622,202 @@ cycle_offset = 0.6
 
 [node name="Enemies" type="Node2D" parent="."]
 
-[node name="BA_1" parent="Enemies" instance=ExtResource("5_assassin")]
-position = Vector2(850, 394)
+[node name="SN_1" parent="Enemies" instance=ExtResource("5_shield")]
+position = Vector2(840, 394)
 facing_direction = -1
 use_custom_combat_stats = true
-patrol_speed = 110.0
-return_speed = 130.0
-patrol_distance = 110.0
-detect_duration = 0.18
-prepare_duration = 0.5
-max_rush_duration = 0.85
-rush_speed = 300.0
-attack_lunge_speed = 110.0
-recover_duration = 0.56
-post_attack_cooldown = 0.85
-detection_range = 310.0
-peace_timer_override = 0.35
-
-[node name="BA_2" parent="Enemies" instance=ExtResource("5_assassin")]
-position = Vector2(1650, 342)
-facing_direction = -1
-use_custom_combat_stats = true
-patrol_speed = 122.0
-return_speed = 142.0
-patrol_distance = 120.0
-detect_duration = 0.14
-prepare_duration = 0.42
-max_rush_duration = 0.92
-rush_speed = 355.0
-attack_lunge_speed = 130.0
+guard_duration = 1.05
+detect_duration = 0.36
+reposition_duration = 0.65
+reposition_speed = 82.0
+preferred_range = 200.0
+open_duration = 0.92
+attack_duration = 0.54
+throw_release_delay = 0.16
 recover_duration = 0.48
-post_attack_cooldown = 0.72
-detection_range = 355.0
-peace_timer_override = 0.35
+turn_delay = 0.65
+patrol_distance = 90.0
+detection_range = 330.0
+vertical_aggro_tolerance = 105.0
+shuriken_speed = 236.0
 
-[node name="BA_3" parent="Enemies" instance=ExtResource("5_assassin")]
-position = Vector2(2060, 254)
+[node name="SN_2" parent="Enemies" instance=ExtResource("5_shield")]
+position = Vector2(1640, 342)
 facing_direction = -1
 use_custom_combat_stats = true
-patrol_speed = 130.0
-return_speed = 150.0
-patrol_distance = 70.0
-detect_duration = 0.12
-prepare_duration = 0.38
-max_rush_duration = 0.96
-rush_speed = 380.0
-attack_lunge_speed = 145.0
-recover_duration = 0.44
-post_attack_cooldown = 0.62
-detection_range = 380.0
-peace_timer_override = 0.3
-partner_path = NodePath("../BA_4")
-stagger_delay = 0.28
+guard_duration = 1.15
+detect_duration = 0.34
+reposition_duration = 0.78
+reposition_speed = 92.0
+preferred_range = 205.0
+open_duration = 0.85
+attack_duration = 0.52
+throw_release_delay = 0.15
+recover_duration = 0.45
+turn_delay = 0.58
+patrol_distance = 100.0
+detection_range = 350.0
+vertical_aggro_tolerance = 110.0
+shuriken_speed = 242.0
 
-[node name="BA_4" parent="Enemies" instance=ExtResource("5_assassin")]
+[node name="SN_3" parent="Enemies" instance=ExtResource("5_shield")]
+position = Vector2(2065, 254)
+facing_direction = 1
+use_custom_combat_stats = true
+guard_duration = 1.2
+detect_duration = 0.32
+reposition_duration = 0.72
+reposition_speed = 96.0
+preferred_range = 195.0
+open_duration = 0.8
+attack_duration = 0.5
+throw_release_delay = 0.14
+recover_duration = 0.44
+turn_delay = 0.56
+patrol_distance = 62.0
+detection_range = 360.0
+vertical_aggro_tolerance = 110.0
+shuriken_speed = 246.0
+
+[node name="SN_4" parent="Enemies" instance=ExtResource("5_shield")]
 position = Vector2(2335, 254)
 facing_direction = -1
 use_custom_combat_stats = true
-patrol_speed = 132.0
-return_speed = 152.0
-patrol_distance = 58.0
-detect_duration = 0.12
-prepare_duration = 0.36
-max_rush_duration = 0.98
-rush_speed = 390.0
-attack_lunge_speed = 145.0
-recover_duration = 0.44
-post_attack_cooldown = 0.62
-detection_range = 390.0
-peace_timer_override = 0.3
-partner_path = NodePath("../BA_3")
-stagger_delay = 0.28
+guard_duration = 1.25
+detect_duration = 0.32
+reposition_duration = 0.75
+reposition_speed = 98.0
+preferred_range = 210.0
+open_duration = 0.78
+attack_duration = 0.48
+throw_release_delay = 0.14
+recover_duration = 0.42
+turn_delay = 0.52
+cycle_delay = 0.5
+patrol_distance = 56.0
+detection_range = 380.0
+vertical_aggro_tolerance = 115.0
+shuriken_speed = 248.0
 
-[node name="BA_5" parent="Enemies" instance=ExtResource("5_assassin")]
+[node name="SN_5" parent="Enemies" instance=ExtResource("5_shield")]
 position = Vector2(3010, 314)
 facing_direction = -1
 use_custom_combat_stats = true
-patrol_speed = 138.0
-return_speed = 158.0
-patrol_distance = 92.0
-detect_duration = 0.1
-prepare_duration = 0.36
-max_rush_duration = 1.0
-rush_speed = 405.0
-attack_lunge_speed = 155.0
+guard_duration = 1.3
+detect_duration = 0.3
+reposition_duration = 0.8
+reposition_speed = 100.0
+preferred_range = 200.0
+open_duration = 0.76
+attack_duration = 0.48
+throw_release_delay = 0.14
 recover_duration = 0.4
-post_attack_cooldown = 0.55
-detection_range = 410.0
-chain_reengage = true
-peace_timer_override = 0.28
-partner_path = NodePath("../BA_6")
-stagger_delay = 0.24
+turn_delay = 0.48
+cycle_delay = 0.35
+patrol_distance = 86.0
+detection_range = 385.0
+vertical_aggro_tolerance = 115.0
+shuriken_speed = 250.0
 
-[node name="BA_6" parent="Enemies" instance=ExtResource("5_assassin")]
+[node name="SN_6" parent="Enemies" instance=ExtResource("5_shield")]
 position = Vector2(3270, 226)
 facing_direction = -1
 use_custom_combat_stats = true
-patrol_speed = 140.0
-return_speed = 160.0
-patrol_distance = 50.0
-detect_duration = 0.1
-prepare_duration = 0.35
-max_rush_duration = 1.0
-rush_speed = 410.0
-attack_lunge_speed = 155.0
+guard_duration = 1.32
+detect_duration = 0.3
+reposition_duration = 0.7
+reposition_speed = 98.0
+preferred_range = 190.0
+open_duration = 0.74
+attack_duration = 0.48
+throw_release_delay = 0.14
 recover_duration = 0.4
-post_attack_cooldown = 0.55
-detection_range = 400.0
-vertical_aggro_tolerance = 110.0
-chain_reengage = true
-peace_timer_override = 0.28
-partner_path = NodePath("../BA_5")
-stagger_delay = 0.24
+turn_delay = 0.48
+patrol_distance = 48.0
+detection_range = 390.0
+vertical_aggro_tolerance = 135.0
+shuriken_speed = 252.0
+elevated_aim_enabled = true
 
-[node name="BA_7" parent="Enemies" instance=ExtResource("5_assassin")]
+[node name="SN_7" parent="Enemies" instance=ExtResource("5_shield")]
 position = Vector2(3600, 206)
 facing_direction = -1
 use_custom_combat_stats = true
-patrol_speed = 146.0
-return_speed = 165.0
-patrol_distance = 75.0
-detect_duration = 0.08
-prepare_duration = 0.34
-max_rush_duration = 1.04
-rush_speed = 430.0
-attack_lunge_speed = 165.0
-recover_duration = 0.36
-post_attack_cooldown = 0.48
-detection_range = 435.0
-chain_reengage = true
-peace_timer_override = 0.25
-partner_path = NodePath("../BA_8")
-stagger_delay = 0.22
+guard_duration = 1.35
+detect_duration = 0.28
+reposition_duration = 0.78
+reposition_speed = 104.0
+preferred_range = 195.0
+open_duration = 0.72
+attack_duration = 0.46
+throw_release_delay = 0.13
+recover_duration = 0.38
+turn_delay = 0.46
+patrol_distance = 72.0
+detection_range = 395.0
+vertical_aggro_tolerance = 120.0
+shuriken_speed = 254.0
 
-[node name="BA_8" parent="Enemies" instance=ExtResource("5_assassin")]
+[node name="SN_8" parent="Enemies" instance=ExtResource("5_shield")]
 position = Vector2(3875, 206)
 facing_direction = -1
 use_custom_combat_stats = true
-patrol_speed = 148.0
-return_speed = 168.0
-patrol_distance = 48.0
-detect_duration = 0.08
-prepare_duration = 0.34
-max_rush_duration = 1.05
-rush_speed = 435.0
-attack_lunge_speed = 165.0
-recover_duration = 0.36
-post_attack_cooldown = 0.46
-detection_range = 440.0
-chain_reengage = true
-peace_timer_override = 0.25
-partner_path = NodePath("../BA_7")
-stagger_delay = 0.22
+guard_duration = 1.38
+detect_duration = 0.28
+reposition_duration = 0.72
+reposition_speed = 106.0
+preferred_range = 210.0
+open_duration = 0.7
+attack_duration = 0.46
+throw_release_delay = 0.13
+recover_duration = 0.38
+turn_delay = 0.44
+cycle_delay = 0.65
+patrol_distance = 46.0
+detection_range = 405.0
+vertical_aggro_tolerance = 125.0
+shuriken_speed = 256.0
+elevated_aim_enabled = true
 
-[node name="BA_9" parent="Enemies" instance=ExtResource("5_assassin")]
+[node name="SN_9" parent="Enemies" instance=ExtResource("5_shield")]
 position = Vector2(4565, 294)
 facing_direction = -1
 use_custom_combat_stats = true
-patrol_speed = 152.0
-return_speed = 172.0
-patrol_distance = 80.0
-detect_duration = 0.08
-prepare_duration = 0.34
-max_rush_duration = 1.08
-rush_speed = 445.0
-attack_lunge_speed = 170.0
-recover_duration = 0.34
-post_attack_cooldown = 0.44
-detection_range = 455.0
-chain_reengage = true
-peace_timer_override = 0.22
-partner_path = NodePath("../BA_10")
-stagger_delay = 0.2
+guard_duration = 1.4
+detect_duration = 0.26
+reposition_duration = 0.8
+reposition_speed = 110.0
+preferred_range = 200.0
+open_duration = 0.68
+attack_duration = 0.46
+throw_release_delay = 0.13
+recover_duration = 0.36
+turn_delay = 0.42
+patrol_distance = 78.0
+detection_range = 415.0
+vertical_aggro_tolerance = 125.0
+shuriken_speed = 258.0
 
-[node name="BA_10" parent="Enemies" instance=ExtResource("5_assassin")]
+[node name="SN_10" parent="Enemies" instance=ExtResource("5_shield")]
 position = Vector2(4865, 294)
 facing_direction = -1
 use_custom_combat_stats = true
-patrol_speed = 155.0
-return_speed = 175.0
-patrol_distance = 88.0
-detect_duration = 0.08
-prepare_duration = 0.32
-max_rush_duration = 1.1
-rush_speed = 455.0
-attack_lunge_speed = 175.0
-recover_duration = 0.34
-post_attack_cooldown = 0.42
-detection_range = 460.0
-chain_reengage = true
-peace_timer_override = 0.22
-partner_path = NodePath("../BA_9")
-stagger_delay = 0.2
+guard_duration = 1.45
+detect_duration = 0.26
+reposition_duration = 0.82
+reposition_speed = 112.0
+preferred_range = 215.0
+open_duration = 0.66
+attack_duration = 0.45
+throw_release_delay = 0.12
+recover_duration = 0.36
+turn_delay = 0.4
+cycle_delay = 0.55
+patrol_distance = 86.0
+detection_range = 425.0
+vertical_aggro_tolerance = 130.0
+shuriken_speed = 262.0
+elevated_aim_enabled = true
 
 [node name="ExtractionGate" parent="." instance=ExtResource("4_gate")]
 position = Vector2(5090, 284)

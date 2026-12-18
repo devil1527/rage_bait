@@ -80,8 +80,8 @@ func run_all_tests() -> void:
 	await test_stage9_ammo_revive_retry_stars_and_progression()
 	await test_stage10_dragon_boss_health_ammo_and_phases()
 	await test_stage10_boss_revive_retry_stars_and_world2_clear()
-	await test_stage11_shadow_empire_and_blade_assassins()
-	await test_stage11_ammo_revive_retry_stars_and_world3_menu()
+	await test_stage11_shadow_empire_and_shield_ninjas()
+	await test_stage11_blocked_ammo_revive_retry_and_world3_menu()
 
 
 func test_save_manager_isolation_and_schema_v2() -> void:
@@ -248,7 +248,7 @@ func test_bullet_betrayal_matched_menus() -> void:
 	assert_true(nn_menu.message_modal.visible and ("LOCKED" in nn_menu.modal_title.text), "Pressing Stage 11 when locked opens Locked modal cleanly")
 	nn_menu._on_modal_close()
 	var btn_stage11 := nn_menu.get_level_button(11)
-	assert_true(btn_stage11 != null and "Blade Assassins" in btn_stage11.get_child(0).get_child(1).text, "Stage 11 card displays approved title Blade Assassins")
+	assert_true(btn_stage11 != null and "Shield Ninja" in btn_stage11.get_child(0).get_child(1).text, "Stage 11 card displays approved title Shield Ninja")
 	SaveManager.nn_highest_unlocked_level = orig_s3_high
 	nn_menu._on_level_tile_pressed(12)
 	assert_true(nn_menu.message_modal.visible and ("PLANNED" in nn_menu.modal_title.text), "Pressing Stage 12 opens Planned modal without launching unbuilt stage")
@@ -4170,181 +4170,140 @@ func test_stage10_boss_revive_retry_stars_and_world2_clear() -> void:
 	await _settle_frames(4)
 
 
-func test_stage11_shadow_empire_and_blade_assassins() -> void:
-	print("\n--- TEST: Stage 11 Shadow Empire, Blade Assassins & Retracting Blade Traps ---")
-	var lvl: NinjaNightmareLevelBase = load("res://scenes/ninja_nightmare/nn_level_11.tscn").instantiate()
+func test_stage11_shadow_empire_and_shield_ninjas() -> void:
+	print("\n--- TEST: Stage 11 Shadow Empire, Shield Ninjas & Unforgiving Ammo ---")
+	var lvl: NinjaLevel11Shield = load("res://scenes/ninja_nightmare/nn_level_11.tscn").instantiate()
 	add_child(lvl)
 	await _settle_frames(6)
 
 	var p := lvl.player
 	var hud := lvl.hud
 	assert_eq(lvl.stage_id, 11, "Stage 11 has stage_id = 11")
-	assert_eq(lvl.stage_title, "W3-1: BLADE ASSASSINS", "Stage 11 displays exact title W3-1: BLADE ASSASSINS")
+	assert_eq(lvl.stage_title, "W3-1: SHIELD NINJA", "Stage 11 displays exact title W3-1: SHIELD NINJA")
 	assert_true(lvl.get_node_or_null("Checkpoints") == null and lvl.get_node_or_null("Pickups") == null,
 		"Stage 11 has zero checkpoints and zero pickups")
 	assert_eq(p.shuriken_ammo, 10, "Stage 11 starts with strictly 10 Shurikens")
 	assert_eq(p.max_shuriken_ammo, 10, "Stage 11 max Shuriken cap is strictly 10")
 	assert_true(not p.allow_shadow_burst and p.shadow_burst_ammo == 0, "Shadow Burst disabled in Stage 11")
 
-	# Verify original World 3 Shadow Empire textures (not Bamboo Shrine recolor)
+	# Verify Shadow Empire textures preserved
 	var sky_rect := lvl.get_node_or_null("SkyLayer/EmpireSkyBackdrop") as TextureRect
 	assert_true(sky_rect != null and sky_rect.texture != null and "nn_empire_sky_bg" in sky_rect.texture.resource_path,
-		"Stage 11 uses original Shadow Empire blood-moon sky texture")
+		"Stage 11 retains Shadow Empire blood-moon sky texture")
 	var far_sp := lvl.get_node_or_null("ParallaxBackground/FarCastleLayer/ImperialTenshu") as Sprite2D
 	assert_true(far_sp != null and far_sp.texture != null and "nn_empire_far" in far_sp.texture.resource_path,
-		"Stage 11 uses original Japanese imperial castle parallax texture")
+		"Stage 11 retains Japanese imperial castle parallax texture")
 
-	# Strictly 10 Blade Assassins, 5 Fortress Blade Traps, zero World 1/2 filler
+	# Strictly 10 Shield Ninjas, 0 Blade Assassins, 0 ChargeTelegraph movement arrows, 5 Blade Traps
+	var shield_count := 0
 	var assassin_count := 0
+	var arrow_nodes := 0
 	for ch in lvl.enemies_container.get_children():
+		if ch is NinjaEnemyShieldNinja:
+			shield_count += 1
 		if ch is NinjaEnemyBladeAssassin:
 			assassin_count += 1
+		if ch.get_node_or_null("ChargeTelegraph") != null:
+			arrow_nodes += 1
 	assert_eq(lvl.total_enemies, 10, "Stage 11 total_enemies is strictly 10")
-	assert_eq(assassin_count, 10, "Stage 11 contains strictly 10 Blade Assassins")
+	assert_eq(shield_count, 10, "Stage 11 contains strictly 10 Shield Ninjas")
+	assert_eq(assassin_count, 0, "Stage 11 contains zero Blade Assassins")
+	assert_eq(arrow_nodes, 0, "Stage 11 contains zero movement/charge arrow indicators")
 	var trap_count := 0
 	for tr in lvl.hazards_container.get_children():
 		if tr is NinjaFortressBladeTrap:
 			trap_count += 1
-	assert_eq(trap_count, 5, "Stage 11 contains 5 Retracting Fortress Blade Traps")
+	assert_eq(trap_count, 5, "Stage 11 retains 5 Retracting Fortress Blade Traps")
 
-	# Test Blade Assassin 7-state machine + edge containment + telegraph + slash hitbox
-	var ba1 := lvl.enemies_container.get_node("BA_1") as NinjaEnemyBladeAssassin
-	assert_true(ba1.current_state == NinjaEnemyBladeAssassin.AssassinState.PATROL,
-		"BA_1 starts in PATROL state")
-	assert_true(ba1.slash_hitbox != null and ba1.slash_hitbox.collision_layer == 0,
-		"BA_1 SlashHitbox disabled during PATROL")
-	assert_true(not ba1.throw_enabled and not ba1.jump_enabled,
-		"Blade Assassin is melee-only and never jumps between platforms")
+	# Verify progressive difficulty settings SN_1 -> SN_10 and trap progression
+	var sn1 := lvl.enemies_container.get_node("SN_1") as NinjaEnemyShieldNinja
+	var sn3 := lvl.enemies_container.get_node("SN_3") as NinjaEnemyShieldNinja
+	var sn6 := lvl.enemies_container.get_node("SN_6") as NinjaEnemyShieldNinja
+	var sn10 := lvl.enemies_container.get_node("SN_10") as NinjaEnemyShieldNinja
+	assert_true(
+		sn10.guard_duration > sn1.guard_duration
+		and sn10.open_duration < sn1.open_duration
+		and sn10.turn_delay < sn1.turn_delay
+		and sn10.reposition_speed > sn1.reposition_speed
+		and sn10.detection_range > sn1.detection_range,
+		"Shield Ninja encounters progress cleanly from SN_1 to SN_10"
+	)
+	assert_true(sn3.facing_direction == 1, "SN_3 starts facing RIGHT to create a flank puzzle")
+	assert_true(sn6.elevated_aim_enabled and sn10.elevated_aim_enabled, "Elevated/late Shield Ninjas enable angled throws")
+	var t1 := lvl.hazards_container.get_node("BladeTrap_1") as NinjaFortressBladeTrap
+	var t5 := lvl.hazards_container.get_node("BladeTrap_5") as NinjaFortressBladeTrap
+	assert_true(t5.idle_duration < t1.idle_duration and t5.active_duration > t1.active_duration and t5.warning_duration >= 0.46,
+		"Stage 11 BladeTraps progress cleanly while preserving >= 0.46s warning")
 
+	# State machine transitions & shield active/open gating
+	sn1.set_physics_process(false)
+	sn1.advance_state_for_test(NinjaEnemyShieldNinja.ShieldState.GUARDING, p)
+	assert_true(sn1.is_shield_blocking() and sn1.shield_front.collision_layer == 16, "GUARDING enables frontal ShieldFront")
+	sn1.advance_state_for_test(NinjaEnemyShieldNinja.ShieldState.DETECTING, p)
+	assert_true(sn1.is_shield_blocking(), "DETECTING keeps frontal ShieldFront active")
+	sn1.advance_state_for_test(NinjaEnemyShieldNinja.ShieldState.REPOSITIONING, p)
+	assert_true(sn1.is_shield_blocking(), "REPOSITIONING keeps frontal ShieldFront active")
+	sn1.advance_state_for_test(NinjaEnemyShieldNinja.ShieldState.OPENING, p)
+	assert_true(not sn1.is_shield_blocking() and sn1.shield_front.collision_layer == 0, "OPENING drops shield and exposes body")
+	sn1.advance_state_for_test(NinjaEnemyShieldNinja.ShieldState.ATTACKING, p)
+	assert_true(not sn1.is_shield_blocking(), "ATTACKING keeps body exposed")
+	sn1.advance_state_for_test(NinjaEnemyShieldNinja.ShieldState.RECOVERING, p)
+	assert_true(not sn1.is_shield_blocking(), "Early RECOVERING remains exposed before shield snaps back")
+
+	# Real frontal Shuriken block permanently consumes strictly 1 ammo (NO refund, NO damage)
 	p.is_invulnerable = true
-	p.global_position = Vector2(720.0, 395.0)
-	ba1.global_position = Vector2(880.0, 395.0)
-	ba1._peace_timer = 0.0
-	ba1._attack_cooldown_timer = 0.0
-	ba1._enter_detect(p)
-	assert_eq(ba1.current_state, NinjaEnemyBladeAssassin.AssassinState.DETECT, "BA_1 enters DETECT state")
-	ba1._enter_prepare(p)
-	assert_true(ba1.current_state == NinjaEnemyBladeAssassin.AssassinState.PREPARE and ba1._charge_line != null and ba1._charge_line.visible,
-		"BA_1 PREPARE shows crimson ChargeTelegraph")
-	ba1._enter_rush()
-	assert_eq(ba1.current_state, NinjaEnemyBladeAssassin.AssassinState.RUSH, "BA_1 enters RUSH state")
-	await _settle_frames(18)
-	assert_true(ba1.global_position.x >= 570.0 and ba1.global_position.x <= 1070.0 and ba1.global_position.y <= 410.0,
-		"BA_1 stays safely bounded on CourtyardWall during rush (x=%.1f, y=%.1f)" % [ba1.global_position.x, ba1.global_position.y])
-	ba1._enter_attack()
-	assert_true(ba1.current_state == NinjaEnemyBladeAssassin.AssassinState.ATTACK and ba1.slash_hitbox.collision_layer == 4,
-		"BA_1 ATTACK activates tight SlashHitbox (layer 4)")
-	ba1._enter_recover()
-	assert_true(ba1.current_state == NinjaEnemyBladeAssassin.AssassinState.RECOVER and ba1.slash_hitbox.collision_layer == 0,
-		"BA_1 RECOVER disables SlashHitbox cleanly")
-	ba1._enter_return()
-	assert_eq(ba1.current_state, NinjaEnemyBladeAssassin.AssassinState.RETURN, "BA_1 enters RETURN state")
+	p.global_position = Vector2(620.0, 395.0)
+	p.facing_direction = 1
+	p._update_facing()
+	sn1.global_position = Vector2(840.0, 394.0)
+	sn1.facing_direction = -1
+	sn1._update_facing()
+	sn1.advance_state_for_test(NinjaEnemyShieldNinja.ShieldState.GUARDING, p)
+	p._attempt_throw_shuriken()
+	for _i in range(30):
+		await get_tree().physics_frame
+		if lvl.blocked_shurikens_count > 0:
+			break
+	await _settle_frames(2)
+	assert_eq(lvl.blocked_shurikens_count, 1, "Frontal Shuriken triggers exactly 1 block event")
+	assert_eq(sn1.blocked_count, 1, "SN_1 records blocked frontal Shuriken")
+	assert_true(not sn1.is_dead, "Blocked frontal Shuriken deals zero damage to SN_1")
+	assert_eq(p.shuriken_ammo, 9, "Blocked frontal Shuriken permanently consumes strictly 1 ammo")
+	assert_true(lvl.is_ammo_short_for_clear() and hud.out_of_ammo_banner.visible,
+		"Blocked Shuriken marks Stage 11 ammo short and displays restart warning banner")
 
-	# One horizontal Shuriken hit kills a Blade Assassin and disables SlashHitbox
-	ba1._enter_attack()
-	ba1.try_receive_shuriken_hit(1)
-	assert_true(ba1.is_dead and ba1.slash_hitbox.collision_layer == 0,
-		"1 Shuriken defeats Blade Assassin and immediately disables SlashHitbox")
-	assert_eq(lvl.enemies_eliminated, 1, "Eliminating BA_1 increments Stage 11 counter to 1/10")
-	assert_true(not lvl.extraction_gate.is_unlocked, "ExtractionGate stays locked at 1/10 defeated")
+	# Attack from exposed OPENING kills SN_1 in strictly 1 hit
+	sn1.advance_state_for_test(NinjaEnemyShieldNinja.ShieldState.OPENING, p)
+	var open_res := sn1.try_receive_shuriken_hit(1, sn1.hurtbox)
+	assert_eq(open_res, 1, "Exposed OPENING shot returns kill code 1")
+	assert_true(sn1.is_dead, "1 successful hit kills Shield Ninja in OPENING")
+	assert_eq(lvl.enemies_eliminated, 1, "Eliminating SN_1 updates Stage 11 targets to 1/10")
 
-	# Test Retracting Fortress Blade Trap 4-state cycle
-	var trap1 := lvl.hazards_container.get_node("BladeTrap_1") as NinjaFortressBladeTrap
-	trap1.set_physics_process(false)
-	trap1._enter_state(NinjaFortressBladeTrap.TrapState.IDLE, 1.0)
-	assert_true(trap1.blade_hazard.collision_layer == 0 and not trap1.warning_glow.visible,
-		"BladeTrap IDLE disables hazard and warning glow")
-	trap1._enter_state(NinjaFortressBladeTrap.TrapState.WARNING, 0.5)
-	assert_true(trap1.blade_hazard.collision_layer == 0 and trap1.warning_glow.visible,
-		"BladeTrap WARNING shows glowing crimson slit with safe floor")
-	trap1._enter_state(NinjaFortressBladeTrap.TrapState.ACTIVE, 0.5)
-	assert_true(trap1.blade_hazard.collision_layer == 4 and trap1.blade_sprite.visible,
-		"BladeTrap ACTIVE extends steel blades and enables hazard hitbox")
-	trap1._enter_state(NinjaFortressBladeTrap.TrapState.RETRACT, 0.25)
-	assert_true(trap1.blade_hazard.collision_layer == 0,
-		"BladeTrap RETRACT disables hazard immediately")
-	trap1.set_physics_process(true)
+	# Rear flank shot against active GUARDING SN_3 (facing RIGHT) kills in 1 hit!
+	sn3.set_physics_process(false)
+	sn3.facing_direction = 1
+	sn3._update_facing()
+	sn3.advance_state_for_test(NinjaEnemyShieldNinja.ShieldState.GUARDING, p)
+	p.global_position = Vector2(1945.0, 255.0)
+	p.facing_direction = 1
+	p._update_facing()
+	p._shuriken_timer = 0.0
+	p._attempt_throw_shuriken()
+	for _i in range(30):
+		await get_tree().physics_frame
+		if sn3.is_dead:
+			break
+	await _settle_frames(2)
+	assert_true(sn3.is_dead, "Flanking Shuriken from behind SN_3's shield kills in 1 hit")
+	assert_eq(lvl.enemies_eliminated, 2, "Eliminating SN_3 updates targets to 2/10")
+	assert_true(not lvl.extraction_gate.is_unlocked, "ExtractionGate stays locked at 2/10")
 
-	# Difficulty progression, coordination, chain re-engage, lunge containment & progressive blade traps
-	var s11_ba1 := lvl.enemies_container.get_node("BA_1") as NinjaEnemyBladeAssassin
-	var s11_ba3 := lvl.enemies_container.get_node("BA_3") as NinjaEnemyBladeAssassin
-	var s11_ba4 := lvl.enemies_container.get_node("BA_4") as NinjaEnemyBladeAssassin
-	var s11_ba5 := lvl.enemies_container.get_node("BA_5") as NinjaEnemyBladeAssassin
-	var s11_ba6 := lvl.enemies_container.get_node("BA_6") as NinjaEnemyBladeAssassin
-	var s11_ba9 := lvl.enemies_container.get_node("BA_9") as NinjaEnemyBladeAssassin
-	var s11_ba10 := lvl.enemies_container.get_node("BA_10") as NinjaEnemyBladeAssassin
-	assert_true(
-		s11_ba10.detection_range > s11_ba1.detection_range
-		and s11_ba10.rush_speed > s11_ba1.rush_speed
-		and s11_ba10.attack_lunge_speed > s11_ba1.attack_lunge_speed
-		and s11_ba10.prepare_duration < s11_ba1.prepare_duration
-		and s11_ba10.detect_duration < s11_ba1.detect_duration
-		and s11_ba10.recover_duration < s11_ba1.recover_duration
-		and s11_ba10.post_attack_cooldown < s11_ba1.post_attack_cooldown,
-		"Stage 11 escalates detection, rush, lunge, telegraph, recover & cooldown from BA_1 to BA_10"
-	)
-	assert_true(s11_ba10.detect_duration + s11_ba10.prepare_duration >= 0.38,
-		"BA_10 maintains fair readable telegraph window (>= 0.38s)")
-	assert_true(s11_ba1.peace_timer_override >= 0.0 and s11_ba10.peace_timer_override >= 0.0 and s11_ba10.peace_timer_override < s11_ba1.peace_timer_override,
-		"Stage 11 applies progressive peace_timer_override")
-
-	# Progressive BladeTrap timings (faster idle/active yet >= 0.46s warning on all 5 traps)
-	var s11_t5 := lvl.hazards_container.get_node("BladeTrap_5") as NinjaFortressBladeTrap
-	assert_true(
-		s11_t5.idle_duration < trap1.idle_duration
-		and s11_t5.active_duration > trap1.active_duration
-		and s11_t5.warning_duration >= 0.46,
-		"Stage 11 escalates BladeTrap uptime from Trap 1 to Trap 5 while preserving >= 0.46s warning"
-	)
-
-	# Coordinated staggered alert on BA_3 -> BA_4 (plus non-looping partner guard)
-	p.global_position = Vector2(1950.0, 255.0)
-	s11_ba3._peace_timer = 0.0
-	s11_ba4._peace_timer = 0.0
-	s11_ba3._enter_prepare(p)
-	assert_true(
-		s11_ba4.coordinated_alert_count == 1
-		and s11_ba4.current_state == NinjaEnemyBladeAssassin.AssassinState.DETECT
-		and s11_ba4._state_timer >= s11_ba3.stagger_delay - 0.02,
-		"BA_3 notifies partner BA_4 into staggered DETECT state"
-	)
-	# Dual-tier coordination on BA_5 -> BA_6 (elevated KeepLedge_5B)
-	p.global_position = Vector2(2920.0, 315.0)
-	s11_ba5._peace_timer = 0.0
-	s11_ba6._peace_timer = 0.0
-	s11_ba5._enter_prepare(p)
-	assert_true(s11_ba6.coordinated_alert_count == 1 and s11_ba6.vertical_aggro_tolerance >= 100.0,
-		"BA_5 coordinates alert cleanly with elevated KeepLedge_5B partner BA_6")
-
-	# Quick chain re-engage on BA_5 when player stays in range after RECOVER
-	s11_ba5._enter_recover()
-	s11_ba5._state_timer = 0.01
-	await _settle_frames(3)
-	assert_true(s11_ba5.reengage_count >= 1 and s11_ba5.current_state == NinjaEnemyBladeAssassin.AssassinState.PREPARE,
-		"BA_5 chain re-engages straight into PREPARE after RECOVER")
-
-	# Wall/sightline block guard: partner blocked behind RampartWall_2 must NOT alert
-	s11_ba9._peace_timer = 0.0
-	s11_ba10._peace_timer = 0.0
-	p.global_position = Vector2(3350.0, 295.0) # behind RampartWall_2!
-	s11_ba10.trigger_coordinated_alert(p, 0.2)
-	assert_eq(s11_ba10.coordinated_alert_count, 0,
-		"Coordinated alert blocked when solid fortress wall obstructs partner sightline")
-
-	# Attack lunge containment near left edge of ImperialInnerGate
-	s11_ba9.global_position = Vector2(4420.0, 295.0)
-	s11_ba9._rush_dir = -1
-	s11_ba9._enter_attack()
-	await _settle_frames(12)
-	assert_true(s11_ba9.global_position.x >= 4390.0 and s11_ba9.global_position.y <= 312.0,
-		"BA_9 attack lunge halts safely inside ImperialInnerGate edge")
-
-	# Defeat remaining 9 Blade Assassins -> gate unlocks strictly at 10/10
+	# Defeat remaining 8 Shield Ninjas -> gate unlocks strictly at 10/10
 	for ch in lvl.enemies_container.get_children():
-		if ch is NinjaEnemyBladeAssassin and not ch.is_dead:
+		if ch is NinjaEnemyShieldNinja and not ch.is_dead:
 			ch.take_hit(1)
 	await _settle_frames(2)
-	assert_eq(lvl.enemies_eliminated, 10, "All 10 Blade Assassins eliminated")
+	assert_eq(lvl.enemies_eliminated, 10, "All 10 Shield Ninjas eliminated")
 	assert_true(lvl.extraction_gate.is_unlocked, "Stage 11 ExtractionGate unlocks strictly at 10/10")
 	assert_eq(hud.targets_label.text, "🎯 TARGETS: 10/10 (CLEAR)", "Stage 11 HUD displays TARGETS: 10/10 (CLEAR)")
 
@@ -4352,8 +4311,8 @@ func test_stage11_shadow_empire_and_blade_assassins() -> void:
 	await _settle_frames(3)
 
 
-func test_stage11_ammo_revive_retry_stars_and_world3_menu() -> void:
-	print("\n--- TEST: Stage 11 Revive (10 Shurikens), Retry, Stars & World 3 Menu ---")
+func test_stage11_blocked_ammo_revive_retry_and_world3_menu() -> void:
+	print("\n--- TEST: Stage 11 Unforgiving Blocked Ammo, Revive, Retry, Stars & World 3 Menu ---")
 	var orig_nn_high := SaveManager.nn_highest_unlocked_level
 	var orig_nn_comp := SaveManager.nn_completed_levels.duplicate()
 	var orig_nn_stars := SaveManager.nn_stage_stars.duplicate()
@@ -4364,55 +4323,65 @@ func test_stage11_ammo_revive_retry_stars_and_world3_menu() -> void:
 	SaveManager.nn_completed_levels.clear()
 	SaveManager.nn_stage_stars.clear()
 
-	var lvl: NinjaNightmareLevelBase = load("res://scenes/ninja_nightmare/nn_level_11.tscn").instantiate()
+	var lvl: NinjaLevel11Shield = load("res://scenes/ninja_nightmare/nn_level_11.tscn").instantiate()
 	add_child(lvl)
-	await _settle_frames(4)
+	await _settle_frames(5)
 	var p := lvl.player
 	var hud := lvl.hud
 
-	# Eliminate 2 assassins and exhaust Shurikens to 0
-	lvl.enemies_container.get_node("BA_1").take_hit(1)
-	lvl.enemies_container.get_node("BA_2").take_hit(1)
-	p.shuriken_ammo = 0
-	hud.update_shurikens(0, 10)
+	# Kill 2 Shield Ninjas (spent 2 -> ammo 8), then block 1 shot (ammo 7, remaining 8!)
+	var sn1 := lvl.enemies_container.get_node("SN_1") as NinjaEnemyShieldNinja
+	var sn2 := lvl.enemies_container.get_node("SN_2") as NinjaEnemyShieldNinja
+	var sn4 := lvl.enemies_container.get_node("SN_4") as NinjaEnemyShieldNinja
+	sn1.take_hit(1)
+	sn2.take_hit(1)
+	var block_rc := sn4.try_receive_shuriken_hit(1, sn4.shield_front)
+	assert_eq(block_rc, 0, "Direct hit against active ShieldFront is blocked")
+	p.shuriken_ammo = 7
+	hud.update_shurikens(7, 10)
+	assert_eq(lvl.blocked_shurikens_count, 1, "Stage 11 recorded 1 blocked Shuriken")
+	assert_true(lvl.is_ammo_short_for_clear(), "7 ammo < 8 remaining enemies flagged short")
+
+	# Die -> cancelled ad preserves 7 ammo & revive allowance
 	p.take_damage(1)
 	await get_tree().create_timer(0.50).timeout
 	assert_true(p.is_dead and hud.death_overlay.visible, "Stage 11 death opens DeathOverlay")
-
-	# Cancelled/dismissed ad does not consume revive or restore Shurikens
 	if AdManager:
 		AdManager.enable_mock_mode(true)
 	hud._on_revive_ad_pressed()
 	AdManager.simulate_mock_dismiss_without_reward()
-	await _settle_frames(4)
-	assert_true(p.is_dead and p.shuriken_ammo == 0 and GameManager.can_revive_this_run(),
-		"Stage 11 cancelled ad preserves death, 0 ammo, and revive allowance")
+	await _settle_frames(3)
+	assert_true(p.is_dead and p.shuriken_ammo == 7 and GameManager.can_revive_this_run(),
+		"Cancelled ad preserves death, 7 remaining Shurikens, and 1/run revive allowance")
 
-	# Successful rewarded revive restores strictly 10 Shurikens, 3s invuln, preserves 2/10 kills, caps at 2 stars
+	# Successful rewarded revive grants 3s shield & keeps 2/10 kills, YET NEVER REFUNDS blocked ammo!
 	AdManager.enable_mock_mode(true)
 	hud._update_death_ad_status()
 	hud.death_revive_btn.pressed.emit()
 	AdManager.simulate_mock_reward()
-	await _settle_frames(4)
+	await _settle_frames(3)
 	assert_true(p.is_alive and p.is_invulnerable and p._invulnerability_timer >= 2.85,
-		"Stage 11 rewarded revive grants 3s invulnerability")
-	assert_eq(p.shuriken_ammo, 10, "Stage 11 rewarded revive restores strictly 10 Shurikens")
-	assert_eq(hud.shuriken_label.text, "✦ SHURIKENS: 10/10", "Stage 11 HUD refreshes to SHURIKENS: 10/10")
-	assert_eq(lvl.enemies_eliminated, 2, "Stage 11 rewarded revive preserves already-defeated assassins")
+		"Stage 11 rewarded revive grants ~3.0s shield")
+	assert_eq(p.shuriken_ammo, 7, "Stage 11 rewarded revive STRICTLY preserves 7 ammo (NEVER refunds blocked Shuriken)")
+	assert_eq(hud.shuriken_label.text, "✦ SHURIKENS: 7/10", "Stage 11 HUD displays SHURIKENS: 7/10 after revive")
+	assert_true(hud.out_of_ammo_banner.visible, "Ammo-short restart banner remains visible after revive")
+	assert_eq(lvl.enemies_eliminated, 2, "Stage 11 revive preserves already-defeated Shield Ninjas")
 	assert_eq(lvl.calculate_earned_stars(), 2, "Stage 11 revived clear caps stars at 2")
 	assert_true(not GameManager.can_revive_this_run(), "Stage 11 permits strictly 1 rewarded revive per run")
 
-	# Full retry resets all 10 assassins, 10 Shurikens, revive allowance, and 3 stars
+	# Full retry resets blocked count, all 10 Shield Ninjas, 10 Shurikens, warning banner, revive & 3 stars
 	lvl.full_retry_level()
 	await _settle_frames(4)
-	assert_eq(lvl.enemies_eliminated, 0, "Stage 11 full retry resets eliminated count to 0")
-	assert_eq(p.shuriken_ammo, 10, "Stage 11 full retry restores 10 Shurikens")
-	assert_true(GameManager.can_revive_this_run(), "Stage 11 full retry restores 1/1 revive allowance")
-	assert_eq(lvl.calculate_earned_stars(), 3, "Stage 11 full retry restores 3-star evaluation")
+	assert_eq(lvl.blocked_shurikens_count, 0, "Full retry resets blocked_shurikens_count to 0")
+	assert_eq(lvl.enemies_eliminated, 0, "Full retry resets eliminated count to 0")
+	assert_eq(p.shuriken_ammo, 10, "Full retry restores all 10 Shurikens")
+	assert_true(not hud.out_of_ammo_banner.visible, "Full retry clears ammo-short warning banner")
+	assert_true(GameManager.can_revive_this_run(), "Full retry restores 1/1 revive allowance")
+	assert_eq(lvl.calculate_earned_stars(), 3, "Full retry restores 3-star evaluation")
 
 	# Clean completion -> 3 stars + Stage 12 unlocked in SaveManager yet PLANNED in menu
 	for ch in lvl.enemies_container.get_children():
-		if ch is NinjaEnemyBladeAssassin:
+		if ch is NinjaEnemyShieldNinja:
 			ch.take_hit(1)
 	await _settle_frames(2)
 	lvl.extraction_gate._on_body_entered(p)
@@ -4427,18 +4396,15 @@ func test_stage11_ammo_revive_retry_stars_and_world3_menu() -> void:
 	var menu: NinjaNightmareMenu = load("res://scenes/ninja_nightmare/nn_menu.tscn").instantiate()
 	add_child(menu)
 	await _settle_frames(2)
-	assert_eq(menu.WORLD_NAMES[3], "SHADOW EMPIRE", "World 3 renamed to SHADOW EMPIRE")
-	assert_eq(menu.STAGE_NAMES[11], "Blade Assassins", "Stage 11 named Blade Assassins")
-	assert_eq(menu.STAGE_NAMES[12], "Shield Ninja", "Stage 12 roadmap name set to Shield Ninja")
-	assert_eq(menu.STAGE_NAMES[13], "Smoke Ninja", "Stage 13 roadmap name set to Smoke Ninja")
-	assert_eq(menu.STAGE_NAMES[14], "Mixed Ninja Army", "Stage 14 roadmap name set to Mixed Ninja Army")
-	assert_eq(menu.STAGE_NAMES[15], "Shadow Master", "Stage 15 roadmap name set to Shadow Master")
+	assert_eq(menu.WORLD_NAMES[3], "SHADOW EMPIRE", "World 3 named SHADOW EMPIRE")
+	assert_eq(menu.STAGE_NAMES[11], "Shield Ninja", "Stage 11 renamed to Shield Ninja")
+	assert_eq(menu.STAGE_NAMES[12], "Rampart Crossing", "Stage 12 placeholder avoids duplicate Shield Ninja label")
 	var b11 := menu.get_level_button(11)
 	var b12 := menu.get_level_button(12)
 	assert_true(b11 != null and (b11.get_child(0).get_child(2) as Label).text == "COMPLETED",
 		"Stage 11 tile displays COMPLETED after clear")
 	assert_true(b12 != null and (b12.get_child(0).get_child(2) as Label).text == "PLANNED",
-		"Stage 12 tile remains PLANNED (not prematurely implemented)")
+		"Stage 12 tile remains PLANNED (not implemented)")
 	menu.queue_free()
 	await _settle_frames(2)
 
