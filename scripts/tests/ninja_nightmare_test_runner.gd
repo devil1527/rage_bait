@@ -82,6 +82,9 @@ func run_all_tests() -> void:
 	await test_stage10_boss_revive_retry_stars_and_world2_clear()
 	await test_stage11_shadow_empire_and_shield_ninjas()
 	await test_stage11_blocked_ammo_revive_retry_and_world3_menu()
+	await test_stage11_fast_shield_ninja_responsiveness()
+	await test_stage12_smoke_ninja_and_shield_encounters()
+	await test_stage12_ammo_revive_retry_stars_and_progression()
 
 
 func test_save_manager_isolation_and_schema_v2() -> void:
@@ -249,9 +252,15 @@ func test_bullet_betrayal_matched_menus() -> void:
 	nn_menu._on_modal_close()
 	var btn_stage11 := nn_menu.get_level_button(11)
 	assert_true(btn_stage11 != null and "Shield Ninja" in btn_stage11.get_child(0).get_child(1).text, "Stage 11 card displays approved title Shield Ninja")
-	SaveManager.nn_highest_unlocked_level = orig_s3_high
+	SaveManager.nn_highest_unlocked_level = 11
 	nn_menu._on_level_tile_pressed(12)
-	assert_true(nn_menu.message_modal.visible and ("PLANNED" in nn_menu.modal_title.text), "Pressing Stage 12 opens Planned modal without launching unbuilt stage")
+	assert_true(nn_menu.message_modal.visible and ("LOCKED" in nn_menu.modal_title.text), "Pressing Stage 12 when locked opens Locked modal cleanly")
+	nn_menu._on_modal_close()
+	var btn_stage12 := nn_menu.get_level_button(12)
+	assert_true(btn_stage12 != null and "Smoke & Shield" in btn_stage12.get_child(0).get_child(1).text, "Stage 12 card displays approved title Smoke & Shield")
+	SaveManager.nn_highest_unlocked_level = orig_s3_high
+	nn_menu._on_level_tile_pressed(13)
+	assert_true(nn_menu.message_modal.visible and ("PLANNED" in nn_menu.modal_title.text), "Pressing Stage 13 opens Planned modal without launching unbuilt stage")
 	nn_menu._on_back_pressed()
 	assert_eq(nn_menu.current_selected_world, 0, "BackButton from World 2 returns to All Worlds view first")
 	nn_menu.queue_free()
@@ -711,9 +720,9 @@ func test_reference_matched_pause_death_and_victory_overlays() -> void:
 	await _settle_frames(2)
 	assert_true(hud.victory_overlay.visible, "Defeating all 10 enemies & entering Torii Gate opens VictoryOverlay")
 	assert_eq(hud.victory_stars_label.text, "★ ★ ★", "VictoryOverlay displays clear 3-star rating badge")
-	hud.current_stage_id = 11
+	hud.current_stage_id = 12
 	hud.victory_next_stage_btn.pressed.emit()
-	assert_true(hud.victory_message_modal.visible and ("STAGE 12 IN PROGRESS" in hud.victory_modal_title.text), "NextStageBtn on Stage 11 opens Stage 12 In Progress modal")
+	assert_true(hud.victory_message_modal.visible and ("STAGE 13 IN PROGRESS" in hud.victory_modal_title.text), "NextStageBtn on Stage 12 opens Stage 13 In Progress modal")
 	hud.victory_modal_ok_btn.pressed.emit()
 	assert_true(not hud.victory_message_modal.visible, "Modal OkButton closes MessageModal cleanly")
 	hud.current_stage_id = 1
@@ -3569,8 +3578,8 @@ func test_stage9_ammo_revive_retry_stars_and_progression() -> void:
 	assert_true(menu_after9.message_modal.visible and ("LOCKED" in menu_after9.modal_title.text),
 		"Clicking Stage 11 after Stage 9 clear opens LOCKED modal cleanly")
 	var btn_12_after9 := menu_after9.get_level_button(12)
-	assert_true(btn_12_after9 != null and (btn_12_after9.get_child(0).get_child(2) as Label).text == "PLANNED",
-		"Stage 12 tile remains PLANNED in menu after Stage 9 completion")
+	assert_true(btn_12_after9 != null and (btn_12_after9.get_child(0).get_child(2) as Label).text == "LOCKED",
+		"Stage 12 tile remains LOCKED in menu after Stage 9 completion")
 	menu_after9.queue_free()
 	await _settle_frames(2)
 
@@ -4155,8 +4164,8 @@ func test_stage10_boss_revive_retry_stars_and_world2_clear() -> void:
 	assert_true(btn_11 != null and (btn_11.get_child(0).get_child(2) as Label).text == "AVAILABLE",
 		"Stage 11 becomes AVAILABLE in menu after completing World 2")
 	var btn_12 := menu_after10.get_level_button(12)
-	assert_true(btn_12 != null and (btn_12.get_child(0).get_child(2) as Label).text == "PLANNED",
-		"Stage 12 stays PLANNED in menu after completing World 2")
+	assert_true(btn_12 != null and (btn_12.get_child(0).get_child(2) as Label).text == "LOCKED",
+		"Stage 12 stays LOCKED in menu after completing World 2")
 	menu_after10.queue_free()
 	await _settle_frames(2)
 
@@ -4221,12 +4230,16 @@ func test_stage11_shadow_empire_and_shield_ninjas() -> void:
 	var sn6 := lvl.enemies_container.get_node("SN_6") as NinjaEnemyShieldNinja
 	var sn10 := lvl.enemies_container.get_node("SN_10") as NinjaEnemyShieldNinja
 	assert_true(
-		sn10.guard_duration > sn1.guard_duration
+		sn10.guard_duration < sn1.guard_duration
+		and sn10.guard_patrol_speed > sn1.guard_patrol_speed
+		and sn10.detect_duration < sn1.detect_duration
 		and sn10.open_duration < sn1.open_duration
+		and sn10.open_duration >= 0.54
+		and sn10.recover_duration < sn1.recover_duration
 		and sn10.turn_delay < sn1.turn_delay
 		and sn10.reposition_speed > sn1.reposition_speed
 		and sn10.detection_range > sn1.detection_range,
-		"Shield Ninja encounters progress cleanly from SN_1 to SN_10"
+		"Upgraded fast Shield Ninja encounters progress cleanly from SN_1 to SN_10"
 	)
 	assert_true(sn3.facing_direction == 1, "SN_3 starts facing RIGHT to create a flank puzzle")
 	assert_true(sn6.elevated_aim_enabled and sn10.elevated_aim_enabled, "Elevated/late Shield Ninjas enable angled throws")
@@ -4397,14 +4410,320 @@ func test_stage11_blocked_ammo_revive_retry_and_world3_menu() -> void:
 	add_child(menu)
 	await _settle_frames(2)
 	assert_eq(menu.WORLD_NAMES[3], "SHADOW EMPIRE", "World 3 named SHADOW EMPIRE")
-	assert_eq(menu.STAGE_NAMES[11], "Shield Ninja", "Stage 11 renamed to Shield Ninja")
-	assert_eq(menu.STAGE_NAMES[12], "Rampart Crossing", "Stage 12 placeholder avoids duplicate Shield Ninja label")
+	assert_eq(menu.STAGE_NAMES[11], "Shield Ninja", "Stage 11 named Shield Ninja")
+	assert_eq(menu.STAGE_NAMES[12], "Smoke & Shield", "Stage 12 named Smoke & Shield")
+	assert_eq(menu.STAGE_NAMES[13], "Phantom Ramparts", "Stage 13 placeholder avoids duplicate Smoke Ninja label")
 	var b11 := menu.get_level_button(11)
 	var b12 := menu.get_level_button(12)
+	var b13 := menu.get_level_button(13)
 	assert_true(b11 != null and (b11.get_child(0).get_child(2) as Label).text == "COMPLETED",
 		"Stage 11 tile displays COMPLETED after clear")
-	assert_true(b12 != null and (b12.get_child(0).get_child(2) as Label).text == "PLANNED",
-		"Stage 12 tile remains PLANNED (not implemented)")
+	assert_true(b12 != null and (b12.get_child(0).get_child(2) as Label).text == "AVAILABLE",
+		"Stage 12 tile becomes AVAILABLE after clearing Stage 11")
+	assert_true(b13 != null and (b13.get_child(0).get_child(2) as Label).text == "PLANNED",
+		"Stage 13 tile remains PLANNED (not implemented)")
+	menu.queue_free()
+	await _settle_frames(2)
+
+	if AdManager:
+		AdManager.disable_mock_mode()
+	SaveManager.nn_highest_unlocked_level = orig_nn_high
+	SaveManager.nn_completed_levels.assign(orig_nn_comp)
+	SaveManager.nn_stage_stars = orig_nn_stars
+	SaveManager.save_data()
+	lvl.queue_free()
+	await _settle_frames(3)
+
+
+func test_stage11_fast_shield_ninja_responsiveness() -> void:
+	print("\n--- TEST: Stage 11 Fast Shield Ninja Speed, Active Patrol & Turn Response ---")
+	var lvl: NinjaLevel11Shield = load("res://scenes/ninja_nightmare/nn_level_11.tscn").instantiate()
+	add_child(lvl)
+	await _settle_frames(6)
+
+	var p := lvl.player
+	p.is_invulnerable = true
+	var sn1 := lvl.enemies_container.get_node("SN_1") as NinjaEnemyShieldNinja
+	var sn10 := lvl.enemies_container.get_node("SN_10") as NinjaEnemyShieldNinja
+
+	# Confirm upgraded responsiveness values (no sluggish >1s guard or 0.5s+ turn delay)
+	assert_true(sn1.guard_patrol_enabled and sn1.guard_patrol_speed >= 85.0,
+		"SN_1 actively patrols during GUARDING with raised shield")
+	assert_true(sn1.reposition_speed >= 140.0 and sn10.reposition_speed >= 185.0,
+		"Shield Ninjas have upgraded high repositioning speeds across Stage 11")
+	assert_true(sn1.turn_delay <= 0.35 and sn10.turn_delay <= 0.24,
+		"Shield Ninjas turn significantly faster while remaining flankable")
+	assert_true(sn1.open_duration >= 0.70 and sn10.open_duration >= 0.54,
+		"Shield Ninja OPENING windows stay readable and fair for skilled play")
+
+	# Real physics active patrol displacement during GUARDING while shield stays blocking
+	p.global_position = Vector2(180.0, 395.0)
+	sn1._peace_timer = 0.0
+	sn1.advance_state_for_test(NinjaEnemyShieldNinja.ShieldState.GUARDING, p)
+	var start_x := sn1.global_position.x
+	for _i in range(28):
+		await get_tree().physics_frame
+	var moved_px := absf(sn1.global_position.x - start_x)
+	assert_true(moved_px >= 12.0, "SN_1 actively displaces (>=12px) during GUARDING instead of standing idle (got %.1fpx)" % moved_px)
+	assert_true(sn1.is_shield_blocking(), "SN_1 keeps frontal shield active while patrolling")
+	assert_true(sn1.global_position.x >= 590.0 and sn1.global_position.x <= 1060.0,
+		"SN_1 stays safely contained on CourtyardWall while patrolling")
+
+	# Snappy turning toward player standing behind SN_1
+	sn1.global_position = Vector2(840.0, 394.0)
+	sn1.facing_direction = -1
+	sn1._update_facing()
+	p.global_position = Vector2(960.0, 395.0)
+	sn1.advance_state_for_test(NinjaEnemyShieldNinja.ShieldState.GUARDING, p)
+	for _i in range(32):
+		await get_tree().physics_frame
+	assert_eq(sn1.facing_direction, 1, "SN_1 turns snappily toward flanking player within ~0.53s")
+	assert_true(sn1.get_node_or_null("ChargeTelegraph") == null, "Upgraded Shield Ninja has zero movement-direction arrows")
+
+	lvl.queue_free()
+	await _settle_frames(3)
+
+
+func test_stage12_smoke_ninja_and_shield_encounters() -> void:
+	print("\n--- TEST: Stage 12 Fast Shield Ninja + Smoke Ninja Mechanics & Fairness ---")
+	var lvl: NinjaLevel11Shield = load("res://scenes/ninja_nightmare/nn_level_12.tscn").instantiate()
+	add_child(lvl)
+	await _settle_frames(6)
+
+	var p := lvl.player
+	var hud := lvl.hud
+	p.is_invulnerable = true
+
+	assert_eq(lvl.stage_id, 12, "Stage 12 has stage_id = 12")
+	assert_eq(lvl.stage_title, "W3-2: SMOKE & SHIELD", "Stage 12 displays title W3-2: SMOKE & SHIELD")
+	assert_true(lvl.get_node_or_null("Checkpoints") == null and lvl.get_node_or_null("Pickups") == null,
+		"Stage 12 has zero checkpoints and zero pickups")
+	assert_eq(p.shuriken_ammo, 10, "Stage 12 starts with strictly 10 Shurikens")
+	assert_eq(p.max_shuriken_ammo, 10, "Stage 12 max Shuriken cap is strictly 10")
+	assert_true(not p.allow_shadow_burst and p.shadow_burst_ammo == 0, "Shadow Burst disabled in Stage 12")
+
+	# Strictly 5 Fast Shield Ninjas + 5 Smoke Ninjas, 0 Blade Assassins, 0 arrows
+	var shield_count := 0
+	var smoke_count := 0
+	var assassin_count := 0
+	var arrow_nodes := 0
+	for ch in lvl.enemies_container.get_children():
+		if ch is NinjaEnemyShieldNinja:
+			shield_count += 1
+		if ch is NinjaEnemySmokeNinja:
+			smoke_count += 1
+		if ch is NinjaEnemyBladeAssassin:
+			assassin_count += 1
+		if ch.get_node_or_null("ChargeTelegraph") != null:
+			arrow_nodes += 1
+	assert_eq(lvl.total_enemies, 10, "Stage 12 total_enemies is strictly 10")
+	assert_eq(shield_count, 5, "Stage 12 contains strictly 5 Fast Shield Ninjas")
+	assert_eq(smoke_count, 5, "Stage 12 contains strictly 5 Smoke Ninjas")
+	assert_eq(assassin_count, 0, "Stage 12 contains zero Blade Assassins")
+	assert_eq(arrow_nodes, 0, "Stage 12 contains zero movement-direction arrow nodes")
+
+	# Verify exact encounter progression (1-2 Shield, 3-4 Smoke, 5-10 combined)
+	var sn1 := lvl.enemies_container.get_node("SN_1") as NinjaEnemyShieldNinja
+	var sn2 := lvl.enemies_container.get_node("SN_2") as NinjaEnemyShieldNinja
+	var sn3 := lvl.enemies_container.get_node("SN_3") as NinjaEnemyShieldNinja
+	var sn4 := lvl.enemies_container.get_node("SN_4") as NinjaEnemyShieldNinja
+	var sn5 := lvl.enemies_container.get_node("SN_5") as NinjaEnemyShieldNinja
+	var sm1 := lvl.enemies_container.get_node("SM_1") as NinjaEnemySmokeNinja
+	var sm2 := lvl.enemies_container.get_node("SM_2") as NinjaEnemySmokeNinja
+	var sm3 := lvl.enemies_container.get_node("SM_3") as NinjaEnemySmokeNinja
+	var sm4 := lvl.enemies_container.get_node("SM_4") as NinjaEnemySmokeNinja
+	var sm5 := lvl.enemies_container.get_node("SM_5") as NinjaEnemySmokeNinja
+	assert_true(sn1 != null and sn2 != null and sn1.guard_patrol_speed >= 100.0 and sn1.reposition_speed >= 155.0 and sn1.turn_delay <= 0.30,
+		"Stage 12 reuses upgraded fast Shield Ninja behavior from Level 11")
+	assert_true(sn5.reposition_speed > sn1.reposition_speed and sn5.turn_delay < sn1.turn_delay and sn5.guard_duration < sn1.guard_duration,
+		"Stage 12 Shield Ninjas escalate from SN_1 to SN_5")
+	assert_true(sn2.global_position.x < sm1.global_position.x and sm2.global_position.x < sn3.global_position.x,
+		"Progression matches: Shield intro (1-2) -> Smoke intro (3-4) -> Combined (5-10)")
+	assert_true(sm4.global_position.y < sn4.global_position.y - 60.0 and absf(sm4.global_position.x - sn4.global_position.x) < 220.0,
+		"Combined encounter 7-8 pairs elevated Smoke Ninja with lower Shield Ninja")
+	assert_true(sn5 != null and sm5 != null and absf(sm5.global_position.x - sn5.global_position.x) < 220.0,
+		"Final encounter 9-10 combines fast Shield Ninja and Smoke Ninja ahead of ExtractionGate")
+
+	# Verify every Smoke Ninja anchor is physics-validated above solid floor & has fair vulnerability window
+	var space := lvl.get_world_2d().direct_space_state
+	var all_anchors_ok := true
+	for sm_obj in [sm1, sm2, sm3, sm4, sm5]:
+		var sm: NinjaEnemySmokeNinja = sm_obj
+		assert_true(not sm.is_destination_indicator_visible(), "%s shows zero destination preview indicator" % sm.name)
+		assert_true((sm.reappear_duration + sm.attack_duration + sm.recover_duration) >= 1.25,
+			"%s grants fair post-reappear vulnerability window (>=1.25s)" % sm.name)
+		var anchors: Array[Vector2] = sm.get_anchors_world()
+		if anchors.size() < 2:
+			all_anchors_ok = false
+		for anc in anchors:
+			var hit := space.intersect_ray(PhysicsRayQueryParameters2D.create(anc, anc + Vector2(0.0, 28.0), 2))
+			if hit.is_empty():
+				all_anchors_ok = false
+	assert_true(all_anchors_ok, "All Smoke Ninja tactical anchors (>=2 per enemy) rest above solid Layer 2 floor")
+
+	# Verify Smoke Ninja never reappears directly on top of the player
+	p.global_position = sm2.get_anchors_world()[0]
+	var chosen_idx := sm2._choose_safe_reposition_anchor(p)
+	var chosen_pos := sm2.get_anchors_world()[chosen_idx]
+	assert_true(chosen_pos.distance_to(p.global_position) >= sm2.min_player_clearance,
+		"Smoke Ninja never chooses a reposition anchor directly on top of the player")
+
+	# Smoke Ninja state machine transitions & hit gating (only invisible REPOSITION passes through)
+	sm2.set_physics_process(false)
+	sm2.advance_state_for_test(NinjaEnemySmokeNinja.SmokeState.PATROL, p)
+	assert_true(sm2.is_vulnerable_now(), "PATROL is vulnerable")
+	sm2.advance_state_for_test(NinjaEnemySmokeNinja.SmokeState.DETECT, p)
+	assert_true(sm2.is_vulnerable_now(), "DETECT is vulnerable")
+	sm2.advance_state_for_test(NinjaEnemySmokeNinja.SmokeState.SMOKE_WARN, p)
+	assert_true(sm2.is_vulnerable_now(), "SMOKE_WARN is vulnerable")
+	sm2.advance_state_for_test(NinjaEnemySmokeNinja.SmokeState.VANISH, p)
+	assert_true(sm2.is_vulnerable_now(), "VANISH remains vulnerable so mid-throw shots still register")
+	sm2.advance_state_for_test(NinjaEnemySmokeNinja.SmokeState.REPOSITION, p)
+	assert_true(not sm2.is_vulnerable_now() and sm2.try_receive_shuriken_hit(1, sm2.hurtbox) == -1,
+		"REPOSITION passes through (-1) instead of consuming a Shuriken against invisible smoke")
+	sm2.advance_state_for_test(NinjaEnemySmokeNinja.SmokeState.REAPPEAR, p)
+	assert_true(sm2.is_vulnerable_now(), "REAPPEAR is immediately visible & vulnerable")
+	sm2.advance_state_for_test(NinjaEnemySmokeNinja.SmokeState.ATTACK, p)
+	assert_true(sm2.is_vulnerable_now(), "ATTACK is vulnerable")
+	sm2.advance_state_for_test(NinjaEnemySmokeNinja.SmokeState.RECOVER, p)
+	assert_true(sm2.is_vulnerable_now(), "RECOVER is vulnerable")
+
+	# CRITICAL FAIRNESS: incoming player Shuriken delays vanish & kills SM_1 cleanly in 1 hit (zero wasted shot!)
+	p.global_position = Vector2(2150.0, 243.0)
+	p.facing_direction = 1
+	p._update_facing()
+	p._shuriken_timer = 0.0
+	sm1.set_physics_process(true)
+	sm1._peace_timer = 0.0
+	sm1.global_position = Vector2(2360.0, 242.0)
+	sm1.advance_state_for_test(NinjaEnemySmokeNinja.SmokeState.SMOKE_WARN, p)
+	sm1._state_timer = 0.01
+	p._attempt_throw_shuriken()
+	await _settle_frames(1)
+	assert_true(sm1._has_incoming_player_shuriken(), "SM_1 detects incoming player Shuriken in flight")
+	for _i in range(36):
+		await get_tree().physics_frame
+		if sm1.is_dead:
+			break
+	assert_true(sm1.is_dead, "Incoming player Shuriken defeats SM_1 in 1 hit instead of missing due to vanish")
+	assert_true(sm1.was_vanish_delayed_by_shuriken(), "SM_1 explicitly delayed vanishing while player Shuriken was in flight")
+	assert_eq(p.shuriken_ammo, 9, "Killing SM_1 spends strictly 1 Shuriken (9 remaining)")
+
+	# Real frontal Shield Ninja block in Stage 12 consumes 1 Shuriken permanently & warns
+	sn1.set_physics_process(false)
+	p.global_position = Vector2(640.0, 393.0)
+	p.facing_direction = 1
+	p._update_facing()
+	p._shuriken_timer = 0.0
+	sn1.global_position = Vector2(840.0, 392.0)
+	sn1.facing_direction = -1
+	sn1._update_facing()
+	sn1.advance_state_for_test(NinjaEnemyShieldNinja.ShieldState.GUARDING, p)
+	p._attempt_throw_shuriken()
+	for _i in range(30):
+		await get_tree().physics_frame
+		if lvl.blocked_shurikens_count > 0:
+			break
+	await _settle_frames(2)
+	assert_eq(lvl.blocked_shurikens_count, 1, "Stage 12 frontal Shield Ninja block records 1 blocked shot")
+	assert_eq(p.shuriken_ammo, 8, "Stage 12 blocked Shuriken permanently consumes strictly 1 ammo (8 left, 9 enemies left)")
+	assert_true(lvl.is_ammo_short_for_clear() and hud.out_of_ammo_banner.visible,
+		"Stage 12 displays restart-required banner when ammo falls short")
+
+	# Defeat remaining 9 enemies -> gate unlocks strictly at 10/10
+	for ch in lvl.enemies_container.get_children():
+		if ch is NinjaEnemyBase and not ch.is_dead:
+			if ch is NinjaEnemySmokeNinja:
+				ch.advance_state_for_test(NinjaEnemySmokeNinja.SmokeState.PATROL, p)
+			ch.take_hit(1)
+	await _settle_frames(2)
+	assert_eq(lvl.enemies_eliminated, 10, "All 10 Stage 12 enemies eliminated")
+	assert_true(lvl.extraction_gate.is_unlocked, "Stage 12 ExtractionGate unlocks strictly at 10/10")
+
+	lvl.queue_free()
+	await _settle_frames(3)
+
+
+func test_stage12_ammo_revive_retry_stars_and_progression() -> void:
+	print("\n--- TEST: Stage 12 Unforgiving Revive, Retry, Stars & Stage 13 PLANNED ---")
+	var orig_nn_high := SaveManager.nn_highest_unlocked_level
+	var orig_nn_comp := SaveManager.nn_completed_levels.duplicate()
+	var orig_nn_stars := SaveManager.nn_stage_stars.duplicate()
+	var orig_ch_comp := SaveManager.completed_levels.duplicate()
+	var orig_bb_comp := SaveManager.bb_completed_levels.duplicate()
+
+	SaveManager.nn_highest_unlocked_level = 12
+	SaveManager.nn_completed_levels.clear()
+	SaveManager.nn_stage_stars.clear()
+
+	var lvl: NinjaLevel11Shield = load("res://scenes/ninja_nightmare/nn_level_12.tscn").instantiate()
+	add_child(lvl)
+	await _settle_frames(5)
+	var p := lvl.player
+	var hud := lvl.hud
+
+	# Kill 1 Shield Ninja + 1 Smoke Ninja (ammo 8), block 1 shot (ammo 7 < 8 remaining)
+	var sn1 := lvl.enemies_container.get_node("SN_1") as NinjaEnemyShieldNinja
+	var sm1 := lvl.enemies_container.get_node("SM_1") as NinjaEnemySmokeNinja
+	var sn2 := lvl.enemies_container.get_node("SN_2") as NinjaEnemyShieldNinja
+	sn1.take_hit(1)
+	sm1.take_hit(1)
+	var block_rc := sn2.try_receive_shuriken_hit(1, sn2.shield_front)
+	assert_eq(block_rc, 0, "Stage 12 ShieldFront blocks frontal hit")
+	p.shuriken_ammo = 7
+	hud.update_shurikens(7, 10)
+	assert_true(lvl.is_ammo_short_for_clear(), "Stage 12 flags 7 ammo < 8 remaining short")
+
+	# Die + rewarded revive -> NEVER refunds blocked/spent ammo, preserves kills & caps stars at 2
+	p.take_damage(1)
+	await get_tree().create_timer(0.50).timeout
+	assert_true(p.is_dead and hud.death_overlay.visible, "Stage 12 death opens DeathOverlay")
+	if AdManager:
+		AdManager.enable_mock_mode(true)
+	hud._update_death_ad_status()
+	hud.death_revive_btn.pressed.emit()
+	AdManager.simulate_mock_reward()
+	await _settle_frames(3)
+	assert_true(p.is_alive and p.is_invulnerable and p._invulnerability_timer >= 2.85,
+		"Stage 12 rewarded revive grants ~3.0s shield")
+	assert_eq(p.shuriken_ammo, 7, "Stage 12 revive STRICTLY preserves 7 ammo (NEVER refunds spent/blocked Shurikens)")
+	assert_eq(lvl.enemies_eliminated, 2, "Stage 12 revive preserves defeated enemies")
+	assert_eq(lvl.calculate_earned_stars(), 2, "Stage 12 revived clear caps stars at 2")
+	assert_true(not GameManager.can_revive_this_run(), "Stage 12 permits strictly 1 rewarded revive per run")
+
+	# Full retry resets blocked count, all 10 enemies, 10 Shurikens, warning banner, revive & 3 stars
+	lvl.full_retry_level()
+	await _settle_frames(4)
+	assert_eq(lvl.blocked_shurikens_count, 0, "Stage 12 retry resets blocked count")
+	assert_eq(lvl.enemies_eliminated, 0, "Stage 12 retry resets eliminated count")
+	assert_eq(p.shuriken_ammo, 10, "Stage 12 retry restores 10 Shurikens")
+	assert_true(not hud.out_of_ammo_banner.visible, "Stage 12 retry clears warning banner")
+	assert_true(GameManager.can_revive_this_run(), "Stage 12 retry restores 1/1 revive allowance")
+
+	# Clean completion -> 3 stars + Stage 13 remains PLANNED in menu
+	for ch in lvl.enemies_container.get_children():
+		if ch is NinjaEnemyBase:
+			if ch is NinjaEnemySmokeNinja:
+				ch.advance_state_for_test(NinjaEnemySmokeNinja.SmokeState.PATROL, p)
+			ch.take_hit(1)
+	await _settle_frames(2)
+	lvl.extraction_gate._on_body_entered(p)
+	await _settle_frames(2)
+	assert_true(hud.victory_overlay.visible and hud.victory_title.text == "STAGE 12 CLEARED!",
+		"Stage 12 clean clear displays STAGE 12 CLEARED!")
+	assert_eq(SaveManager.get_nn_level_stars(12), 3, "Stage 12 clean clear saves 3 stars")
+	assert_eq(SaveManager.completed_levels, orig_ch_comp, "Coin Hell progression isolated from Stage 12")
+	assert_eq(SaveManager.bb_completed_levels, orig_bb_comp, "Bullet Betrayal progression isolated from Stage 12")
+
+	var menu: NinjaNightmareMenu = load("res://scenes/ninja_nightmare/nn_menu.tscn").instantiate()
+	add_child(menu)
+	await _settle_frames(2)
+	var b12 := menu.get_level_button(12)
+	var b13 := menu.get_level_button(13)
+	assert_true(b12 != null and (b12.get_child(0).get_child(2) as Label).text == "COMPLETED",
+		"Stage 12 tile displays COMPLETED after clear")
+	assert_true(b13 != null and (b13.get_child(0).get_child(2) as Label).text == "PLANNED",
+		"Stage 13 tile remains PLANNED (not implemented)")
 	menu.queue_free()
 	await _settle_frames(2)
 

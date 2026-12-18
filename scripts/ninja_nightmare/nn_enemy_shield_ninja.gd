@@ -21,16 +21,18 @@ enum ShieldState {
 	RECOVERING = 5,
 }
 
-@export var guard_duration: float = 1.15
-@export var detect_duration: float = 0.34
-@export var reposition_duration: float = 0.72
-@export var reposition_speed: float = 96.0
-@export var preferred_range: float = 205.0
-@export var open_duration: float = 0.82
-@export var attack_duration: float = 0.48
-@export var throw_release_delay: float = 0.14
-@export var recover_duration: float = 0.42
-@export var turn_delay: float = 0.52
+@export var guard_duration: float = 0.64
+@export var guard_patrol_speed: float = 102.0
+@export var guard_patrol_enabled: bool = true
+@export var detect_duration: float = 0.16
+@export var reposition_duration: float = 0.46
+@export var reposition_speed: float = 162.0
+@export var preferred_range: float = 200.0
+@export var open_duration: float = 0.66
+@export var attack_duration: float = 0.36
+@export var throw_release_delay: float = 0.10
+@export var recover_duration: float = 0.28
+@export var turn_delay: float = 0.28
 @export var cycle_delay: float = 0.0
 @export var patrol_distance: float = 78.0
 @export var elevated_aim_enabled: bool = false
@@ -45,6 +47,7 @@ var _pending_facing: int = 0
 var _attack_has_fired: bool = false
 var _move_timer: float = 0.0
 var _walk_frame: int = 1
+var _patrol_dir: int = -1
 var _shield_open: bool = false
 
 var _tex_guard: Texture2D
@@ -64,10 +67,11 @@ func _ready() -> void:
 	allow_airborne_throw = false
 	allow_diagonal_aim = elevated_aim_enabled
 	if not use_custom_combat_stats:
-		detection_range = 340.0
-		vertical_aggro_tolerance = 115.0
-		shuriken_speed = 248.0
+		detection_range = 370.0
+		vertical_aggro_tolerance = 120.0
+		shuriken_speed = 276.0
 	super._ready()
+	_patrol_dir = facing_direction if facing_direction != 0 else -1
 
 	_tex_guard = load("res://assets/sprites/nn_shield_ninja_guard.png")
 	_tex_move1 = load("res://assets/sprites/nn_shield_ninja_move_1.png")
@@ -213,6 +217,7 @@ func _on_alive_respawn_reset() -> void:
 	_turn_timer = 0.0
 	_pending_facing = 0
 	_attack_has_fired = false
+	_patrol_dir = facing_direction if facing_direction != 0 else -1
 	velocity.x = 0.0
 	_enter_guarding(guard_duration + maxf(0.0, cycle_delay))
 	_update_facing()
@@ -363,6 +368,52 @@ func _compute_shield_aim(player: Node2D) -> Vector2:
 	return Vector2(cos(ang) * dir_x, sin(ang)).normalized()
 
 
+func _step_shield_walk_visual(delta: float, is_moving: bool) -> void:
+	if not sprite:
+		return
+	if is_moving:
+		_move_timer += delta
+		if _move_timer >= 0.10:
+			_move_timer = 0.0
+			_walk_frame = 2 if _walk_frame == 1 else 1
+		sprite.texture = _tex_move2 if _walk_frame == 2 else _tex_move1
+	elif _tex_guard:
+		sprite.texture = _tex_guard
+
+
+func _choose_active_guard_dir(player: Node2D, in_range: bool) -> int:
+	if not guard_patrol_enabled:
+		return 0
+	var off := global_position.x - _patrol_center_x
+	if in_range and player and is_instance_valid(player):
+		var dx := player.global_position.x - global_position.x
+		var dist := absf(dx)
+		var move_dir := 0
+		if dist > preferred_range + 20.0:
+			move_dir = 1 if dx >= 0.0 else -1
+		elif dist < preferred_range - 40.0:
+			move_dir = -1 if dx >= 0.0 else 1
+		else:
+			# Active guard pacing keeps the shield mobile instead of freezing in place
+			move_dir = _patrol_dir
+		if move_dir > 0 and (off >= patrol_distance or not _can_move_dir_safely(1)):
+			_patrol_dir = -1
+			move_dir = -1 if (off > -patrol_distance and _can_move_dir_safely(-1)) else 0
+		elif move_dir < 0 and (off <= -patrol_distance or not _can_move_dir_safely(-1)):
+			_patrol_dir = 1
+			move_dir = 1 if (off < patrol_distance and _can_move_dir_safely(1)) else 0
+		return move_dir
+
+	# Patrol back and forth actively with shield raised while scanning for the player
+	if off >= patrol_distance or not _can_move_dir_safely(1):
+		_patrol_dir = -1
+	elif off <= -patrol_distance or not _can_move_dir_safely(-1):
+		_patrol_dir = 1
+	if _patrol_dir != 0 and _can_move_dir_safely(_patrol_dir):
+		return _patrol_dir
+	return 0
+
+
 func _physics_process(delta: float) -> void:
 	if is_dead:
 		return
@@ -371,12 +422,23 @@ func _physics_process(delta: float) -> void:
 	_state_timer = maxf(0.0, _state_timer - delta)
 	var player := _get_active_player()
 	var in_range := _player_in_range(player)
+	var moving_with_shield := false
 
 	match current_state:
 		ShieldState.GUARDING:
-			velocity.x = 0.0
 			if in_range:
 				_step_shield_turn_toward(player, delta)
+			var g_dir := _choose_active_guard_dir(player, in_range)
+			if g_dir != 0 and on_floor_now and _can_move_dir_safely(g_dir) and not is_on_wall():
+				velocity.x = float(g_dir) * guard_patrol_speed
+				moving_with_shield = true
+				# When player is out of range, face patrol direction; in range, _step_shield_turn_toward owns shield facing
+				if not in_range and facing_direction != g_dir:
+					facing_direction = g_dir
+					_update_facing()
+			else:
+				velocity.x = 0.0
+			_step_shield_walk_visual(delta, moving_with_shield)
 			if _state_timer <= 0.0 and in_range:
 				_enter_detecting()
 			elif _state_timer <= 0.0:
@@ -398,9 +460,9 @@ func _physics_process(delta: float) -> void:
 				var dx := player.global_position.x - global_position.x
 				var dist := absf(dx)
 				var move_dir := 0
-				if dist > preferred_range + 28.0:
+				if dist > preferred_range + 18.0:
 					move_dir = 1 if dx >= 0.0 else -1
-				elif dist < preferred_range - 52.0:
+				elif dist < preferred_range - 40.0:
 					move_dir = -1 if dx >= 0.0 else 1
 				var off := global_position.x - _patrol_center_x
 				if move_dir > 0 and off >= patrol_distance:
@@ -409,18 +471,13 @@ func _physics_process(delta: float) -> void:
 					move_dir = 0
 				if move_dir != 0 and on_floor_now and _can_move_dir_safely(move_dir) and not is_on_wall():
 					velocity.x = float(move_dir) * reposition_speed
-					_move_timer += delta
-					if _move_timer >= 0.16:
-						_move_timer = 0.0
-						_walk_frame = 2 if _walk_frame == 1 else 1
-					if sprite:
-						sprite.texture = _tex_move2 if _walk_frame == 2 else _tex_move1
+					moving_with_shield = true
 				else:
 					velocity.x = 0.0
-					if sprite and _tex_guard:
-						sprite.texture = _tex_guard
+				_step_shield_walk_visual(delta, moving_with_shield)
 			else:
 				velocity.x = 0.0
+				_step_shield_walk_visual(delta, false)
 			if _state_timer <= 0.0:
 				if in_range:
 					_enter_opening(player)
@@ -453,10 +510,9 @@ func _physics_process(delta: float) -> void:
 				_enter_guarding(guard_duration)
 
 	_finalize_enemy_movement(delta)
-	if sprite:
-		if current_state == ShieldState.GUARDING or current_state == ShieldState.DETECTING:
-			if _tex_guard and sprite.texture != _tex_guard:
-				sprite.texture = _tex_guard
+	if sprite and current_state == ShieldState.DETECTING:
+		if _tex_guard and sprite.texture != _tex_guard:
+			sprite.texture = _tex_guard
 
 
 # Deterministic synchronous helper for focused unit tests alongside real physics stepping
