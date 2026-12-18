@@ -13,7 +13,7 @@ signal menu_requested
 signal arcade_requested
 
 @export var current_stage_id: int = 1
-const HIGHEST_IMPLEMENTED_STAGE: int = 12
+const HIGHEST_IMPLEMENTED_STAGE: int = 13
 const LEVEL_2_SCENE: String = "res://scenes/ninja_nightmare/nn_level_2.tscn"
 const LEVEL_3_SCENE: String = "res://scenes/ninja_nightmare/nn_level_3.tscn"
 const LEVEL_4_SCENE: String = "res://scenes/ninja_nightmare/nn_level_4.tscn"
@@ -25,6 +25,7 @@ const LEVEL_9_SCENE: String = "res://scenes/ninja_nightmare/nn_level_9.tscn"
 const LEVEL_10_SCENE: String = "res://scenes/ninja_nightmare/nn_level_10.tscn"
 const LEVEL_11_SCENE: String = "res://scenes/ninja_nightmare/nn_level_11.tscn"
 const LEVEL_12_SCENE: String = "res://scenes/ninja_nightmare/nn_level_12.tscn"
+const LEVEL_13_SCENE: String = "res://scenes/ninja_nightmare/nn_level_13.tscn"
 
 @onready var top_bar_panel: PanelContainer = $TopBar
 @onready var health_label: Label = $TopBar/Margin/HBox/HealthBox/HealthLabel
@@ -790,6 +791,8 @@ func _on_next_stage_pressed() -> void:
 				next_scene = LEVEL_11_SCENE
 			elif next_stage == 12:
 				next_scene = LEVEL_12_SCENE
+			elif next_stage == 13:
+				next_scene = LEVEL_13_SCENE
 			tree.change_scene_to_file(next_scene)
 
 

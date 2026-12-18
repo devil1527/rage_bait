@@ -1,0 +1,72 @@
+[gd_scene load_steps=6 format=3 uid="uid://nnenemyspear0001"]
+
+[ext_resource type="Script" path="res://scripts/ninja_nightmare/nn_enemy_spear_ninja.gd" id="1_scr"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nn_spear_ninja_idle.png" id="2_tex"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_spbody"]
+size = Vector2(20, 32)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_sphurt"]
+size = Vector2(22, 34)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_sphit"]
+resource_local_to_scene = true
+size = Vector2(58, 12)
+
+[node name="NinjaEnemySpearNinja" type="CharacterBody2D"]
+z_index = 2
+collision_layer = 16
+collision_mask = 2
+script = ExtResource("1_scr")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+offset = Vector2(-3, 0)
+texture = ExtResource("2_tex")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, 2)
+shape = SubResource("RectangleShape2D_spbody")
+
+[node name="Hurtbox" type="Area2D" parent="." groups=["enemy_hurtbox"]]
+position = Vector2(0, 1)
+collision_layer = 16
+collision_mask = 1153
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
+shape = SubResource("RectangleShape2D_sphurt")
+
+[node name="SpearHitbox" type="Area2D" parent="." groups=["hazard"]]
+position = Vector2(-38, 2)
+collision_layer = 0
+collision_mask = 1
+monitoring = false
+monitorable = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="SpearHitbox"]
+shape = SubResource("RectangleShape2D_sphit")
+disabled = true
+
+[node name="SpearFlash" type="Line2D" parent="."]
+visible = false
+z_index = 1
+width = 3.2
+default_color = Color(1, 0.42, 0.48, 0.9)
+
+[node name="MuzzlePos" type="Marker2D" parent="."]
+position = Vector2(-18, -2)
+
+[node name="LedgeCheck" type="RayCast2D" parent="."]
+position = Vector2(-16, 17)
+target_position = Vector2(0, 22)
+collision_mask = 2
+
+[node name="AlertIcon" type="Label" parent="."]
+visible = false
+offset_left = -8.0
+offset_top = -36.0
+offset_right = 8.0
+offset_bottom = -20.0
+theme_override_colors/font_color = Color(1, 0.82, 0.36, 1)
+theme_override_font_sizes/font_size = 13
+text = "!"
+horizontal_alignment = 1

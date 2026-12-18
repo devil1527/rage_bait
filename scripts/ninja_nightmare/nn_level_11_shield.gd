@@ -1,13 +1,13 @@
 class_name NinjaLevel11Shield
 extends NinjaNightmareLevelBase
 
-## World 3 Stage 11 controller (W3-1: SHIELD NINJA).
-## Enforces unforgiving ammunition economy strictly on Stage 11:
-## - Exactly 10 Shield Ninjas, 10 Shurikens, 1-hit kill on exposed/flanked hits.
-## - Blocked Shurikens are permanently consumed (zero refund, zero pickups).
-## - Rewarded revive preserves player's remaining Shuriken count at death — it NEVER
-##   refunds blocked or wasted Shurikens!
-## Stages 1-10 remain untouched and keep their established revive rules.
+## World 3 Stage 11/12 controller (W3-1: SHIELD NINJA, W3-2: SMOKE & SHIELD).
+## Enforces strict ammunition economy during normal play:
+## - Exactly 10 enemies, 10 Shurikens, 1-hit kill on valid hits.
+## - Blocked Shield Ninja Shurikens are permanently consumed (zero refund, zero pickups).
+## - Successful rewarded revive restores full initial Shurikens (10) & 3.0s invulnerability
+##   using the base NinjaNightmareLevelBase revive flow, refreshing HUD immediately.
+## Stages 1-10 remain untouched.
 
 var blocked_shurikens_count: int = 0
 
@@ -66,22 +66,9 @@ func _refresh_ammo_deficit_warning() -> void:
 
 
 func _on_rewarded_revive_requested() -> void:
-	## Stage 11 unforgiving rule: revive grants 3.0s shield & rescues near death,
-	## but strictly preserves remaining Shuriken count — NEVER refunds blocked/spent ammo!
-	if not player or player.is_alive:
-		return
-	var preserved_ammo: int = clampi(player.shuriken_ammo, 0, player.max_shuriken_ammo)
-	_clear_active_projectiles()
-	_reset_hazards()
-	_reset_living_enemies()
-	var rescue_pos: Vector2 = player.get_safe_rescue_position_near(player.last_death_position)
-	player.revive_near_death(rescue_pos, NinjaNightmarePlayer.REVIVE_INVULN_DURATION)
-	player.shuriken_ammo = preserved_ammo
-	player.shuriken_ammo_updated.emit(player.shuriken_ammo, player.max_shuriken_ammo)
-	if hud:
-		hud.update_health(player.current_health, player.max_health)
-		hud.update_shurikens(player.shuriken_ammo, player.max_shuriken_ammo)
-		hud.update_targets(enemies_eliminated, total_enemies)
+	## Rewarded revive restores 10 Shurikens, safe rescue position, and 3.0s shield
+	## via the established NinjaNightmareLevelBase revive transaction.
+	super._on_rewarded_revive_requested()
 	_refresh_ammo_deficit_warning()
 
 
