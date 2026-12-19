@@ -8,10 +8,10 @@ extends NinjaEnemyBase
 ## State machine:
 ##   PATROL -> DETECT -> PREPARE -> THROW_1 -> INTERVAL -> THROW_2 -> RECOVER -> PATROL
 ## Combat & fairness rules:
-## - Protected from damage ONLY until its initial signature double-throw sequence completes
-##   (has_completed_first_double_throw == false); tied strictly to completing both throws.
-## - After the 2nd throw, immediately enters a clearly visible empty-handed RECOVER opening
-##   where strictly 1 player Shuriken defeats it (no permanent armor, no multi-hit HP).
+## - Normally vulnerable (strictly 1 player Shuriken kill) immediately in every visible state —
+##   can be killed before the 1st throw, between throws, or during recovery (no forced immunity).
+## - Preserves its signature twin-projectile sequence (1st crimson -> interval -> 2nd gold -> RECOVER)
+##   whenever it survives to execute it.
 ## - Hostile projectiles are visually distinct (crimson vs gold, scale/speed/height contrast),
 ##   stop cleanly on walls/platforms, and NEVER modify player ammunition.
 ## - Zero movement-direction arrows or destination previews.
@@ -105,7 +105,7 @@ func get_state_name() -> String:
 
 
 func is_vulnerable_now() -> bool:
-	return (not is_dead) and has_completed_first_double_throw
+	return not is_dead
 
 
 func _apply_pose(tex: Texture2D, off_x_right: float = 0.0) -> void:
@@ -154,8 +154,7 @@ func _set_hitbox_active(active: bool, deferred: bool = false) -> void:
 
 
 func try_receive_shuriken_hit(damage: int = 1, hit_part: Node = null) -> int:
-	## Protected strictly until the initial double-throw completes;
-	## thereafter dies in strictly 1 player Shuriken hit.
+	## Normally vulnerable in every visible state — dies in strictly 1 player Shuriken hit.
 	if not is_vulnerable_now():
 		return -1
 	return super.try_receive_shuriken_hit(damage, hit_part)
@@ -175,7 +174,7 @@ func _on_alive_respawn_reset() -> void:
 	_prep_pulse = 0.0
 	_patrol_dir = facing_direction if facing_direction != 0 else -1
 	velocity.x = 0.0
-	_set_hitbox_active(false, true)
+	_set_hitbox_active(true, true)
 	_enter_patrol(patrol_cycle_duration + maxf(0.0, start_delay))
 	_update_facing()
 
@@ -268,7 +267,7 @@ func _enter_patrol(dur: float) -> void:
 	if alert_icon:
 		alert_icon.visible = false
 	if sprite:
-		sprite.modulate = Color.WHITE if has_completed_first_double_throw else Color(0.86, 0.88, 1.0, 0.94)
+		sprite.modulate = Color.WHITE
 	_apply_pose(_tex_idle, 0.0)
 	state_changed.emit(current_state)
 
@@ -280,7 +279,7 @@ func _enter_detect(player: Node2D) -> void:
 	_face_player(player)
 	_set_hitbox_active(is_vulnerable_now())
 	if sprite:
-		sprite.modulate = Color(1.0, 0.92, 0.86, 1.0) if has_completed_first_double_throw else Color(0.90, 0.90, 1.0, 0.96)
+		sprite.modulate = Color(1.0, 0.92, 0.86, 1.0)
 	_apply_pose(_tex_idle, 0.0)
 	state_changed.emit(current_state)
 

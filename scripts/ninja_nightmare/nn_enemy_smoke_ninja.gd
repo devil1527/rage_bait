@@ -11,8 +11,9 @@ extends NinjaEnemyBase
 ##                      -> ATTACK -> RECOVER -> PATROL
 ## Fairness & vulnerability guarantees:
 ## - Zero predicted destination arrows or destination smoke markers.
-## - Protected until it completes its opening sequence (1st attack -> vanish -> reposition -> reappear),
-##   entering EXPOSED as a clearly visible 1-hit vulnerable target immediately upon fully reappearing.
+## - Vulnerable (1-hit kill) in ALL visible normal states immediately upon spawn (including
+##   before its first attack and right after finishing reappearance).
+## - Still performs its attack-before-disappearance opening sequence when it survives long enough.
 ## - Strictly invulnerable while disappearing (VANISH), repositioning (REPOSITION), and
 ##   reappearing (REAPPEAR) until the reappear animation finishes — collision/hurtbox/damage synced.
 ## - Delays starting VANISH from SMOKE_WARN while a player Shuriken is approaching so visible
@@ -128,7 +129,7 @@ func get_state_name() -> String:
 
 
 func is_vulnerable_now() -> bool:
-	if is_dead or not has_completed_first_reappear:
+	if is_dead:
 		return false
 	return current_state != SmokeState.VANISH and current_state != SmokeState.REPOSITION and current_state != SmokeState.REAPPEAR
 
@@ -322,7 +323,7 @@ func _set_hitbox_active(active: bool, deferred: bool = false) -> void:
 
 func try_receive_shuriken_hit(damage: int = 1, hit_part: Node = null) -> int:
 	## Synchronized strictly with is_vulnerable_now(): returns -1 (pass-through, zero damage)
-	## before the first attack completes and while disappearing / repositioning / reappearing.
+	## strictly while disappearing (VANISH), repositioning (REPOSITION), or reappearing (REAPPEAR).
 	if not is_vulnerable_now():
 		return -1
 	return super.try_receive_shuriken_hit(damage, hit_part)
@@ -371,11 +372,11 @@ func _on_alive_respawn_reset() -> void:
 	_patrol_dir = facing_direction if facing_direction != 0 else -1
 	if smoke_puff:
 		smoke_puff.visible = false
-	_set_hitbox_active(false, true)
+	_set_hitbox_active(true, true)
 	if sprite:
 		sprite.visible = true
 		sprite.position = Vector2.ZERO
-		sprite.modulate = Color(0.84, 0.90, 0.98, 0.92)
+		sprite.modulate = Color.WHITE
 	_enter_patrol(patrol_cycle_duration + maxf(0.0, start_delay))
 	_update_facing()
 
@@ -437,7 +438,7 @@ func _enter_patrol(dur: float) -> void:
 	if sprite:
 		sprite.visible = true
 		sprite.position = Vector2.ZERO
-		sprite.modulate = Color.WHITE if has_completed_first_reappear else Color(0.84, 0.90, 0.98, 0.92)
+		sprite.modulate = Color.WHITE
 		if _tex_idle:
 			sprite.texture = _tex_idle
 	state_changed.emit(current_state)
@@ -452,7 +453,7 @@ func _enter_detect(player: Node2D) -> void:
 	if sprite:
 		sprite.visible = true
 		sprite.position = Vector2.ZERO
-		sprite.modulate = Color(1.0, 0.90, 0.84, 1.0) if has_completed_first_reappear else Color(0.88, 0.92, 1.0, 0.94)
+		sprite.modulate = Color(1.0, 0.90, 0.84, 1.0)
 		if _tex_idle:
 			sprite.texture = _tex_idle
 	state_changed.emit(current_state)
@@ -469,7 +470,7 @@ func _enter_smoke_warn(player: Node2D) -> void:
 	if sprite:
 		sprite.visible = true
 		sprite.position = Vector2.ZERO
-		sprite.modulate = Color.WHITE if has_completed_first_reappear else Color(0.86, 0.90, 0.98, 0.92)
+		sprite.modulate = Color.WHITE
 		if _tex_warn:
 			sprite.texture = _tex_warn
 	_trigger_smoke_puff(0.86, 0.74, warn_duration + 0.14, false)
@@ -564,7 +565,7 @@ func _enter_attack(player: Node2D) -> void:
 	if sprite:
 		sprite.visible = true
 		sprite.position = Vector2.ZERO
-		sprite.modulate = Color.WHITE if has_completed_first_reappear else Color(0.96, 0.88, 0.88, 0.95)
+		sprite.modulate = Color.WHITE
 		if _tex_attack:
 			sprite.texture = _tex_attack
 	state_changed.emit(current_state)
@@ -578,7 +579,7 @@ func _enter_recover() -> void:
 	if sprite:
 		sprite.visible = true
 		sprite.position = Vector2.ZERO
-		sprite.modulate = Color(0.96, 0.94, 0.92, 1.0) if has_completed_first_reappear else Color(0.86, 0.90, 0.98, 0.92)
+		sprite.modulate = Color(0.96, 0.94, 0.92, 1.0)
 		if _tex_idle:
 			sprite.texture = _tex_idle
 	state_changed.emit(current_state)
@@ -646,7 +647,7 @@ func _physics_process(delta: float) -> void:
 			if sprite:
 				sprite.position.x = sin(_warn_elapsed * 42.0) * 1.1
 			if _state_timer <= 0.0:
-				if has_completed_first_reappear and _has_incoming_player_shuriken() and _warn_elapsed < MAX_WARN_HOLD_DURATION:
+				if _has_incoming_player_shuriken() and _warn_elapsed < MAX_WARN_HOLD_DURATION:
 					# Hold position & remain killable so mid-flight player Shurikens are NEVER wasted
 					_vanish_delayed_by_shuriken = true
 					_state_timer = 0.05

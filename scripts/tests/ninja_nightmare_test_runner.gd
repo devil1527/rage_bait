@@ -4579,21 +4579,41 @@ func test_stage12_smoke_ninja_and_shield_encounters() -> void:
 	assert_true(chosen_pos.distance_to(p.global_position) >= sm2.min_player_clearance,
 		"Smoke Ninja never chooses a reposition anchor directly on top of the player")
 
-	# SMOKE NINJA FIRST-ATTACK INVULNERABILITY + SYNCHRONIZED VANISH/REPOSITION/REAPPEAR GATING
+	# SMOKE NINJA: NO FORCED INITIAL IMMUNITY — vulnerable before 1st attack & after reappearing,
+	# while staying strictly invulnerable during VANISH / REPOSITION / REAPPEAR!
 	sm2.set_physics_process(false)
 	sm2.has_completed_first_attack = false
+	sm2.has_completed_first_reappear = false
 	sm2.advance_state_for_test(NinjaEnemySmokeNinja.SmokeState.PATROL, p)
-	assert_true(not sm2.is_vulnerable_now() and not sm2.hurtbox.monitorable and sm2.try_receive_shuriken_hit(1, sm2.hurtbox) == -1,
-		"Smoke Ninja cannot be damaged before completing its first attack (PATROL)")
+	assert_true(sm2.is_vulnerable_now() and sm2.hurtbox.monitorable and sm2.hurtbox.collision_layer == 16,
+		"Smoke Ninja is immediately vulnerable in PATROL before its first attack")
 	sm2.advance_state_for_test(NinjaEnemySmokeNinja.SmokeState.DETECT, p)
-	assert_true(not sm2.is_vulnerable_now() and not sm2.hurtbox.monitorable,
-		"Smoke Ninja remains invulnerable during first DETECT")
+	assert_true(sm2.is_vulnerable_now() and sm2.hurtbox.monitorable,
+		"Smoke Ninja is vulnerable in DETECT before its first attack")
 	sm2.advance_state_for_test(NinjaEnemySmokeNinja.SmokeState.ATTACK, p)
-	sm2.take_hit(1)
-	assert_true(not sm2.is_dead and not sm2.is_vulnerable_now(),
-		"Smoke Ninja cannot be killed before first attack finishes")
+	assert_true(sm2.is_vulnerable_now() and sm2.hurtbox.monitorable,
+		"Smoke Ninja is vulnerable in ATTACK before completing its first attack")
+	# Kill SM_3 before its first attack with a real player Shuriken (1 hit, 1 ammo spent: 10 -> 9)
+	sm3.set_physics_process(false)
+	sm3.has_completed_first_attack = false
+	sm3.has_completed_first_reappear = false
+	sm3.global_position = Vector2(2320.0, 242.0)
+	sm3.advance_state_for_test(NinjaEnemySmokeNinja.SmokeState.PATROL, p)
+	p.global_position = Vector2(2150.0, 243.0)
+	p.velocity = Vector2.ZERO
+	p.facing_direction = 1
+	p._update_facing()
+	p._shuriken_timer = 0.0
+	p._attempt_throw_shuriken()
+	for _i in range(36):
+		await get_tree().physics_frame
+		if sm3.is_dead:
+			break
+	assert_true(sm3.is_dead and not sm3.has_completed_first_attack,
+		"Real player Shuriken defeats Smoke Ninja in 1 hit before its first attack")
+	assert_eq(p.shuriken_ammo, 9, "Killing SM_3 before its first attack spends strictly 1 Shuriken (9 remaining)")
 
-	# Run real physics through SM_2's opening sequence: PATROL -> DETECT -> ATTACK (fires 1st!) -> RECOVER -> SMOKE_WARN -> VANISH
+	# Run real physics through SM_2's opening sequence: when it survives, it still attacks before first vanish!
 	var sm2_first_fired := [false]
 	var sm2_states: Array[int] = []
 	sm2.first_attack_completed.connect(func(_e): sm2_first_fired[0] = true)
@@ -4611,9 +4631,9 @@ func test_stage12_smoke_ninja_and_shield_encounters() -> void:
 	var idx_attack := sm2_states.find(NinjaEnemySmokeNinja.SmokeState.ATTACK)
 	var idx_vanish := sm2_states.find(NinjaEnemySmokeNinja.SmokeState.VANISH)
 	assert_true(sm2_first_fired[0] and idx_attack >= 0 and (idx_vanish < 0 or idx_attack < idx_vanish),
-		"Smoke Ninja completes its first attack strictly before its first smoke disappearance")
+		"Smoke Ninja completes its first attack strictly before its first smoke disappearance when surviving")
 	assert_true(absf(sm2.global_position.y - 242.0) <= 2.0,
-		"Protected Smoke Ninja stays grounded on platform during opening sequence (y=%.1f)" % sm2.global_position.y)
+		"Smoke Ninja stays grounded on platform during opening sequence (y=%.1f)" % sm2.global_position.y)
 
 	# Verify Cycle 2+ vulnerability strictly synchronized with collision/hurtbox/damage & EXPOSED after REAPPEAR
 	sm2.set_physics_process(false)
@@ -4642,9 +4662,25 @@ func test_stage12_smoke_ninja_and_shield_encounters() -> void:
 	assert_true(sm2.is_vulnerable_now(), "ATTACK after first reappear is normally vulnerable")
 	sm2.advance_state_for_test(NinjaEnemySmokeNinja.SmokeState.RECOVER, p)
 	assert_true(sm2.is_vulnerable_now(), "RECOVER after first reappear is normally vulnerable")
+	# Kill SM_2 in EXPOSED immediately after reappearing (without waiting for another attack): 9 -> 8 ammo
+	sm2.global_position = Vector2(2320.0, 242.0)
+	sm2.advance_state_for_test(NinjaEnemySmokeNinja.SmokeState.EXPOSED, p)
+	p.global_position = Vector2(2150.0, 243.0)
+	p.velocity = Vector2.ZERO
+	p.facing_direction = 1
+	p._update_facing()
+	p._shuriken_timer = 0.0
+	p._attempt_throw_shuriken()
+	for _i in range(36):
+		await get_tree().physics_frame
+		if sm2.is_dead:
+			break
+	assert_true(sm2.is_dead, "Real player Shuriken defeats Smoke Ninja in EXPOSED immediately after reappearing")
+	assert_eq(p.shuriken_ammo, 8, "Killing SM_2 right after reappearing spends strictly 1 Shuriken (8 remaining)")
 
 	# After first reappear, incoming player Shuriken during SMOKE_WARN delays vanish & kills SM_1 cleanly in 1 hit
 	p.global_position = Vector2(2150.0, 243.0)
+	p.velocity = Vector2.ZERO
 	p.facing_direction = 1
 	p._update_facing()
 	p._shuriken_timer = 0.0
@@ -4664,11 +4700,12 @@ func test_stage12_smoke_ninja_and_shield_encounters() -> void:
 			break
 	assert_true(sm1.is_dead, "Incoming player Shuriken defeats SM_1 in 1 hit after first reappear")
 	assert_true(sm1.was_vanish_delayed_by_shuriken(), "SM_1 explicitly delayed vanishing while player Shuriken was in flight")
-	assert_eq(p.shuriken_ammo, 9, "Killing SM_1 spends strictly 1 Shuriken (9 remaining)")
+	assert_eq(p.shuriken_ammo, 7, "Killing SM_1 spends strictly 1 Shuriken (7 remaining)")
 
 	# Real frontal Shield Ninja block in Stage 12 consumes 1 Shuriken permanently & warns
 	sn1.set_physics_process(false)
 	p.global_position = Vector2(640.0, 393.0)
+	p.velocity = Vector2.ZERO
 	p.facing_direction = 1
 	p._update_facing()
 	p._shuriken_timer = 0.0
@@ -4683,11 +4720,11 @@ func test_stage12_smoke_ninja_and_shield_encounters() -> void:
 			break
 	await _settle_frames(2)
 	assert_eq(lvl.blocked_shurikens_count, 1, "Stage 12 frontal Shield Ninja block records 1 blocked shot")
-	assert_eq(p.shuriken_ammo, 8, "Stage 12 blocked Shuriken permanently consumes strictly 1 ammo (8 left, 9 enemies left)")
+	assert_eq(p.shuriken_ammo, 6, "Stage 12 blocked Shuriken permanently consumes strictly 1 ammo (6 left, 7 enemies left)")
 	assert_true(lvl.is_ammo_short_for_clear() and hud.out_of_ammo_banner.visible,
 		"Stage 12 displays restart-required banner when ammo falls short")
 
-	# Defeat remaining 9 enemies -> gate unlocks strictly at 10/10
+	# Defeat remaining 7 enemies -> gate unlocks strictly at 10/10
 	for ch in lvl.enemies_container.get_children():
 		if ch is NinjaEnemyBase and not ch.is_dead:
 			if ch is NinjaEnemySmokeNinja:
@@ -4858,17 +4895,37 @@ func test_stage13_double_shuriken_mechanics_and_progression() -> void:
 	assert_true(ds8.global_position.y < ds7.global_position.y - 60.0 and ds10.global_position.y < ds9.global_position.y - 60.0,
 		"Late encounters pair elevated Double Shuriken Ninjas with lower platform defenders")
 
-	# Protected during initial preparation & first double-throw sequence until BOTH throws complete
+	# NO FORCED INITIAL IMMUNITY: vulnerable before 1st projectile AND after 1st projectile (before 2nd)!
+	var ds2 := lvl.enemies_container.get_node("DS_2") as NinjaEnemyDoubleShuriken
 	ds1.set_physics_process(false)
-	assert_true(not ds1.is_vulnerable_now() and not ds1.hurtbox.monitorable and ds1.try_receive_shuriken_hit(1, ds1.hurtbox) == -1,
-		"Double Shuriken Ninja starts protected before initial double throw")
+	assert_true(ds1.is_vulnerable_now() and ds1.hurtbox.monitorable and ds1.hurtbox.collision_layer == 16,
+		"Double Shuriken Ninja is immediately vulnerable before its first throw")
 	ds1.advance_state_for_test(NinjaEnemyDoubleShuriken.DoubleState.PREPARE, p)
-	assert_true(not ds1.is_vulnerable_now() and ds1.hurtbox.collision_layer == 0,
-		"PREPARE stays protected on first double-throw sequence")
-	ds1.take_hit(1)
-	assert_true(not ds1.is_dead, "Direct take_hit during initial PREPARE deals zero damage")
+	assert_true(ds1.is_vulnerable_now() and ds1.hurtbox.collision_layer == 16,
+		"PREPARE stays vulnerable (no forced initial protection)")
 
-	# Run REAL physics through complete signature double-throw sequence!
+	# Prove DS_2 can be killed in 1 hit BEFORE throwing either projectile
+	ds2.set_physics_process(false)
+	ds2.has_completed_first_double_throw = false
+	ds2.advance_state_for_test(NinjaEnemyDoubleShuriken.DoubleState.PREPARE, p)
+	assert_eq(ds2.try_receive_shuriken_hit(1, ds2.hurtbox), 1,
+		"Double Shuriken Ninja killed in 1 hit before throwing either projectile")
+	assert_true(ds2.is_dead, "DS_2 dies immediately before first throw")
+
+	# Prove DS_3 can be killed in 1 hit AFTER throwing only its first projectile (before the second)
+	ds3.set_physics_process(false)
+	ds3.has_completed_first_double_throw = false
+	ds3.global_position = Vector2(2380.0, 246.0)
+	ds3.advance_state_for_test(NinjaEnemyDoubleShuriken.DoubleState.PREPARE, p)
+	ds3.advance_state_for_test(NinjaEnemyDoubleShuriken.DoubleState.THROW_1, p)
+	ds3.advance_state_for_test(NinjaEnemyDoubleShuriken.DoubleState.INTERVAL, p)
+	assert_true(ds3.throws_fired_this_cycle == 1 and not ds3.has_completed_first_double_throw and ds3.is_vulnerable_now() and ds3.hurtbox.monitorable and ds3.hurtbox.collision_layer == 16,
+		"DS_3 is vulnerable after throwing only projectile 1 (no 2nd-throw requirement)")
+	assert_eq(ds3.try_receive_shuriken_hit(1, ds3.hurtbox), 1,
+		"Double Shuriken Ninja killed in 1 hit after throwing only its first projectile")
+	assert_true(ds3.is_dead, "DS_3 dies immediately between projectile 1 and projectile 2")
+
+	# Run REAL physics through DS_1's full signature double-throw sequence when it survives!
 	var fired_order: Array[int] = []
 	var fired_projs: Array[Area2D] = []
 	var ds1_states: Array[int] = []
@@ -4899,7 +4956,7 @@ func test_stage13_double_shuriken_mechanics_and_progression() -> void:
 	assert_true(gap_x_measured >= 70.0,
 		"Twin hostile projectiles maintain clear spatial separation (got %.1fpx)" % gap_x_measured)
 	assert_true(absf(ds1.global_position.y - 392.0) <= 2.0,
-		"Protected Double Shuriken Ninja stays grounded on platform during opening volley (y=%.1f)" % ds1.global_position.y)
+		"Double Shuriken Ninja stays grounded on platform during opening volley (y=%.1f)" % ds1.global_position.y)
 	assert_true(ds1_states.has(NinjaEnemyDoubleShuriken.DoubleState.THROW_1) and ds1_states.has(NinjaEnemyDoubleShuriken.DoubleState.INTERVAL) and ds1_states.has(NinjaEnemyDoubleShuriken.DoubleState.THROW_2) and ds1_states.has(NinjaEnemyDoubleShuriken.DoubleState.RECOVER),
 		"State machine steps cleanly through THROW_1 -> INTERVAL -> THROW_2 -> RECOVER")
 	assert_true(ds1_first_done[0] and ds1.has_completed_first_double_throw,
@@ -4939,9 +4996,9 @@ func test_stage13_double_shuriken_mechanics_and_progression() -> void:
 			break
 	assert_true(ds1.is_dead, "Single player Shuriken defeats Double Shuriken Ninja in 1 hit during opening")
 	assert_eq(p.shuriken_ammo, 9, "Killing DS_1 spends strictly 1 player Shuriken (zero refund)")
-	assert_eq(lvl.enemies_eliminated, 1, "Stage 13 target counter updates to 1/10")
+	assert_eq(lvl.enemies_eliminated, 3, "Stage 13 target counter updates to 3/10")
 
-	# Defeat remaining 9 -> ExtractionGate unlocks strictly at 10/10
+	# Defeat remaining 7 -> ExtractionGate unlocks strictly at 10/10
 	for ch in lvl.enemies_container.get_children():
 		if ch is NinjaEnemyDoubleShuriken and not ch.is_dead:
 			(ch as NinjaEnemyDoubleShuriken).has_completed_first_double_throw = true
