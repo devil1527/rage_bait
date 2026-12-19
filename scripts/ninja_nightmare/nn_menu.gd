@@ -100,7 +100,7 @@ const STAGE_NAMES: Dictionary = {
 	10: "Dragon's Wrath",
 	11: "Shield Ninja",
 	12: "Smoke & Shield",
-	13: "Spear Bastion",
+	13: "Twin Stars",
 	14: "Mixed Ninja Army",
 	15: "Shadow Master",
 	16: "Crimson Approach",

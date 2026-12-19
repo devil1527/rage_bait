@@ -4,7 +4,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ninja_nightmare/nn_player.tscn" id="2_player"]
 [ext_resource type="PackedScene" path="res://scenes/ninja_nightmare/nn_hud.tscn" id="3_hud"]
 [ext_resource type="PackedScene" path="res://scenes/ninja_nightmare/nn_extraction_gate.tscn" id="4_gate"]
-[ext_resource type="PackedScene" path="res://scenes/ninja_nightmare/nn_enemy_spear_ninja.tscn" id="5_spear"]
+[ext_resource type="PackedScene" path="res://scenes/ninja_nightmare/nn_enemy_double_shuriken.tscn" id="5_double"]
 [ext_resource type="PackedScene" path="res://scenes/ninja_nightmare/nn_fortress_blade_trap.tscn" id="6_trap"]
 [ext_resource type="Texture2D" path="res://assets/sprites/nn_empire_sky_bg.png" id="7_sky"]
 [ext_resource type="Texture2D" path="res://assets/sprites/nn_empire_far.png" id="8_far"]
@@ -21,10 +21,10 @@
 [sub_resource type="RectangleShape2D" id="Shape_OuterApproach"]
 size = Vector2(440, 28)
 
-[sub_resource type="RectangleShape2D" id="Shape_SpearCourtyard"]
+[sub_resource type="RectangleShape2D" id="Shape_StarCourtyard"]
 size = Vector2(540, 28)
 
-[sub_resource type="RectangleShape2D" id="Shape_PikeBridge_1"]
+[sub_resource type="RectangleShape2D" id="Shape_IronBridge_1"]
 size = Vector2(140, 22)
 
 [sub_resource type="RectangleShape2D" id="Shape_EastParapet"]
@@ -33,25 +33,25 @@ size = Vector2(540, 28)
 [sub_resource type="RectangleShape2D" id="Shape_RampartWall_1"]
 size = Vector2(32, 276)
 
-[sub_resource type="RectangleShape2D" id="Shape_SweepTerrace"]
+[sub_resource type="RectangleShape2D" id="Shape_TwinTerrace"]
 size = Vector2(580, 28)
 
-[sub_resource type="RectangleShape2D" id="Shape_PikeBridge_2"]
+[sub_resource type="RectangleShape2D" id="Shape_IronBridge_2"]
 size = Vector2(140, 22)
 
-[sub_resource type="RectangleShape2D" id="Shape_PikeDeck"]
+[sub_resource type="RectangleShape2D" id="Shape_StarDeck"]
 size = Vector2(560, 28)
 
 [sub_resource type="RectangleShape2D" id="Shape_TwinBannerBastion"]
 size = Vector2(600, 28)
 
-[sub_resource type="RectangleShape2D" id="Shape_PikeBridge_3"]
+[sub_resource type="RectangleShape2D" id="Shape_IronBridge_3"]
 size = Vector2(140, 22)
 
 [sub_resource type="RectangleShape2D" id="Shape_LanternHall"]
 size = Vector2(580, 28)
 
-[sub_resource type="RectangleShape2D" id="Shape_SpearOverlook"]
+[sub_resource type="RectangleShape2D" id="Shape_HighOverlook"]
 size = Vector2(260, 22)
 
 [sub_resource type="RectangleShape2D" id="Shape_RampartWall_2"]
@@ -72,7 +72,7 @@ size = Vector2(32, 760)
 [node name="NinjaNightmareLevel13" type="Node2D"]
 script = ExtResource("1_lvl")
 stage_id = 13
-stage_title = "W3-3: SPEAR BASTION"
+stage_title = "W3-3: TWIN STARS"
 void_kill_y = 540.0
 enemies_allow_rooftop_jumps = false
 camera_limit_top = -180.0
@@ -92,7 +92,7 @@ mouse_filter = 2
 texture = ExtResource("7_sky")
 expand_mode = 1
 stretch_mode = 6
-modulate = Color(1.0, 0.90, 0.86, 1)
+modulate = Color(1.0, 0.90, 0.94, 1)
 
 [node name="ParallaxBackground" type="ParallaxBackground" parent="."]
 layer = -5
@@ -103,7 +103,7 @@ motion_mirroring = Vector2(960, 0)
 
 [node name="ImperialTenshu" type="Sprite2D" parent="ParallaxBackground/FarCastleLayer"]
 position = Vector2(480, 322)
-modulate = Color(0.96, 0.84, 0.82, 0.96)
+modulate = Color(0.94, 0.84, 0.90, 0.96)
 texture = ExtResource("8_far")
 
 [node name="MidRampartLayer" type="ParallaxLayer" parent="ParallaxBackground"]
@@ -111,12 +111,12 @@ motion_scale = Vector2(0.28, 0.08)
 motion_mirroring = Vector2(960, 0)
 
 [node name="RampartPanel_1" type="Sprite2D" parent="ParallaxBackground/MidRampartLayer"]
-modulate = Color(0.90, 0.78, 0.78, 0.92)
+modulate = Color(0.88, 0.78, 0.84, 0.92)
 position = Vector2(240, 408)
 texture = ExtResource("9_mid")
 
 [node name="RampartPanel_2" type="Sprite2D" parent="ParallaxBackground/MidRampartLayer"]
-modulate = Color(0.90, 0.78, 0.78, 0.92)
+modulate = Color(0.88, 0.78, 0.84, 0.92)
 position = Vector2(720, 408)
 texture = ExtResource("9_mid")
 
@@ -126,49 +126,49 @@ z_index = -1
 [node name="Tower_1" type="Sprite2D" parent="FortressProps"]
 position = Vector2(300, 340)
 scale = Vector2(0.98, 0.98)
-modulate = Color(0.88, 0.74, 0.72, 0.92)
+modulate = Color(0.86, 0.74, 0.80, 0.92)
 texture = ExtResource("15_tower")
 
 [node name="Tower_2" type="Sprite2D" parent="FortressProps"]
 position = Vector2(990, 340)
 scale = Vector2(1.06, 1.06)
-modulate = Color(0.88, 0.74, 0.72, 0.92)
+modulate = Color(0.86, 0.74, 0.80, 0.92)
 texture = ExtResource("15_tower")
 
 [node name="Tower_3" type="Sprite2D" parent="FortressProps"]
 position = Vector2(1820, 284)
 scale = Vector2(1.0, 1.0)
-modulate = Color(0.88, 0.74, 0.72, 0.92)
+modulate = Color(0.86, 0.74, 0.80, 0.92)
 texture = ExtResource("15_tower")
 
 [node name="Tower_4" type="Sprite2D" parent="FortressProps"]
 position = Vector2(2490, 194)
 scale = Vector2(1.08, 1.08)
-modulate = Color(0.88, 0.74, 0.72, 0.92)
+modulate = Color(0.86, 0.74, 0.80, 0.92)
 texture = ExtResource("15_tower")
 
 [node name="Tower_5" type="Sprite2D" parent="FortressProps"]
 position = Vector2(3380, 220)
 scale = Vector2(1.0, 1.0)
-modulate = Color(0.88, 0.74, 0.72, 0.92)
+modulate = Color(0.86, 0.74, 0.80, 0.92)
 texture = ExtResource("15_tower")
 
 [node name="Tower_6" type="Sprite2D" parent="FortressProps"]
 position = Vector2(4160, 256)
 scale = Vector2(1.05, 1.05)
-modulate = Color(0.88, 0.74, 0.72, 0.92)
+modulate = Color(0.86, 0.74, 0.80, 0.92)
 texture = ExtResource("15_tower")
 
 [node name="Tower_7" type="Sprite2D" parent="FortressProps"]
 position = Vector2(4975, 266)
 scale = Vector2(1.04, 1.04)
-modulate = Color(0.88, 0.74, 0.72, 0.92)
+modulate = Color(0.86, 0.74, 0.80, 0.92)
 texture = ExtResource("15_tower")
 
 [node name="Tower_8" type="Sprite2D" parent="FortressProps"]
 position = Vector2(6035, 182)
 scale = Vector2(1.16, 1.16)
-modulate = Color(0.92, 0.78, 0.74, 0.94)
+modulate = Color(0.90, 0.78, 0.82, 0.94)
 texture = ExtResource("15_tower")
 
 [node name="Banner_1" type="Sprite2D" parent="FortressProps"]
@@ -312,15 +312,15 @@ texture = ExtResource("14_eave")
 position = Vector2(212.0, -2)
 texture = ExtResource("14_eave")
 
-[node name="SpearCourtyard" type="StaticBody2D" parent="Terrain"]
+[node name="StarCourtyard" type="StaticBody2D" parent="Terrain"]
 position = Vector2(810.0, 424.0)
 collision_layer = 2
 collision_mask = 0
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/SpearCourtyard"]
-shape = SubResource("Shape_SpearCourtyard")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/StarCourtyard"]
+shape = SubResource("Shape_StarCourtyard")
 
-[node name="Facade" type="Sprite2D" parent="Terrain/SpearCourtyard"]
+[node name="Facade" type="Sprite2D" parent="Terrain/StarCourtyard"]
 z_index = -1
 texture_repeat = 2
 position = Vector2(0, 76.0)
@@ -328,30 +328,30 @@ texture = ExtResource("12_facade")
 region_enabled = true
 region_rect = Rect2(0, 0, 540, 124)
 
-[node name="RoofTile" type="Sprite2D" parent="Terrain/SpearCourtyard"]
+[node name="RoofTile" type="Sprite2D" parent="Terrain/StarCourtyard"]
 texture_repeat = 2
 texture = ExtResource("10_tile")
 region_enabled = true
 region_rect = Rect2(0, 0, 540, 28)
 
-[node name="EaveL" type="Sprite2D" parent="Terrain/SpearCourtyard"]
+[node name="EaveL" type="Sprite2D" parent="Terrain/StarCourtyard"]
 position = Vector2(-262.0, -2)
 flip_h = true
 texture = ExtResource("14_eave")
 
-[node name="EaveR" type="Sprite2D" parent="Terrain/SpearCourtyard"]
+[node name="EaveR" type="Sprite2D" parent="Terrain/StarCourtyard"]
 position = Vector2(262.0, -2)
 texture = ExtResource("14_eave")
 
-[node name="PikeBridge_1" type="StaticBody2D" parent="Terrain"]
+[node name="IronBridge_1" type="StaticBody2D" parent="Terrain"]
 position = Vector2(1260.0, 396.0)
 collision_layer = 2
 collision_mask = 0
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/PikeBridge_1"]
-shape = SubResource("Shape_PikeBridge_1")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/IronBridge_1"]
+shape = SubResource("Shape_IronBridge_1")
 
-[node name="BridgeTile" type="Sprite2D" parent="Terrain/PikeBridge_1"]
+[node name="BridgeTile" type="Sprite2D" parent="Terrain/IronBridge_1"]
 texture_repeat = 2
 texture = ExtResource("11_bridge")
 region_enabled = true
@@ -402,15 +402,15 @@ texture = ExtResource("13_pillar")
 region_enabled = true
 region_rect = Rect2(0, 0, 32, 276)
 
-[node name="SweepTerrace" type="StaticBody2D" parent="Terrain"]
+[node name="TwinTerrace" type="StaticBody2D" parent="Terrain"]
 position = Vector2(2360.0, 278.0)
 collision_layer = 2
 collision_mask = 0
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/SweepTerrace"]
-shape = SubResource("Shape_SweepTerrace")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/TwinTerrace"]
+shape = SubResource("Shape_TwinTerrace")
 
-[node name="Facade" type="Sprite2D" parent="Terrain/SweepTerrace"]
+[node name="Facade" type="Sprite2D" parent="Terrain/TwinTerrace"]
 z_index = -1
 texture_repeat = 2
 position = Vector2(0, 150.0)
@@ -418,44 +418,44 @@ texture = ExtResource("12_facade")
 region_enabled = true
 region_rect = Rect2(0, 0, 580, 272)
 
-[node name="RoofTile" type="Sprite2D" parent="Terrain/SweepTerrace"]
+[node name="RoofTile" type="Sprite2D" parent="Terrain/TwinTerrace"]
 texture_repeat = 2
 texture = ExtResource("10_tile")
 region_enabled = true
 region_rect = Rect2(0, 0, 580, 28)
 
-[node name="EaveL" type="Sprite2D" parent="Terrain/SweepTerrace"]
+[node name="EaveL" type="Sprite2D" parent="Terrain/TwinTerrace"]
 position = Vector2(-282.0, -2)
 flip_h = true
 texture = ExtResource("14_eave")
 
-[node name="EaveR" type="Sprite2D" parent="Terrain/SweepTerrace"]
+[node name="EaveR" type="Sprite2D" parent="Terrain/TwinTerrace"]
 position = Vector2(282.0, -2)
 texture = ExtResource("14_eave")
 
-[node name="PikeBridge_2" type="StaticBody2D" parent="Terrain"]
+[node name="IronBridge_2" type="StaticBody2D" parent="Terrain"]
 position = Vector2(2830.0, 300.0)
 collision_layer = 2
 collision_mask = 0
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/PikeBridge_2"]
-shape = SubResource("Shape_PikeBridge_2")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/IronBridge_2"]
+shape = SubResource("Shape_IronBridge_2")
 
-[node name="BridgeTile" type="Sprite2D" parent="Terrain/PikeBridge_2"]
+[node name="BridgeTile" type="Sprite2D" parent="Terrain/IronBridge_2"]
 texture_repeat = 2
 texture = ExtResource("11_bridge")
 region_enabled = true
 region_rect = Rect2(0, 0, 140, 22)
 
-[node name="PikeDeck" type="StaticBody2D" parent="Terrain"]
+[node name="StarDeck" type="StaticBody2D" parent="Terrain"]
 position = Vector2(3280.0, 304.0)
 collision_layer = 2
 collision_mask = 0
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/PikeDeck"]
-shape = SubResource("Shape_PikeDeck")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/StarDeck"]
+shape = SubResource("Shape_StarDeck")
 
-[node name="Facade" type="Sprite2D" parent="Terrain/PikeDeck"]
+[node name="Facade" type="Sprite2D" parent="Terrain/StarDeck"]
 z_index = -1
 texture_repeat = 2
 position = Vector2(0, 136.0)
@@ -463,18 +463,18 @@ texture = ExtResource("12_facade")
 region_enabled = true
 region_rect = Rect2(0, 0, 560, 244)
 
-[node name="RoofTile" type="Sprite2D" parent="Terrain/PikeDeck"]
+[node name="RoofTile" type="Sprite2D" parent="Terrain/StarDeck"]
 texture_repeat = 2
 texture = ExtResource("10_tile")
 region_enabled = true
 region_rect = Rect2(0, 0, 560, 28)
 
-[node name="EaveL" type="Sprite2D" parent="Terrain/PikeDeck"]
+[node name="EaveL" type="Sprite2D" parent="Terrain/StarDeck"]
 position = Vector2(-272.0, -2)
 flip_h = true
 texture = ExtResource("14_eave")
 
-[node name="EaveR" type="Sprite2D" parent="Terrain/PikeDeck"]
+[node name="EaveR" type="Sprite2D" parent="Terrain/StarDeck"]
 position = Vector2(272.0, -2)
 texture = ExtResource("14_eave")
 
@@ -509,15 +509,15 @@ texture = ExtResource("14_eave")
 position = Vector2(292.0, -2)
 texture = ExtResource("14_eave")
 
-[node name="PikeBridge_3" type="StaticBody2D" parent="Terrain"]
+[node name="IronBridge_3" type="StaticBody2D" parent="Terrain"]
 position = Vector2(4460.0, 319.0)
 collision_layer = 2
 collision_mask = 0
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/PikeBridge_3"]
-shape = SubResource("Shape_PikeBridge_3")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/IronBridge_3"]
+shape = SubResource("Shape_IronBridge_3")
 
-[node name="BridgeTile" type="Sprite2D" parent="Terrain/PikeBridge_3"]
+[node name="BridgeTile" type="Sprite2D" parent="Terrain/IronBridge_3"]
 texture_repeat = 2
 texture = ExtResource("11_bridge")
 region_enabled = true
@@ -554,15 +554,15 @@ texture = ExtResource("14_eave")
 position = Vector2(282.0, -2)
 texture = ExtResource("14_eave")
 
-[node name="SpearOverlook" type="StaticBody2D" parent="Terrain"]
+[node name="HighOverlook" type="StaticBody2D" parent="Terrain"]
 position = Vector2(4975.0, 247.0)
 collision_layer = 2
 collision_mask = 0
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/SpearOverlook"]
-shape = SubResource("Shape_SpearOverlook")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/HighOverlook"]
+shape = SubResource("Shape_HighOverlook")
 
-[node name="BridgeTile" type="Sprite2D" parent="Terrain/SpearOverlook"]
+[node name="BridgeTile" type="Sprite2D" parent="Terrain/HighOverlook"]
 texture_repeat = 2
 texture = ExtResource("11_bridge")
 region_enabled = true
@@ -685,161 +685,172 @@ cycle_offset = 1.05
 
 [node name="Enemies" type="Node2D" parent="."]
 
-[node name="SP_1" parent="Enemies" instance=ExtResource("5_spear")]
+[node name="DS_1" parent="Enemies" instance=ExtResource("5_double")]
 position = Vector2(840, 392)
 facing_direction = -1
 use_custom_combat_stats = true
-attack_pattern = 0
-patrol_speed = 112.0
-reposition_speed = 142.0
-patrol_distance = 120.0
-preferred_range = 126.0
-prep_thrust_duration = 0.5
-thrust_duration = 0.3
-recover_duration = 0.62
-detection_range = 340.0
-vertical_aggro_tolerance = 105.0
+patrol_speed = 104.0
+patrol_distance = 110.0
+patrol_cycle_duration = 0.68
+prepare_duration = 0.54
+double_throw_interval = 0.5
+recover_duration = 0.92
+first_shuriken_speed = 248.0
+second_shuriken_speed = 270.0
+second_throw_y_offset = -6.0
+detection_range = 390.0
+vertical_aggro_tolerance = 115.0
 
-[node name="SP_2" parent="Enemies" instance=ExtResource("5_spear")]
+[node name="DS_2" parent="Enemies" instance=ExtResource("5_double")]
 position = Vector2(1730, 336)
 facing_direction = -1
 use_custom_combat_stats = true
-attack_pattern = 0
-patrol_speed = 118.0
-reposition_speed = 148.0
-patrol_distance = 120.0
-preferred_range = 132.0
-thrust_lunge_speed = 118.0
-prep_thrust_duration = 0.48
-thrust_duration = 0.29
-recover_duration = 0.58
-detection_range = 355.0
-vertical_aggro_tolerance = 105.0
+patrol_speed = 108.0
+patrol_distance = 115.0
+patrol_cycle_duration = 0.66
+prepare_duration = 0.52
+double_throw_interval = 0.48
+recover_duration = 0.9
+first_shuriken_speed = 252.0
+second_shuriken_speed = 276.0
+second_throw_y_offset = -8.0
+detection_range = 400.0
+vertical_aggro_tolerance = 120.0
 
-[node name="SP_3" parent="Enemies" instance=ExtResource("5_spear")]
+[node name="DS_3" parent="Enemies" instance=ExtResource("5_double")]
 position = Vector2(2380, 246)
 facing_direction = -1
 use_custom_combat_stats = true
-attack_pattern = 1
-patrol_speed = 122.0
-reposition_speed = 152.0
-patrol_distance = 115.0
-preferred_range = 92.0
-prep_sweep_duration = 0.54
-sweep_duration = 0.36
-recover_duration = 0.58
-detection_range = 360.0
-vertical_aggro_tolerance = 110.0
+patrol_speed = 114.0
+patrol_distance = 110.0
+patrol_cycle_duration = 0.62
+prepare_duration = 0.48
+double_throw_interval = 0.42
+recover_duration = 0.84
+first_shuriken_speed = 258.0
+second_shuriken_speed = 286.0
+second_throw_y_offset = -6.0
+detection_range = 410.0
+vertical_aggro_tolerance = 125.0
 
-[node name="SP_4" parent="Enemies" instance=ExtResource("5_spear")]
+[node name="DS_4" parent="Enemies" instance=ExtResource("5_double")]
 position = Vector2(3300, 272)
 facing_direction = -1
 use_custom_combat_stats = true
-attack_pattern = 1
-patrol_speed = 126.0
-reposition_speed = 156.0
-patrol_distance = 115.0
-preferred_range = 88.0
-prep_sweep_duration = 0.52
-sweep_duration = 0.35
-recover_duration = 0.55
-detection_range = 370.0
-vertical_aggro_tolerance = 115.0
+patrol_speed = 116.0
+patrol_distance = 112.0
+patrol_cycle_duration = 0.62
+prepare_duration = 0.48
+double_throw_interval = 0.46
+recover_duration = 0.82
+first_shuriken_speed = 256.0
+second_shuriken_speed = 282.0
+second_throw_y_offset = -10.0
+detection_range = 415.0
+vertical_aggro_tolerance = 130.0
 
-[node name="SP_5" parent="Enemies" instance=ExtResource("5_spear")]
+[node name="DS_5" parent="Enemies" instance=ExtResource("5_double")]
 position = Vector2(3870, 308)
 facing_direction = -1
 use_custom_combat_stats = true
-attack_pattern = 2
-patrol_speed = 128.0
-reposition_speed = 160.0
-patrol_distance = 92.0
-preferred_range = 112.0
-prep_thrust_duration = 0.46
-prep_sweep_duration = 0.5
-recover_duration = 0.54
-detection_range = 380.0
-vertical_aggro_tolerance = 120.0
+patrol_speed = 118.0
+patrol_distance = 86.0
+patrol_cycle_duration = 0.6
+prepare_duration = 0.46
+double_throw_interval = 0.4
+recover_duration = 0.8
+first_shuriken_speed = 262.0
+second_shuriken_speed = 290.0
+second_throw_y_offset = -6.0
+elevated_aim_enabled = true
+detection_range = 420.0
+vertical_aggro_tolerance = 140.0
 
-[node name="SP_6" parent="Enemies" instance=ExtResource("5_spear")]
+[node name="DS_6" parent="Enemies" instance=ExtResource("5_double")]
 position = Vector2(4145, 308)
 facing_direction = -1
 use_custom_combat_stats = true
-attack_pattern = 2
-patrol_speed = 132.0
-reposition_speed = 164.0
-patrol_distance = 86.0
-preferred_range = 116.0
-prep_thrust_duration = 0.45
-prep_sweep_duration = 0.49
-recover_duration = 0.52
-start_delay = 0.35
-detection_range = 390.0
-vertical_aggro_tolerance = 120.0
+patrol_speed = 120.0
+patrol_distance = 84.0
+patrol_cycle_duration = 0.58
+prepare_duration = 0.46
+double_throw_interval = 0.48
+recover_duration = 0.78
+first_shuriken_speed = 260.0
+second_shuriken_speed = 288.0
+second_throw_y_offset = -9.0
+start_delay = 0.45
+elevated_aim_enabled = true
+detection_range = 425.0
+vertical_aggro_tolerance = 140.0
 
-[node name="SP_7" parent="Enemies" instance=ExtResource("5_spear")]
+[node name="DS_7" parent="Enemies" instance=ExtResource("5_double")]
 position = Vector2(4810, 318)
 facing_direction = -1
 use_custom_combat_stats = true
-attack_pattern = 2
-patrol_speed = 136.0
-reposition_speed = 168.0
-patrol_distance = 110.0
-preferred_range = 108.0
-prep_thrust_duration = 0.44
-prep_sweep_duration = 0.48
-recover_duration = 0.52
-detection_range = 395.0
-vertical_aggro_tolerance = 130.0
+patrol_speed = 124.0
+patrol_distance = 105.0
+patrol_cycle_duration = 0.56
+prepare_duration = 0.45
+double_throw_interval = 0.44
+recover_duration = 0.76
+first_shuriken_speed = 264.0
+second_shuriken_speed = 292.0
+second_throw_y_offset = -6.0
+detection_range = 430.0
+vertical_aggro_tolerance = 140.0
 
-[node name="SP_8" parent="Enemies" instance=ExtResource("5_spear")]
+[node name="DS_8" parent="Enemies" instance=ExtResource("5_double")]
 position = Vector2(4975, 218)
 facing_direction = -1
 use_custom_combat_stats = true
-attack_pattern = 2
-patrol_speed = 138.0
-reposition_speed = 170.0
+patrol_speed = 126.0
 patrol_distance = 75.0
-preferred_range = 98.0
-prep_thrust_duration = 0.44
-prep_sweep_duration = 0.48
-recover_duration = 0.5
-start_delay = 0.25
-detection_range = 405.0
-vertical_aggro_tolerance = 155.0
+patrol_cycle_duration = 0.54
+prepare_duration = 0.44
+double_throw_interval = 0.38
+recover_duration = 0.75
+first_shuriken_speed = 266.0
+second_shuriken_speed = 296.0
+second_throw_y_offset = -8.0
+start_delay = 0.35
+elevated_aim_enabled = true
+detection_range = 435.0
+vertical_aggro_tolerance = 175.0
 
-[node name="SP_9" parent="Enemies" instance=ExtResource("5_spear")]
+[node name="DS_9" parent="Enemies" instance=ExtResource("5_double")]
 position = Vector2(5665, 234)
 facing_direction = -1
 use_custom_combat_stats = true
-attack_pattern = 2
-patrol_speed = 144.0
-reposition_speed = 176.0
-patrol_distance = 95.0
-preferred_range = 112.0
-thrust_lunge_speed = 124.0
-prep_thrust_duration = 0.42
-prep_sweep_duration = 0.46
-recover_duration = 0.5
-detection_range = 415.0
-vertical_aggro_tolerance = 140.0
+patrol_speed = 128.0
+patrol_distance = 92.0
+patrol_cycle_duration = 0.54
+prepare_duration = 0.44
+double_throw_interval = 0.38
+recover_duration = 0.74
+first_shuriken_speed = 268.0
+second_shuriken_speed = 298.0
+second_throw_y_offset = -6.0
+detection_range = 440.0
+vertical_aggro_tolerance = 150.0
 
-[node name="SP_10" parent="Enemies" instance=ExtResource("5_spear")]
+[node name="DS_10" parent="Enemies" instance=ExtResource("5_double")]
 position = Vector2(5725, 136)
 facing_direction = -1
 use_custom_combat_stats = true
-attack_pattern = 2
-patrol_speed = 148.0
-reposition_speed = 180.0
+patrol_speed = 132.0
 patrol_distance = 62.0
-preferred_range = 96.0
-thrust_lunge_speed = 124.0
-prep_thrust_duration = 0.42
-prep_sweep_duration = 0.46
-recover_duration = 0.5
-start_delay = 0.2
-detection_range = 420.0
-vertical_aggro_tolerance = 165.0
+patrol_cycle_duration = 0.52
+prepare_duration = 0.42
+double_throw_interval = 0.36
+recover_duration = 0.72
+first_shuriken_speed = 274.0
+second_shuriken_speed = 304.0
+second_throw_y_offset = -8.0
+start_delay = 0.28
+elevated_aim_enabled = true
+detection_range = 445.0
+vertical_aggro_tolerance = 175.0
 
 [node name="ExtractionGate" parent="." instance=ExtResource("4_gate")]
 position = Vector2(6035, 224)

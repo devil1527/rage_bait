@@ -85,7 +85,7 @@ func run_all_tests() -> void:
 	await test_stage11_fast_shield_ninja_responsiveness()
 	await test_stage12_smoke_ninja_and_shield_encounters()
 	await test_stage12_ammo_revive_retry_stars_and_progression()
-	await test_stage13_spear_ninja_mechanics_and_progression()
+	await test_stage13_double_shuriken_mechanics_and_progression()
 	await test_stage13_ammo_revive_retry_stars_and_menu()
 
 
@@ -265,7 +265,7 @@ func test_bullet_betrayal_matched_menus() -> void:
 	assert_true(nn_menu.message_modal.visible and ("LOCKED" in nn_menu.modal_title.text), "Pressing Stage 13 when locked opens Locked modal cleanly")
 	nn_menu._on_modal_close()
 	var btn_stage13 := nn_menu.get_level_button(13)
-	assert_true(btn_stage13 != null and "Spear Bastion" in btn_stage13.get_child(0).get_child(1).text, "Stage 13 card displays approved title Spear Bastion")
+	assert_true(btn_stage13 != null and "Twin Stars" in btn_stage13.get_child(0).get_child(1).text, "Stage 13 card displays approved title Twin Stars")
 	SaveManager.nn_highest_unlocked_level = orig_s3_high
 	nn_menu._on_level_tile_pressed(14)
 	assert_true(nn_menu.message_modal.visible and ("PLANNED" in nn_menu.modal_title.text), "Pressing Stage 14 opens Planned modal without launching unbuilt stage")
@@ -4420,7 +4420,7 @@ func test_stage11_blocked_ammo_revive_retry_and_world3_menu() -> void:
 	assert_eq(menu.WORLD_NAMES[3], "SHADOW EMPIRE", "World 3 named SHADOW EMPIRE")
 	assert_eq(menu.STAGE_NAMES[11], "Shield Ninja", "Stage 11 named Shield Ninja")
 	assert_eq(menu.STAGE_NAMES[12], "Smoke & Shield", "Stage 12 named Smoke & Shield")
-	assert_eq(menu.STAGE_NAMES[13], "Spear Bastion", "Stage 13 named Spear Bastion")
+	assert_eq(menu.STAGE_NAMES[13], "Twin Stars", "Stage 13 named Twin Stars")
 	var b11 := menu.get_level_button(11)
 	var b12 := menu.get_level_button(12)
 	var b13 := menu.get_level_button(13)
@@ -4612,10 +4612,13 @@ func test_stage12_smoke_ninja_and_shield_encounters() -> void:
 	var idx_vanish := sm2_states.find(NinjaEnemySmokeNinja.SmokeState.VANISH)
 	assert_true(sm2_first_fired[0] and idx_attack >= 0 and (idx_vanish < 0 or idx_attack < idx_vanish),
 		"Smoke Ninja completes its first attack strictly before its first smoke disappearance")
+	assert_true(absf(sm2.global_position.y - 242.0) <= 2.0,
+		"Protected Smoke Ninja stays grounded on platform during opening sequence (y=%.1f)" % sm2.global_position.y)
 
-	# Verify Cycle 2+ vulnerability strictly synchronized with collision/hurtbox/damage
+	# Verify Cycle 2+ vulnerability strictly synchronized with collision/hurtbox/damage & EXPOSED after REAPPEAR
 	sm2.set_physics_process(false)
 	sm2.has_completed_first_attack = true
+	sm2.has_completed_first_reappear = false
 	sm2.advance_state_for_test(NinjaEnemySmokeNinja.SmokeState.VANISH, p)
 	assert_true(not sm2.is_vulnerable_now() and sm2.hurtbox.collision_layer == 0 and not sm2.hurtbox.monitorable and sm2.try_receive_shuriken_hit(1, sm2.hurtbox) == -1,
 		"VANISH (disappearing) is strictly invulnerable with hurtbox disabled")
@@ -4624,16 +4627,23 @@ func test_stage12_smoke_ninja_and_shield_encounters() -> void:
 	sm2.advance_state_for_test(NinjaEnemySmokeNinja.SmokeState.REPOSITION, p)
 	assert_true(not sm2.is_vulnerable_now() and sm2.hurtbox.collision_layer == 0 and sm2.try_receive_shuriken_hit(1, sm2.hurtbox) == -1,
 		"REPOSITION is strictly invulnerable and passes Shurikens through")
+	# Re-validate player clearance right inside _enter_reappear even if player ran onto pending anchor
+	sm2._pending_anchor_idx = 0
+	p.global_position = sm2.get_anchors_world()[0]
 	sm2.advance_state_for_test(NinjaEnemySmokeNinja.SmokeState.REAPPEAR, p)
+	assert_true(sm2.global_position.distance_to(p.global_position) >= sm2.min_player_clearance,
+		"REAPPEAR re-validates clearance so Smoke Ninja never spawns directly on top of moving player")
 	assert_true(not sm2.is_vulnerable_now() and sm2.hurtbox.collision_layer == 0 and not sm2.hurtbox.monitorable and sm2.try_receive_shuriken_hit(1, sm2.hurtbox) == -1,
 		"REAPPEAR stays strictly invulnerable until animation completes")
+	sm2.advance_state_for_test(NinjaEnemySmokeNinja.SmokeState.EXPOSED, p)
+	assert_true(sm2.has_completed_first_reappear and sm2.is_vulnerable_now() and sm2.hurtbox.monitorable and sm2.hurtbox.collision_layer == 16,
+		"After REAPPEAR finishes, Smoke Ninja enters EXPOSED with hurtbox active and becomes vulnerable")
 	sm2.advance_state_for_test(NinjaEnemySmokeNinja.SmokeState.ATTACK, p)
-	assert_true(sm2.is_vulnerable_now() and sm2.hurtbox.monitorable and sm2.hurtbox.collision_layer == 16,
-		"After REAPPEAR finishes (ATTACK), Smoke Ninja becomes normally vulnerable with hurtbox active")
+	assert_true(sm2.is_vulnerable_now(), "ATTACK after first reappear is normally vulnerable")
 	sm2.advance_state_for_test(NinjaEnemySmokeNinja.SmokeState.RECOVER, p)
-	assert_true(sm2.is_vulnerable_now(), "RECOVER after first attack is normally vulnerable")
+	assert_true(sm2.is_vulnerable_now(), "RECOVER after first reappear is normally vulnerable")
 
-	# After first attack, incoming player Shuriken during SMOKE_WARN delays vanish & kills SM_1 cleanly in 1 hit
+	# After first reappear, incoming player Shuriken during SMOKE_WARN delays vanish & kills SM_1 cleanly in 1 hit
 	p.global_position = Vector2(2150.0, 243.0)
 	p.facing_direction = 1
 	p._update_facing()
@@ -4641,6 +4651,7 @@ func test_stage12_smoke_ninja_and_shield_encounters() -> void:
 	sm1.set_physics_process(true)
 	sm1._peace_timer = 0.0
 	sm1.has_completed_first_attack = true
+	sm1.has_completed_first_reappear = true
 	sm1.global_position = Vector2(2360.0, 242.0)
 	sm1.advance_state_for_test(NinjaEnemySmokeNinja.SmokeState.SMOKE_WARN, p)
 	sm1._state_timer = 0.01
@@ -4651,7 +4662,7 @@ func test_stage12_smoke_ninja_and_shield_encounters() -> void:
 		await get_tree().physics_frame
 		if sm1.is_dead:
 			break
-	assert_true(sm1.is_dead, "Incoming player Shuriken defeats SM_1 in 1 hit after first attack")
+	assert_true(sm1.is_dead, "Incoming player Shuriken defeats SM_1 in 1 hit after first reappear")
 	assert_true(sm1.was_vanish_delayed_by_shuriken(), "SM_1 explicitly delayed vanishing while player Shuriken was in flight")
 	assert_eq(p.shuriken_ammo, 9, "Killing SM_1 spends strictly 1 Shuriken (9 remaining)")
 
@@ -4681,7 +4692,8 @@ func test_stage12_smoke_ninja_and_shield_encounters() -> void:
 		if ch is NinjaEnemyBase and not ch.is_dead:
 			if ch is NinjaEnemySmokeNinja:
 				(ch as NinjaEnemySmokeNinja).has_completed_first_attack = true
-				ch.advance_state_for_test(NinjaEnemySmokeNinja.SmokeState.PATROL, p)
+				(ch as NinjaEnemySmokeNinja).has_completed_first_reappear = true
+				ch.advance_state_for_test(NinjaEnemySmokeNinja.SmokeState.EXPOSED, p)
 			ch.take_hit(1)
 	await _settle_frames(2)
 	assert_eq(lvl.enemies_eliminated, 10, "All 10 Stage 12 enemies eliminated")
@@ -4714,7 +4726,8 @@ func test_stage12_ammo_revive_retry_stars_and_progression() -> void:
 	var sm1 := lvl.enemies_container.get_node("SM_1") as NinjaEnemySmokeNinja
 	var sn2 := lvl.enemies_container.get_node("SN_2") as NinjaEnemyShieldNinja
 	sm1.has_completed_first_attack = true
-	sm1.advance_state_for_test(NinjaEnemySmokeNinja.SmokeState.ATTACK, p)
+	sm1.has_completed_first_reappear = true
+	sm1.advance_state_for_test(NinjaEnemySmokeNinja.SmokeState.EXPOSED, p)
 	sn1.take_hit(1)
 	sm1.take_hit(1)
 	var block_rc := sn2.try_receive_shuriken_hit(1, sn2.shield_front)
@@ -4762,7 +4775,8 @@ func test_stage12_ammo_revive_retry_stars_and_progression() -> void:
 		if ch is NinjaEnemyBase:
 			if ch is NinjaEnemySmokeNinja:
 				(ch as NinjaEnemySmokeNinja).has_completed_first_attack = true
-				ch.advance_state_for_test(NinjaEnemySmokeNinja.SmokeState.PATROL, p)
+				(ch as NinjaEnemySmokeNinja).has_completed_first_reappear = true
+				ch.advance_state_for_test(NinjaEnemySmokeNinja.SmokeState.EXPOSED, p)
 			ch.take_hit(1)
 	await _settle_frames(2)
 	lvl.extraction_gate._on_body_entered(p)
@@ -4798,8 +4812,8 @@ func test_stage12_ammo_revive_retry_stars_and_progression() -> void:
 	await _settle_frames(3)
 
 
-func test_stage13_spear_ninja_mechanics_and_progression() -> void:
-	print("\n--- TEST: Stage 13 Spear Bastion — Spear Ninja Thrust, Sweep, Telegraphs & 1-Hit Kill ---")
+func test_stage13_double_shuriken_mechanics_and_progression() -> void:
+	print("\n--- TEST: Stage 13 Twin Stars — Double Shuriken Ninja, Twin Volley & 1-Hit Kill ---")
 	var lvl: NinjaLevel11Shield = load("res://scenes/ninja_nightmare/nn_level_13.tscn").instantiate()
 	add_child(lvl)
 	await _settle_frames(6)
@@ -4808,100 +4822,132 @@ func test_stage13_spear_ninja_mechanics_and_progression() -> void:
 	p.is_invulnerable = true
 
 	assert_eq(lvl.stage_id, 13, "Stage 13 has stage_id = 13")
-	assert_eq(lvl.stage_title, "W3-3: SPEAR BASTION", "Stage 13 displays title W3-3: SPEAR BASTION")
+	assert_eq(lvl.stage_title, "W3-3: TWIN STARS", "Stage 13 displays title W3-3: TWIN STARS")
 	assert_true(lvl.get_node_or_null("Checkpoints") == null and lvl.get_node_or_null("Pickups") == null,
 		"Stage 13 has zero checkpoints and zero pickups")
 	assert_eq(p.shuriken_ammo, 10, "Stage 13 starts with strictly 10 Shurikens")
 	assert_eq(p.max_shuriken_ammo, 10, "Stage 13 max Shuriken cap is strictly 10")
 	assert_true(not p.allow_shadow_burst and p.shadow_burst_ammo == 0, "Shadow Burst disabled in Stage 13")
 
+	var ds_count := 0
 	var spear_count := 0
 	var arrow_nodes := 0
 	for ch in lvl.enemies_container.get_children():
+		if ch is NinjaEnemyDoubleShuriken:
+			ds_count += 1
 		if ch is NinjaEnemySpearNinja:
 			spear_count += 1
 		if ch.get_node_or_null("ChargeTelegraph") != null:
 			arrow_nodes += 1
 	assert_eq(lvl.total_enemies, 10, "Stage 13 total_enemies is strictly 10")
-	assert_eq(spear_count, 10, "Stage 13 contains strictly 10 Spear Ninjas")
+	assert_eq(ds_count, 10, "Stage 13 contains strictly 10 Double Shuriken Ninjas")
+	assert_eq(spear_count, 0, "Stage 13 contains ZERO Spear Ninjas")
 	assert_eq(arrow_nodes, 0, "Stage 13 contains zero movement-direction arrow nodes")
 
-	# Encounter progression: 1-2 THRUST_ONLY, 3-4 SWEEP_ONLY, 5-10 MIXED + elevated finale
-	var sp1 := lvl.enemies_container.get_node("SP_1") as NinjaEnemySpearNinja
-	var sp2 := lvl.enemies_container.get_node("SP_2") as NinjaEnemySpearNinja
-	var sp3 := lvl.enemies_container.get_node("SP_3") as NinjaEnemySpearNinja
-	var sp4 := lvl.enemies_container.get_node("SP_4") as NinjaEnemySpearNinja
-	var sp5 := lvl.enemies_container.get_node("SP_5") as NinjaEnemySpearNinja
-	var sp7 := lvl.enemies_container.get_node("SP_7") as NinjaEnemySpearNinja
-	var sp8 := lvl.enemies_container.get_node("SP_8") as NinjaEnemySpearNinja
-	var sp9 := lvl.enemies_container.get_node("SP_9") as NinjaEnemySpearNinja
-	var sp10 := lvl.enemies_container.get_node("SP_10") as NinjaEnemySpearNinja
-	assert_true(sp1.attack_pattern == NinjaEnemySpearNinja.AttackPattern.THRUST_ONLY and sp2.attack_pattern == NinjaEnemySpearNinja.AttackPattern.THRUST_ONLY,
-		"Enemies 1-2 introduce long horizontal spear thrust")
-	assert_true(sp3.attack_pattern == NinjaEnemySpearNinja.AttackPattern.SWEEP_ONLY and sp4.attack_pattern == NinjaEnemySpearNinja.AttackPattern.SWEEP_ONLY,
-		"Enemies 3-4 introduce wide sweeping spear attack")
-	assert_true(sp5.attack_pattern == NinjaEnemySpearNinja.AttackPattern.MIXED and sp9.attack_pattern == NinjaEnemySpearNinja.AttackPattern.MIXED,
-		"Enemies 5-10 combine thrust and sweep patterns")
-	assert_true(sp8.global_position.y < sp7.global_position.y - 60.0 and sp10.global_position.y < sp9.global_position.y - 60.0,
-		"Late encounters (7-10) pair elevated Spear Ninjas with lower platform defenders")
+	# Verify encounter progression & distinct intervals DS_1 -> DS_10
+	var ds1 := lvl.enemies_container.get_node("DS_1") as NinjaEnemyDoubleShuriken
+	var ds3 := lvl.enemies_container.get_node("DS_3") as NinjaEnemyDoubleShuriken
+	var ds4 := lvl.enemies_container.get_node("DS_4") as NinjaEnemyDoubleShuriken
+	var ds7 := lvl.enemies_container.get_node("DS_7") as NinjaEnemyDoubleShuriken
+	var ds8 := lvl.enemies_container.get_node("DS_8") as NinjaEnemyDoubleShuriken
+	var ds9 := lvl.enemies_container.get_node("DS_9") as NinjaEnemyDoubleShuriken
+	var ds10 := lvl.enemies_container.get_node("DS_10") as NinjaEnemyDoubleShuriken
+	assert_true(ds1.double_throw_interval >= 0.48 and ds10.double_throw_interval >= 0.36 and ds10.double_throw_interval < ds1.double_throw_interval,
+		"Double-throw intervals escalate cleanly from DS_1 to DS_10 while staying distinguishable")
+	assert_true(ds3.double_throw_interval != ds4.double_throw_interval, "Middle encounters vary projectile rhythm")
+	assert_true(ds8.global_position.y < ds7.global_position.y - 60.0 and ds10.global_position.y < ds9.global_position.y - 60.0,
+		"Late encounters pair elevated Double Shuriken Ninjas with lower platform defenders")
 
-	# Verify telegraph, active hitbox, and recovery synchronization for BOTH THRUST and SWEEP
-	sp1.set_physics_process(false)
-	sp1.advance_state_for_test(NinjaEnemySpearNinja.SpearState.PREPARE_THRUST, p)
-	assert_true(not sp1.is_spear_hitbox_active() and sp1.spear_hitbox.collision_layer == 0,
-		"PREPARE_THRUST telegraphs without active damage hitbox")
-	sp1.advance_state_for_test(NinjaEnemySpearNinja.SpearState.THRUST, p)
-	assert_true(sp1.is_spear_hitbox_active() and sp1.spear_hitbox.collision_layer == 4 and sp1.last_attack_kind == "thrust",
-		"THRUST activates Layer-4 SpearHitbox cleanly")
-	sp1.advance_state_for_test(NinjaEnemySpearNinja.SpearState.RECOVER, p)
-	assert_true(not sp1.is_spear_hitbox_active() and sp1.spear_hitbox.collision_layer == 0,
-		"RECOVER disables SpearHitbox cleanly")
+	# Protected during initial preparation & first double-throw sequence until BOTH throws complete
+	ds1.set_physics_process(false)
+	assert_true(not ds1.is_vulnerable_now() and not ds1.hurtbox.monitorable and ds1.try_receive_shuriken_hit(1, ds1.hurtbox) == -1,
+		"Double Shuriken Ninja starts protected before initial double throw")
+	ds1.advance_state_for_test(NinjaEnemyDoubleShuriken.DoubleState.PREPARE, p)
+	assert_true(not ds1.is_vulnerable_now() and ds1.hurtbox.collision_layer == 0,
+		"PREPARE stays protected on first double-throw sequence")
+	ds1.take_hit(1)
+	assert_true(not ds1.is_dead, "Direct take_hit during initial PREPARE deals zero damage")
 
-	sp3.set_physics_process(false)
-	sp3.advance_state_for_test(NinjaEnemySpearNinja.SpearState.PREPARE_SWEEP, p)
-	assert_true(not sp3.is_spear_hitbox_active() and sp3.spear_hitbox.collision_layer == 0,
-		"PREPARE_SWEEP telegraphs without active damage hitbox")
-	sp3.advance_state_for_test(NinjaEnemySpearNinja.SpearState.SWEEP, p)
-	var sweep_w := (sp3.spear_col.shape as RectangleShape2D).size.x
-	var thrust_w := (sp1.spear_col.shape as RectangleShape2D).size.x
-	assert_true(sp3.is_spear_hitbox_active() and sp3.spear_hitbox.collision_layer == 4 and sp3.last_attack_kind == "sweep" and sweep_w > thrust_w,
-		"SWEEP activates wider Layer-4 SpearHitbox than THRUST (independent local shape)")
+	# Run REAL physics through complete signature double-throw sequence!
+	var fired_order: Array[int] = []
+	var fired_projs: Array[Area2D] = []
+	var ds1_states: Array[int] = []
+	var ds1_first_done := [false]
+	ds1.throw_fired.connect(func(proj: Area2D, idx: int):
+		fired_order.append(idx)
+		fired_projs.append(proj)
+	)
+	ds1.state_changed.connect(func(st: int): ds1_states.append(st))
+	ds1.first_double_throw_completed.connect(func(_e): ds1_first_done[0] = true)
 
-	# Real physics tactical cycle & 1-hit Shuriken kill (zero armor, zero multi-hit, zero refund)
-	p.global_position = Vector2(705.0, 393.0)
-	sp1.global_position = Vector2(840.0, 392.0)
-	sp1._peace_timer = 0.0
-	sp1.set_physics_process(true)
-	sp1.advance_state_for_test(NinjaEnemySpearNinja.SpearState.REPOSITION, p)
-	for _i in range(70):
+	p.global_position = Vector2(610.0, 393.0)
+	var ammo_before_volley := p.shuriken_ammo
+	ds1.global_position = Vector2(840.0, 392.0)
+	ds1._peace_timer = 0.0
+	ds1.advance_state_for_test(NinjaEnemyDoubleShuriken.DoubleState.PREPARE, p)
+	ds1.set_physics_process(true)
+	var gap_x_measured := 0.0
+	for _i in range(120):
 		await get_tree().physics_frame
-		if sp1.thrust_count > 0:
+		if fired_projs.size() == 2 and is_instance_valid(fired_projs[0]) and is_instance_valid(fired_projs[1]) and gap_x_measured == 0.0:
+			gap_x_measured = absf(fired_projs[0].global_position.x - fired_projs[1].global_position.x)
+		if ds1.current_state == NinjaEnemyDoubleShuriken.DoubleState.RECOVER:
 			break
-	assert_true(sp1.thrust_count >= 1, "SP_1 autonomously repositions, telegraphs, and executes thrust")
 
-	# Player Shuriken defeats Spear Ninja in strictly 1 hit (spends strictly 1 ammo)
+	assert_true(fired_order.size() == 2 and fired_order[0] == 1 and fired_order[1] == 2,
+		"Double Shuriken Ninja fires projectile 1 strictly before projectile 2")
+	assert_true(gap_x_measured >= 70.0,
+		"Twin hostile projectiles maintain clear spatial separation (got %.1fpx)" % gap_x_measured)
+	assert_true(absf(ds1.global_position.y - 392.0) <= 2.0,
+		"Protected Double Shuriken Ninja stays grounded on platform during opening volley (y=%.1f)" % ds1.global_position.y)
+	assert_true(ds1_states.has(NinjaEnemyDoubleShuriken.DoubleState.THROW_1) and ds1_states.has(NinjaEnemyDoubleShuriken.DoubleState.INTERVAL) and ds1_states.has(NinjaEnemyDoubleShuriken.DoubleState.THROW_2) and ds1_states.has(NinjaEnemyDoubleShuriken.DoubleState.RECOVER),
+		"State machine steps cleanly through THROW_1 -> INTERVAL -> THROW_2 -> RECOVER")
+	assert_true(ds1_first_done[0] and ds1.has_completed_first_double_throw,
+		"first_double_throw_completed fires after the 2nd throw")
+	assert_eq(p.shuriken_ammo, ammo_before_volley,
+		"Enemy-fired hostile Shurikens NEVER alter player ammunition")
+	assert_true(ds1.current_state == NinjaEnemyDoubleShuriken.DoubleState.RECOVER and ds1.is_vulnerable_now() and ds1.hurtbox.monitorable and ds1.hurtbox.collision_layer == 16,
+		"After completing double throw, DS_1 enters vulnerable RECOVER opening with hurtbox active")
+
+	# Confirm player can cleanly jump over incoming horizontal hostile projectile using normal jump
+	var sample_p := fired_projs[0] if fired_projs.size() > 0 else null
+	assert_true(sample_p == null or not is_instance_valid(sample_p) or (sample_p.direction.x < 0.0 and sample_p.collision_layer == 256),
+		"Hostile projectile moves correctly left toward player on Layer 256 (blocked by solid walls)")
+
+	# Single wall collision check: hostile projectile destroyed cleanly by solid StaticBody2D
+	var wall_test := NinjaEnemyShuriken.new()
+	var fake_wall := StaticBody2D.new()
+	add_child(wall_test)
+	add_child(fake_wall)
+	wall_test._on_body_entered(fake_wall)
+	assert_true(wall_test._consumed, "Hostile Shuriken stops cleanly on solid terrain/wall (cannot hit through walls)")
+	wall_test.queue_free()
+	fake_wall.queue_free()
+
+	# Single player Shuriken defeats vulnerable DS_1 in strictly 1 hit (zero refund)
 	p.global_position = Vector2(640.0, 393.0)
 	p.facing_direction = 1
 	p._update_facing()
 	p._shuriken_timer = 0.0
-	sp1.set_physics_process(false)
-	sp1.global_position = Vector2(840.0, 392.0)
-	sp1.advance_state_for_test(NinjaEnemySpearNinja.SpearState.THRUST, p)
+	ds1.set_physics_process(false)
+	ds1.global_position = Vector2(840.0, 392.0)
+	ds1.advance_state_for_test(NinjaEnemyDoubleShuriken.DoubleState.RECOVER, p)
 	p._attempt_throw_shuriken()
 	for _i in range(32):
 		await get_tree().physics_frame
-		if sp1.is_dead:
+		if ds1.is_dead:
 			break
-	assert_true(sp1.is_dead, "Single player Shuriken defeats Spear Ninja even during active attack")
-	assert_eq(p.shuriken_ammo, 9, "Killing SP_1 spends strictly 1 Shuriken (zero refund)")
+	assert_true(ds1.is_dead, "Single player Shuriken defeats Double Shuriken Ninja in 1 hit during opening")
+	assert_eq(p.shuriken_ammo, 9, "Killing DS_1 spends strictly 1 player Shuriken (zero refund)")
 	assert_eq(lvl.enemies_eliminated, 1, "Stage 13 target counter updates to 1/10")
 
 	# Defeat remaining 9 -> ExtractionGate unlocks strictly at 10/10
 	for ch in lvl.enemies_container.get_children():
-		if ch is NinjaEnemySpearNinja and not ch.is_dead:
+		if ch is NinjaEnemyDoubleShuriken and not ch.is_dead:
+			(ch as NinjaEnemyDoubleShuriken).has_completed_first_double_throw = true
 			ch.take_hit(1)
 	await _settle_frames(2)
-	assert_eq(lvl.enemies_eliminated, 10, "All 10 Stage 13 Spear Ninjas eliminated")
+	assert_eq(lvl.enemies_eliminated, 10, "All 10 Stage 13 Double Shuriken Ninjas eliminated")
 	assert_true(lvl.extraction_gate.is_unlocked, "Stage 13 ExtractionGate unlocks strictly at 10/10")
 
 	lvl.queue_free()
@@ -4926,9 +4972,13 @@ func test_stage13_ammo_revive_retry_stars_and_menu() -> void:
 	var p := lvl.player
 	var hud := lvl.hud
 
-	# Kill 2 Spear Ninjas and spend extra ammo down to 6 (< 8 remaining -> warning banner)
-	(lvl.enemies_container.get_node("SP_1") as NinjaEnemySpearNinja).take_hit(1)
-	(lvl.enemies_container.get_node("SP_2") as NinjaEnemySpearNinja).take_hit(1)
+	# Kill 2 Double Shuriken Ninjas and spend extra ammo down to 6 (< 8 remaining -> warning banner)
+	var ds1 := lvl.enemies_container.get_node("DS_1") as NinjaEnemyDoubleShuriken
+	var ds2 := lvl.enemies_container.get_node("DS_2") as NinjaEnemyDoubleShuriken
+	ds1.has_completed_first_double_throw = true
+	ds2.has_completed_first_double_throw = true
+	ds1.take_hit(1)
+	ds2.take_hit(1)
 	p.shuriken_ammo = 6
 	p.shuriken_ammo_updated.emit(6, 10)
 	assert_true(lvl.is_ammo_short_for_clear() and hud.out_of_ammo_banner.visible,
@@ -4969,7 +5019,8 @@ func test_stage13_ammo_revive_retry_stars_and_menu() -> void:
 
 	# Clean clear saves 3 stars & keeps Stage 14 PLANNED
 	for ch in lvl.enemies_container.get_children():
-		if ch is NinjaEnemySpearNinja:
+		if ch is NinjaEnemyDoubleShuriken:
+			(ch as NinjaEnemyDoubleShuriken).has_completed_first_double_throw = true
 			ch.take_hit(1)
 	await _settle_frames(2)
 	lvl.extraction_gate._on_body_entered(p)

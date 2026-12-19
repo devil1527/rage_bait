@@ -4,18 +4,20 @@ extends NinjaEnemyBase
 ## World 3 Smoke Ninja (Kemuri-Shinobi) for Ninja Nightmare (Stage 12+).
 ## Original ash-smoke & conical-kasa shinobi with twin kemuridama canisters.
 ## State machine:
-##   First cycle: PATROL -> DETECT -> ATTACK (completes 1st attack!) -> RECOVER
-##                -> SMOKE_WARN -> VANISH -> REPOSITION -> REAPPEAR -> ATTACK -> RECOVER -> PATROL
-##   Later cycles: PATROL -> DETECT -> SMOKE_WARN -> VANISH -> REPOSITION -> REAPPEAR -> ATTACK -> RECOVER -> PATROL
+##   Cycle 1 (opening): PATROL -> DETECT -> ATTACK (prep + fires 1st throw) -> RECOVER (dodge window)
+##                      -> SMOKE_WARN -> VANISH -> REPOSITION -> REAPPEAR -> EXPOSED (vulnerable!)
+##                      -> ATTACK -> RECOVER -> PATROL
+##   Cycle 2+:          PATROL -> DETECT -> SMOKE_WARN -> VANISH -> REPOSITION -> REAPPEAR -> EXPOSED
+##                      -> ATTACK -> RECOVER -> PATROL
 ## Fairness & vulnerability guarantees:
 ## - Zero predicted destination arrows or destination smoke markers.
-## - Invulnerable until its first attack completes (cannot be skipped before attacking once).
+## - Protected until it completes its opening sequence (1st attack -> vanish -> reposition -> reappear),
+##   entering EXPOSED as a clearly visible 1-hit vulnerable target immediately upon fully reappearing.
 ## - Strictly invulnerable while disappearing (VANISH), repositioning (REPOSITION), and
 ##   reappearing (REAPPEAR) until the reappear animation finishes — collision/hurtbox/damage synced.
-## - Normally vulnerable (1-hit kill) in visible states after the first attack completes.
 ## - Delays starting VANISH from SMOKE_WARN while a player Shuriken is approaching so visible
 ##   shots are not wasted mid-flight.
-## - Never reappears directly on top of the player (strict distance clearance + solid floor checks).
+## - Re-validates player clearance right inside _enter_reappear() so it never materializes on the player.
 
 signal state_changed(new_state: int)
 signal smoke_repositioned(enemy: NinjaEnemySmokeNinja, new_pos: Vector2)
@@ -30,19 +32,21 @@ enum SmokeState {
 	REAPPEAR = 5,
 	ATTACK = 6,
 	RECOVER = 7,
+	EXPOSED = 8,
 }
 
 @export var patrol_speed: float = 112.0
 @export var patrol_distance: float = 96.0
 @export var patrol_cycle_duration: float = 0.70
-@export var detect_duration: float = 0.18
+@export var detect_duration: float = 0.22
 @export var warn_duration: float = 0.40
-@export var vanish_duration: float = 0.18
+@export var vanish_duration: float = 0.22
 @export var reposition_duration: float = 0.34
-@export var reappear_duration: float = 0.34
+@export var reappear_duration: float = 0.36
+@export var exposed_duration: float = 0.68
 @export var attack_duration: float = 0.46
 @export var attack_release_delay: float = 0.22
-@export var recover_duration: float = 0.58
+@export var recover_duration: float = 0.56
 @export var start_delay: float = 0.0
 @export var min_player_clearance: float = 118.0
 @export var elevated_aim_enabled: bool = false
@@ -52,6 +56,7 @@ const MAX_WARN_HOLD_DURATION: float = 1.60
 
 var current_state: SmokeState = SmokeState.PATROL
 var has_completed_first_attack: bool = false
+var has_completed_first_reappear: bool = false
 var _pending_first_vanish: bool = false
 var _state_timer: float = 0.0
 var _warn_elapsed: float = 0.0
@@ -118,11 +123,12 @@ func get_state_name() -> String:
 		SmokeState.REAPPEAR: return "REAPPEAR"
 		SmokeState.ATTACK: return "ATTACK"
 		SmokeState.RECOVER: return "RECOVER"
+		SmokeState.EXPOSED: return "EXPOSED"
 	return "PATROL"
 
 
 func is_vulnerable_now() -> bool:
-	if is_dead or not has_completed_first_attack:
+	if is_dead or not has_completed_first_reappear:
 		return false
 	return current_state != SmokeState.VANISH and current_state != SmokeState.REPOSITION and current_state != SmokeState.REAPPEAR
 
@@ -289,12 +295,15 @@ func _choose_safe_reposition_anchor(player: Node2D) -> int:
 
 func _set_hitbox_active(active: bool, deferred: bool = false) -> void:
 	var allow := active and not is_dead
+	# Keep CharacterBody2D collision_shape ENABLED against Layer 2 floors while grounded so
+	# invulnerable states never sink through platforms; disable only damage layers & Hurtbox!
 	collision_layer = _base_body_layer if allow else 0
+	var keep_floor_collider := (not is_dead) and (current_state != SmokeState.REPOSITION)
 	if collision_shape:
 		if deferred:
-			collision_shape.set_deferred("disabled", not allow)
+			collision_shape.set_deferred("disabled", not keep_floor_collider)
 		else:
-			collision_shape.disabled = not allow
+			collision_shape.disabled = not keep_floor_collider
 	if hurtbox:
 		hurtbox.collision_layer = _base_hurt_layer if allow else 0
 		hurtbox.collision_mask = _base_hurt_mask if allow else 0
@@ -355,6 +364,7 @@ func _on_alive_respawn_reset() -> void:
 	_anchor_idx = 0
 	_pending_anchor_idx = 0
 	has_completed_first_attack = false
+	has_completed_first_reappear = false
 	_pending_first_vanish = false
 	_vanish_delayed_by_shuriken = false
 	_attack_has_fired = false
@@ -427,7 +437,7 @@ func _enter_patrol(dur: float) -> void:
 	if sprite:
 		sprite.visible = true
 		sprite.position = Vector2.ZERO
-		sprite.modulate = Color.WHITE if has_completed_first_attack else Color(0.84, 0.90, 0.98, 0.92)
+		sprite.modulate = Color.WHITE if has_completed_first_reappear else Color(0.84, 0.90, 0.98, 0.92)
 		if _tex_idle:
 			sprite.texture = _tex_idle
 	state_changed.emit(current_state)
@@ -442,7 +452,7 @@ func _enter_detect(player: Node2D) -> void:
 	if sprite:
 		sprite.visible = true
 		sprite.position = Vector2.ZERO
-		sprite.modulate = Color(1.0, 0.90, 0.84, 1.0) if has_completed_first_attack else Color(0.88, 0.92, 1.0, 0.94)
+		sprite.modulate = Color(1.0, 0.90, 0.84, 1.0) if has_completed_first_reappear else Color(0.88, 0.92, 1.0, 0.94)
 		if _tex_idle:
 			sprite.texture = _tex_idle
 	state_changed.emit(current_state)
@@ -459,7 +469,7 @@ func _enter_smoke_warn(player: Node2D) -> void:
 	if sprite:
 		sprite.visible = true
 		sprite.position = Vector2.ZERO
-		sprite.modulate = Color.WHITE
+		sprite.modulate = Color.WHITE if has_completed_first_reappear else Color(0.86, 0.90, 0.98, 0.92)
 		if _tex_warn:
 			sprite.texture = _tex_warn
 	_trigger_smoke_puff(0.86, 0.74, warn_duration + 0.14, false)
@@ -496,6 +506,14 @@ func _enter_reposition(player: Node2D) -> void:
 func _enter_reappear(player: Node2D) -> void:
 	current_state = SmokeState.REAPPEAR
 	_state_timer = reappear_duration
+	# Re-verify clearance right before materializing in case the player ran onto the anchor while hidden
+	if player and is_instance_valid(player) and _pending_anchor_idx >= 0 and _pending_anchor_idx < _anchors.size():
+		var cand := _anchors[_pending_anchor_idx]
+		var euclid := cand.distance_to(player.global_position)
+		var dx := absf(cand.x - player.global_position.x)
+		var dy := absf(cand.y - player.global_position.y)
+		if euclid < min_player_clearance or (dx < 92.0 and dy < 76.0):
+			_pending_anchor_idx = _choose_safe_reposition_anchor(player)
 	if _pending_anchor_idx >= 0 and _pending_anchor_idx < _anchors.size():
 		_anchor_idx = _pending_anchor_idx
 		global_position = _anchors[_anchor_idx]
@@ -517,18 +535,36 @@ func _enter_reappear(player: Node2D) -> void:
 	state_changed.emit(current_state)
 
 
+func _enter_exposed(player: Node2D) -> void:
+	current_state = SmokeState.EXPOSED
+	_state_timer = exposed_duration
+	has_completed_first_reappear = true
+	velocity.x = 0.0
+	_face_player(player)
+	# Fully reappeared -> enters clear vulnerable state (1-hit kill!)
+	_set_hitbox_active(is_vulnerable_now())
+	if smoke_puff:
+		smoke_puff.visible = false
+	if sprite:
+		sprite.visible = true
+		sprite.position = Vector2.ZERO
+		sprite.modulate = Color.WHITE
+		if _tex_idle:
+			sprite.texture = _tex_idle
+	state_changed.emit(current_state)
+
+
 func _enter_attack(player: Node2D) -> void:
 	current_state = SmokeState.ATTACK
 	_state_timer = attack_duration
 	_attack_has_fired = false
 	velocity.x = 0.0
 	_face_player(player)
-	# Vulnerable once fully reappeared & after the first attack has completed
 	_set_hitbox_active(is_vulnerable_now())
 	if sprite:
 		sprite.visible = true
 		sprite.position = Vector2.ZERO
-		sprite.modulate = Color.WHITE if has_completed_first_attack else Color(0.96, 0.88, 0.88, 0.95)
+		sprite.modulate = Color.WHITE if has_completed_first_reappear else Color(0.96, 0.88, 0.88, 0.95)
 		if _tex_attack:
 			sprite.texture = _tex_attack
 	state_changed.emit(current_state)
@@ -542,7 +578,7 @@ func _enter_recover() -> void:
 	if sprite:
 		sprite.visible = true
 		sprite.position = Vector2.ZERO
-		sprite.modulate = Color(0.96, 0.94, 0.92, 1.0)
+		sprite.modulate = Color(0.96, 0.94, 0.92, 1.0) if has_completed_first_reappear else Color(0.86, 0.90, 0.98, 0.92)
 		if _tex_idle:
 			sprite.texture = _tex_idle
 	state_changed.emit(current_state)
@@ -610,7 +646,7 @@ func _physics_process(delta: float) -> void:
 			if sprite:
 				sprite.position.x = sin(_warn_elapsed * 42.0) * 1.1
 			if _state_timer <= 0.0:
-				if _has_incoming_player_shuriken() and _warn_elapsed < MAX_WARN_HOLD_DURATION:
+				if has_completed_first_reappear and _has_incoming_player_shuriken() and _warn_elapsed < MAX_WARN_HOLD_DURATION:
 					# Hold position & remain killable so mid-flight player Shurikens are NEVER wasted
 					_vanish_delayed_by_shuriken = true
 					_state_timer = 0.05
@@ -633,6 +669,12 @@ func _physics_process(delta: float) -> void:
 			if sprite:
 				var rfrac := 1.0 - clampf(_state_timer / maxf(0.05, reappear_duration), 0.0, 1.0)
 				sprite.modulate.a = lerpf(0.32, 1.0, rfrac)
+			if _state_timer <= 0.0:
+				_enter_exposed(player)
+
+		SmokeState.EXPOSED:
+			velocity.x = 0.0
+			_face_player(player)
 			if _state_timer <= 0.0:
 				_enter_attack(player)
 
@@ -677,6 +719,8 @@ func advance_state_for_test(target_state: SmokeState, player: Node2D = null) -> 
 			_enter_reposition(player)
 		SmokeState.REAPPEAR:
 			_enter_reappear(player)
+		SmokeState.EXPOSED:
+			_enter_exposed(player)
 		SmokeState.ATTACK:
 			_enter_attack(player)
 		SmokeState.RECOVER:

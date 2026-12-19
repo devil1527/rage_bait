@@ -1,0 +1,50 @@
+[gd_scene load_steps=4 format=3 uid="uid://nnenemydouble0001"]
+
+[ext_resource type="Script" path="res://scripts/ninja_nightmare/nn_enemy_double_shuriken.gd" id="1_scr"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nn_double_shuriken_idle.png" id="2_tex"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_dsbody"]
+size = Vector2(20, 32)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_dshurt"]
+size = Vector2(22, 34)
+
+[node name="NinjaEnemyDoubleShuriken" type="CharacterBody2D"]
+z_index = 2
+collision_layer = 16
+collision_mask = 2
+script = ExtResource("1_scr")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture = ExtResource("2_tex")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, 2)
+shape = SubResource("RectangleShape2D_dsbody")
+
+[node name="Hurtbox" type="Area2D" parent="." groups=["enemy_hurtbox"]]
+position = Vector2(0, 1)
+collision_layer = 16
+collision_mask = 1153
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
+shape = SubResource("RectangleShape2D_dshurt")
+
+[node name="MuzzlePos" type="Marker2D" parent="."]
+position = Vector2(-20, -4)
+
+[node name="LedgeCheck" type="RayCast2D" parent="."]
+position = Vector2(-15, 17)
+target_position = Vector2(0, 22)
+collision_mask = 2
+
+[node name="AlertIcon" type="Label" parent="."]
+visible = false
+offset_left = -8.0
+offset_top = -36.0
+offset_right = 8.0
+offset_bottom = -20.0
+theme_override_colors/font_color = Color(1, 0.86, 0.34, 1)
+theme_override_font_sizes/font_size = 13
+text = "!"
+horizontal_alignment = 1
