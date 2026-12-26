@@ -1,0 +1,64 @@
+[gd_scene load_steps=4 format=3 uid="uid://nnenemysmallfox01"]
+
+[ext_resource type="Script" path="res://scripts/ninja_nightmare/nn_enemy_small_fox.gd" id="1_foxscr"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nn_fox_small_idle.png" id="2_foxtex"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_foxbody"]
+size = Vector2(24, 30)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_foxhurt"]
+size = Vector2(30, 30)
+
+[node name="NinjaEnemySmallFox" type="CharacterBody2D"]
+z_index = 2
+collision_layer = 16
+collision_mask = 2
+script = ExtResource("1_foxscr")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture = ExtResource("2_foxtex")
+
+[node name="MouthChargeAura" type="Polygon2D" parent="."]
+visible = false
+z_index = 1
+position = Vector2(18, 1)
+color = Color(0.92, 0.08, 0.22, 0.62)
+polygon = PackedVector2Array(-8, -3, -3, -8, 3, -8, 8, -3, 8, 3, 3, 8, -3, 8, -8, 3)
+
+[node name="MouthChargeCore" type="Polygon2D" parent="."]
+visible = false
+z_index = 2
+position = Vector2(18, 1)
+color = Color(1, 0.72, 0.78, 0.95)
+polygon = PackedVector2Array(-3, -2, 0, -4, 3, -2, 3, 2, 0, 4, -3, 2)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, 2)
+shape = SubResource("RectangleShape2D_foxbody")
+
+[node name="Hurtbox" type="Area2D" parent="." groups=["enemy_hurtbox"]]
+position = Vector2(0, 1)
+collision_layer = 16
+collision_mask = 1153
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
+shape = SubResource("RectangleShape2D_foxhurt")
+
+[node name="MuzzlePos" type="Marker2D" parent="."]
+position = Vector2(18, 1)
+
+[node name="LedgeCheck" type="RayCast2D" parent="."]
+position = Vector2(-14, 17)
+target_position = Vector2(0, 22)
+collision_mask = 2
+
+[node name="AlertIcon" type="Label" parent="."]
+visible = false
+offset_left = -8.0
+offset_top = -34.0
+offset_right = 8.0
+offset_bottom = -18.0
+theme_override_colors/font_color = Color(1, 0.34, 0.48, 1)
+theme_override_font_sizes/font_size = 13
+text = "!"
+horizontal_alignment = 1

@@ -21,7 +21,8 @@ const LEVEL_12_SCENE: String = "res://scenes/ninja_nightmare/nn_level_12.tscn"
 const LEVEL_13_SCENE: String = "res://scenes/ninja_nightmare/nn_level_13.tscn"
 const LEVEL_14_SCENE: String = "res://scenes/ninja_nightmare/nn_level_14.tscn"
 const LEVEL_15_SCENE: String = "res://scenes/ninja_nightmare/nn_level_15.tscn"
-const HIGHEST_IMPLEMENTED_STAGE: int = 15
+const LEVEL_16_SCENE: String = "res://scenes/ninja_nightmare/nn_level_16.tscn"
+const HIGHEST_IMPLEMENTED_STAGE: int = 16
 const TOTAL_STAGES: int = 20
 const ARCADE_MAIN_MENU: String = "res://scenes/ui/main_menu.tscn"
 
@@ -86,7 +87,7 @@ const WORLD_NAMES: Dictionary = {
 	1: "MOONLIT ROOFTOPS",
 	2: "BAMBOO SHRINE",
 	3: "SHADOW EMPIRE",
-	4: "CRIMSON CITADEL",
+	4: "CURSE OF THE NINE TAILS",
 }
 
 const STAGE_NAMES: Dictionary = {
@@ -105,7 +106,7 @@ const STAGE_NAMES: Dictionary = {
 	13: "Twin Stars",
 	14: "The Fortress of Death",
 	15: "The Last Fortress",
-	16: "Crimson Approach",
+	16: "The Cursed Gate",
 	17: "Ember Pavilions",
 	18: "Blood Moon Terrace",
 	19: "Shadow Dragon's Roost",
@@ -194,7 +195,7 @@ func _build_world_navigation_cards() -> void:
 		{"id": 1, "title": "W1: MOONLIT ROOFTOPS", "sub": "Stages 1–5", "col": Color(0.24, 0.95, 0.78)},
 		{"id": 2, "title": "W2: BAMBOO SHRINE", "sub": "Stages 6–10", "col": Color(0.32, 0.90, 0.56)},
 		{"id": 3, "title": "W3: SHADOW EMPIRE", "sub": "Stages 11–15", "col": Color(0.95, 0.24, 0.34)},
-		{"id": 4, "title": "W4: CRIMSON CITADEL", "sub": "Stages 16–20", "col": Color(0.98, 0.42, 0.52)},
+		{"id": 4, "title": "W4: CURSE OF THE NINE TAILS", "sub": "Stages 16–20", "col": Color(0.96, 0.20, 0.36)},
 	]
 
 	for cfg in world_configs:
@@ -600,6 +601,8 @@ func _on_level_tile_pressed(level_id: int) -> void:
 		tree.change_scene_to_file(LEVEL_14_SCENE)
 	elif level_id == 15:
 		tree.change_scene_to_file(LEVEL_15_SCENE)
+	elif level_id == 16:
+		tree.change_scene_to_file(LEVEL_16_SCENE)
 
 
 func _on_back_pressed() -> void:

@@ -91,6 +91,8 @@ func run_all_tests() -> void:
 	await test_stage14_ammo_revive_retry_stars_and_stage15_planned()
 	await test_stage15_last_fortress_enemies_traps_and_combat()
 	await test_stage15_ammo_revive_retry_stars_and_world3_clear()
+	await test_stage16_the_cursed_gate_foxes_traps_and_combat()
+	await test_stage16_ammo_revive_retry_stars_and_progression()
 
 
 func test_save_manager_isolation_and_schema_v2() -> void:
@@ -282,9 +284,15 @@ func test_bullet_betrayal_matched_menus() -> void:
 	nn_menu._on_modal_close()
 	var btn_stage15 := nn_menu.get_level_button(15)
 	assert_true(btn_stage15 != null and "The Last Fortress" in btn_stage15.get_child(0).get_child(1).text, "Stage 15 card displays approved title The Last Fortress")
-	SaveManager.nn_highest_unlocked_level = orig_s3_high
+	SaveManager.nn_highest_unlocked_level = 15
 	nn_menu._on_level_tile_pressed(16)
-	assert_true(nn_menu.message_modal.visible and ("PLANNED" in nn_menu.modal_title.text), "Pressing Stage 16 opens Planned modal without launching unbuilt stage")
+	assert_true(nn_menu.message_modal.visible and ("LOCKED" in nn_menu.modal_title.text), "Pressing Stage 16 when locked opens Locked modal cleanly")
+	nn_menu._on_modal_close()
+	var btn_stage16 := nn_menu.get_level_button(16)
+	assert_true(btn_stage16 != null and "The Cursed Gate" in btn_stage16.get_child(0).get_child(1).text, "Stage 16 card displays approved title The Cursed Gate")
+	SaveManager.nn_highest_unlocked_level = orig_s3_high
+	nn_menu._on_level_tile_pressed(17)
+	assert_true(nn_menu.message_modal.visible and ("PLANNED" in nn_menu.modal_title.text), "Pressing Stage 17 opens Planned modal without launching unbuilt stage")
 	nn_menu._on_back_pressed()
 	assert_eq(nn_menu.current_selected_world, 0, "BackButton from World 2 returns to All Worlds view first")
 	nn_menu.queue_free()
@@ -744,9 +752,9 @@ func test_reference_matched_pause_death_and_victory_overlays() -> void:
 	await _settle_frames(2)
 	assert_true(hud.victory_overlay.visible, "Defeating all 10 enemies & entering Torii Gate opens VictoryOverlay")
 	assert_eq(hud.victory_stars_label.text, "★ ★ ★", "VictoryOverlay displays clear 3-star rating badge")
-	hud.current_stage_id = 15
+	hud.current_stage_id = 16
 	hud.victory_next_stage_btn.pressed.emit()
-	assert_true(hud.victory_message_modal.visible and ("WORLD 4 COMING SOON" in hud.victory_modal_title.text), "NextStageBtn on Stage 15 opens World 4 Coming Soon modal")
+	assert_true(hud.victory_message_modal.visible and ("STAGE 17 IN PROGRESS" in hud.victory_modal_title.text), "NextStageBtn on Stage 16 opens Stage 17 In Progress modal")
 	hud.victory_modal_ok_btn.pressed.emit()
 	assert_true(not hud.victory_message_modal.visible, "Modal OkButton closes MessageModal cleanly")
 	hud.current_stage_id = 1
@@ -5498,8 +5506,11 @@ func test_stage14_ammo_revive_retry_stars_and_stage15_planned() -> void:
 	assert_true(b15 != null and (b15.get_child(0).get_child(2) as Label).text == "AVAILABLE",
 		"Stage 15 tile becomes AVAILABLE after Stage 14 clear")
 	var b16 := menu.get_level_button(16)
-	assert_true(b16 != null and (b16.get_child(0).get_child(2) as Label).text == "PLANNED",
-		"Stage 16 tile remains PLANNED (World 4 not started)")
+	assert_true(b16 != null and (b16.get_child(0).get_child(2) as Label).text == "LOCKED",
+		"Stage 16 tile remains LOCKED after Stage 14 clear until Stage 15 is completed")
+	var b17 := menu.get_level_button(17)
+	assert_true(b17 != null and (b17.get_child(0).get_child(2) as Label).text == "PLANNED",
+		"Stage 17 tile remains PLANNED cleanly")
 	menu.queue_free()
 	await _settle_frames(2)
 
@@ -5865,20 +5876,344 @@ func test_stage15_ammo_revive_retry_stars_and_world3_clear() -> void:
 	assert_eq(SaveManager.bb_completed_levels, orig_bb_comp, "Bullet Betrayal progression isolated from Stage 15")
 
 	hud.victory_next_stage_btn.pressed.emit()
-	assert_true(hud.victory_message_modal.visible and ("WORLD 4 COMING SOON" in hud.victory_modal_title.text),
-		"NextStageBtn on Stage 15 Victory opens World 4 Coming Soon modal cleanly")
+	assert_true(not hud.victory_message_modal.visible,
+		"NextStageBtn on Stage 15 Victory proceeds toward live Stage 16 without Coming Soon modal")
 
 	var menu: NinjaNightmareMenu = load("res://scenes/ninja_nightmare/nn_menu.tscn").instantiate()
 	add_child(menu)
 	await _settle_frames(2)
 	var b15 := menu.get_level_button(15)
 	var b16 := menu.get_level_button(16)
+	var b17 := menu.get_level_button(17)
 	assert_true(b15 != null and (b15.get_child(0).get_child(1) as Label).text == "The Last Fortress",
 		"Stage 15 tile title displays The Last Fortress")
 	assert_true(b15 != null and (b15.get_child(0).get_child(2) as Label).text == "COMPLETED",
 		"Stage 15 tile displays COMPLETED after clear")
-	assert_true(b16 != null and (b16.get_child(0).get_child(2) as Label).text == "PLANNED",
-		"Stage 16 tile remains PLANNED (World 4 not implemented)")
+	assert_true(b16 != null and (b16.get_child(0).get_child(1) as Label).text == "The Cursed Gate" and (b16.get_child(0).get_child(2) as Label).text == "AVAILABLE",
+		"Stage 16 tile unlocks as AVAILABLE with title The Cursed Gate after Stage 15 clear")
+	assert_true(b17 != null and (b17.get_child(0).get_child(2) as Label).text == "PLANNED",
+		"Stage 17 tile remains PLANNED (only Stage 16 implemented in World 4)")
+	menu.queue_free()
+	await _settle_frames(2)
+
+	if AdManager:
+		AdManager.disable_mock_mode()
+	SaveManager.nn_highest_unlocked_level = orig_nn_high
+	SaveManager.nn_completed_levels.assign(orig_nn_comp)
+	SaveManager.nn_stage_stars = orig_nn_stars
+	SaveManager.save_data()
+	lvl.queue_free()
+	await _settle_frames(3)
+
+
+func test_stage16_the_cursed_gate_foxes_traps_and_combat() -> void:
+	print("\n--- TEST: Stage 16 The Cursed Gate — World 4 Fox-Only Combat, Jumps, Single Orbs & 4 Trap Types ---")
+	var lvl: NinjaLevel16Gate = load("res://scenes/ninja_nightmare/nn_level_16.tscn").instantiate()
+	add_child(lvl)
+	await _settle_frames(5)
+
+	var p := lvl.player
+	var hud := lvl.hud
+
+	assert_eq(lvl.stage_id, 16, "Stage 16 has stage_id = 16")
+	assert_eq(lvl.stage_title, "W4-1: THE CURSED GATE", "Stage 16 displays approved title W4-1: THE CURSED GATE")
+	assert_true(not hud.get_boss_bar_visible(), "Stage 16 has NO boss health bar")
+	assert_true(lvl.get_node_or_null("Checkpoints") == null and lvl.get_node_or_null("Pickups") == null,
+		"Stage 16 has zero checkpoints and zero ammo pickups")
+	assert_true(lvl.extraction_gate != null and not lvl.extraction_gate.is_unlocked,
+		"Stage 16 includes locked ExtractionGate requiring 10/10 targets")
+	assert_eq(p.shuriken_ammo, 10, "Stage 16 starts with strictly 10 Shurikens")
+	assert_eq(p.max_shuriken_ammo, 10, "Stage 16 Shuriken cap is strictly 10")
+	assert_true(not p.allow_shadow_burst and p.shadow_burst_ammo == 0, "Shadow Burst disabled in Stage 16")
+	assert_true(lvl.is_inside_tree() and p.is_alive, "Player spawns safely alive in Stage 16 opening approach")
+
+	# Strict FOX ENEMIES ONLY check: 10 Small Foxes, 0 Ninjas, 0 Bosses, 0 arrow telegraphs
+	var fox_list: Array[NinjaEnemySmallFox] = []
+	var non_fox_enemies := 0
+	var arrow_nodes := 0
+	for ch in lvl.enemies_container.get_children():
+		if ch is NinjaEnemySmallFox:
+			fox_list.append(ch as NinjaEnemySmallFox)
+		else:
+			non_fox_enemies += 1
+		if ch.get_node_or_null("ChargeTelegraph") != null:
+			arrow_nodes += 1
+	assert_eq(lvl.total_enemies, 10, "Stage 16 total_enemies is strictly 10")
+	assert_eq(fox_list.size(), 10, "Stage 16 contains strictly 10 Small Nine-Tailed Fox enemies")
+	assert_eq(non_fox_enemies, 0, "Stage 16 contains ZERO Ninja enemies (Foxes Only)")
+	assert_eq(arrow_nodes, 0, "Stage 16 contains zero movement-direction arrows")
+
+	# Verify initial spawn safety for 0.65s idle at SpawnPoint
+	for _i in range(38):
+		await get_tree().physics_frame
+	assert_true(p.is_alive, "Player does not suffer unavoidable spawn damage at Stage 16 start")
+
+	# Pause enemies while testing traps and platform reachability cleanly
+	for fx in fox_list:
+		fx.set_physics_process(false)
+
+	# All 4 trap types present & excluded from target count
+	var blade_traps: Array[NinjaFortressBladeTrap] = []
+	var swinging_blades: Array[NinjaSwingingBlade] = []
+	var fire_vents: Array[NinjaFireVent] = []
+	var collapsing_plats: Array[NinjaCollapsingPlatform] = []
+	for hz in lvl.hazards_container.get_children():
+		if hz is NinjaFortressBladeTrap:
+			blade_traps.append(hz as NinjaFortressBladeTrap)
+		elif hz is NinjaSwingingBlade:
+			swinging_blades.append(hz as NinjaSwingingBlade)
+		elif hz is NinjaFireVent:
+			fire_vents.append(hz as NinjaFireVent)
+		elif hz is NinjaCollapsingPlatform:
+			collapsing_plats.append(hz as NinjaCollapsingPlatform)
+	assert_true(blade_traps.size() >= 4 and swinging_blades.size() >= 3 and fire_vents.size() >= 5 and collapsing_plats.size() >= 3,
+		"Stage 16 integrates all 4 trap types across Sectors 1–5 (spikes=%d swing=%d vents=%d collapse=%d)" % [blade_traps.size(), swinging_blades.size(), fire_vents.size(), collapsing_plats.size()])
+
+	# Verify player double-jump climbs are achievable (< max double jump height)
+	var max_dj := (pow(absf(p.jump_velocity), 2) + pow(absf(p.double_jump_velocity), 2)) / (2.0 * p.gravity)
+	assert_true(118.0 < max_dj * 0.72, "Stage 16 max elevated climb (118px) is reliably reachable with double jump (max=%.1fpx)" % max_dj)
+
+	# 1. Immediate 1-hit kill before first attack, between attacks, and after attack (zero forced immunity)
+	p.is_invulnerable = true
+	p.set_physics_process(false)
+	var fox1 := lvl.enemies_container.get_node("Fox_1") as NinjaEnemySmallFox
+	assert_true(fox1.is_vulnerable_now() and fox1.total_orbs_fired == 0, "Fox_1 is immediately vulnerable before its first attack")
+	p.global_position = Vector2(fox1.global_position.x - 110.0, fox1.global_position.y)
+	p.facing_direction = 1
+	p._update_facing()
+	p._shuriken_timer = 0.0
+	p._attempt_throw_shuriken()
+	for _i in range(28):
+		await get_tree().physics_frame
+		if fox1.is_dead:
+			break
+	assert_true(fox1.is_dead and lvl.enemies_eliminated == 1 and p.shuriken_ammo == 9,
+		"Fox_1 dies in strictly 1 player Shuriken hit before attacking (9 ammo left)")
+
+	# 2. Grounded Charge -> Single Crimson Orb (strictly 1 orb, mouth glow telegraph, straight non-homing line, not player ammo)
+	var fox2 := lvl.enemies_container.get_node("Fox_2") as NinjaEnemySmallFox
+	fox2.set_physics_process(true)
+	p.is_invulnerable = false
+	p.global_position = Vector2(fox2.global_position.x - 190.0, fox2.global_position.y)
+	fox2.force_state_for_test(NinjaEnemySmallFox.FoxState.CHARGE, p, false)
+	await _settle_frames(2)
+	assert_true(fox2.current_state == NinjaEnemySmallFox.FoxState.CHARGE and fox2.mouth_aura.visible,
+		"Small Fox displays readable crimson mouth charging glow before firing")
+
+	var spawned_orbs: Array[Area2D] = []
+	var orb_conn := func(orb: Area2D, _air: bool):
+		spawned_orbs.append(orb)
+	fox2.fox_orb_fired.connect(orb_conn)
+	for _i in range(42):
+		await get_tree().physics_frame
+		if spawned_orbs.size() > 0:
+			break
+	assert_eq(spawned_orbs.size(), 1, "Stage 16 Small Fox fires STRICTLY ONE projectile per attack cycle (no multi-shot)")
+	assert_eq(fox2.total_orbs_fired, 1, "Fox_2 total_orbs_fired equals 1")
+	assert_eq(p.shuriken_ammo, 9, "Fox orb never adds or modifies player Shuriken ammunition")
+
+	var orb1 := spawned_orbs[0] as NinjaFoxCrimsonOrb
+	assert_true(orb1 != null and is_instance_valid(orb1) and orb1.is_in_group("nn_enemy_projectiles"),
+		"Fired projectile is a valid NinjaFoxCrimsonOrb in nn_enemy_projectiles group")
+	var initial_dir := orb1.direction.normalized()
+	# Move player sharply upward vertically -> verify orb stays strictly straight (NO homing/curving!)
+	p.global_position += Vector2(0.0, -140.0)
+	for _i in range(12):
+		await get_tree().physics_frame
+	if is_instance_valid(orb1):
+		var angle_delta := absf(initial_dir.angle_to(orb1.direction.normalized()))
+		assert_true(angle_delta < 0.01, "Fox crimson orb follows constant straight-line aim without post-release homing (delta=%.4f)" % angle_delta)
+
+	# Verify orb hits player cleanly and kills on impact (when non-invulnerable)
+	if is_instance_valid(orb1):
+		p.global_position = orb1.global_position + orb1.direction * 16.0
+		for _i in range(12):
+			await get_tree().physics_frame
+			if not p.is_alive:
+				break
+		assert_true(not p.is_alive, "Fox crimson orb deals 1-hit kill cleanly on player impact")
+	p.revive_near_death(lvl.spawn_point.global_position, 0.0)
+	p.set_physics_process(false)
+	p.is_invulnerable = true
+
+	# Kill Fox_2 after its attack (verify killable after attacking)
+	fox2.set_physics_process(false)
+	assert_true(fox2.is_vulnerable_now() and fox2.try_receive_shuriken_hit(1, fox2.hurtbox) == 1 and fox2.is_dead,
+		"Fox_2 remains 1-hit vulnerable after completing an attack")
+
+	# 3. Fox Jump Patterns (toward, away, platform_hop) & Safe Hazard/Collapsing Exclusion
+	var fox3 := lvl.enemies_container.get_node("Fox_3") as NinjaEnemySmallFox
+	fox3.set_physics_process(false)
+	p.global_position = Vector2(1180.0, 365.0)
+	var arc_toward := fox3.find_valid_fox_jump("toward", p)
+	p.global_position = Vector2(fox3.global_position.x - 45.0, fox3.global_position.y)
+	var arc_away := fox3.find_valid_fox_jump("away", p)
+	var arc_hop := fox3.find_valid_fox_jump("platform_hop", p)
+	assert_true(not arc_toward.is_empty(), "Fox_3 finds valid ballistic jump TOWARD distant player")
+	assert_true(not arc_away.is_empty(), "Fox_3 finds valid ballistic jump AWAY from close player")
+	assert_true(not arc_hop.is_empty(), "Fox_3 finds valid reachable platform hop")
+
+	# Verify hazard & collapsing platform exclusion directly
+	var fox6 := lvl.enemies_container.get_node("Fox_6") as NinjaEnemySmallFox
+	assert_true(not fox6.is_landing_position_safe(Vector2(collapsing_plats[0].global_position.x, collapsing_plats[0].global_position.y - 26.0)),
+		"Fox jump validator rejects CollapsingPlatform destinations")
+	assert_true(not fox6.is_landing_position_safe(Vector2(fire_vents[0].global_position.x, fire_vents[0].global_position.y - 17.0)),
+		"Fox jump validator rejects FireVent trap centers even when idle")
+	assert_true(not fox6.is_landing_position_safe(Vector2(blade_traps[0].global_position.x, blade_traps[0].global_position.y - 17.0)),
+		"Fox jump validator rejects Rising Spike trap centers even when idle")
+
+	# 4. Airborne Attack Test: launch Fox_4 into AIRBORNE -> fires 1 crimson orb while in mid-air, then lands safely
+	var fox4 := lvl.enemies_container.get_node("Fox_4") as NinjaEnemySmallFox
+	p.global_position = Vector2(fox4.global_position.x + 210.0, fox4.global_position.y - 20.0)
+	var air_hop := fox4.find_valid_fox_jump("platform_hop", p)
+	assert_true(not air_hop.is_empty(), "Fox_4 finds clean elevated platform jump for airborne combat test")
+	var air_orbs: Array[bool] = []
+	fox4.fox_orb_fired.connect(func(_orb: Area2D, is_air: bool): air_orbs.append(is_air))
+	fox4.set_physics_process(true)
+	fox4._peace_timer = 0.0
+	fox4._attack_cooldown_timer = 0.0
+	fox4.trigger_fox_jump(air_hop, "platform_hop")
+	var prev_pos := fox4.global_position
+	var max_frame_step := 0.0
+	var saw_airborne := false
+	for _i in range(95):
+		await get_tree().physics_frame
+		max_frame_step = maxf(max_frame_step, fox4.global_position.distance_to(prev_pos))
+		prev_pos = fox4.global_position
+		if not fox4.is_on_floor():
+			saw_airborne = true
+		if air_orbs.size() > 0 and fox4.is_on_floor():
+			break
+	assert_true(saw_airborne and fox4.is_on_floor() and max_frame_step < 24.0,
+		"Fox_4 leaps smoothly across platforms via physics without teleporting (max_step=%.1fpx)" % max_frame_step)
+	assert_true(air_orbs.size() >= 1 and air_orbs[0] == true,
+		"Small Fox can charge and fire single Crimson Orb cleanly while AIRBORNE")
+
+	# 5. Trap collisions & reset verification
+	p.is_invulnerable = false
+	var bt1 := blade_traps[0]
+	bt1.set_physics_process(false)
+	bt1._enter_state(NinjaFortressBladeTrap.TrapState.ACTIVE, bt1.active_duration)
+	p.global_position = Vector2(bt1.global_position.x, bt1.global_position.y - 17.0)
+	await _settle_frames(3)
+	assert_true(not p.is_alive, "Stage 16 Rising Spikes kill on active contact")
+	p.revive_near_death(lvl.spawn_point.global_position, 0.0)
+	p.set_physics_process(false)
+
+	var fv1 := fire_vents[0]
+	fv1.set_physics_process(false)
+	fv1._cycle_timer = fv1.idle_duration + fv1.warning_duration + 0.1
+	fv1._evaluate_phase(true)
+	p.global_position = Vector2(fv1.global_position.x, fv1.global_position.y - 24.0)
+	await _settle_frames(3)
+	assert_true(not p.is_alive, "Stage 16 Fire Vent kills on active flame eruption")
+	p.revive_near_death(lvl.spawn_point.global_position, 0.0)
+	p.set_physics_process(false)
+
+	lvl.queue_free()
+	await _settle_frames(3)
+
+
+func test_stage16_ammo_revive_retry_stars_and_progression() -> void:
+	print("\n--- TEST: Stage 16 Ammo Shortage, Rewarded Revive (10 Restored), Retry, Stars & World 4 Menu ---")
+	var orig_nn_high := SaveManager.nn_highest_unlocked_level
+	var orig_nn_comp := SaveManager.nn_completed_levels.duplicate()
+	var orig_nn_stars := SaveManager.nn_stage_stars.duplicate()
+	var orig_ch_comp := SaveManager.completed_levels.duplicate()
+	var orig_bb_comp := SaveManager.bb_completed_levels.duplicate()
+
+	if AdManager:
+		AdManager.enable_mock_mode(true)
+
+	var lvl: NinjaLevel16Gate = load("res://scenes/ninja_nightmare/nn_level_16.tscn").instantiate()
+	add_child(lvl)
+	await _settle_frames(4)
+
+	var p := lvl.player
+	var hud := lvl.hud
+	for ch in lvl.enemies_container.get_children():
+		if ch is NinjaEnemyBase:
+			ch.set_physics_process(false)
+	p.set_physics_process(false)
+
+	# Eliminate 4 foxes with 4 shots -> 6 left, then waste 2 shots -> 4 left vs 6 foxes = AMMO SHORT!
+	var killed := 0
+	for ch in lvl.enemies_container.get_children():
+		if ch is NinjaEnemySmallFox and killed < 4:
+			ch.take_hit(1)
+			p.shuriken_ammo -= 1
+			p.shuriken_ammo_updated.emit(p.shuriken_ammo, p.max_shuriken_ammo)
+			killed += 1
+	for _w in range(2):
+		p.shuriken_ammo -= 1
+		p.shuriken_ammo_updated.emit(p.shuriken_ammo, p.max_shuriken_ammo)
+	await _settle_frames(2)
+	assert_true(lvl.is_ammo_short_for_clear() and hud.out_of_ammo_banner.visible and "AMMO SHORT" in hud.out_of_ammo_label.text,
+		"Stage 16 shows AMMO SHORT banner cleanly when ammo drops below remaining foxes")
+
+	# Die and verify failed ad does NOT consume revive allowance
+	p.is_invulnerable = false
+	p.take_damage(1)
+	await get_tree().create_timer(0.45).timeout
+	assert_true(hud.death_overlay.visible and GameManager.can_revive_this_run(), "Death opens DeathOverlay cleanly with 1/run revive available")
+	hud._on_revive_ad_pressed()
+	AdManager.simulate_mock_dismiss_without_reward()
+	await _settle_frames(2)
+	assert_true(GameManager.can_revive_this_run() and p.is_dead, "Cancelled/failed ad does NOT consume revive allowance")
+
+	# Complete rewarded revive -> restores full 10 Shurikens + 3.0s invulnerability, keeps 4 defeated foxes eliminated
+	AdManager.enable_mock_mode(true)
+	hud._update_death_ad_status()
+	hud.death_revive_btn.pressed.emit()
+	AdManager.simulate_mock_reward()
+	await _settle_frames(3)
+	assert_true(p.is_alive and p.is_invulnerable and p._invulnerability_timer >= 2.85,
+		"Rewarded revive restores alive player with ~3.0s invulnerability")
+	assert_eq(p.shuriken_ammo, 10, "Rewarded revive restores full 10 Shurikens in Stage 16 gameplay state")
+	assert_true(hud.shuriken_label.text == "✦ SHURIKENS: 10/10" and not hud.out_of_ammo_banner.visible,
+		"Rewarded revive refreshes HUD immediately to 10/10 and hides shortage banner")
+	assert_eq(lvl.enemies_eliminated, 4, "Rewarded revive preserves 4 already-defeated foxes without respawning them")
+	assert_true(not GameManager.can_revive_this_run(), "Only one rewarded revive permitted per run")
+
+	# Full Retry resets all 10 foxes alive, 10 Shurikens, hazards, and revive allowance
+	lvl.full_retry_level()
+	await _settle_frames(3)
+	for ch in lvl.enemies_container.get_children():
+		if ch is NinjaEnemyBase:
+			ch.set_physics_process(false)
+	assert_eq(lvl.enemies_eliminated, 0, "Full retry restores all 10 foxes alive")
+	assert_eq(p.shuriken_ammo, 10, "Full retry restores 10 Shurikens")
+	assert_true(GameManager.can_revive_this_run(), "Full retry restores single rewarded revive allowance")
+
+	# Eliminate all 10 foxes -> ExtractionGate unlocks -> clear Stage 16 -> 3 stars + World 4 menu verified
+	for ch in lvl.enemies_container.get_children():
+		if ch is NinjaEnemyBase:
+			ch.take_hit(1)
+	await _settle_frames(2)
+	assert_true(lvl.extraction_gate.is_unlocked, "ExtractionGate unlocks after defeating all 10 Stage 16 foxes")
+	lvl.extraction_gate._on_body_entered(p)
+	await _settle_frames(2)
+	assert_true(hud.victory_overlay.visible, "Entering unlocked ExtractionGate opens Stage 16 VictoryOverlay")
+	assert_eq(SaveManager.get_nn_level_stars(16), 3, "Clean Stage 16 clear records 3 stars")
+	assert_true(SaveManager.is_nn_level_completed(16), "Stage 16 marked completed in SaveManager")
+	assert_eq(SaveManager.completed_levels, orig_ch_comp, "Coin Hell progression isolated from Stage 16")
+	assert_eq(SaveManager.bb_completed_levels, orig_bb_comp, "Bullet Betrayal progression isolated from Stage 16")
+
+	hud.victory_next_stage_btn.pressed.emit()
+	assert_true(hud.victory_message_modal.visible and ("STAGE 17 IN PROGRESS" in hud.victory_modal_title.text),
+		"NextStageBtn on Stage 16 Victory opens Stage 17 In Progress modal cleanly")
+
+	var menu: NinjaNightmareMenu = load("res://scenes/ninja_nightmare/nn_menu.tscn").instantiate()
+	add_child(menu)
+	await _settle_frames(2)
+	var b16 := menu.get_level_button(16)
+	var b17 := menu.get_level_button(17)
+	assert_true(b16 != null and (b16.get_child(0).get_child(1) as Label).text == "The Cursed Gate",
+		"Stage 16 tile title displays The Cursed Gate")
+	assert_true(b16 != null and (b16.get_child(0).get_child(2) as Label).text == "COMPLETED",
+		"Stage 16 tile displays COMPLETED after clear")
+	assert_true(b17 != null and (b17.get_child(0).get_child(2) as Label).text == "PLANNED",
+		"Stage 17 tile remains PLANNED")
 	menu.queue_free()
 	await _settle_frames(2)
 

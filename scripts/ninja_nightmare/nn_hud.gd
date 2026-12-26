@@ -13,7 +13,7 @@ signal menu_requested
 signal arcade_requested
 
 @export var current_stage_id: int = 1
-const HIGHEST_IMPLEMENTED_STAGE: int = 15
+const HIGHEST_IMPLEMENTED_STAGE: int = 16
 const LEVEL_2_SCENE: String = "res://scenes/ninja_nightmare/nn_level_2.tscn"
 const LEVEL_3_SCENE: String = "res://scenes/ninja_nightmare/nn_level_3.tscn"
 const LEVEL_4_SCENE: String = "res://scenes/ninja_nightmare/nn_level_4.tscn"
@@ -28,6 +28,7 @@ const LEVEL_12_SCENE: String = "res://scenes/ninja_nightmare/nn_level_12.tscn"
 const LEVEL_13_SCENE: String = "res://scenes/ninja_nightmare/nn_level_13.tscn"
 const LEVEL_14_SCENE: String = "res://scenes/ninja_nightmare/nn_level_14.tscn"
 const LEVEL_15_SCENE: String = "res://scenes/ninja_nightmare/nn_level_15.tscn"
+const LEVEL_16_SCENE: String = "res://scenes/ninja_nightmare/nn_level_16.tscn"
 
 @onready var top_bar_panel: PanelContainer = $TopBar
 @onready var health_label: Label = $TopBar/Margin/HBox/HealthBox/HealthLabel
@@ -764,11 +765,11 @@ func _on_next_stage_pressed() -> void:
 				victory_modal_title.text = "WORLD 3 COMING SOON"
 			if victory_modal_label:
 				victory_modal_label.text = "World 2: Bamboo Shrine is complete! World 3 (Stages 11–15) is planned for future milestones."
-		elif current_stage_id == 15:
+		elif current_stage_id == 16:
 			if victory_modal_title:
-				victory_modal_title.text = "WORLD 4 COMING SOON"
+				victory_modal_title.text = "STAGE 17 IN PROGRESS"
 			if victory_modal_label:
-				victory_modal_label.text = "World 3: Shadow Empire is complete! World 4 (Stages 16–20) is planned for future milestones."
+				victory_modal_label.text = "Stage 17 is planned for future milestones. Replay Stages 1–16 for now!"
 		else:
 			if victory_modal_title:
 				victory_modal_title.text = "STAGE %d IN PROGRESS" % next_stage
@@ -813,6 +814,8 @@ func _on_next_stage_pressed() -> void:
 				next_scene = LEVEL_14_SCENE
 			elif next_stage == 15:
 				next_scene = LEVEL_15_SCENE
+			elif next_stage == 16:
+				next_scene = LEVEL_16_SCENE
 			tree.change_scene_to_file(next_scene)
 
 
