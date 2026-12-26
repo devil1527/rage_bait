@@ -9,11 +9,13 @@ extends Area2D
 @export var speed: float = 285.0
 @export var max_lifetime: float = 4.2
 
+const TRAIL_CAP: int = 8
+
 var direction: Vector2 = Vector2.RIGHT
 var age: float = 0.0
 var _active: bool = true
 var _pulse: float = 0.0
-var _trail_world_points: Array[Vector2] = []
+var _trail_local_pts: PackedVector2Array = PackedVector2Array()
 
 @onready var orb_sprite: Sprite2D = get_node_or_null("OrbSprite")
 @onready var outer_aura: Polygon2D = get_node_or_null("OuterAura")
@@ -28,9 +30,7 @@ func _ready() -> void:
 		direction = Vector2.RIGHT
 	else:
 		direction = direction.normalized()
-	_trail_world_points.clear()
-	_trail_world_points.append(global_position)
-	_sync_trail()
+	_sync_straight_trail(0.0)
 	area_entered.connect(_on_area_entered)
 	body_entered.connect(_on_body_entered)
 
@@ -53,8 +53,11 @@ func _physics_process(delta: float) -> void:
 
 	# Constant straight-line velocity locked at release (never tracks player mid-flight)
 	position += direction * speed * delta
-	_pulse += delta * 18.0
+	if global_position.x < -120.0 or global_position.x > 4750.0 or global_position.y < -360.0 or global_position.y > 680.0:
+		queue_free()
+		return
 
+	_pulse += delta * 18.0
 	if orb_sprite:
 		orb_sprite.rotation += delta * 7.5
 		var s := 1.0 + 0.08 * sin(_pulse)
@@ -65,19 +68,23 @@ func _physics_process(delta: float) -> void:
 		var ascl := 1.0 + 0.14 * cos(_pulse)
 		outer_aura.scale = Vector2(ascl, ascl)
 
-	_trail_world_points.push_front(global_position)
-	while _trail_world_points.size() > 11:
-		_trail_world_points.pop_back()
-	_sync_trail()
+	_sync_straight_trail(minf(44.0, age * speed * 0.45))
 
 
-func _sync_trail() -> void:
+func _sync_straight_trail(tail_len: float) -> void:
 	if not trail_line:
 		return
-	var local_pts := PackedVector2Array()
-	for pt in _trail_world_points:
-		local_pts.append(to_local(pt))
-	trail_line.points = local_pts
+	# Straight-line wake requires just evenly spaced points back along -direction (zero heap churn)
+	if tail_len <= 1.0:
+		_trail_local_pts.resize(2)
+		_trail_local_pts[0] = Vector2.ZERO
+		_trail_local_pts[1] = -direction * 2.0
+	else:
+		_trail_local_pts.resize(TRAIL_CAP)
+		var inv := 1.0 / float(TRAIL_CAP - 1)
+		for i in range(TRAIL_CAP):
+			_trail_local_pts[i] = -direction * (tail_len * float(i) * inv)
+	trail_line.points = _trail_local_pts
 
 
 func _on_area_entered(area: Area2D) -> void:
