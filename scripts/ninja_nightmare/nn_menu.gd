@@ -104,7 +104,7 @@ const STAGE_NAMES: Dictionary = {
 	12: "Smoke & Shield",
 	13: "Twin Stars",
 	14: "The Fortress of Death",
-	15: "Shadow Master",
+	15: "The Last Fortress",
 	16: "Crimson Approach",
 	17: "Ember Pavilions",
 	18: "Blood Moon Terrace",

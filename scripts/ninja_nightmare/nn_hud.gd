@@ -744,7 +744,9 @@ func show_victory_overlay(stars: int, shurikens_left: int, _bursts_left: int, en
 		if current_stage_id == 10:
 			victory_stats_label.text = "BAMBOO SHRINE CONQUERED — DRAGON NINJA DEFEATED!\nWORLD 2 COMPLETE  |  %s" % rating_txt
 		elif current_stage_id == 15:
-			victory_stats_label.text = "SHADOW EMPIRE CONQUERED — SHADOW MASTER DEFEATED!\nWORLD 3 COMPLETE  |  %s" % rating_txt
+			victory_stats_label.text = "SHADOW EMPIRE CONQUERED — THE LAST FORTRESS CLEARED!\nTARGETS: %d / %d  |  SHURIKENS: %d\nWORLD 3 COMPLETE  |  %s" % [
+				enemies_killed, total_enemies, shurikens_left, rating_txt
+			]
 		else:
 			victory_stats_label.text = "%s\nTARGETS: %d / %d  |  SHURIKENS: %d\n%s" % [
 				_stage_clear_subtitle, enemies_killed, total_enemies, shurikens_left, rating_txt
