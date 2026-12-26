@@ -13,7 +13,7 @@ signal menu_requested
 signal arcade_requested
 
 @export var current_stage_id: int = 1
-const HIGHEST_IMPLEMENTED_STAGE: int = 14
+const HIGHEST_IMPLEMENTED_STAGE: int = 15
 const LEVEL_2_SCENE: String = "res://scenes/ninja_nightmare/nn_level_2.tscn"
 const LEVEL_3_SCENE: String = "res://scenes/ninja_nightmare/nn_level_3.tscn"
 const LEVEL_4_SCENE: String = "res://scenes/ninja_nightmare/nn_level_4.tscn"
@@ -27,6 +27,7 @@ const LEVEL_11_SCENE: String = "res://scenes/ninja_nightmare/nn_level_11.tscn"
 const LEVEL_12_SCENE: String = "res://scenes/ninja_nightmare/nn_level_12.tscn"
 const LEVEL_13_SCENE: String = "res://scenes/ninja_nightmare/nn_level_13.tscn"
 const LEVEL_14_SCENE: String = "res://scenes/ninja_nightmare/nn_level_14.tscn"
+const LEVEL_15_SCENE: String = "res://scenes/ninja_nightmare/nn_level_15.tscn"
 
 @onready var top_bar_panel: PanelContainer = $TopBar
 @onready var health_label: Label = $TopBar/Margin/HBox/HealthBox/HealthLabel
@@ -720,7 +721,12 @@ func show_victory_overlay(stars: int, shurikens_left: int, _bursts_left: int, en
 		victory_message_modal.visible = false
 
 	if victory_title:
-		victory_title.text = "WORLD 2 CLEARED!" if current_stage_id == 10 else ("STAGE %d CLEARED!" % current_stage_id)
+		if current_stage_id == 10:
+			victory_title.text = "WORLD 2 CLEARED!"
+		elif current_stage_id == 15:
+			victory_title.text = "WORLD 3 CLEARED!"
+		else:
+			victory_title.text = "STAGE %d CLEARED!" % current_stage_id
 	if victory_stars_label:
 		var clamped := clampi(stars, 1, 3)
 		if clamped == 3:
@@ -737,6 +743,8 @@ func show_victory_overlay(stars: int, shurikens_left: int, _bursts_left: int, en
 		var rating_txt := "PERFECT CLEAR! (NO REVIVES)" if stars >= 3 else "REVIVED CLEAR (2 STARS)"
 		if current_stage_id == 10:
 			victory_stats_label.text = "BAMBOO SHRINE CONQUERED — DRAGON NINJA DEFEATED!\nWORLD 2 COMPLETE  |  %s" % rating_txt
+		elif current_stage_id == 15:
+			victory_stats_label.text = "SHADOW EMPIRE CONQUERED — SHADOW MASTER DEFEATED!\nWORLD 3 COMPLETE  |  %s" % rating_txt
 		else:
 			victory_stats_label.text = "%s\nTARGETS: %d / %d  |  SHURIKENS: %d\n%s" % [
 				_stage_clear_subtitle, enemies_killed, total_enemies, shurikens_left, rating_txt
@@ -754,6 +762,11 @@ func _on_next_stage_pressed() -> void:
 				victory_modal_title.text = "WORLD 3 COMING SOON"
 			if victory_modal_label:
 				victory_modal_label.text = "World 2: Bamboo Shrine is complete! World 3 (Stages 11–15) is planned for future milestones."
+		elif current_stage_id == 15:
+			if victory_modal_title:
+				victory_modal_title.text = "WORLD 4 COMING SOON"
+			if victory_modal_label:
+				victory_modal_label.text = "World 3: Shadow Empire is complete! World 4 (Stages 16–20) is planned for future milestones."
 		else:
 			if victory_modal_title:
 				victory_modal_title.text = "STAGE %d IN PROGRESS" % next_stage
@@ -796,6 +809,8 @@ func _on_next_stage_pressed() -> void:
 				next_scene = LEVEL_13_SCENE
 			elif next_stage == 14:
 				next_scene = LEVEL_14_SCENE
+			elif next_stage == 15:
+				next_scene = LEVEL_15_SCENE
 			tree.change_scene_to_file(next_scene)
 
 

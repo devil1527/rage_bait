@@ -88,6 +88,15 @@ func _resolve_enemy_and_part(node: Node) -> Array:
 func _on_area_entered(area: Area2D) -> void:
 	if _has_impacted:
 		return
+	if is_instance_valid(area) and area.is_in_group("nn_shadow_clone_hurtbox"):
+		var clone := area.get_parent()
+		if clone and is_instance_valid(clone) and clone.has_method("on_hit_by_player_shuriken"):
+			if clone.has_method("is_shattered") and clone.is_shattered():
+				return
+			clone.on_hit_by_player_shuriken()
+			_has_impacted = true
+			queue_free()
+		return
 	var resolved := _resolve_enemy_and_part(area)
 	var enemy: Node = resolved[0]
 	var hit_part: Node = resolved[1]
