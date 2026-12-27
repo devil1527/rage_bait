@@ -1,0 +1,1106 @@
+[gd_scene load_steps=40 format=3 uid="uid://nnlevel019"]
+
+[ext_resource type="Script" path="res://scripts/ninja_nightmare/nn_level_19.gd" id="1_lvl"]
+[ext_resource type="PackedScene" path="res://scenes/ninja_nightmare/nn_player.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://scenes/ninja_nightmare/nn_hud.tscn" id="3_hud"]
+[ext_resource type="PackedScene" path="res://scenes/ninja_nightmare/nn_extraction_gate.tscn" id="4_gate"]
+[ext_resource type="PackedScene" path="res://scenes/ninja_nightmare/nn_enemy_small_fox.tscn" id="5_fox"]
+[ext_resource type="PackedScene" path="res://scenes/ninja_nightmare/nn_fortress_blade_trap.tscn" id="6_bladetrap"]
+[ext_resource type="PackedScene" path="res://scenes/ninja_nightmare/nn_swinging_blade.tscn" id="7_swingblade"]
+[ext_resource type="PackedScene" path="res://scenes/ninja_nightmare/nn_fire_vent.tscn" id="8_firevent"]
+[ext_resource type="PackedScene" path="res://scenes/ninja_nightmare/nn_collapsing_platform.tscn" id="9_collapse"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nn_inferno_sky_bg.png" id="10_sky"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nn_inferno_far.png" id="11_far"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nn_inferno_mid.png" id="12_mid"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nn_inferno_platform_tile.png" id="13_tile"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nn_inferno_bridge.png" id="14_bridge"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nn_inferno_facade.png" id="15_facade"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nn_inferno_pillar.png" id="16_pillar"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nn_cursed_gate_arch.png" id="17_arch"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nn_inferno_spire_totem.png" id="18_totem"]
+
+[sub_resource type="RectangleShape2D" id="Shape_CitadelGateFloor"]
+size = Vector2(680, 28)
+
+[sub_resource type="RectangleShape2D" id="Shape_InfernoEave_1"]
+size = Vector2(160, 22)
+
+[sub_resource type="RectangleShape2D" id="Shape_BrokenSpan_1"]
+size = Vector2(160, 22)
+
+[sub_resource type="RectangleShape2D" id="Shape_PagodaInfernoDeck"]
+size = Vector2(800, 28)
+
+[sub_resource type="RectangleShape2D" id="Shape_BurnRoof_W"]
+size = Vector2(170, 22)
+
+[sub_resource type="RectangleShape2D" id="Shape_BurnRoof_C"]
+size = Vector2(160, 22)
+
+[sub_resource type="RectangleShape2D" id="Shape_BurnRoof_E"]
+size = Vector2(170, 22)
+
+[sub_resource type="RectangleShape2D" id="Shape_BridgeKeep_W"]
+size = Vector2(260, 28)
+
+[sub_resource type="RectangleShape2D" id="Shape_BridgeUpper_1"]
+size = Vector2(160, 22)
+
+[sub_resource type="RectangleShape2D" id="Shape_PyreIsland_C"]
+size = Vector2(180, 22)
+
+[sub_resource type="RectangleShape2D" id="Shape_PyreRoost_C"]
+size = Vector2(160, 22)
+
+[sub_resource type="RectangleShape2D" id="Shape_BridgeKeep_E"]
+size = Vector2(270, 28)
+
+[sub_resource type="RectangleShape2D" id="Shape_BridgeUpper_2"]
+size = Vector2(170, 22)
+
+[sub_resource type="RectangleShape2D" id="Shape_InfernoStep_1"]
+size = Vector2(140, 22)
+
+[sub_resource type="RectangleShape2D" id="Shape_InfernoHigh_1"]
+size = Vector2(160, 22)
+
+[sub_resource type="RectangleShape2D" id="Shape_InfernoLowerPlaza"]
+size = Vector2(480, 28)
+
+[sub_resource type="RectangleShape2D" id="Shape_InnerInfernoWest"]
+size = Vector2(280, 28)
+
+[sub_resource type="RectangleShape2D" id="Shape_InnerBurnRoof_W"]
+size = Vector2(180, 22)
+
+[sub_resource type="RectangleShape2D" id="Shape_InnerInfernoSanctum"]
+size = Vector2(690, 28)
+
+[sub_resource type="RectangleShape2D" id="Shape_SanctumCrestRoof"]
+size = Vector2(220, 22)
+
+[sub_resource type="RectangleShape2D" id="Shape_LeftBoundWall"]
+size = Vector2(32, 760)
+
+[sub_resource type="RectangleShape2D" id="Shape_RightBoundWall"]
+size = Vector2(32, 760)
+
+[node name="NinjaNightmareLevel19" type="Node2D"]
+script = ExtResource("1_lvl")
+stage_id = 19
+stage_title = "W4-4: INFERNO OF NINE TAILS"
+void_kill_y = 540.0
+enemies_allow_rooftop_jumps = false
+camera_limit_top = -240.0
+camera_limit_right = 5480.0
+camera_limit_bottom = 540.0
+
+[node name="SkyLayer" type="CanvasLayer" parent="."]
+layer = -10
+
+[node name="InfernoSkyBackdrop" type="TextureRect" parent="SkyLayer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("10_sky")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="InfernoHeatHaze" type="ColorRect" parent="SkyLayer"]
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -150.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.78, 0.08, 0.14, 0.34)
+
+[node name="ParallaxBackground" type="ParallaxBackground" parent="."]
+layer = -5
+
+[node name="FarInfernoLayer" type="ParallaxLayer" parent="ParallaxBackground"]
+motion_scale = Vector2(0.14, 0.04)
+motion_mirroring = Vector2(960, 0)
+
+[node name="FarCitadelInferno" type="Sprite2D" parent="ParallaxBackground/FarInfernoLayer"]
+position = Vector2(480, 314)
+texture = ExtResource("11_far")
+
+[node name="MidInfernoLayer" type="ParallaxLayer" parent="ParallaxBackground"]
+motion_scale = Vector2(0.28, 0.08)
+motion_mirroring = Vector2(960, 0)
+
+[node name="MidBrokenBridges" type="Sprite2D" parent="ParallaxBackground/MidInfernoLayer"]
+position = Vector2(480, 412)
+texture = ExtResource("12_mid")
+
+[node name="FortressProps" type="Node2D" parent="."]
+z_index = -1
+
+[node name="EntryInfernoArch" type="Sprite2D" parent="FortressProps"]
+z_index = -1
+position = Vector2(205, 316)
+texture = ExtResource("17_arch")
+
+[node name="ExitInfernoArch" type="Sprite2D" parent="FortressProps"]
+z_index = -1
+position = Vector2(5395, 274)
+texture = ExtResource("17_arch")
+
+[node name="SpireTotem_1" type="Sprite2D" parent="FortressProps"]
+z_index = -1
+position = Vector2(125, 362)
+texture = ExtResource("18_totem")
+
+[node name="SpireTotem_2" type="Sprite2D" parent="FortressProps"]
+z_index = -1
+position = Vector2(1170, 346)
+texture = ExtResource("18_totem")
+
+[node name="SpireTotem_3" type="Sprite2D" parent="FortressProps"]
+z_index = -1
+position = Vector2(1890, 346)
+texture = ExtResource("18_totem")
+
+[node name="SpireTotem_4" type="Sprite2D" parent="FortressProps"]
+z_index = -1
+position = Vector2(2180, 328)
+texture = ExtResource("18_totem")
+
+[node name="SpireTotem_5" type="Sprite2D" parent="FortressProps"]
+z_index = -1
+position = Vector2(3210, 322)
+texture = ExtResource("18_totem")
+
+[node name="SpireTotem_6" type="Sprite2D" parent="FortressProps"]
+z_index = -1
+position = Vector2(3875, 334)
+texture = ExtResource("18_totem")
+
+[node name="SpireTotem_7" type="Sprite2D" parent="FortressProps"]
+z_index = -1
+position = Vector2(4345, 320)
+texture = ExtResource("18_totem")
+
+[node name="SpireTotem_8" type="Sprite2D" parent="FortressProps"]
+z_index = -1
+position = Vector2(5315, 320)
+texture = ExtResource("18_totem")
+
+[node name="BeamCol_1" type="Sprite2D" parent="FortressProps"]
+z_index = -1
+texture_repeat = 2
+position = Vector2(545, 365)
+texture = ExtResource("16_pillar")
+region_enabled = true
+region_rect = Rect2(0, 0, 32, 110)
+
+[node name="BeamCol_2" type="Sprite2D" parent="FortressProps"]
+z_index = -1
+texture_repeat = 2
+position = Vector2(1265, 351)
+texture = ExtResource("16_pillar")
+region_enabled = true
+region_rect = Rect2(0, 0, 32, 106)
+
+[node name="BeamCol_3" type="Sprite2D" parent="FortressProps"]
+z_index = -1
+texture_repeat = 2
+position = Vector2(1525, 306)
+texture = ExtResource("16_pillar")
+region_enabled = true
+region_rect = Rect2(0, 0, 32, 196)
+
+[node name="BeamCol_4" type="Sprite2D" parent="FortressProps"]
+z_index = -1
+texture_repeat = 2
+position = Vector2(1795, 349)
+texture = ExtResource("16_pillar")
+region_enabled = true
+region_rect = Rect2(0, 0, 32, 110)
+
+[node name="BeamCol_5" type="Sprite2D" parent="FortressProps"]
+z_index = -1
+texture_repeat = 2
+position = Vector2(2265, 331)
+texture = ExtResource("16_pillar")
+region_enabled = true
+region_rect = Rect2(0, 0, 32, 110)
+
+[node name="BeamCol_6" type="Sprite2D" parent="FortressProps"]
+z_index = -1
+texture_repeat = 2
+position = Vector2(2685, 276)
+texture = ExtResource("16_pillar")
+region_enabled = true
+region_rect = Rect2(0, 0, 32, 110)
+
+[node name="BeamCol_7" type="Sprite2D" parent="FortressProps"]
+z_index = -1
+texture_repeat = 2
+position = Vector2(3115, 323)
+texture = ExtResource("16_pillar")
+region_enabled = true
+region_rect = Rect2(0, 0, 32, 114)
+
+[node name="BeamCol_8" type="Sprite2D" parent="FortressProps"]
+z_index = -1
+texture_repeat = 2
+position = Vector2(3675, 319)
+texture = ExtResource("16_pillar")
+region_enabled = true
+region_rect = Rect2(0, 0, 32, 146)
+
+[node name="BeamCol_9" type="Sprite2D" parent="FortressProps"]
+z_index = -1
+texture_repeat = 2
+position = Vector2(4445, 325)
+texture = ExtResource("16_pillar")
+region_enabled = true
+region_rect = Rect2(0, 0, 32, 106)
+
+[node name="BeamCol_10" type="Sprite2D" parent="FortressProps"]
+z_index = -1
+texture_repeat = 2
+position = Vector2(4995, 298)
+texture = ExtResource("16_pillar")
+region_enabled = true
+region_rect = Rect2(0, 0, 32, 160)
+
+[node name="SwingSupport_1" type="Sprite2D" parent="FortressProps"]
+z_index = -1
+texture_repeat = 2
+position = Vector2(742, 160)
+texture = ExtResource("16_pillar")
+region_enabled = true
+region_rect = Rect2(0, 0, 32, 128)
+
+[node name="SwingSupport_2" type="Sprite2D" parent="FortressProps"]
+z_index = -1
+texture_repeat = 2
+position = Vector2(2485, 148)
+texture = ExtResource("16_pillar")
+region_enabled = true
+region_rect = Rect2(0, 0, 32, 128)
+
+[node name="SwingSupport_3" type="Sprite2D" parent="FortressProps"]
+z_index = -1
+texture_repeat = 2
+position = Vector2(2875, 132)
+texture = ExtResource("16_pillar")
+region_enabled = true
+region_rect = Rect2(0, 0, 32, 128)
+
+[node name="SwingSupport_4" type="Sprite2D" parent="FortressProps"]
+z_index = -1
+texture_repeat = 2
+position = Vector2(4210, 142)
+texture = ExtResource("16_pillar")
+region_enabled = true
+region_rect = Rect2(0, 0, 32, 128)
+
+[node name="SwingSupport_5" type="Sprite2D" parent="FortressProps"]
+z_index = -1
+texture_repeat = 2
+position = Vector2(4685, 134)
+texture = ExtResource("16_pillar")
+region_enabled = true
+region_rect = Rect2(0, 0, 32, 128)
+
+[node name="Terrain" type="Node2D" parent="."]
+
+[node name="CitadelGateFloor" type="StaticBody2D" parent="Terrain"]
+position = Vector2(340, 424)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/CitadelGateFloor"]
+shape = SubResource("Shape_CitadelGateFloor")
+
+[node name="PlatformTile" type="Sprite2D" parent="Terrain/CitadelGateFloor"]
+texture_repeat = 2
+texture = ExtResource("13_tile")
+region_enabled = true
+region_rect = Rect2(0, 0, 680, 28)
+
+[node name="UnderWall" type="Sprite2D" parent="Terrain/CitadelGateFloor"]
+z_index = -1
+texture_repeat = 2
+position = Vector2(0, 134)
+texture = ExtResource("15_facade")
+region_enabled = true
+region_rect = Rect2(0, 0, 680, 240)
+
+[node name="InfernoEave_1" type="StaticBody2D" parent="Terrain"]
+position = Vector2(545, 310)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/InfernoEave_1"]
+shape = SubResource("Shape_InfernoEave_1")
+
+[node name="PlatformTile" type="Sprite2D" parent="Terrain/InfernoEave_1"]
+texture_repeat = 2
+texture = ExtResource("14_bridge")
+region_enabled = true
+region_rect = Rect2(0, 0, 160, 22)
+
+[node name="BrokenSpan_1" type="StaticBody2D" parent="Terrain"]
+position = Vector2(885, 376)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/BrokenSpan_1"]
+shape = SubResource("Shape_BrokenSpan_1")
+
+[node name="PlatformTile" type="Sprite2D" parent="Terrain/BrokenSpan_1"]
+texture_repeat = 2
+texture = ExtResource("14_bridge")
+region_enabled = true
+region_rect = Rect2(0, 0, 160, 22)
+
+[node name="PagodaInfernoDeck" type="StaticBody2D" parent="Terrain"]
+position = Vector2(1525, 408)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/PagodaInfernoDeck"]
+shape = SubResource("Shape_PagodaInfernoDeck")
+
+[node name="PlatformTile" type="Sprite2D" parent="Terrain/PagodaInfernoDeck"]
+texture_repeat = 2
+texture = ExtResource("13_tile")
+region_enabled = true
+region_rect = Rect2(0, 0, 800, 28)
+
+[node name="UnderWall" type="Sprite2D" parent="Terrain/PagodaInfernoDeck"]
+z_index = -1
+texture_repeat = 2
+position = Vector2(0, 134)
+texture = ExtResource("15_facade")
+region_enabled = true
+region_rect = Rect2(0, 0, 800, 240)
+
+[node name="BurnRoof_W" type="StaticBody2D" parent="Terrain"]
+position = Vector2(1265, 298)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/BurnRoof_W"]
+shape = SubResource("Shape_BurnRoof_W")
+
+[node name="PlatformTile" type="Sprite2D" parent="Terrain/BurnRoof_W"]
+texture_repeat = 2
+texture = ExtResource("14_bridge")
+region_enabled = true
+region_rect = Rect2(0, 0, 170, 22)
+
+[node name="BurnRoof_C" type="StaticBody2D" parent="Terrain"]
+position = Vector2(1525, 208)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/BurnRoof_C"]
+shape = SubResource("Shape_BurnRoof_C")
+
+[node name="PlatformTile" type="Sprite2D" parent="Terrain/BurnRoof_C"]
+texture_repeat = 2
+texture = ExtResource("14_bridge")
+region_enabled = true
+region_rect = Rect2(0, 0, 160, 22)
+
+[node name="BurnRoof_E" type="StaticBody2D" parent="Terrain"]
+position = Vector2(1795, 294)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/BurnRoof_E"]
+shape = SubResource("Shape_BurnRoof_E")
+
+[node name="PlatformTile" type="Sprite2D" parent="Terrain/BurnRoof_E"]
+texture_repeat = 2
+texture = ExtResource("14_bridge")
+region_enabled = true
+region_rect = Rect2(0, 0, 170, 22)
+
+[node name="BridgeKeep_W" type="StaticBody2D" parent="Terrain"]
+position = Vector2(2265, 390)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/BridgeKeep_W"]
+shape = SubResource("Shape_BridgeKeep_W")
+
+[node name="PlatformTile" type="Sprite2D" parent="Terrain/BridgeKeep_W"]
+texture_repeat = 2
+texture = ExtResource("13_tile")
+region_enabled = true
+region_rect = Rect2(0, 0, 260, 28)
+
+[node name="UnderWall" type="Sprite2D" parent="Terrain/BridgeKeep_W"]
+z_index = -1
+texture_repeat = 2
+position = Vector2(0, 134)
+texture = ExtResource("15_facade")
+region_enabled = true
+region_rect = Rect2(0, 0, 260, 240)
+
+[node name="BridgeUpper_1" type="StaticBody2D" parent="Terrain"]
+position = Vector2(2265, 276)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/BridgeUpper_1"]
+shape = SubResource("Shape_BridgeUpper_1")
+
+[node name="PlatformTile" type="Sprite2D" parent="Terrain/BridgeUpper_1"]
+texture_repeat = 2
+texture = ExtResource("14_bridge")
+region_enabled = true
+region_rect = Rect2(0, 0, 160, 22)
+
+[node name="PyreIsland_C" type="StaticBody2D" parent="Terrain"]
+position = Vector2(2685, 336)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/PyreIsland_C"]
+shape = SubResource("Shape_PyreIsland_C")
+
+[node name="PlatformTile" type="Sprite2D" parent="Terrain/PyreIsland_C"]
+texture_repeat = 2
+texture = ExtResource("14_bridge")
+region_enabled = true
+region_rect = Rect2(0, 0, 180, 22)
+
+[node name="PyreRoost_C" type="StaticBody2D" parent="Terrain"]
+position = Vector2(2685, 216)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/PyreRoost_C"]
+shape = SubResource("Shape_PyreRoost_C")
+
+[node name="PlatformTile" type="Sprite2D" parent="Terrain/PyreRoost_C"]
+texture_repeat = 2
+texture = ExtResource("14_bridge")
+region_enabled = true
+region_rect = Rect2(0, 0, 160, 22)
+
+[node name="BridgeKeep_E" type="StaticBody2D" parent="Terrain"]
+position = Vector2(3115, 384)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/BridgeKeep_E"]
+shape = SubResource("Shape_BridgeKeep_E")
+
+[node name="PlatformTile" type="Sprite2D" parent="Terrain/BridgeKeep_E"]
+texture_repeat = 2
+texture = ExtResource("13_tile")
+region_enabled = true
+region_rect = Rect2(0, 0, 270, 28)
+
+[node name="UnderWall" type="Sprite2D" parent="Terrain/BridgeKeep_E"]
+z_index = -1
+texture_repeat = 2
+position = Vector2(0, 134)
+texture = ExtResource("15_facade")
+region_enabled = true
+region_rect = Rect2(0, 0, 270, 240)
+
+[node name="BridgeUpper_2" type="StaticBody2D" parent="Terrain"]
+position = Vector2(3115, 266)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/BridgeUpper_2"]
+shape = SubResource("Shape_BridgeUpper_2")
+
+[node name="PlatformTile" type="Sprite2D" parent="Terrain/BridgeUpper_2"]
+texture_repeat = 2
+texture = ExtResource("14_bridge")
+region_enabled = true
+region_rect = Rect2(0, 0, 170, 22)
+
+[node name="InfernoStep_1" type="StaticBody2D" parent="Terrain"]
+position = Vector2(3425, 344)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/InfernoStep_1"]
+shape = SubResource("Shape_InfernoStep_1")
+
+[node name="PlatformTile" type="Sprite2D" parent="Terrain/InfernoStep_1"]
+texture_repeat = 2
+texture = ExtResource("14_bridge")
+region_enabled = true
+region_rect = Rect2(0, 0, 140, 22)
+
+[node name="InfernoHigh_1" type="StaticBody2D" parent="Terrain"]
+position = Vector2(3675, 246)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/InfernoHigh_1"]
+shape = SubResource("Shape_InfernoHigh_1")
+
+[node name="PlatformTile" type="Sprite2D" parent="Terrain/InfernoHigh_1"]
+texture_repeat = 2
+texture = ExtResource("14_bridge")
+region_enabled = true
+region_rect = Rect2(0, 0, 160, 22)
+
+[node name="InfernoLowerPlaza" type="StaticBody2D" parent="Terrain"]
+position = Vector2(3875, 396)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/InfernoLowerPlaza"]
+shape = SubResource("Shape_InfernoLowerPlaza")
+
+[node name="PlatformTile" type="Sprite2D" parent="Terrain/InfernoLowerPlaza"]
+texture_repeat = 2
+texture = ExtResource("13_tile")
+region_enabled = true
+region_rect = Rect2(0, 0, 480, 28)
+
+[node name="UnderWall" type="Sprite2D" parent="Terrain/InfernoLowerPlaza"]
+z_index = -1
+texture_repeat = 2
+position = Vector2(0, 134)
+texture = ExtResource("15_facade")
+region_enabled = true
+region_rect = Rect2(0, 0, 480, 240)
+
+[node name="InnerInfernoWest" type="StaticBody2D" parent="Terrain"]
+position = Vector2(4445, 382)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/InnerInfernoWest"]
+shape = SubResource("Shape_InnerInfernoWest")
+
+[node name="PlatformTile" type="Sprite2D" parent="Terrain/InnerInfernoWest"]
+texture_repeat = 2
+texture = ExtResource("13_tile")
+region_enabled = true
+region_rect = Rect2(0, 0, 280, 28)
+
+[node name="UnderWall" type="Sprite2D" parent="Terrain/InnerInfernoWest"]
+z_index = -1
+texture_repeat = 2
+position = Vector2(0, 134)
+texture = ExtResource("15_facade")
+region_enabled = true
+region_rect = Rect2(0, 0, 280, 240)
+
+[node name="InnerBurnRoof_W" type="StaticBody2D" parent="Terrain"]
+position = Vector2(4445, 272)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/InnerBurnRoof_W"]
+shape = SubResource("Shape_InnerBurnRoof_W")
+
+[node name="PlatformTile" type="Sprite2D" parent="Terrain/InnerBurnRoof_W"]
+texture_repeat = 2
+texture = ExtResource("14_bridge")
+region_enabled = true
+region_rect = Rect2(0, 0, 180, 22)
+
+[node name="InnerInfernoSanctum" type="StaticBody2D" parent="Terrain"]
+position = Vector2(5130, 382)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/InnerInfernoSanctum"]
+shape = SubResource("Shape_InnerInfernoSanctum")
+
+[node name="PlatformTile" type="Sprite2D" parent="Terrain/InnerInfernoSanctum"]
+texture_repeat = 2
+texture = ExtResource("13_tile")
+region_enabled = true
+region_rect = Rect2(0, 0, 690, 28)
+
+[node name="UnderWall" type="Sprite2D" parent="Terrain/InnerInfernoSanctum"]
+z_index = -1
+texture_repeat = 2
+position = Vector2(0, 134)
+texture = ExtResource("15_facade")
+region_enabled = true
+region_rect = Rect2(0, 0, 690, 240)
+
+[node name="SanctumCrestRoof" type="StaticBody2D" parent="Terrain"]
+position = Vector2(4995, 218)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/SanctumCrestRoof"]
+shape = SubResource("Shape_SanctumCrestRoof")
+
+[node name="PlatformTile" type="Sprite2D" parent="Terrain/SanctumCrestRoof"]
+texture_repeat = 2
+texture = ExtResource("14_bridge")
+region_enabled = true
+region_rect = Rect2(0, 0, 220, 22)
+
+[node name="LeftBoundWall" type="StaticBody2D" parent="Terrain"]
+position = Vector2(-16, 200)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/LeftBoundWall"]
+shape = SubResource("Shape_LeftBoundWall")
+
+[node name="RightBoundWall" type="StaticBody2D" parent="Terrain"]
+position = Vector2(5496, 200)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/RightBoundWall"]
+shape = SubResource("Shape_RightBoundWall")
+
+[node name="SpawnPoint" type="Marker2D" parent="."]
+position = Vector2(72, 393)
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+position = Vector2(72, 393)
+
+[node name="Hazards" type="Node2D" parent="."]
+
+[node name="BladeTrap_1" parent="Hazards" instance=ExtResource("6_bladetrap")]
+position = Vector2(390, 410)
+idle_duration = 1.12
+warning_duration = 0.56
+active_duration = 0.80
+retract_duration = 0.22
+cycle_offset = 0.0
+
+[node name="FireVent_1" parent="Hazards" instance=ExtResource("8_firevent")]
+position = Vector2(635, 410)
+idle_duration = 1.15
+warning_duration = 0.60
+active_duration = 0.84
+start_offset_seconds = 0.25
+
+[node name="SwingingBlade_1" parent="Hazards" instance=ExtResource("7_swingblade")]
+position = Vector2(742, 224)
+chain_length = 114.0
+max_swing_angle_deg = 48.0
+swing_frequency = 2.20
+initial_phase_rad = 0.40
+
+[node name="CollapsingPlatform_1" parent="Hazards" instance=ExtResource("9_collapse")]
+position = Vector2(1035, 366)
+warning_duration = 0.54
+respawn_duration = 2.05
+
+[node name="FireVent_2" parent="Hazards" instance=ExtResource("8_firevent")]
+position = Vector2(1265, 394)
+idle_duration = 1.12
+warning_duration = 0.60
+active_duration = 0.84
+start_offset_seconds = 0.10
+
+[node name="BladeTrap_2" parent="Hazards" instance=ExtResource("6_bladetrap")]
+position = Vector2(1465, 394)
+idle_duration = 1.10
+warning_duration = 0.54
+active_duration = 0.80
+retract_duration = 0.22
+cycle_offset = 0.45
+
+[node name="FireVent_3" parent="Hazards" instance=ExtResource("8_firevent")]
+position = Vector2(1815, 394)
+idle_duration = 1.12
+warning_duration = 0.60
+active_duration = 0.84
+start_offset_seconds = 0.85
+
+[node name="CollapsingPlatform_2" parent="Hazards" instance=ExtResource("9_collapse")]
+position = Vector2(2030, 374)
+warning_duration = 0.54
+respawn_duration = 2.05
+
+[node name="SwingingBlade_2" parent="Hazards" instance=ExtResource("7_swingblade")]
+position = Vector2(2485, 212)
+chain_length = 114.0
+max_swing_angle_deg = 49.0
+swing_frequency = 2.25
+initial_phase_rad = 0.0
+
+[node name="CollapsingPlatform_3" parent="Hazards" instance=ExtResource("9_collapse")]
+position = Vector2(2485, 364)
+warning_duration = 0.52
+respawn_duration = 2.00
+
+[node name="BladeTrap_3" parent="Hazards" instance=ExtResource("6_bladetrap")]
+position = Vector2(2685, 325)
+idle_duration = 1.08
+warning_duration = 0.54
+active_duration = 0.82
+retract_duration = 0.22
+cycle_offset = 0.20
+
+[node name="SwingingBlade_3" parent="Hazards" instance=ExtResource("7_swingblade")]
+position = Vector2(2875, 196)
+chain_length = 112.0
+max_swing_angle_deg = 49.0
+swing_frequency = 2.28
+initial_phase_rad = 1.65
+
+[node name="CollapsingPlatform_4" parent="Hazards" instance=ExtResource("9_collapse")]
+position = Vector2(2875, 332)
+warning_duration = 0.52
+respawn_duration = 2.00
+
+[node name="FireVent_4" parent="Hazards" instance=ExtResource("8_firevent")]
+position = Vector2(3115, 370)
+idle_duration = 1.10
+warning_duration = 0.58
+active_duration = 0.84
+start_offset_seconds = 0.40
+
+[node name="FireVent_5" parent="Hazards" instance=ExtResource("8_firevent")]
+position = Vector2(3425, 333)
+idle_duration = 1.08
+warning_duration = 0.58
+active_duration = 0.84
+start_offset_seconds = 0.0
+
+[node name="BladeTrap_4" parent="Hazards" instance=ExtResource("6_bladetrap")]
+position = Vector2(3710, 382)
+idle_duration = 1.08
+warning_duration = 0.54
+active_duration = 0.82
+retract_duration = 0.20
+cycle_offset = 0.0
+
+[node name="FireVent_6" parent="Hazards" instance=ExtResource("8_firevent")]
+position = Vector2(4040, 382)
+idle_duration = 1.10
+warning_duration = 0.58
+active_duration = 0.84
+start_offset_seconds = 0.65
+
+[node name="CollapsingPlatform_5" parent="Hazards" instance=ExtResource("9_collapse")]
+position = Vector2(4210, 364)
+warning_duration = 0.50
+respawn_duration = 1.98
+
+[node name="SwingingBlade_4" parent="Hazards" instance=ExtResource("7_swingblade")]
+position = Vector2(4210, 206)
+chain_length = 114.0
+max_swing_angle_deg = 49.0
+swing_frequency = 2.30
+initial_phase_rad = 0.85
+
+[node name="FireVent_7" parent="Hazards" instance=ExtResource("8_firevent")]
+position = Vector2(4395, 368)
+idle_duration = 1.06
+warning_duration = 0.56
+active_duration = 0.84
+start_offset_seconds = 0.20
+
+[node name="CollapsingPlatform_6" parent="Hazards" instance=ExtResource("9_collapse")]
+position = Vector2(4685, 354)
+warning_duration = 0.50
+respawn_duration = 1.98
+
+[node name="SwingingBlade_5" parent="Hazards" instance=ExtResource("7_swingblade")]
+position = Vector2(4685, 198)
+chain_length = 114.0
+max_swing_angle_deg = 50.0
+swing_frequency = 2.35
+initial_phase_rad = 2.10
+
+[node name="BladeTrap_5" parent="Hazards" instance=ExtResource("6_bladetrap")]
+position = Vector2(4895, 368)
+idle_duration = 1.05
+warning_duration = 0.52
+active_duration = 0.82
+retract_duration = 0.20
+cycle_offset = 0.15
+
+[node name="FireVent_8" parent="Hazards" instance=ExtResource("8_firevent")]
+position = Vector2(5095, 368)
+idle_duration = 1.06
+warning_duration = 0.56
+active_duration = 0.86
+start_offset_seconds = 0.70
+
+[node name="BladeTrap_6" parent="Hazards" instance=ExtResource("6_bladetrap")]
+position = Vector2(5260, 368)
+idle_duration = 1.05
+warning_duration = 0.52
+active_duration = 0.82
+retract_duration = 0.20
+cycle_offset = 0.60
+
+[node name="Enemies" type="Node2D" parent="."]
+
+[node name="Fox_1" parent="Enemies" instance=ExtResource("5_fox")]
+position = Vector2(545, 282)
+facing_direction = -1
+use_custom_combat_stats = true
+patrol_speed = 190.0
+patrol_distance = 54.0
+patrol_duration_min = 0.36
+patrol_duration_max = 0.64
+turn_pause_duration = 0.04
+charge_duration = 0.35
+air_charge_duration = 0.25
+fire_duration = 0.12
+recover_duration = 0.14
+fox_windup_duration = 0.08
+jump_cooldown_duration = 0.40
+attack_cooldown_duration = 0.72
+jump_aggressiveness = 0.90
+direction_variation_enabled = true
+orb_speed = 340.0
+fireballs_per_attack = 3
+second_fireball_delay = 0.29
+third_fireball_delay = 0.27
+detection_range = 490.0
+vertical_aggro_tolerance = 265.0
+
+[node name="Fox_2" parent="Enemies" instance=ExtResource("5_fox")]
+position = Vector2(1265, 270)
+facing_direction = -1
+use_custom_combat_stats = true
+patrol_speed = 192.0
+patrol_distance = 58.0
+patrol_duration_min = 0.35
+patrol_duration_max = 0.62
+turn_pause_duration = 0.04
+charge_duration = 0.34
+air_charge_duration = 0.24
+fire_duration = 0.12
+recover_duration = 0.13
+fox_windup_duration = 0.08
+jump_cooldown_duration = 0.39
+attack_cooldown_duration = 0.70
+jump_aggressiveness = 0.91
+direction_variation_enabled = true
+orb_speed = 344.0
+fireballs_per_attack = 3
+second_fireball_delay = 0.28
+third_fireball_delay = 0.26
+detection_range = 500.0
+vertical_aggro_tolerance = 270.0
+
+[node name="Fox_3" parent="Enemies" instance=ExtResource("5_fox")]
+position = Vector2(1525, 180)
+facing_direction = -1
+use_custom_combat_stats = true
+patrol_speed = 194.0
+patrol_distance = 56.0
+patrol_duration_min = 0.35
+patrol_duration_max = 0.62
+turn_pause_duration = 0.04
+charge_duration = 0.34
+air_charge_duration = 0.24
+fire_duration = 0.12
+recover_duration = 0.13
+fox_windup_duration = 0.08
+jump_cooldown_duration = 0.38
+attack_cooldown_duration = 0.70
+jump_aggressiveness = 0.92
+direction_variation_enabled = true
+orb_speed = 346.0
+fireballs_per_attack = 3
+second_fireball_delay = 0.28
+third_fireball_delay = 0.26
+start_delay = 0.16
+detection_range = 505.0
+vertical_aggro_tolerance = 275.0
+
+[node name="Fox_4" parent="Enemies" instance=ExtResource("5_fox")]
+position = Vector2(1640, 377)
+facing_direction = -1
+use_custom_combat_stats = true
+patrol_speed = 196.0
+patrol_distance = 82.0
+patrol_duration_min = 0.34
+patrol_duration_max = 0.62
+turn_pause_duration = 0.04
+charge_duration = 0.34
+air_charge_duration = 0.24
+fire_duration = 0.12
+recover_duration = 0.13
+fox_windup_duration = 0.08
+jump_cooldown_duration = 0.38
+attack_cooldown_duration = 0.68
+jump_aggressiveness = 0.92
+direction_variation_enabled = true
+orb_speed = 348.0
+fireballs_per_attack = 3
+second_fireball_delay = 0.28
+third_fireball_delay = 0.26
+start_delay = 0.22
+detection_range = 505.0
+vertical_aggro_tolerance = 275.0
+
+[node name="Fox_5" parent="Enemies" instance=ExtResource("5_fox")]
+position = Vector2(2265, 248)
+facing_direction = -1
+use_custom_combat_stats = true
+patrol_speed = 198.0
+patrol_distance = 54.0
+patrol_duration_min = 0.33
+patrol_duration_max = 0.60
+turn_pause_duration = 0.03
+charge_duration = 0.33
+air_charge_duration = 0.24
+fire_duration = 0.11
+recover_duration = 0.13
+fox_windup_duration = 0.08
+jump_cooldown_duration = 0.37
+attack_cooldown_duration = 0.68
+jump_aggressiveness = 0.93
+direction_variation_enabled = true
+orb_speed = 352.0
+fireballs_per_attack = 3
+second_fireball_delay = 0.28
+third_fireball_delay = 0.26
+detection_range = 510.0
+vertical_aggro_tolerance = 275.0
+
+[node name="Fox_6" parent="Enemies" instance=ExtResource("5_fox")]
+position = Vector2(2685, 188)
+facing_direction = -1
+use_custom_combat_stats = true
+patrol_speed = 200.0
+patrol_distance = 54.0
+patrol_duration_min = 0.33
+patrol_duration_max = 0.60
+turn_pause_duration = 0.03
+charge_duration = 0.33
+air_charge_duration = 0.24
+fire_duration = 0.11
+recover_duration = 0.13
+fox_windup_duration = 0.08
+jump_cooldown_duration = 0.36
+attack_cooldown_duration = 0.66
+jump_aggressiveness = 0.94
+direction_variation_enabled = true
+orb_speed = 355.0
+fireballs_per_attack = 3
+second_fireball_delay = 0.27
+third_fireball_delay = 0.25
+detection_range = 515.0
+vertical_aggro_tolerance = 280.0
+
+[node name="Fox_7" parent="Enemies" instance=ExtResource("5_fox")]
+position = Vector2(3675, 218)
+facing_direction = -1
+use_custom_combat_stats = true
+patrol_speed = 204.0
+patrol_distance = 54.0
+patrol_duration_min = 0.32
+patrol_duration_max = 0.60
+turn_pause_duration = 0.03
+charge_duration = 0.33
+air_charge_duration = 0.23
+fire_duration = 0.11
+recover_duration = 0.12
+fox_windup_duration = 0.07
+jump_cooldown_duration = 0.36
+attack_cooldown_duration = 0.66
+jump_aggressiveness = 0.94
+direction_variation_enabled = true
+orb_speed = 358.0
+fireballs_per_attack = 3
+second_fireball_delay = 0.27
+third_fireball_delay = 0.25
+detection_range = 520.0
+vertical_aggro_tolerance = 280.0
+
+[node name="Fox_8" parent="Enemies" instance=ExtResource("5_fox")]
+position = Vector2(3875, 365)
+facing_direction = -1
+use_custom_combat_stats = true
+patrol_speed = 206.0
+patrol_distance = 86.0
+patrol_duration_min = 0.32
+patrol_duration_max = 0.58
+turn_pause_duration = 0.03
+charge_duration = 0.32
+air_charge_duration = 0.23
+fire_duration = 0.11
+recover_duration = 0.12
+fox_windup_duration = 0.07
+jump_cooldown_duration = 0.35
+attack_cooldown_duration = 0.65
+jump_aggressiveness = 0.95
+direction_variation_enabled = true
+orb_speed = 362.0
+fireballs_per_attack = 3
+second_fireball_delay = 0.27
+third_fireball_delay = 0.25
+start_delay = 0.15
+detection_range = 525.0
+vertical_aggro_tolerance = 285.0
+
+[node name="Fox_9" parent="Enemies" instance=ExtResource("5_fox")]
+position = Vector2(4445, 244)
+facing_direction = -1
+use_custom_combat_stats = true
+patrol_speed = 210.0
+patrol_distance = 62.0
+patrol_duration_min = 0.31
+patrol_duration_max = 0.58
+turn_pause_duration = 0.03
+charge_duration = 0.32
+air_charge_duration = 0.23
+fire_duration = 0.11
+recover_duration = 0.12
+fox_windup_duration = 0.07
+jump_cooldown_duration = 0.34
+attack_cooldown_duration = 0.64
+jump_aggressiveness = 0.95
+direction_variation_enabled = true
+orb_speed = 365.0
+fireballs_per_attack = 3
+second_fireball_delay = 0.27
+third_fireball_delay = 0.25
+detection_range = 530.0
+vertical_aggro_tolerance = 285.0
+
+[node name="Fox_10" parent="Enemies" instance=ExtResource("5_fox")]
+position = Vector2(4995, 190)
+facing_direction = -1
+use_custom_combat_stats = true
+patrol_speed = 214.0
+patrol_distance = 76.0
+patrol_duration_min = 0.30
+patrol_duration_max = 0.56
+turn_pause_duration = 0.03
+charge_duration = 0.32
+air_charge_duration = 0.23
+fire_duration = 0.11
+recover_duration = 0.12
+fox_windup_duration = 0.07
+jump_cooldown_duration = 0.34
+attack_cooldown_duration = 0.64
+jump_aggressiveness = 0.96
+direction_variation_enabled = true
+orb_speed = 368.0
+fireballs_per_attack = 3
+second_fireball_delay = 0.27
+third_fireball_delay = 0.25
+start_delay = 0.14
+detection_range = 535.0
+vertical_aggro_tolerance = 290.0
+
+[node name="ExtractionGate" parent="." instance=ExtResource("4_gate")]
+position = Vector2(5395, 340)
+
+[node name="HUD" parent="." instance=ExtResource("3_hud")]
+current_stage_id = 19

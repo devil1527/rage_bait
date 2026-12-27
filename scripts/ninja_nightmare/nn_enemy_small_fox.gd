@@ -48,6 +48,7 @@ enum FoxState {
 @export var orb_speed: float = 282.0
 @export var fireballs_per_attack: int = 1
 @export var second_fireball_delay: float = 0.28
+@export var third_fireball_delay: float = 0.0
 @export var can_jump_platforms: bool = true
 @export var can_attack_in_air: bool = true
 @export var retreat_distance: float = 108.0
@@ -746,8 +747,9 @@ func _fire_volley_shot(player: Node2D) -> void:
 	if _shots_fired_in_volley < target_shots:
 		_shot_fired_this_cycle = false
 		_second_shot_recharge_mode = true
-		_state_timer = maxf(0.18, second_fireball_delay)
-		_volley_delay_timer = 0.09
+		var next_gap := third_fireball_delay if (_shots_fired_in_volley >= 2 and third_fireball_delay > 0.0) else second_fireball_delay
+		_state_timer = maxf(0.18, next_gap)
+		_volley_delay_timer = 0.08
 		_apply_pose(_tex_fire, 0.0)
 		_sync_mouth_vfx(false, 0.0)
 	else:
@@ -889,7 +891,7 @@ func _physics_process(delta: float) -> void:
 				if direction_variation_enabled:
 					_variation_timer -= delta
 					if _variation_timer <= 0.0:
-						_variation_timer = clampf(patrol_duration_min * 1.15, 0.42, 0.72) + float((_decision_cycle_count + _rng_seed_val) % 4) * 0.15
+						_variation_timer = clampf(patrol_duration_min * 1.15, 0.34, 0.72) + float((_decision_cycle_count + _rng_seed_val) % 4) * 0.14
 						if _can_move_dir_safely(-_patrol_dir):
 							_reverse_patrol_smoothly()
 

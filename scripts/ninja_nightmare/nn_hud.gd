@@ -13,7 +13,7 @@ signal menu_requested
 signal arcade_requested
 
 @export var current_stage_id: int = 1
-const HIGHEST_IMPLEMENTED_STAGE: int = 18
+const HIGHEST_IMPLEMENTED_STAGE: int = 19
 const LEVEL_2_SCENE: String = "res://scenes/ninja_nightmare/nn_level_2.tscn"
 const LEVEL_3_SCENE: String = "res://scenes/ninja_nightmare/nn_level_3.tscn"
 const LEVEL_4_SCENE: String = "res://scenes/ninja_nightmare/nn_level_4.tscn"
@@ -31,6 +31,7 @@ const LEVEL_15_SCENE: String = "res://scenes/ninja_nightmare/nn_level_15.tscn"
 const LEVEL_16_SCENE: String = "res://scenes/ninja_nightmare/nn_level_16.tscn"
 const LEVEL_17_SCENE: String = "res://scenes/ninja_nightmare/nn_level_17.tscn"
 const LEVEL_18_SCENE: String = "res://scenes/ninja_nightmare/nn_level_18.tscn"
+const LEVEL_19_SCENE: String = "res://scenes/ninja_nightmare/nn_level_19.tscn"
 
 @onready var top_bar_panel: PanelContainer = $TopBar
 @onready var health_label: Label = $TopBar/Margin/HBox/HealthBox/HealthLabel
@@ -767,11 +768,11 @@ func _on_next_stage_pressed() -> void:
 				victory_modal_title.text = "WORLD 3 COMING SOON"
 			if victory_modal_label:
 				victory_modal_label.text = "World 2: Bamboo Shrine is complete! World 3 (Stages 11–15) is planned for future milestones."
-		elif current_stage_id == 18:
+		elif current_stage_id == 19:
 			if victory_modal_title:
-				victory_modal_title.text = "STAGE 19 IN PROGRESS"
+				victory_modal_title.text = "STAGE 20 IN PROGRESS"
 			if victory_modal_label:
-				victory_modal_label.text = "Stage 19 is planned for future milestones. Replay Stages 1–18 for now!"
+				victory_modal_label.text = "Stage 20 is planned for future milestones. Replay Stages 1–19 for now!"
 		else:
 			if victory_modal_title:
 				victory_modal_title.text = "STAGE %d IN PROGRESS" % next_stage
@@ -822,6 +823,8 @@ func _on_next_stage_pressed() -> void:
 				next_scene = LEVEL_17_SCENE
 			elif next_stage == 18:
 				next_scene = LEVEL_18_SCENE
+			elif next_stage == 19:
+				next_scene = LEVEL_19_SCENE
 			tree.change_scene_to_file(next_scene)
 
 
