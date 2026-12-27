@@ -13,7 +13,7 @@ signal menu_requested
 signal arcade_requested
 
 @export var current_stage_id: int = 1
-const HIGHEST_IMPLEMENTED_STAGE: int = 19
+const HIGHEST_IMPLEMENTED_STAGE: int = 20
 const LEVEL_2_SCENE: String = "res://scenes/ninja_nightmare/nn_level_2.tscn"
 const LEVEL_3_SCENE: String = "res://scenes/ninja_nightmare/nn_level_3.tscn"
 const LEVEL_4_SCENE: String = "res://scenes/ninja_nightmare/nn_level_4.tscn"
@@ -32,6 +32,7 @@ const LEVEL_16_SCENE: String = "res://scenes/ninja_nightmare/nn_level_16.tscn"
 const LEVEL_17_SCENE: String = "res://scenes/ninja_nightmare/nn_level_17.tscn"
 const LEVEL_18_SCENE: String = "res://scenes/ninja_nightmare/nn_level_18.tscn"
 const LEVEL_19_SCENE: String = "res://scenes/ninja_nightmare/nn_level_19.tscn"
+const LEVEL_20_SCENE: String = "res://scenes/ninja_nightmare/nn_level_20.tscn"
 
 @onready var top_bar_panel: PanelContainer = $TopBar
 @onready var health_label: Label = $TopBar/Margin/HBox/HealthBox/HealthLabel
@@ -91,6 +92,11 @@ var _boss_hp_label: Label = null
 var _boss_segments: Array[ColorRect] = []
 var _boss_max_hp: int = 10
 var _boss_current_hp: int = 10
+var _custom_ammo_banner_text: String = ""
+var _boss_intro_panel: PanelContainer = null
+var _boss_intro_title: Label = null
+var _boss_intro_sub: Label = null
+var _boss_intro_tween: Tween = null
 
 
 func _ready() -> void:
@@ -145,6 +151,10 @@ func set_stage_title(title_text: String) -> void:
 		_stage_clear_subtitle = "%s COMPLETE" % parts[1].strip_edges()
 	elif not title_text.strip_edges().is_empty():
 		_stage_clear_subtitle = "%s COMPLETE" % title_text.strip_edges()
+
+
+func set_stage_clear_subtitle(subtitle_text: String) -> void:
+	_stage_clear_subtitle = subtitle_text
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -322,6 +332,9 @@ func hide_all_overlays() -> void:
 		victory_overlay.visible = false
 	if victory_message_modal:
 		victory_message_modal.visible = false
+	hide_boss_intro_banner()
+	if current_stage_id == 20:
+		hide_boss_health_bar()
 
 
 func update_health(current: int, max_amount: int) -> void:
@@ -384,8 +397,8 @@ func _build_boss_health_bar_ui() -> void:
 	panel.anchor_right = 0.5
 	panel.anchor_top = 0.0
 	panel.anchor_bottom = 0.0
-	panel.offset_left = -220.0
-	panel.offset_right = 220.0
+	panel.offset_left = -260.0
+	panel.offset_right = 260.0
 	panel.offset_top = 52.0
 	panel.offset_bottom = 100.0
 	var sb := StyleBoxFlat.new()
@@ -494,11 +507,97 @@ func get_boss_segment_count() -> int:
 	return _boss_segments.size()
 
 
+func set_custom_ammo_banner_text(custom_text: String) -> void:
+	_custom_ammo_banner_text = custom_text
+	_refresh_out_of_ammo_warning()
+
+
+func show_boss_intro_banner(title_text: String, subtitle_text: String, duration: float = 2.4) -> void:
+	if not _boss_intro_panel:
+		_build_boss_intro_banner_ui()
+	if _boss_intro_title:
+		_boss_intro_title.text = title_text
+	if _boss_intro_sub:
+		_boss_intro_sub.text = subtitle_text
+	if _boss_intro_tween and _boss_intro_tween.is_valid():
+		_boss_intro_tween.kill()
+	_boss_intro_panel.visible = true
+	_boss_intro_panel.modulate = Color(1.0, 1.0, 1.0, 0.0)
+	var hold := maxf(0.4, duration - 0.55)
+	_boss_intro_tween = create_tween()
+	_boss_intro_tween.tween_property(_boss_intro_panel, "modulate:a", 1.0, 0.22)
+	_boss_intro_tween.tween_interval(hold)
+	_boss_intro_tween.tween_property(_boss_intro_panel, "modulate:a", 0.0, 0.35)
+	_boss_intro_tween.tween_callback(hide_boss_intro_banner)
+
+
+func hide_boss_intro_banner() -> void:
+	if _boss_intro_tween and _boss_intro_tween.is_valid():
+		_boss_intro_tween.kill()
+	if _boss_intro_panel:
+		_boss_intro_panel.visible = false
+		_boss_intro_panel.modulate = Color.WHITE
+
+
+func _build_boss_intro_banner_ui() -> void:
+	if _boss_intro_panel:
+		return
+	var panel := PanelContainer.new()
+	panel.name = "BossIntroBanner"
+	panel.visible = false
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.anchor_left = 0.5
+	panel.anchor_right = 0.5
+	panel.anchor_top = 0.0
+	panel.anchor_bottom = 0.0
+	panel.offset_left = -280.0
+	panel.offset_right = 280.0
+	panel.offset_top = 114.0
+	panel.offset_bottom = 182.0
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.06, 0.015, 0.04, 0.86)
+	sb.set_border_width_all(2)
+	sb.border_color = Color(0.98, 0.20, 0.36, 0.92)
+	sb.set_corner_radius_all(8)
+	sb.content_margin_left = 16.0
+	sb.content_margin_right = 16.0
+	sb.content_margin_top = 8.0
+	sb.content_margin_bottom = 8.0
+	panel.add_theme_stylebox_override("panel", sb)
+
+	var vb := VBoxContainer.new()
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 3)
+	panel.add_child(vb)
+
+	var t_lbl := Label.new()
+	t_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t_lbl.add_theme_font_size_override("font_size", 18)
+	t_lbl.add_theme_color_override("font_color", Color(1.0, 0.84, 0.38, 1.0))
+	t_lbl.add_theme_color_override("font_outline_color", Color(0.18, 0.02, 0.06, 1.0))
+	t_lbl.add_theme_constant_override("outline_size", 4)
+	vb.add_child(t_lbl)
+
+	var s_lbl := Label.new()
+	s_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	s_lbl.add_theme_font_size_override("font_size", 12)
+	s_lbl.add_theme_color_override("font_color", Color(1.0, 0.56, 0.64, 1.0))
+	vb.add_child(s_lbl)
+
+	add_child(panel)
+	_boss_intro_panel = panel
+	_boss_intro_title = t_lbl
+	_boss_intro_sub = s_lbl
+
+
 func _refresh_out_of_ammo_warning() -> void:
 	if not out_of_ammo_banner:
 		return
 	if out_of_ammo_label:
-		out_of_ammo_label.text = "RECOVER YOUR SHURIKEN" if _boss_mode else "OUT OF AMMO — OPEN PAUSE FOR FULL RETRY"
+		if not _custom_ammo_banner_text.is_empty():
+			out_of_ammo_label.text = _custom_ammo_banner_text
+		else:
+			out_of_ammo_label.text = "RECOVER YOUR SHURIKEN" if _boss_mode else "OUT OF AMMO — OPEN PAUSE FOR FULL RETRY"
 	out_of_ammo_banner.offset_top = 108.0 if _boss_mode else 50.0
 	out_of_ammo_banner.offset_bottom = 136.0 if _boss_mode else 80.0
 	var no_ammo := (_last_shuriken_ammo <= 0)
@@ -724,11 +823,16 @@ func show_victory_overlay(stars: int, shurikens_left: int, _bursts_left: int, en
 	if victory_message_modal:
 		victory_message_modal.visible = false
 
+	hide_boss_intro_banner()
+	if current_stage_id == 20:
+		hide_boss_health_bar()
 	if victory_title:
 		if current_stage_id == 10:
 			victory_title.text = "WORLD 2 CLEARED!"
 		elif current_stage_id == 15:
 			victory_title.text = "WORLD 3 CLEARED!"
+		elif current_stage_id == 20:
+			victory_title.text = "WORLD 4 CLEARED!"
 		else:
 			victory_title.text = "STAGE %d CLEARED!" % current_stage_id
 	if victory_stars_label:
@@ -751,6 +855,8 @@ func show_victory_overlay(stars: int, shurikens_left: int, _bursts_left: int, en
 			victory_stats_label.text = "SHADOW EMPIRE CONQUERED — THE LAST FORTRESS CLEARED!\nTARGETS: %d / %d  |  SHURIKENS: %d\nWORLD 3 COMPLETE  |  %s" % [
 				enemies_killed, total_enemies, shurikens_left, rating_txt
 			]
+		elif current_stage_id == 20:
+			victory_stats_label.text = "CURSE OF THE NINE TAILS CONQUERED — KYUUBI DEFEATED!\nWORLD 4 COMPLETE  |  %s" % rating_txt
 		else:
 			victory_stats_label.text = "%s\nTARGETS: %d / %d  |  SHURIKENS: %d\n%s" % [
 				_stage_clear_subtitle, enemies_killed, total_enemies, shurikens_left, rating_txt
@@ -768,11 +874,11 @@ func _on_next_stage_pressed() -> void:
 				victory_modal_title.text = "WORLD 3 COMING SOON"
 			if victory_modal_label:
 				victory_modal_label.text = "World 2: Bamboo Shrine is complete! World 3 (Stages 11–15) is planned for future milestones."
-		elif current_stage_id == 19:
+		elif current_stage_id == 20:
 			if victory_modal_title:
-				victory_modal_title.text = "STAGE 20 IN PROGRESS"
+				victory_modal_title.text = "WORLD 4 CONQUERED!"
 			if victory_modal_label:
-				victory_modal_label.text = "Stage 20 is planned for future milestones. Replay Stages 1–19 for now!"
+				victory_modal_label.text = "You have defeated KYUUBI, THE NINE-TAILED TERROR and cleared all 20 stages of Ninja Nightmare!"
 		else:
 			if victory_modal_title:
 				victory_modal_title.text = "STAGE %d IN PROGRESS" % next_stage
@@ -825,6 +931,8 @@ func _on_next_stage_pressed() -> void:
 				next_scene = LEVEL_18_SCENE
 			elif next_stage == 19:
 				next_scene = LEVEL_19_SCENE
+			elif next_stage == 20:
+				next_scene = LEVEL_20_SCENE
 			tree.change_scene_to_file(next_scene)
 
 

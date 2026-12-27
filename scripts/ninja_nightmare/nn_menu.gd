@@ -25,7 +25,8 @@ const LEVEL_16_SCENE: String = "res://scenes/ninja_nightmare/nn_level_16.tscn"
 const LEVEL_17_SCENE: String = "res://scenes/ninja_nightmare/nn_level_17.tscn"
 const LEVEL_18_SCENE: String = "res://scenes/ninja_nightmare/nn_level_18.tscn"
 const LEVEL_19_SCENE: String = "res://scenes/ninja_nightmare/nn_level_19.tscn"
-const HIGHEST_IMPLEMENTED_STAGE: int = 19
+const LEVEL_20_SCENE: String = "res://scenes/ninja_nightmare/nn_level_20.tscn"
+const HIGHEST_IMPLEMENTED_STAGE: int = 20
 const TOTAL_STAGES: int = 20
 const ARCADE_MAIN_MENU: String = "res://scenes/ui/main_menu.tscn"
 
@@ -113,7 +114,7 @@ const STAGE_NAMES: Dictionary = {
 	17: "Ember Pavilions",
 	18: "The Blazing Courtyard",
 	19: "Inferno of Nine Tails",
-	20: "Eclipse Citadel",
+	20: "Nine-Tailed Terror",
 }
 
 
@@ -612,6 +613,8 @@ func _on_level_tile_pressed(level_id: int) -> void:
 		tree.change_scene_to_file(LEVEL_18_SCENE)
 	elif level_id == 19:
 		tree.change_scene_to_file(LEVEL_19_SCENE)
+	elif level_id == 20:
+		tree.change_scene_to_file(LEVEL_20_SCENE)
 
 
 func _on_back_pressed() -> void:

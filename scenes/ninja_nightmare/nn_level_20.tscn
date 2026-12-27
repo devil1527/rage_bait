@@ -1,0 +1,308 @@
+[gd_scene load_steps=26 format=3 uid="uid://nnlevel020"]
+
+[ext_resource type="Script" path="res://scripts/ninja_nightmare/nn_level_20_boss.gd" id="1_lvl"]
+[ext_resource type="PackedScene" path="res://scenes/ninja_nightmare/nn_player.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://scenes/ninja_nightmare/nn_hud.tscn" id="3_hud"]
+[ext_resource type="PackedScene" path="res://scenes/ninja_nightmare/nn_extraction_gate.tscn" id="4_gate"]
+[ext_resource type="PackedScene" path="res://scenes/ninja_nightmare/nn_boss_kyuubi.tscn" id="5_boss"]
+[ext_resource type="PackedScene" path="res://scenes/ninja_nightmare/nn_fortress_blade_trap.tscn" id="6_bladetrap"]
+[ext_resource type="PackedScene" path="res://scenes/ninja_nightmare/nn_swinging_blade.tscn" id="7_swingblade"]
+[ext_resource type="PackedScene" path="res://scenes/ninja_nightmare/nn_fire_vent.tscn" id="8_firevent"]
+[ext_resource type="PackedScene" path="res://scenes/ninja_nightmare/nn_collapsing_platform.tscn" id="9_collapse"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nn_kyuubi_sky_bg.png" id="10_sky"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nn_kyuubi_far.png" id="11_far"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nn_kyuubi_mid.png" id="12_mid"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nn_kyuubi_floor_tile.png" id="13_floor"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nn_kyuubi_plat.png" id="14_plat"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nn_kyuubi_facade.png" id="15_facade"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nn_kyuubi_pillar.png" id="16_pillar"]
+
+[sub_resource type="RectangleShape2D" id="Shape_SanctuaryFloor"]
+size = Vector2(1280, 32)
+
+[sub_resource type="RectangleShape2D" id="Shape_SanctuaryLedge_Low"]
+size = Vector2(170, 22)
+
+[sub_resource type="RectangleShape2D" id="Shape_SanctuaryLedge_High"]
+size = Vector2(160, 22)
+
+[sub_resource type="RectangleShape2D" id="Shape_LeftBoundWall"]
+size = Vector2(32, 760)
+
+[sub_resource type="RectangleShape2D" id="Shape_RightBoundWall"]
+size = Vector2(32, 760)
+
+[node name="NinjaNightmareLevel20" type="Node2D"]
+script = ExtResource("1_lvl")
+stage_id = 20
+stage_title = "W4-5: KYUUBI — FINAL BOSS"
+void_kill_y = 620.0
+enemies_allow_rooftop_jumps = false
+camera_limit_top = -180.0
+camera_limit_right = 1280.0
+camera_limit_bottom = 540.0
+
+[node name="SkyLayer" type="CanvasLayer" parent="."]
+layer = -10
+
+[node name="SkyBackdrop" type="TextureRect" parent="SkyLayer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("10_sky")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="CrimsonHeatHaze" type="ColorRect" parent="SkyLayer"]
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -150.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.72, 0.06, 0.14, 0.28)
+
+[node name="ParallaxBackground" type="ParallaxBackground" parent="."]
+layer = -5
+
+[node name="FarSanctuaryLayer" type="ParallaxLayer" parent="ParallaxBackground"]
+motion_scale = Vector2(0.14, 0.04)
+motion_mirroring = Vector2(960, 0)
+
+[node name="FarShrines" type="Sprite2D" parent="ParallaxBackground/FarSanctuaryLayer"]
+position = Vector2(480, 290)
+texture = ExtResource("11_far")
+
+[node name="MidColonnadeLayer" type="ParallaxLayer" parent="ParallaxBackground"]
+motion_scale = Vector2(0.28, 0.08)
+motion_mirroring = Vector2(960, 0)
+
+[node name="MidRuins" type="Sprite2D" parent="ParallaxBackground/MidColonnadeLayer"]
+position = Vector2(480, 355)
+texture = ExtResource("12_mid")
+
+[node name="SanctuaryProps" type="Node2D" parent="."]
+z_index = -1
+
+[node name="Facade_West" type="Sprite2D" parent="SanctuaryProps"]
+position = Vector2(210, 352)
+texture = ExtResource("15_facade")
+
+[node name="Facade_Center" type="Sprite2D" parent="SanctuaryProps"]
+position = Vector2(640, 352)
+texture = ExtResource("15_facade")
+
+[node name="Facade_East" type="Sprite2D" parent="SanctuaryProps"]
+position = Vector2(1070, 352)
+texture = ExtResource("15_facade")
+
+[node name="Pillar_West" type="Sprite2D" parent="SanctuaryProps"]
+texture_repeat = 2
+position = Vector2(84, 336)
+texture = ExtResource("16_pillar")
+region_enabled = true
+region_rect = Rect2(0, 0, 32, 160)
+
+[node name="Pillar_MidWest" type="Sprite2D" parent="SanctuaryProps"]
+texture_repeat = 2
+position = Vector2(410, 156)
+texture = ExtResource("16_pillar")
+region_enabled = true
+region_rect = Rect2(0, 0, 32, 160)
+
+[node name="Pillar_MidEast" type="Sprite2D" parent="SanctuaryProps"]
+texture_repeat = 2
+position = Vector2(810, 156)
+texture = ExtResource("16_pillar")
+region_enabled = true
+region_rect = Rect2(0, 0, 32, 160)
+
+[node name="Pillar_East" type="Sprite2D" parent="SanctuaryProps"]
+texture_repeat = 2
+position = Vector2(1196, 336)
+texture = ExtResource("16_pillar")
+region_enabled = true
+region_rect = Rect2(0, 0, 32, 160)
+
+[node name="ArenaAbyssFill" type="ColorRect" parent="SanctuaryProps"]
+offset_left = 0.0
+offset_top = 448.0
+offset_right = 1280.0
+offset_bottom = 640.0
+mouse_filter = 2
+color = Color(0.055, 0.024, 0.055, 1)
+
+[node name="Terrain" type="Node2D" parent="."]
+
+[node name="LeftBoundWall" type="StaticBody2D" parent="Terrain"]
+position = Vector2(-16, 200)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/LeftBoundWall"]
+shape = SubResource("Shape_LeftBoundWall")
+
+[node name="RightBoundWall" type="StaticBody2D" parent="Terrain"]
+position = Vector2(1296, 200)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/RightBoundWall"]
+shape = SubResource("Shape_RightBoundWall")
+
+[node name="SanctuaryFloor" type="StaticBody2D" parent="Terrain" groups=["rooftop_platforms"]]
+position = Vector2(640, 432)
+collision_layer = 2
+collision_mask = 0
+
+[node name="FloorVisual" type="Sprite2D" parent="Terrain/SanctuaryFloor"]
+texture_repeat = 2
+texture = ExtResource("13_floor")
+region_enabled = true
+region_rect = Rect2(0, 0, 1280, 32)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/SanctuaryFloor"]
+shape = SubResource("Shape_SanctuaryFloor")
+
+[node name="SanctuaryLedge_WestLow" type="StaticBody2D" parent="Terrain" groups=["rooftop_platforms", "nn_jumpable_platforms"]]
+position = Vector2(260, 306)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Visual" type="Sprite2D" parent="Terrain/SanctuaryLedge_WestLow"]
+texture_repeat = 2
+texture = ExtResource("14_plat")
+region_enabled = true
+region_rect = Rect2(0, 0, 170, 22)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/SanctuaryLedge_WestLow"]
+shape = SubResource("Shape_SanctuaryLedge_Low")
+
+[node name="SanctuaryLedge_EastLow" type="StaticBody2D" parent="Terrain" groups=["rooftop_platforms", "nn_jumpable_platforms"]]
+position = Vector2(1020, 306)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Visual" type="Sprite2D" parent="Terrain/SanctuaryLedge_EastLow"]
+texture_repeat = 2
+texture = ExtResource("14_plat")
+region_enabled = true
+region_rect = Rect2(0, 0, 170, 22)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/SanctuaryLedge_EastLow"]
+shape = SubResource("Shape_SanctuaryLedge_Low")
+
+[node name="SanctuaryLedge_MidWest" type="StaticBody2D" parent="Terrain" groups=["rooftop_platforms", "nn_jumpable_platforms"]]
+position = Vector2(500, 222)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Visual" type="Sprite2D" parent="Terrain/SanctuaryLedge_MidWest"]
+texture_repeat = 2
+texture = ExtResource("14_plat")
+region_enabled = true
+region_rect = Rect2(0, 0, 160, 22)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/SanctuaryLedge_MidWest"]
+shape = SubResource("Shape_SanctuaryLedge_High")
+
+[node name="SanctuaryLedge_MidEast" type="StaticBody2D" parent="Terrain" groups=["rooftop_platforms", "nn_jumpable_platforms"]]
+position = Vector2(780, 222)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Visual" type="Sprite2D" parent="Terrain/SanctuaryLedge_MidEast"]
+texture_repeat = 2
+texture = ExtResource("14_plat")
+region_enabled = true
+region_rect = Rect2(0, 0, 160, 22)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/SanctuaryLedge_MidEast"]
+shape = SubResource("Shape_SanctuaryLedge_High")
+
+[node name="Hazards" type="Node2D" parent="."]
+
+[node name="FloorSpike_W" parent="Hazards" instance=ExtResource("6_bladetrap")]
+position = Vector2(360, 416)
+idle_duration = 1.65
+warning_duration = 0.65
+active_duration = 0.72
+cycle_offset = 0.0
+
+[node name="FloorSpike_C" parent="Hazards" instance=ExtResource("6_bladetrap")]
+position = Vector2(640, 416)
+idle_duration = 1.65
+warning_duration = 0.65
+active_duration = 0.72
+cycle_offset = 1.1
+
+[node name="FloorSpike_E" parent="Hazards" instance=ExtResource("6_bladetrap")]
+position = Vector2(825, 416)
+idle_duration = 1.65
+warning_duration = 0.65
+active_duration = 0.72
+cycle_offset = 2.2
+
+[node name="FireVent_W" parent="Hazards" instance=ExtResource("8_firevent")]
+position = Vector2(500, 416)
+idle_duration = 1.55
+warning_duration = 0.80
+active_duration = 0.85
+start_offset_seconds = 0.0
+
+[node name="FireVent_E" parent="Hazards" instance=ExtResource("8_firevent")]
+position = Vector2(780, 416)
+idle_duration = 1.55
+warning_duration = 0.80
+active_duration = 0.85
+start_offset_seconds = 1.6
+
+[node name="SwingBlade_W" parent="Hazards" instance=ExtResource("7_swingblade")]
+position = Vector2(410, 76)
+chain_length = 76.0
+max_swing_angle_deg = 42.0
+swing_frequency = 2.15
+initial_phase_rad = 0.0
+
+[node name="SwingBlade_E" parent="Hazards" instance=ExtResource("7_swingblade")]
+position = Vector2(810, 76)
+chain_length = 76.0
+max_swing_angle_deg = 42.0
+swing_frequency = 2.15
+initial_phase_rad = 1.57
+
+[node name="CollapsePerch_W" parent="Hazards" instance=ExtResource("9_collapse")]
+position = Vector2(115, 276)
+warning_duration = 0.65
+respawn_duration = 2.40
+
+[node name="CollapsePerch_E" parent="Hazards" instance=ExtResource("9_collapse")]
+position = Vector2(1165, 276)
+warning_duration = 0.65
+respawn_duration = 2.40
+
+[node name="SpawnPoint" type="Marker2D" parent="."]
+position = Vector2(168, 396)
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+position = Vector2(168, 396)
+initial_shuriken_count = 1
+max_shuriken_ammo = 1
+allow_shuriken_recovery = false
+
+[node name="Enemies" type="Node2D" parent="."]
+
+[node name="KyuubiBoss" parent="Enemies" instance=ExtResource("5_boss")]
+position = Vector2(975, 364)
+
+[node name="ExtractionGate" parent="." instance=ExtResource("4_gate")]
+visible = false
+position = Vector2(1240, 416)
+
+[node name="HUD" parent="." instance=ExtResource("3_hud")]
+current_stage_id = 20

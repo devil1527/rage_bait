@@ -100,6 +100,8 @@ func run_all_tests() -> void:
 	await test_stage18_ammo_revive_retry_stars_and_progression()
 	await test_stage19_inferno_nine_tails_triple_fireball_and_traps()
 	await test_stage19_ammo_revive_retry_stars_and_progression()
+	await test_stage20_kyuubi_boss_rig_phases_and_attacks()
+	await test_stage20_boss_defeat_revive_retry_and_world4_clear()
 
 
 func test_save_manager_isolation_and_schema_v2() -> void:
@@ -315,9 +317,13 @@ func test_bullet_betrayal_matched_menus() -> void:
 	nn_menu._on_modal_close()
 	var btn_stage19 := nn_menu.get_level_button(19)
 	assert_true(btn_stage19 != null and "Inferno of Nine Tails" in btn_stage19.get_child(0).get_child(1).text, "Stage 19 card displays approved title Inferno of Nine Tails")
-	SaveManager.nn_highest_unlocked_level = orig_s3_high
+	SaveManager.nn_highest_unlocked_level = 19
 	nn_menu._on_level_tile_pressed(20)
-	assert_true(nn_menu.message_modal.visible and ("PLANNED" in nn_menu.modal_title.text), "Pressing Stage 20 opens Planned modal without launching unbuilt stage")
+	assert_true(nn_menu.message_modal.visible and ("LOCKED" in nn_menu.modal_title.text), "Pressing Stage 20 when locked opens Locked modal cleanly")
+	nn_menu._on_modal_close()
+	var btn_stage20 := nn_menu.get_level_button(20)
+	assert_true(btn_stage20 != null and "Nine-Tailed Terror" in btn_stage20.get_child(0).get_child(1).text, "Stage 20 card displays approved title Nine-Tailed Terror")
+	SaveManager.nn_highest_unlocked_level = orig_s3_high
 	nn_menu._on_back_pressed()
 	assert_eq(nn_menu.current_selected_world, 0, "BackButton from World 2 returns to All Worlds view first")
 	nn_menu.queue_free()
@@ -777,9 +783,9 @@ func test_reference_matched_pause_death_and_victory_overlays() -> void:
 	await _settle_frames(2)
 	assert_true(hud.victory_overlay.visible, "Defeating all 10 enemies & entering Torii Gate opens VictoryOverlay")
 	assert_eq(hud.victory_stars_label.text, "★ ★ ★", "VictoryOverlay displays clear 3-star rating badge")
-	hud.current_stage_id = 19
+	hud.current_stage_id = 20
 	hud.victory_next_stage_btn.pressed.emit()
-	assert_true(hud.victory_message_modal.visible and ("STAGE 20 IN PROGRESS" in hud.victory_modal_title.text), "NextStageBtn on Stage 19 opens Stage 20 In Progress modal")
+	assert_true(hud.victory_message_modal.visible and ("WORLD 4 CONQUERED" in hud.victory_modal_title.text), "NextStageBtn on Stage 20 Victory opens World 4 Conquered modal cleanly")
 	hud.victory_modal_ok_btn.pressed.emit()
 	assert_true(not hud.victory_message_modal.visible, "Modal OkButton closes MessageModal cleanly")
 	hud.current_stage_id = 1
@@ -5543,8 +5549,8 @@ func test_stage14_ammo_revive_retry_stars_and_stage15_planned() -> void:
 	assert_true(b19 != null and (b19.get_child(0).get_child(2) as Label).text == "LOCKED",
 		"Stage 19 tile remains LOCKED cleanly")
 	var b20 := menu.get_level_button(20)
-	assert_true(b20 != null and (b20.get_child(0).get_child(2) as Label).text == "PLANNED",
-		"Stage 20 tile remains PLANNED cleanly")
+	assert_true(b20 != null and (b20.get_child(0).get_child(2) as Label).text == "LOCKED",
+		"Stage 20 tile remains LOCKED cleanly after Stage 14 clear")
 	menu.queue_free()
 	await _settle_frames(2)
 
@@ -5934,8 +5940,8 @@ func test_stage15_ammo_revive_retry_stars_and_world3_clear() -> void:
 		"Stage 18 tile shows The Blazing Courtyard LOCKED")
 	assert_true(b19 != null and (b19.get_child(0).get_child(1) as Label).text == "Inferno of Nine Tails" and (b19.get_child(0).get_child(2) as Label).text == "LOCKED",
 		"Stage 19 tile shows Inferno of Nine Tails LOCKED")
-	assert_true(b20 != null and (b20.get_child(0).get_child(2) as Label).text == "PLANNED",
-		"Stage 20 tile remains PLANNED")
+	assert_true(b20 != null and (b20.get_child(0).get_child(1) as Label).text == "Nine-Tailed Terror" and (b20.get_child(0).get_child(2) as Label).text == "LOCKED",
+		"Stage 20 tile displays Nine-Tailed Terror LOCKED before clearing Stage 19")
 	menu.queue_free()
 	await _settle_frames(2)
 
@@ -6280,8 +6286,8 @@ func test_stage16_ammo_revive_retry_stars_and_progression() -> void:
 		"Stage 18 tile shows The Blazing Courtyard LOCKED until Stage 17 is cleared")
 	assert_true(b19 != null and (b19.get_child(0).get_child(1) as Label).text == "Inferno of Nine Tails" and (b19.get_child(0).get_child(2) as Label).text == "LOCKED",
 		"Stage 19 tile shows Inferno of Nine Tails LOCKED")
-	assert_true(b20 != null and (b20.get_child(0).get_child(2) as Label).text == "PLANNED",
-		"Stage 20 tile remains PLANNED")
+	assert_true(b20 != null and (b20.get_child(0).get_child(1) as Label).text == "Nine-Tailed Terror" and (b20.get_child(0).get_child(2) as Label).text == "LOCKED",
+		"Stage 20 tile displays Nine-Tailed Terror LOCKED before clearing Stage 19")
 	menu.queue_free()
 	await _settle_frames(2)
 
@@ -6533,8 +6539,8 @@ func test_stage17_ammo_revive_retry_stars_and_world4_progression() -> void:
 		"Stage 18 menu tile unlocks as AVAILABLE with title The Blazing Courtyard after Stage 17 clear")
 	assert_true(b19 != null and (b19.get_child(0).get_child(1) as Label).text == "Inferno of Nine Tails" and (b19.get_child(0).get_child(2) as Label).text == "LOCKED",
 		"Stage 19 menu tile shows Inferno of Nine Tails LOCKED")
-	assert_true(b20 != null and (b20.get_child(0).get_child(2) as Label).text == "PLANNED",
-		"Stage 20 menu tile remains PLANNED")
+	assert_true(b20 != null and (b20.get_child(0).get_child(2) as Label).text == "LOCKED",
+		"Stage 20 menu tile remains LOCKED until Stage 19 clear")
 	menu.queue_free()
 	await _settle_frames(2)
 
@@ -6850,8 +6856,8 @@ func test_stage18_ammo_revive_retry_stars_and_progression() -> void:
 		"Stage 18 menu tile shows The Blazing Courtyard COMPLETED")
 	assert_true(b19 != null and (b19.get_child(0).get_child(1) as Label).text == "Inferno of Nine Tails" and (b19.get_child(0).get_child(2) as Label).text == "AVAILABLE",
 		"Stage 19 menu tile unlocks as AVAILABLE with title Inferno of Nine Tails after Stage 18 clear")
-	assert_true(b20 != null and (b20.get_child(0).get_child(2) as Label).text == "PLANNED",
-		"Stage 20 menu tile remains PLANNED")
+	assert_true(b20 != null and (b20.get_child(0).get_child(2) as Label).text == "LOCKED",
+		"Stage 20 menu tile remains LOCKED until Stage 19 clear")
 	menu.queue_free()
 	await _settle_frames(2)
 
@@ -7164,8 +7170,8 @@ func test_stage19_ammo_revive_retry_stars_and_progression() -> void:
 	assert_eq(SaveManager.bb_completed_levels, orig_bb_comp, "Bullet Betrayal progression isolated from Stage 19")
 
 	hud.victory_next_stage_btn.pressed.emit()
-	assert_true(hud.victory_message_modal.visible and ("STAGE 20 IN PROGRESS" in hud.victory_modal_title.text),
-		"NextStageBtn on Stage 19 Victory opens Stage 20 In Progress modal cleanly")
+	assert_true(not hud.victory_message_modal.visible,
+		"NextStageBtn on Stage 19 Victory proceeds toward live Stage 20 without Planned modal")
 
 	var menu: NinjaNightmareMenu = load("res://scenes/ninja_nightmare/nn_menu.tscn").instantiate()
 	add_child(menu)
@@ -7174,8 +7180,258 @@ func test_stage19_ammo_revive_retry_stars_and_progression() -> void:
 	var b20 := menu.get_level_button(20)
 	assert_true(b19 != null and (b19.get_child(0).get_child(1) as Label).text == "Inferno of Nine Tails" and (b19.get_child(0).get_child(2) as Label).text == "COMPLETED",
 		"Stage 19 menu tile shows Inferno of Nine Tails COMPLETED")
-	assert_true(b20 != null and (b20.get_child(0).get_child(2) as Label).text == "PLANNED",
-		"Stage 20 menu tile remains PLANNED")
+	assert_true(b20 != null and (b20.get_child(0).get_child(1) as Label).text == "Nine-Tailed Terror" and (b20.get_child(0).get_child(2) as Label).text == "AVAILABLE",
+		"Stage 20 menu tile unlocks as AVAILABLE with title Nine-Tailed Terror after Stage 19 clear")
+	menu.queue_free()
+	await _settle_frames(2)
+
+	if AdManager:
+		AdManager.disable_mock_mode()
+	SaveManager.nn_highest_unlocked_level = orig_nn_high
+	SaveManager.nn_completed_levels.assign(orig_nn_comp)
+	SaveManager.nn_stage_stars = orig_nn_stars
+	SaveManager.save_data()
+	lvl.queue_free()
+	await _settle_frames(3)
+
+
+func test_stage20_kyuubi_boss_rig_phases_and_attacks() -> void:
+	print("\n--- TEST: Stage 20 Kyuubi Boss Rig, 15 HP System, 1-Shuriken Loss Rule & 3 Phases ---")
+	var lvl: NinjaNightmareLevel20Boss = load("res://scenes/ninja_nightmare/nn_level_20.tscn").instantiate()
+	add_child(lvl)
+	await _settle_frames(5)
+
+	var p: NinjaNightmarePlayer = lvl.player
+	var hud: NinjaNightmareHUD = lvl.hud
+	var boss: NinjaBossKyuubi = lvl.kyuubi_boss
+	assert_eq(lvl.stage_id, 20, "Stage 20 id registered cleanly")
+	assert_true("KYUUBI" in hud.stage_label.text, "Stage 20 HUD label identifies Kyuubi Final Boss")
+	assert_true(lvl.get_node_or_null("SkyLayer/SkyBackdrop") != null, "Stage 20 Sanctuary eclipse backdrop present")
+	assert_true(boss != null and boss.max_health == 15 and boss.current_health == 15, "Kyuubi starts with strictly 15 HP")
+	assert_eq(boss.get_tail_count(), 9, "Kyuubi features 9 distinct animated tails")
+	assert_eq(hud.get_boss_segment_count(), 15, "Boss health bar displays strictly 15 HP segments")
+	assert_true(hud.get_boss_bar_visible() and hud._boss_name_label.text == "KYUUBI, THE NINE-TAILED TERROR",
+		"Boss health bar shows exact name KYUUBI, THE NINE-TAILED TERROR")
+	assert_eq(lvl.enemies_container.get_child_count(), 1, "Stage 20 contains solely the Kyuubi boss (zero ordinary foxes/ninjas)")
+	assert_eq(p.shuriken_ammo, 1, "Player begins Stage 20 with strictly 1 Shuriken")
+	assert_eq(p.max_shuriken_ammo, 1, "Player max_shuriken_ammo capped cleanly at 1")
+	assert_true(not p.allow_shuriken_recovery, "Missed Shurikens are NOT auto-recovered in Stage 20")
+
+	var spike_count := 0
+	var vent_count := 0
+	var swing_count := 0
+	var collapse_count := 0
+	for h in lvl.hazards_container.get_children():
+		if h is NinjaFortressBladeTrap:
+			spike_count += 1
+		elif h is NinjaFireVent:
+			vent_count += 1
+		elif h is NinjaSwingingBlade:
+			swing_count += 1
+		elif h is NinjaCollapsingPlatform:
+			collapse_count += 1
+	assert_true(spike_count >= 2 and vent_count >= 2 and swing_count >= 2 and collapse_count >= 2,
+		"Stage 20 sanctuary coordinates all 4 trap types cleanly")
+
+	# 1. Invalid hit during INTRO PhaseBarrier -> 0 damage, 0 ammo drop, Shuriken permanently lost!
+	assert_true(not boss.is_vulnerable_now() and boss.phase_barrier.visible,
+		"Kyuubi shows visible PhaseBarrier shield during initial INTRO roar")
+	var blocked_res := boss.try_receive_shuriken_hit(1, null)
+	assert_eq(blocked_res, 0, "Blocked hit during PhaseBarrier returns 0 (no damage)")
+	assert_eq(boss.current_health, 15, "Invalid blocked hit preserves boss HP at 15")
+	assert_eq(get_tree().get_nodes_in_group("nn_shuriken_pickups").size(), 0,
+		"Invalid blocked hit generates 0 Shuriken pickups")
+
+	# Throw Shuriken to miss off-screen/floor -> permanently lost (0 recovery!)
+	p.facing_direction = -1
+	p._update_facing()
+	p._attempt_throw_shuriken()
+	assert_true(p.shuriken_ammo == 0, "Player uses last Shuriken to zero")
+	for _i in range(45):
+		await get_tree().physics_frame
+	assert_eq(p.shuriken_ammo, 0, "Missed Shuriken stays permanently lost (ammo remains 0)")
+	assert_eq(get_tree().get_nodes_in_group("nn_shuriken_pickups").size(), 0,
+		"Missing a Shuriken spawns zero replacement pickups")
+	lvl._refresh_ammo_banner_state()
+	assert_true(hud.out_of_ammo_banner.visible and "LOST" in hud.out_of_ammo_label.text,
+		"HUD out-of-ammo banner clearly alerts SHURIKEN LOST after miss")
+
+	# 2. Tail Devastation + Non-Homing Crimson Breath verification
+	boss.force_pattern_for_test("TAIL_SWEEP")
+	for _i in range(20):
+		await get_tree().physics_frame
+	assert_eq(boss.get_boss_state(), NinjaBossKyuubi.BossState.TAIL_SWEEP_STRIKE, "Tail Devastation transitions telegraph -> strike hazard")
+	for _i in range(24):
+		await get_tree().physics_frame
+
+	p.global_position = Vector2(220.0, 396.0)
+	boss.force_pattern_for_test("CRIMSON_BREATH")
+	for _i in range(18):
+		await get_tree().physics_frame
+	var beams := get_tree().get_nodes_in_group("nn_enemy_projectiles")
+	assert_true(beams.size() >= 1, "Crimson Breath launches visible projectile beam")
+	if beams.size() >= 1:
+		var beam: Area2D = beams[0]
+		var dir_at_fire: Vector2 = beam.direction
+		p.global_position = Vector2(220.0, 180.0)
+		for _i in range(8):
+			await get_tree().physics_frame
+		if is_instance_valid(beam):
+			assert_true(beam.direction.distance_to(dir_at_fire) < 0.001,
+				"Crimson Breath stays locked straight along fixed direction (zero post-fire homing)")
+	lvl._clear_active_projectiles()
+
+	# 3. Valid hit -> replacement pickup drop + Phase 2 & Phase 3 escalation
+	boss.force_pattern_for_test("OPEN")
+	assert_true(boss.is_vulnerable_now(), "Kyuubi is 100% hittable when visibly exposed")
+	var hit1 := boss.try_receive_shuriken_hit(1, null)
+	assert_eq(hit1, 1, "Valid Shuriken hit returns 1")
+	assert_eq(boss.current_health, 14, "Valid hit reduces Kyuubi HP 15 -> 14")
+	await _settle_frames(3)
+	assert_eq(get_tree().get_nodes_in_group("nn_shuriken_pickups").size(), 1,
+		"Valid boss hit releases strictly 1 replacement Shuriken pickup")
+	assert_eq(p.shuriken_ammo, 0, "Enemy pickups never auto-credit ammo without collection")
+
+	# Collect replacement pickup cleanly after initial 0.14s spawn grace expires
+	for _w in range(16):
+		await get_tree().physics_frame
+	var pk_nodes := get_tree().get_nodes_in_group("nn_shuriken_pickups")
+	if pk_nodes.size() >= 1:
+		p.global_position = (pk_nodes[0] as Node2D).global_position
+		for _c in range(4):
+			await get_tree().physics_frame
+	assert_eq(p.shuriken_ammo, 1, "Collecting replacement pickup restores strictly 1 Shuriken")
+
+	# Step down to HP 10 -> triggers Phase 2 (Unleashed) + Earthbreaker & Nine-Tailed Barrage
+	p.is_invulnerable = true
+	for _s in range(10):
+		if boss.current_health <= 10:
+			break
+		boss.force_pattern_for_test("OPEN")
+		boss.try_receive_shuriken_hit(1, null)
+	assert_eq(boss.get_phase(), 2, "Kyuubi transitions cleanly to Phase 2 at 10 HP")
+	boss.force_pattern_for_test("EARTHBREAKER")
+	for _i in range(20):
+		await get_tree().physics_frame
+	assert_true(get_tree().get_nodes_in_group("nn_enemy_projectiles").size() >= 2,
+		"Earthbreaker slam spawns visible left & right arena floor shockwaves")
+	lvl._clear_active_projectiles()
+
+	boss.force_pattern_for_test("BARRAGE")
+	for _i in range(18):
+		await get_tree().physics_frame
+	assert_true(get_tree().get_nodes_in_group("nn_enemy_projectiles").size() >= 4,
+		"Phase 2 Nine-Tailed Barrage launches multi-angle crimson projectiles cleanly")
+	lvl._clear_active_projectiles()
+
+	# Step down to HP 5 -> triggers Phase 3 (Nine-Tailed Fury)
+	for _s in range(10):
+		if boss.current_health <= 5:
+			break
+		boss.force_pattern_for_test("OPEN")
+		boss.try_receive_shuriken_hit(1, null)
+	assert_eq(boss.get_phase(), 3, "Kyuubi transitions cleanly to Phase 3 (Nine-Tailed Fury) at 5 HP")
+
+	lvl.queue_free()
+	await _settle_frames(3)
+
+
+func test_stage20_boss_defeat_revive_retry_and_world4_clear() -> void:
+	print("\n--- TEST: Stage 20 Revive (Preserves HP + 1 Shuriken), Full Retry, 15th Hit Defeat & World 4 Clear ---")
+	var orig_nn_high := SaveManager.nn_highest_unlocked_level
+	var orig_nn_comp := SaveManager.nn_completed_levels.duplicate()
+	var orig_nn_stars := SaveManager.nn_stage_stars.duplicate()
+	var orig_ch_comp := SaveManager.completed_levels.duplicate()
+	var orig_bb_comp := SaveManager.bb_completed_levels.duplicate()
+	SaveManager.nn_highest_unlocked_level = 20
+
+	var lvl: NinjaNightmareLevel20Boss = load("res://scenes/ninja_nightmare/nn_level_20.tscn").instantiate()
+	add_child(lvl)
+	await _settle_frames(4)
+
+	var p: NinjaNightmarePlayer = lvl.player
+	var hud: NinjaNightmareHUD = lvl.hud
+	var boss: NinjaBossKyuubi = lvl.kyuubi_boss
+
+	# Damage boss to 8 HP (Phase 2), spend player Shuriken -> die -> test Rewarded Revive
+	for _s in range(10):
+		if boss.current_health <= 8:
+			break
+		boss.force_pattern_for_test("OPEN")
+		boss.try_receive_shuriken_hit(1, null)
+	lvl._clear_pickups()
+	p._attempt_throw_shuriken()
+	assert_eq(p.shuriken_ammo, 0, "Player spent Shuriken prior to death")
+	p.is_invulnerable = false
+	p.take_damage(1)
+	await get_tree().create_timer(0.48).timeout
+	assert_true(not p.is_alive and hud.death_overlay.visible, "Death on Stage 20 opens Death/Revive overlay")
+
+	if AdManager:
+		AdManager.enable_mock_mode(true)
+	hud._on_revive_ad_pressed()
+	AdManager.simulate_mock_dismiss_without_reward()
+	await _settle_frames(2)
+	assert_true(not p.is_alive and GameManager.can_revive_this_run(),
+		"Failed/cancelled rewarded ad preserves Stage 20 revive allowance")
+
+	if AdManager:
+		AdManager.enable_mock_mode(true)
+	hud._update_death_ad_status()
+	hud.death_revive_btn.pressed.emit()
+	AdManager.simulate_mock_reward()
+	await _settle_frames(3)
+	assert_true(p.is_alive, "Successful rewarded revive restores player alive in Stage 20")
+	assert_eq(p.shuriken_ammo, 1, "Successful Stage 20 revive restores strictly 1 Shuriken cleanly")
+	assert_eq(boss.current_health, 8, "Stage 20 rewarded revive preserves Kyuubi HP at 8")
+	assert_eq(boss.get_phase(), 2, "Stage 20 rewarded revive preserves Phase 2 cleanly")
+	assert_true(not GameManager.can_revive_this_run(), "Stage 20 enforces 1 rewarded revive per run")
+
+	# Full Retry restores 15 HP, Phase 1, 1 Shuriken, 3-star eligibility
+	lvl.full_retry_level()
+	await _settle_frames(3)
+	assert_eq(boss.current_health, 15, "Full retry restores Kyuubi HP to 15")
+	assert_eq(boss.get_phase(), 1, "Full retry restores Kyuubi Phase 1")
+	assert_eq(p.shuriken_ammo, 1, "Full retry restores player starting 1 Shuriken")
+	assert_true(GameManager.can_revive_this_run(), "Full retry restores revive allowance cleanly")
+
+	# Execute all 15 valid hits cleanly -> defeat dissolve -> WORLD 4 CLEARED!
+	for _hit in range(14):
+		boss.force_pattern_for_test("OPEN")
+		boss.try_receive_shuriken_hit(1, null)
+	assert_eq(boss.current_health, 1, "14 valid hits leave Kyuubi at 1 HP")
+	lvl._clear_pickups()
+	boss.force_pattern_for_test("OPEN")
+	boss.try_receive_shuriken_hit(1, null)
+	assert_eq(boss.current_health, 0, "15th Shuriken hit reduces Kyuubi HP to 0")
+	assert_eq(boss.get_boss_state(), NinjaBossKyuubi.BossState.DEFEATED, "15th hit enters Kyuubi DEFEATED state")
+	assert_eq(get_tree().get_nodes_in_group("nn_shuriken_pickups").size(), 0,
+		"Final 15th defeat hit drops 0 unnecessary replacement pickups")
+
+	# Wait for 1.15s defeat dissolve animation to finish emitting boss_defeated -> WORLD 4 CLEARED!
+	for _f in range(90):
+		await get_tree().physics_frame
+		if lvl.level_completed:
+			break
+	assert_true(lvl.level_completed and hud.victory_overlay.visible,
+		"Completing Kyuubi defeat dissolve opens Stage 20 VictoryOverlay")
+	assert_eq(hud.victory_title.text, "WORLD 4 CLEARED!", "Stage 20 Victory displays WORLD 4 CLEARED!")
+	assert_eq(hud.victory_stars_label.text, "★ ★ ★", "No-revive defeat awards 3 stars on Stage 20")
+	assert_true(SaveManager.is_nn_level_completed(20) and SaveManager.get_nn_level_stars(20) == 3,
+		"SaveManager records Stage 20 complete with 3 stars")
+	assert_eq(SaveManager.completed_levels, orig_ch_comp, "Coin Hell progression isolated from Stage 20")
+	assert_eq(SaveManager.bb_completed_levels, orig_bb_comp, "Bullet Betrayal progression isolated from Stage 20")
+
+	hud.victory_next_stage_btn.pressed.emit()
+	assert_true(hud.victory_message_modal.visible and ("WORLD 4 CONQUERED" in hud.victory_modal_title.text),
+		"NextStageBtn on Stage 20 Victory opens WORLD 4 CONQUERED celebration modal")
+
+	var menu: NinjaNightmareMenu = load("res://scenes/ninja_nightmare/nn_menu.tscn").instantiate()
+	add_child(menu)
+	await _settle_frames(2)
+	var b20 := menu.get_level_button(20)
+	assert_true(b20 != null and (b20.get_child(0).get_child(1) as Label).text == "Nine-Tailed Terror" and (b20.get_child(0).get_child(2) as Label).text == "COMPLETED",
+		"Stage 20 menu card shows Nine-Tailed Terror COMPLETED after World 4 clear")
 	menu.queue_free()
 	await _settle_frames(2)
 
