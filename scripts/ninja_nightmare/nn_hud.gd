@@ -93,6 +93,10 @@ var _boss_segments: Array[ColorRect] = []
 var _boss_max_hp: int = 10
 var _boss_current_hp: int = 10
 var _custom_ammo_banner_text: String = ""
+var _giant_shuriken_active: bool = false
+var _regen_active: bool = false
+var _regen_seconds_left: float = 0.0
+var _last_max_ammo: int = 10
 var _boss_intro_panel: PanelContainer = null
 var _boss_intro_title: Label = null
 var _boss_intro_sub: Label = null
@@ -346,14 +350,22 @@ func update_health(current: int, max_amount: int) -> void:
 
 func update_shurikens(current: int, max_amount: int) -> void:
 	_last_shuriken_ammo = current
+	_last_max_ammo = maxi(1, max_amount)
 	if shuriken_label:
-		shuriken_label.text = "✦ SHURIKENS: %d/%d" % [current, max_amount]
-		if current <= 0:
-			shuriken_label.add_theme_color_override("font_color", Color(1.0, 0.35, 0.4, 1.0))
-		elif current <= 3:
-			shuriken_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3, 1.0))
+		if _giant_shuriken_active:
+			shuriken_label.text = "★ GIANT SHURIKEN: %d/%d" % [current, _last_max_ammo]
+			shuriken_label.add_theme_color_override("font_color", Color(0.42, 0.96, 1.0, 1.0))
 		else:
-			shuriken_label.add_theme_color_override("font_color", Color(0.55, 0.94, 1.0, 1.0))
+			if _regen_active and current_stage_id == 20 and current < _last_max_ammo:
+				shuriken_label.text = "✦ SHURIKENS: %d/%d (+%.1fs)" % [current, _last_max_ammo, _regen_seconds_left]
+			else:
+				shuriken_label.text = "✦ SHURIKENS: %d/%d" % [current, _last_max_ammo]
+			if current <= 0:
+				shuriken_label.add_theme_color_override("font_color", Color(1.0, 0.35, 0.4, 1.0))
+			elif current <= 3:
+				shuriken_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3, 1.0))
+			else:
+				shuriken_label.add_theme_color_override("font_color", Color(0.55, 0.94, 1.0, 1.0))
 	_refresh_out_of_ammo_warning()
 
 
@@ -510,6 +522,19 @@ func get_boss_segment_count() -> int:
 func set_custom_ammo_banner_text(custom_text: String) -> void:
 	_custom_ammo_banner_text = custom_text
 	_refresh_out_of_ammo_warning()
+
+
+func set_giant_shuriken_hud_state(active: bool) -> void:
+	_giant_shuriken_active = active
+	if shuriken_btn:
+		shuriken_btn.modulate = Color(0.55, 1.0, 1.0, 1.0) if active else Color.WHITE
+	update_shurikens(_last_shuriken_ammo, 1 if active else _last_max_ammo)
+
+
+func set_shuriken_regen_progress(active: bool, seconds_left: float) -> void:
+	_regen_active = active
+	_regen_seconds_left = maxf(0.0, seconds_left)
+	update_shurikens(_last_shuriken_ammo, _last_max_ammo)
 
 
 func show_boss_intro_banner(title_text: String, subtitle_text: String, duration: float = 2.4) -> void:
@@ -878,7 +903,7 @@ func _on_next_stage_pressed() -> void:
 			if victory_modal_title:
 				victory_modal_title.text = "WORLD 4 CONQUERED!"
 			if victory_modal_label:
-				victory_modal_label.text = "You have defeated KYUUBI, THE NINE-TAILED TERROR and cleared all 20 stages of Ninja Nightmare!"
+				victory_modal_label.text = "You have defeated KYUUBI — THE NINE-TAILED FOX and cleared all 20 stages of Ninja Nightmare!"
 		else:
 			if victory_modal_title:
 				victory_modal_title.text = "STAGE %d IN PROGRESS" % next_stage

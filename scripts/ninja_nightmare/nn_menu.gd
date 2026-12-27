@@ -114,7 +114,7 @@ const STAGE_NAMES: Dictionary = {
 	17: "Ember Pavilions",
 	18: "The Blazing Courtyard",
 	19: "Inferno of Nine Tails",
-	20: "Nine-Tailed Terror",
+	20: "The Nine-Tailed Fox",
 }
 
 

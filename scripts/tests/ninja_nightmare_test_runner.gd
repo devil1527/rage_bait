@@ -322,7 +322,7 @@ func test_bullet_betrayal_matched_menus() -> void:
 	assert_true(nn_menu.message_modal.visible and ("LOCKED" in nn_menu.modal_title.text), "Pressing Stage 20 when locked opens Locked modal cleanly")
 	nn_menu._on_modal_close()
 	var btn_stage20 := nn_menu.get_level_button(20)
-	assert_true(btn_stage20 != null and "Nine-Tailed Terror" in btn_stage20.get_child(0).get_child(1).text, "Stage 20 card displays approved title Nine-Tailed Terror")
+	assert_true(btn_stage20 != null and "The Nine-Tailed Fox" in btn_stage20.get_child(0).get_child(1).text, "Stage 20 card displays approved title The Nine-Tailed Fox")
 	SaveManager.nn_highest_unlocked_level = orig_s3_high
 	nn_menu._on_back_pressed()
 	assert_eq(nn_menu.current_selected_world, 0, "BackButton from World 2 returns to All Worlds view first")
@@ -5940,8 +5940,8 @@ func test_stage15_ammo_revive_retry_stars_and_world3_clear() -> void:
 		"Stage 18 tile shows The Blazing Courtyard LOCKED")
 	assert_true(b19 != null and (b19.get_child(0).get_child(1) as Label).text == "Inferno of Nine Tails" and (b19.get_child(0).get_child(2) as Label).text == "LOCKED",
 		"Stage 19 tile shows Inferno of Nine Tails LOCKED")
-	assert_true(b20 != null and (b20.get_child(0).get_child(1) as Label).text == "Nine-Tailed Terror" and (b20.get_child(0).get_child(2) as Label).text == "LOCKED",
-		"Stage 20 tile displays Nine-Tailed Terror LOCKED before clearing Stage 19")
+	assert_true(b20 != null and (b20.get_child(0).get_child(1) as Label).text == "The Nine-Tailed Fox" and (b20.get_child(0).get_child(2) as Label).text == "LOCKED",
+		"Stage 20 tile displays The Nine-Tailed Fox LOCKED before clearing Stage 19")
 	menu.queue_free()
 	await _settle_frames(2)
 
@@ -6286,8 +6286,8 @@ func test_stage16_ammo_revive_retry_stars_and_progression() -> void:
 		"Stage 18 tile shows The Blazing Courtyard LOCKED until Stage 17 is cleared")
 	assert_true(b19 != null and (b19.get_child(0).get_child(1) as Label).text == "Inferno of Nine Tails" and (b19.get_child(0).get_child(2) as Label).text == "LOCKED",
 		"Stage 19 tile shows Inferno of Nine Tails LOCKED")
-	assert_true(b20 != null and (b20.get_child(0).get_child(1) as Label).text == "Nine-Tailed Terror" and (b20.get_child(0).get_child(2) as Label).text == "LOCKED",
-		"Stage 20 tile displays Nine-Tailed Terror LOCKED before clearing Stage 19")
+	assert_true(b20 != null and (b20.get_child(0).get_child(1) as Label).text == "The Nine-Tailed Fox" and (b20.get_child(0).get_child(2) as Label).text == "LOCKED",
+		"Stage 20 tile displays The Nine-Tailed Fox LOCKED before clearing Stage 19")
 	menu.queue_free()
 	await _settle_frames(2)
 
@@ -7180,8 +7180,8 @@ func test_stage19_ammo_revive_retry_stars_and_progression() -> void:
 	var b20 := menu.get_level_button(20)
 	assert_true(b19 != null and (b19.get_child(0).get_child(1) as Label).text == "Inferno of Nine Tails" and (b19.get_child(0).get_child(2) as Label).text == "COMPLETED",
 		"Stage 19 menu tile shows Inferno of Nine Tails COMPLETED")
-	assert_true(b20 != null and (b20.get_child(0).get_child(1) as Label).text == "Nine-Tailed Terror" and (b20.get_child(0).get_child(2) as Label).text == "AVAILABLE",
-		"Stage 20 menu tile unlocks as AVAILABLE with title Nine-Tailed Terror after Stage 19 clear")
+	assert_true(b20 != null and (b20.get_child(0).get_child(1) as Label).text == "The Nine-Tailed Fox" and (b20.get_child(0).get_child(2) as Label).text == "AVAILABLE",
+		"Stage 20 menu tile unlocks as AVAILABLE with title The Nine-Tailed Fox after Stage 19 clear")
 	menu.queue_free()
 	await _settle_frames(2)
 
@@ -7196,7 +7196,7 @@ func test_stage19_ammo_revive_retry_stars_and_progression() -> void:
 
 
 func test_stage20_kyuubi_boss_rig_phases_and_attacks() -> void:
-	print("\n--- TEST: Stage 20 Kyuubi Boss Rig, 15 HP System, 1-Shuriken Loss Rule & 3 Phases ---")
+	print("\n--- TEST: Stage 20 Kyuubi Fox Redesign, Active Predator AI, 10 HP, 6s Regen & Attack Patterns ---")
 	var lvl: NinjaNightmareLevel20Boss = load("res://scenes/ninja_nightmare/nn_level_20.tscn").instantiate()
 	add_child(lvl)
 	await _settle_frames(5)
@@ -7207,15 +7207,19 @@ func test_stage20_kyuubi_boss_rig_phases_and_attacks() -> void:
 	assert_eq(lvl.stage_id, 20, "Stage 20 id registered cleanly")
 	assert_true("KYUUBI" in hud.stage_label.text, "Stage 20 HUD label identifies Kyuubi Final Boss")
 	assert_true(lvl.get_node_or_null("SkyLayer/SkyBackdrop") != null, "Stage 20 Sanctuary eclipse backdrop present")
-	assert_true(boss != null and boss.max_health == 15 and boss.current_health == 15, "Kyuubi starts with strictly 15 HP")
+	assert_true(boss != null and boss.max_health == 10 and boss.current_health == 10, "Kyuubi starts with strictly 10 HP")
 	assert_eq(boss.get_tail_count(), 9, "Kyuubi features 9 distinct animated tails")
-	assert_eq(hud.get_boss_segment_count(), 15, "Boss health bar displays strictly 15 HP segments")
-	assert_true(hud.get_boss_bar_visible() and hud._boss_name_label.text == "KYUUBI, THE NINE-TAILED TERROR",
-		"Boss health bar shows exact name KYUUBI, THE NINE-TAILED TERROR")
+	assert_true(boss.get_node_or_null("VisualRoot/Sightline") == null, "Kyuubi removes all directional sightline/arrows completely")
+	assert_true(boss.body_sprite != null and boss.body_sprite.texture == NinjaBossKyuubi.TEX_IDLE,
+		"Kyuubi uses natural four-legged fox idle sprite")
+	assert_eq(hud.get_boss_segment_count(), 10, "Boss health bar displays strictly 10 HP segments")
+	assert_true(hud.get_boss_bar_visible() and hud._boss_name_label.text == "KYUUBI — THE NINE-TAILED FOX",
+		"Boss health bar shows exact name KYUUBI — THE NINE-TAILED FOX")
 	assert_eq(lvl.enemies_container.get_child_count(), 1, "Stage 20 contains solely the Kyuubi boss (zero ordinary foxes/ninjas)")
-	assert_eq(p.shuriken_ammo, 1, "Player begins Stage 20 with strictly 1 Shuriken")
-	assert_eq(p.max_shuriken_ammo, 1, "Player max_shuriken_ammo capped cleanly at 1")
+	assert_eq(p.shuriken_ammo, 10, "Player begins Stage 20 with strictly 10 small Shurikens")
+	assert_eq(p.max_shuriken_ammo, 10, "Player max_shuriken_ammo capped cleanly at 10")
 	assert_true(not p.allow_shuriken_recovery, "Missed Shurikens are NOT auto-recovered in Stage 20")
+	assert_true(p.next_shuriken_override_scene == null, "Giant Shuriken remains locked before 10 valid hits")
 
 	var spike_count := 0
 	var vent_count := 0
@@ -7233,111 +7237,126 @@ func test_stage20_kyuubi_boss_rig_phases_and_attacks() -> void:
 	assert_true(spike_count >= 2 and vent_count >= 2 and swing_count >= 2 and collapse_count >= 2,
 		"Stage 20 sanctuary coordinates all 4 trap types cleanly")
 
-	# 1. Invalid hit during INTRO PhaseBarrier -> 0 damage, 0 ammo drop, Shuriken permanently lost!
-	assert_true(not boss.is_vulnerable_now() and boss.phase_barrier.visible,
-		"Kyuubi shows visible PhaseBarrier shield during initial INTRO roar")
-	var blocked_res := boss.try_receive_shuriken_hit(1, null)
-	assert_eq(blocked_res, 0, "Blocked hit during PhaseBarrier returns 0 (no damage)")
-	assert_eq(boss.current_health, 15, "Invalid blocked hit preserves boss HP at 15")
-	assert_eq(get_tree().get_nodes_in_group("nn_shuriken_pickups").size(), 0,
-		"Invalid blocked hit generates 0 Shuriken pickups")
+	# 1. Active Predator AI: stalks toward player across arena, protects passive contact, jumps when player elevates
+	p.is_invulnerable = false
+	p.global_position = Vector2(220.0, 396.0)
+	boss.global_position = Vector2(900.0, 370.0)
+	boss.force_pattern_for_test("STALK")
+	var start_boss_x := boss.global_position.x
+	for _i in range(14):
+		await get_tree().physics_frame
+	assert_true(boss.global_position.x < start_boss_x - 8.0, "Kyuubi actively stalks toward distant player instead of standing idle")
+	assert_true(boss.is_passive_contact_safe, "Passive stalking protects player from unfair body-overlap instant damage")
 
-	# Throw Shuriken to miss off-screen/floor -> permanently lost (0 recovery!)
+	boss._jump_cooldown = 0.0
+	p.global_position = Vector2(540.0, 210.0)
+	for _i in range(6):
+		await get_tree().physics_frame
+	assert_true(boss.get_boss_state() == NinjaBossKyuubi.BossState.PREDATOR_JUMP or boss.velocity.y < 0.0,
+		"Kyuubi leaps physically with PREDATOR_JUMP when player holds high ground")
+	boss.global_position = Vector2(880.0, 370.0)
+	boss.velocity = Vector2.ZERO
+
+	# 2. Continuous 6.0-second Shuriken regen (never resets when throwing another Shuriken, zero pickups!)
+	p.global_position = Vector2(240.0, 396.0)
 	p.facing_direction = -1
 	p._update_facing()
 	p._attempt_throw_shuriken()
-	assert_true(p.shuriken_ammo == 0, "Player uses last Shuriken to zero")
-	for _i in range(45):
-		await get_tree().physics_frame
-	assert_eq(p.shuriken_ammo, 0, "Missed Shuriken stays permanently lost (ammo remains 0)")
-	assert_eq(get_tree().get_nodes_in_group("nn_shuriken_pickups").size(), 0,
-		"Missing a Shuriken spawns zero replacement pickups")
-	lvl._refresh_ammo_banner_state()
-	assert_true(hud.out_of_ammo_banner.visible and "LOST" in hud.out_of_ammo_label.text,
-		"HUD out-of-ammo banner clearly alerts SHURIKEN LOST after miss")
+	assert_eq(p.shuriken_ammo, 9, "Throwing 1 small Shuriken consumes ammo 10 -> 9")
+	assert_eq(get_tree().get_nodes_in_group("nn_shuriken_pickups").size(), 0, "Stage 20 spawns zero pickups")
+	for _r in range(40):
+		lvl._physics_process(0.1)
+	assert_true(lvl.shuriken_regen_timer >= 3.9 and lvl.shuriken_regen_timer < 4.5,
+		"Regen timer advances continuously toward 6.0s while below 10 Shurikens")
+	p._attempt_throw_shuriken()
+	assert_eq(p.shuriken_ammo, 8, "Throwing another Shuriken consumes ammo 9 -> 8")
+	assert_true(lvl.shuriken_regen_timer >= 3.8, "Throwing another Shuriken NEVER resets ongoing 6.0s regen timer")
+	for _r2 in range(22):
+		lvl._physics_process(0.1)
+	assert_eq(p.shuriken_ammo, 9, "Completing 6.0s restores +1 Shuriken automatically (8 -> 9)")
+	lvl.shuriken_regen_timer = 0.0
+	p.restore_shuriken(1)
+	assert_eq(p.shuriken_ammo, 10, "Regen caps cleanly at max 10 Shurikens")
+	lvl._clear_active_projectiles()
 
-	# 2. Tail Devastation + Non-Homing Crimson Breath verification
+	# 3. Tail Sweep, Predator Lunge & Non-Homing Crimson Fireballs (Zero Laser Beam!)
 	boss.force_pattern_for_test("TAIL_SWEEP")
 	for _i in range(20):
 		await get_tree().physics_frame
-	assert_eq(boss.get_boss_state(), NinjaBossKyuubi.BossState.TAIL_SWEEP_STRIKE, "Tail Devastation transitions telegraph -> strike hazard")
-	for _i in range(24):
+	assert_eq(boss.get_boss_state(), NinjaBossKyuubi.BossState.TAIL_SWEEP_STRIKE, "Nine-Tail Sweep transitions prep -> strike hazard")
+
+	boss.force_pattern_for_test("LUNGE")
+	for _i in range(20):
 		await get_tree().physics_frame
+	assert_eq(boss.get_boss_state(), NinjaBossKyuubi.BossState.LUNGE_DASH, "Predator Lunge transitions crouch prep -> fast horizontal dash")
+	assert_true(not boss.is_passive_contact_safe, "Predator Lunge enables active body impact hazard during dash")
 
 	p.global_position = Vector2(220.0, 396.0)
-	boss.force_pattern_for_test("CRIMSON_BREATH")
-	for _i in range(18):
+	boss.global_position = Vector2(880.0, 370.0)
+	boss.force_pattern_for_test("CRIMSON_FIREBALLS")
+	for _i in range(20):
 		await get_tree().physics_frame
-	var beams := get_tree().get_nodes_in_group("nn_enemy_projectiles")
-	assert_true(beams.size() >= 1, "Crimson Breath launches visible projectile beam")
-	if beams.size() >= 1:
-		var beam: Area2D = beams[0]
-		var dir_at_fire: Vector2 = beam.direction
-		p.global_position = Vector2(220.0, 180.0)
+	var fireballs := get_tree().get_nodes_in_group("nn_enemy_projectiles")
+	assert_true(fireballs.size() >= 2, "Crimson Fireballs launches compact straight-line energy balls")
+	if fireballs.size() >= 1:
+		var fb := fireballs[0] as Area2D
+		assert_true(fb is NinjaKyuubiAttackProj and (fb as NinjaKyuubiAttackProj).kind == NinjaKyuubiAttackProj.ProjKind.CRIMSON_ENERGY_BALL,
+			"Fireball projectile uses compact CRIMSON_ENERGY_BALL (zero long laser beam)")
+		var dir_at_fire: Vector2 = fb.direction
+		p.global_position = Vector2(220.0, 170.0)
 		for _i in range(8):
 			await get_tree().physics_frame
-		if is_instance_valid(beam):
-			assert_true(beam.direction.distance_to(dir_at_fire) < 0.001,
-				"Crimson Breath stays locked straight along fixed direction (zero post-fire homing)")
+		if is_instance_valid(fb):
+			assert_true(fb.direction.distance_to(dir_at_fire) < 0.001,
+				"Crimson Fireballs stay locked straight along launch vector (zero post-fire homing)")
 	lvl._clear_active_projectiles()
 
-	# 3. Valid hit -> replacement pickup drop + Phase 2 & Phase 3 escalation
+	# 4. Valid hits -> NO pickups, P1 (10-8), P2 (7-4) Earthbreaker & Barrage, P3 (3-1) Fury
 	boss.force_pattern_for_test("OPEN")
-	assert_true(boss.is_vulnerable_now(), "Kyuubi is 100% hittable when visibly exposed")
+	assert_true(boss.is_vulnerable_now(), "Kyuubi is 100% hittable when openly exposed")
+	assert_eq(boss.try_receive_giant_shuriken_hit(), 0, "Giant Shuriken cannot trigger defeat before 10 small hits")
 	var hit1 := boss.try_receive_shuriken_hit(1, null)
-	assert_eq(hit1, 1, "Valid Shuriken hit returns 1")
-	assert_eq(boss.current_health, 14, "Valid hit reduces Kyuubi HP 15 -> 14")
+	assert_eq(hit1, 1, "Valid small Shuriken hit returns 1")
+	assert_eq(boss.current_health, 9, "Valid hit reduces Kyuubi HP 10 -> 9")
 	await _settle_frames(3)
-	assert_eq(get_tree().get_nodes_in_group("nn_shuriken_pickups").size(), 1,
-		"Valid boss hit releases strictly 1 replacement Shuriken pickup")
-	assert_eq(p.shuriken_ammo, 0, "Enemy pickups never auto-credit ammo without collection")
+	assert_eq(get_tree().get_nodes_in_group("nn_shuriken_pickups").size(), 0,
+		"Valid boss hit drops ZERO replacement pickups (10+1 regen design)")
 
-	# Collect replacement pickup cleanly after initial 0.14s spawn grace expires
-	for _w in range(16):
-		await get_tree().physics_frame
-	var pk_nodes := get_tree().get_nodes_in_group("nn_shuriken_pickups")
-	if pk_nodes.size() >= 1:
-		p.global_position = (pk_nodes[0] as Node2D).global_position
-		for _c in range(4):
-			await get_tree().physics_frame
-	assert_eq(p.shuriken_ammo, 1, "Collecting replacement pickup restores strictly 1 Shuriken")
-
-	# Step down to HP 10 -> triggers Phase 2 (Unleashed) + Earthbreaker & Nine-Tailed Barrage
 	p.is_invulnerable = true
-	for _s in range(10):
-		if boss.current_health <= 10:
+	for _s in range(6):
+		if boss.current_health <= 7:
 			break
 		boss.force_pattern_for_test("OPEN")
 		boss.try_receive_shuriken_hit(1, null)
-	assert_eq(boss.get_phase(), 2, "Kyuubi transitions cleanly to Phase 2 at 10 HP")
+	assert_eq(boss.get_phase(), 2, "Kyuubi transitions cleanly to Phase 2 (Unleashed) at 7 HP")
+
 	boss.force_pattern_for_test("EARTHBREAKER")
 	for _i in range(20):
 		await get_tree().physics_frame
 	assert_true(get_tree().get_nodes_in_group("nn_enemy_projectiles").size() >= 2,
-		"Earthbreaker slam spawns visible left & right arena floor shockwaves")
+		"Earthbreaker slam spawns left & right floor shockwaves")
 	lvl._clear_active_projectiles()
 
 	boss.force_pattern_for_test("BARRAGE")
-	for _i in range(18):
+	for _i in range(20):
 		await get_tree().physics_frame
-	assert_true(get_tree().get_nodes_in_group("nn_enemy_projectiles").size() >= 4,
-		"Phase 2 Nine-Tailed Barrage launches multi-angle crimson projectiles cleanly")
+	assert_true(get_tree().get_nodes_in_group("nn_enemy_projectiles").size() >= 5,
+		"Phase 2 Nine-Tailed Barrage launches 5 straight non-homing crimson orbs")
 	lvl._clear_active_projectiles()
 
-	# Step down to HP 5 -> triggers Phase 3 (Nine-Tailed Fury)
-	for _s in range(10):
-		if boss.current_health <= 5:
+	for _s in range(6):
+		if boss.current_health <= 3:
 			break
 		boss.force_pattern_for_test("OPEN")
 		boss.try_receive_shuriken_hit(1, null)
-	assert_eq(boss.get_phase(), 3, "Kyuubi transitions cleanly to Phase 3 (Nine-Tailed Fury) at 5 HP")
+	assert_eq(boss.get_phase(), 3, "Kyuubi transitions cleanly to Phase 3 (Nine-Tailed Fury) at 3 HP")
 
 	lvl.queue_free()
 	await _settle_frames(3)
 
 
 func test_stage20_boss_defeat_revive_retry_and_world4_clear() -> void:
-	print("\n--- TEST: Stage 20 Revive (Preserves HP + 1 Shuriken), Full Retry, 15th Hit Defeat & World 4 Clear ---")
+	print("\n--- TEST: Stage 20 Revive (Preserves HP + 10 Shurikens), Full Retry, 10+1 Giant Shuriken Finale & World 4 Clear ---")
 	var orig_nn_high := SaveManager.nn_highest_unlocked_level
 	var orig_nn_comp := SaveManager.nn_completed_levels.duplicate()
 	var orig_nn_stars := SaveManager.nn_stage_stars.duplicate()
@@ -7353,15 +7372,17 @@ func test_stage20_boss_defeat_revive_retry_and_world4_clear() -> void:
 	var hud: NinjaNightmareHUD = lvl.hud
 	var boss: NinjaBossKyuubi = lvl.kyuubi_boss
 
-	# Damage boss to 8 HP (Phase 2), spend player Shuriken -> die -> test Rewarded Revive
-	for _s in range(10):
-		if boss.current_health <= 8:
+	# Damage boss to 5 HP (Phase 2), spend Shurikens -> die -> test Rewarded Revive
+	for _s in range(6):
+		if boss.current_health <= 5:
 			break
 		boss.force_pattern_for_test("OPEN")
 		boss.try_receive_shuriken_hit(1, null)
-	lvl._clear_pickups()
+	p.facing_direction = -1
+	p._update_facing()
 	p._attempt_throw_shuriken()
-	assert_eq(p.shuriken_ammo, 0, "Player spent Shuriken prior to death")
+	p._attempt_throw_shuriken()
+	assert_eq(p.shuriken_ammo, 8, "Player spent small Shurikens prior to death")
 	p.is_invulnerable = false
 	p.take_damage(1)
 	await get_tree().create_timer(0.48).timeout
@@ -7382,39 +7403,76 @@ func test_stage20_boss_defeat_revive_retry_and_world4_clear() -> void:
 	AdManager.simulate_mock_reward()
 	await _settle_frames(3)
 	assert_true(p.is_alive, "Successful rewarded revive restores player alive in Stage 20")
-	assert_eq(p.shuriken_ammo, 1, "Successful Stage 20 revive restores strictly 1 Shuriken cleanly")
-	assert_eq(boss.current_health, 8, "Stage 20 rewarded revive preserves Kyuubi HP at 8")
+	assert_eq(p.shuriken_ammo, 10, "Successful Stage 20 revive restores all 10 small Shurikens cleanly")
+	assert_eq(boss.current_health, 5, "Stage 20 rewarded revive preserves Kyuubi HP at 5")
 	assert_eq(boss.get_phase(), 2, "Stage 20 rewarded revive preserves Phase 2 cleanly")
 	assert_true(not GameManager.can_revive_this_run(), "Stage 20 enforces 1 rewarded revive per run")
 
-	# Full Retry restores 15 HP, Phase 1, 1 Shuriken, 3-star eligibility
+	# Full Retry restores 10 HP, Phase 1, 10 small Shurikens, locked Giant Shuriken, 3-star eligibility
 	lvl.full_retry_level()
 	await _settle_frames(3)
-	assert_eq(boss.current_health, 15, "Full retry restores Kyuubi HP to 15")
+	assert_eq(boss.current_health, 10, "Full retry restores Kyuubi HP to 10")
 	assert_eq(boss.get_phase(), 1, "Full retry restores Kyuubi Phase 1")
-	assert_eq(p.shuriken_ammo, 1, "Full retry restores player starting 1 Shuriken")
+	assert_eq(p.shuriken_ammo, 10, "Full retry restores player starting 10 Shurikens")
+	assert_true(not lvl.giant_shuriken_unlocked and p.next_shuriken_override_scene == null, "Full retry re-locks Giant Shuriken cleanly")
 	assert_true(GameManager.can_revive_this_run(), "Full retry restores revive allowance cleanly")
 
-	# Execute all 15 valid hits cleanly -> defeat dissolve -> WORLD 4 CLEARED!
-	for _hit in range(14):
+	# Land 9 hits (stays alive at 1 HP), then 10th valid small hit -> WEAKENED_FINISH + Giant Shuriken unlocked!
+	p.is_invulnerable = true
+	for _hit in range(9):
 		boss.force_pattern_for_test("OPEN")
 		boss.try_receive_shuriken_hit(1, null)
-	assert_eq(boss.current_health, 1, "14 valid hits leave Kyuubi at 1 HP")
-	lvl._clear_pickups()
+	assert_eq(boss.current_health, 1, "9 valid hits leave Kyuubi at 1 HP")
+	assert_true(not lvl.giant_shuriken_unlocked, "9 hits do NOT prematurely unlock Giant Shuriken")
+
 	boss.force_pattern_for_test("OPEN")
 	boss.try_receive_shuriken_hit(1, null)
-	assert_eq(boss.current_health, 0, "15th Shuriken hit reduces Kyuubi HP to 0")
-	assert_eq(boss.get_boss_state(), NinjaBossKyuubi.BossState.DEFEATED, "15th hit enters Kyuubi DEFEATED state")
-	assert_eq(get_tree().get_nodes_in_group("nn_shuriken_pickups").size(), 0,
-		"Final 15th defeat hit drops 0 unnecessary replacement pickups")
+	await _settle_frames(2)
+	assert_eq(boss.current_health, 0, "10th valid small Shuriken reduces Kyuubi HP to 0")
+	assert_eq(boss.get_boss_state(), NinjaBossKyuubi.BossState.WEAKENED_FINISH,
+		"10th hit puts Kyuubi into trembling WEAKENED_FINISH awaiting 11th Giant Shuriken")
+	assert_true(boss.is_weakened_for_giant_shuriken() and lvl.giant_shuriken_unlocked,
+		"Stage 20 unlocks strictly ONE Giant Shuriken after 10th valid hit")
+	assert_eq(p.shuriken_ammo, 1, "Player receives strictly 1 Giant Shuriken (11th attack)")
+	assert_true(p.next_shuriken_override_scene != null and "GIANT SHURIKEN" in hud.shuriken_label.text,
+		"HUD clearly displays unlocked GIANT SHURIKEN finale state")
 
-	# Wait for 1.15s defeat dissolve animation to finish emitting boss_defeated -> WORLD 4 CLEARED!
-	for _f in range(90):
+	# Verify missing Giant Shuriken re-arms safely without softlocking
+	p.global_position = Vector2(220.0, 396.0)
+	boss.global_position = Vector2(920.0, 370.0)
+	p.facing_direction = -1
+	p._update_facing()
+	p._attempt_throw_shuriken()
+	assert_eq(p.shuriken_ammo, 0, "Throwing Giant Shuriken consumes finale slot cleanly")
+	for _m in range(25):
+		lvl._physics_process(0.1)
+		await get_tree().physics_frame
+		if p.shuriken_ammo == 1 and p.next_shuriken_override_scene != null:
+			break
+	assert_true(p.shuriken_ammo == 1 and p.next_shuriken_override_scene != null,
+		"Missing Giant Shuriken re-arms cleanly without softlocking finale")
+
+	# Aim directly at weakened Kyuubi and throw 11th Giant Shuriken -> 4-legged collapse defeat -> WORLD 4 CLEARED!
+	p.global_position = Vector2(boss.global_position.x - 165.0, 396.0)
+	p.facing_direction = 1
+	p._update_facing()
+	p._attempt_throw_shuriken()
+	assert_true(get_tree().get_nodes_in_group("nn_giant_shuriken").size() >= 1,
+		"Final throw launches NinjaGiantShuriken scene toward weakened Kyuubi")
+	for _k in range(36):
+		await get_tree().physics_frame
+		if boss.get_boss_state() == NinjaBossKyuubi.BossState.DEFEATED:
+			break
+	assert_eq(boss.get_boss_state(), NinjaBossKyuubi.BossState.DEFEATED,
+		"Giant Shuriken striking weakened Kyuubi triggers final DEFEATED state")
+
+	# Wait for 1.50s four-legged collapse & tail/aura dissolve -> WORLD 4 CLEARED!
+	for _f in range(120):
 		await get_tree().physics_frame
 		if lvl.level_completed:
 			break
 	assert_true(lvl.level_completed and hud.victory_overlay.visible,
-		"Completing Kyuubi defeat dissolve opens Stage 20 VictoryOverlay")
+		"Completing Kyuubi collapse dissolve opens Stage 20 VictoryOverlay")
 	assert_eq(hud.victory_title.text, "WORLD 4 CLEARED!", "Stage 20 Victory displays WORLD 4 CLEARED!")
 	assert_eq(hud.victory_stars_label.text, "★ ★ ★", "No-revive defeat awards 3 stars on Stage 20")
 	assert_true(SaveManager.is_nn_level_completed(20) and SaveManager.get_nn_level_stars(20) == 3,
@@ -7430,8 +7488,8 @@ func test_stage20_boss_defeat_revive_retry_and_world4_clear() -> void:
 	add_child(menu)
 	await _settle_frames(2)
 	var b20 := menu.get_level_button(20)
-	assert_true(b20 != null and (b20.get_child(0).get_child(1) as Label).text == "Nine-Tailed Terror" and (b20.get_child(0).get_child(2) as Label).text == "COMPLETED",
-		"Stage 20 menu card shows Nine-Tailed Terror COMPLETED after World 4 clear")
+	assert_true(b20 != null and (b20.get_child(0).get_child(1) as Label).text == "The Nine-Tailed Fox" and (b20.get_child(0).get_child(2) as Label).text == "COMPLETED",
+		"Stage 20 menu card shows The Nine-Tailed Fox COMPLETED after World 4 clear")
 	menu.queue_free()
 	await _settle_frames(2)
 

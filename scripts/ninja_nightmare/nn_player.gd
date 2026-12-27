@@ -47,6 +47,7 @@ const REVIVE_INVULN_DURATION: float = 3.0
 @export var arena_floor_y: float = 412.0
 @export var arena_left_x: float = 42.0
 @export var arena_right_x: float = 918.0
+@export var next_shuriken_override_scene: PackedScene = null
 @export var revive_min_x: float = 40.0
 @export var revive_max_x: float = 3200.0
 @export var revive_min_y: float = -40.0
@@ -306,7 +307,10 @@ func _attempt_throw_shuriken() -> void:
 	_throw_anim_timer = 0.16
 	if sprite:
 		sprite.scale = Vector2(1.10, 0.94)
-	var proj := _spawn_projectile(SHURIKEN_SCENE)
+	var proj_scene: PackedScene = next_shuriken_override_scene if next_shuriken_override_scene else SHURIKEN_SCENE
+	if next_shuriken_override_scene:
+		next_shuriken_override_scene = null
+	var proj := _spawn_projectile(proj_scene)
 	if AudioManager:
 		AudioManager.play_sfx("nn_shuriken")
 	if proj:
@@ -409,6 +413,8 @@ func _on_hurtbox_area_entered(area: Area2D) -> void:
 	if area.is_in_group("enemy_hurtbox") or area.is_in_group("enemies"):
 		var enemy := area.get_parent() if area.is_in_group("enemy_hurtbox") else area
 		if enemy and ("is_dead" in enemy and not enemy.is_dead):
+			if "is_passive_contact_safe" in enemy and enemy.is_passive_contact_safe:
+				return
 			take_damage(1)
 
 
@@ -417,6 +423,8 @@ func _on_hurtbox_body_entered(body: Node) -> void:
 		return
 	if body.is_in_group("enemies"):
 		if "is_dead" in body and body.is_dead:
+			return
+		if "is_passive_contact_safe" in body and body.is_passive_contact_safe:
 			return
 		take_damage(1)
 	elif (body is CollisionObject2D and (body.collision_layer & 4) != 0) or body.is_in_group("hazard"):

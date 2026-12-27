@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bdiqcjxg2m1vo"
-path="res://.godot/imported/nn_kyuubi_breath_beam.png-415422ed3632b151d824957fc49fec04.ctex"
+uid="uid://bqooc1ykb2utd"
+path="res://.godot/imported/nn_giant_shuriken.png-6e67b0c6d9ecb132ca1fa4a273641f8a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/nn_kyuubi_breath_beam.png"
-dest_files=["res://.godot/imported/nn_kyuubi_breath_beam.png-415422ed3632b151d824957fc49fec04.ctex"]
+source_file="res://assets/sprites/nn_giant_shuriken.png"
+dest_files=["res://.godot/imported/nn_giant_shuriken.png-6e67b0c6d9ecb132ca1fa4a273641f8a.ctex"]
 
 [params]
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dcmwliah6u47k"
-path="res://.godot/imported/nn_boss_kyuubi_roar.png-5049d826d3244c3dd1b0d9d7545f0287.ctex"
+uid="uid://bny7dsx0wjxql"
+path="res://.godot/imported/nn_kyuubi_energy_ball.png-172acf2969844399204f1fb354d5cdab.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/nn_boss_kyuubi_roar.png"
-dest_files=["res://.godot/imported/nn_boss_kyuubi_roar.png-5049d826d3244c3dd1b0d9d7545f0287.ctex"]
+source_file="res://assets/sprites/nn_kyuubi_energy_ball.png"
+dest_files=["res://.godot/imported/nn_kyuubi_energy_ball.png-172acf2969844399204f1fb354d5cdab.ctex"]
 
 [params]
 
