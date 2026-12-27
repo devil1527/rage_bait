@@ -1,21 +1,24 @@
 class_name NinjaBossKyuubi
 extends NinjaEnemyBase
 
-## World 4 Final Boss — KYUUBI, THE NINE-TAILED FOX (Stage 20 Redesign).
-## Gigantic living supernatural almost-black four-legged nine-tailed fox:
-## - Strictly quadruped fox anatomy across every state (run, crouch, rear, charge, weakened, collapse).
-## - Active predator AI: stalks player across arena, leaps smoothly via gravity (zero teleportation),
-##   maintains fair standoff distance, and uses passive contact protection outside active attacks.
-## - ZERO directional arrows/sightlines and ZERO long laser beams: relies on natural physical cues
-##   and replaces beams with compact straight-line Crimson Fireballs.
+## World 4 Final Boss — KYUUBI, THE NINE-TAILED FOX (Stage 20 Complete Redesign).
+## Gigantic living supernatural almost-black quadrupedal nine-tailed fox anchored
+## strictly on the RIGHT side of the sanctuary facing LEFT toward the challenger.
+## - Never chases, never walks/jumps/lunges into the player, and has ZERO tail-sweep attacks.
+## - Uses strictly the approved long-range / environmental boss attack set:
+##   1. CRIMSON FIREBALL (fixed-direction mouth charge & fast orb)
+##   2. CRIMSON FIREBALL BARRAGE (staggered smaller orbs across dodgeable height lanes)
+##   3. EARTHBREAKER (front-paw raise + visible floor warning fissure -> floor shockwave)
+##   4. ENVIRONMENTAL FLAME VENTS (coordinated staggered vent alerts in Phase 2/3)
 ## - Strictly 10 HP across 3 Phases: P1 (10-8), P2 (7-4), P3 (3-1).
-## - After 10th valid small-Shuriken hit (0 HP): stops normal combat cleanly, enters WEAKENED_FINISH
-##   stagger, and awaits the 11th & final Giant Shuriken strike to trigger four-legged collapse defeat.
+## - At 0 HP after 10th valid small-Shuriken hit: stops ALL ordinary attacks and awaits
+##   the 11th & final Giant Shuriken strike in WEAKENED_FINISH before four-legged collapse.
 
 signal boss_health_changed(current_hp: int, max_hp: int)
 signal boss_phase_changed(new_phase: int)
 signal boss_weakened_ready_for_finale
 signal boss_earthbreaker_triggered(slam_origin: Vector2, phase: int)
+signal boss_flame_vents_requested(phase: int)
 signal boss_intro_completed
 signal boss_defeated
 
@@ -23,44 +26,41 @@ const PROJ_ATTACK_SCRIPT: Script = preload("res://scripts/ninja_nightmare/nn_kyu
 const FOX_ORB_SCENE: PackedScene = preload("res://scenes/ninja_nightmare/nn_fox_crimson_orb.tscn")
 
 const TEX_IDLE: Texture2D = preload("res://assets/sprites/nn_boss_kyuubi_idle.png")
-const TEX_RUN1: Texture2D = preload("res://assets/sprites/nn_boss_kyuubi_run1.png")
-const TEX_RUN2: Texture2D = preload("res://assets/sprites/nn_boss_kyuubi_run2.png")
-const TEX_CROUCH: Texture2D = preload("res://assets/sprites/nn_boss_kyuubi_crouch.png")
+const TEX_IDLE_BREATHE: Texture2D = preload("res://assets/sprites/nn_boss_kyuubi_idle_breathe.png")
 const TEX_MOUTH_CHARGE: Texture2D = preload("res://assets/sprites/nn_boss_kyuubi_mouth_charge.png")
+const TEX_MOUTH_FIRE: Texture2D = preload("res://assets/sprites/nn_boss_kyuubi_mouth_fire.png")
 const TEX_PAW_RAISE: Texture2D = preload("res://assets/sprites/nn_boss_kyuubi_paw_raise.png")
+const TEX_SLAM: Texture2D = preload("res://assets/sprites/nn_boss_kyuubi_slam.png")
 const TEX_HURT: Texture2D = preload("res://assets/sprites/nn_boss_kyuubi_hurt.png")
 const TEX_WEAKENED: Texture2D = preload("res://assets/sprites/nn_boss_kyuubi_weakened.png")
 const TEX_DEFEAT: Texture2D = preload("res://assets/sprites/nn_boss_kyuubi_defeat.png")
 
-const TAIL_BASE_ANGLES_DEG: Array[float] = [-10.0, 2.0, 14.0, 26.0, 38.0, 50.0, 62.0, 74.0, 86.0]
-const TAIL_SCALES: Array[float] = [0.88, 0.96, 1.04, 1.12, 1.18, 1.12, 1.04, 0.96, 0.88]
+const TAIL_BASE_ANGLES_DEG: Array[float] = [-6.0, 7.0, 20.0, 33.0, 46.0, 59.0, 72.0, 85.0, 98.0]
+const TAIL_SCALES: Array[float] = [0.84, 0.92, 1.00, 1.08, 1.14, 1.08, 1.00, 0.92, 0.84]
+
+const ALLOWED_ATTACKS: Array[String] = ["CRIMSON_FIREBALL", "CRIMSON_FIREBALL_BARRAGE", "EARTHBREAKER", "ENVIRONMENTAL_FLAME_VENTS"]
+const BARRAGE_HEIGHT_LANES_P2: Array[float] = [390.0, 356.0, 266.0, 200.0]
+const BARRAGE_HEIGHT_LANES_P3: Array[float] = [390.0, 266.0, 356.0, 200.0, 390.0]
 
 enum BossState {
 	INTRO = 0,
-	STALK = 1,
-	PREDATOR_JUMP = 2,
-	ATTACK_OPENING = 3,
-	TAIL_SWEEP_PREP = 4,
-	TAIL_SWEEP_STRIKE = 5,
-	LUNGE_PREP = 6,
-	LUNGE_DASH = 7,
-	FIREBALL_CHARGE = 8,
-	FIREBALL_BURST = 9,
-	EARTHBREAKER_PREP = 10,
-	EARTHBREAKER_SLAM = 11,
-	BARRAGE_CHARGE = 12,
-	BARRAGE_FIRE = 13,
-	HURT = 14,
-	WEAKENED_FINISH = 15,
-	DEFEATED = 16,
+	IDLE_GUARD = 1,
+	FIREBALL_CHARGE = 2,
+	FIREBALL_FIRE = 3,
+	BARRAGE_CHARGE = 4,
+	BARRAGE_FIRE = 5,
+	EARTHBREAKER_PREP = 6,
+	EARTHBREAKER_SLAM = 7,
+	HURT = 8,
+	WEAKENED_FINISH = 9,
+	DEFEATED = 10,
 }
 
 @export var arena_floor_y: float = 416.0
-@export var arena_left_x: float = 160.0
-@export var arena_right_x: float = 1120.0
-@export var boss_standing_center_y: float = 370.0
+@export var boss_anchor_x: float = 1005.0
+@export var boss_standing_center_y: float = 368.0
 
-## Used by NinjaNightmarePlayer so enormous boss body overlap doesn't cheap-shot during passive movement
+## Stationary boss stays safe against passive body bump (player never needs melee collision)
 var is_passive_contact_safe: bool = true
 
 var current_state: BossState = BossState.INTRO
@@ -71,32 +71,24 @@ var small_shuriken_hits: int = 0
 var _state_timer: float = 1.25
 var _hurt_invuln_timer: float = 0.0
 var _anim_time: float = 0.0
-var _run_cycle_timer: float = 0.0
-var _run_frame: int = 1
 var _defeat_elapsed: float = 0.0
 var _defeat_emitted: bool = false
 
-var _stalk_chase_budget: float = 1.2
-var _jump_cooldown: float = 1.5
-var _sweep_combo_remaining: int = 0
-var _lunge_dir_x: float = -1.0
-var _fireball_waves_remaining: int = 0
-var _fireball_locked_dir: Vector2 = Vector2.LEFT
+var _anchor_pos: Vector2 = Vector2(1055.0, 368.0)
 var _pattern_cycle_idx: int = 0
-var _resume_state_after_hurt: BossState = BossState.STALK
-var _resume_timer_after_hurt: float = 0.5
+var _fireballs_remaining: int = 0
+var _barrage_orbs_remaining: int = 0
+var _barrage_lane_index: int = 0
+var _resume_state_after_hurt: BossState = BossState.IDLE_GUARD
+var _resume_timer_after_hurt: float = 0.55
 
 @onready var visual_root: Node2D = get_node_or_null("VisualRoot")
 @onready var body_sprite: Sprite2D = get_node_or_null("VisualRoot/BodySprite")
 @onready var tail_rig: Node2D = get_node_or_null("VisualRoot/TailRig")
 @onready var smoke_aura_root: Node2D = get_node_or_null("VisualRoot/SmokeAura")
-@onready var mouth_glow: Polygon2D = get_node_or_null("VisualRoot/MouthGlow")
 @onready var tail_aura: Polygon2D = get_node_or_null("VisualRoot/TailAura")
-@onready var earth_cracks: Sprite2D = get_node_or_null("VisualRoot/EarthCracks")
-@onready var tail_sweep_hazard: Area2D = get_node_or_null("TailSweepHazard")
-@onready var tail_sweep_col: CollisionShape2D = get_node_or_null("TailSweepHazard/CollisionShape2D")
-@onready var lunge_hazard: Area2D = get_node_or_null("LungeHazard")
-@onready var lunge_col: CollisionShape2D = get_node_or_null("LungeHazard/CollisionShape2D")
+@onready var mouth_glow: Polygon2D = get_node_or_null("VisualRoot/MouthGlow")
+@onready var earth_warning_strip: Node2D = get_node_or_null("VisualRoot/EarthWarningStrip")
 
 var _tail_nodes: Array[Node2D] = []
 var _smoke_wisps: Array[Polygon2D] = []
@@ -104,12 +96,16 @@ var _smoke_wisps: Array[Polygon2D] = []
 
 func _ready() -> void:
 	max_health = 10
+	facing_direction = -1
 	throw_enabled = false
 	jump_enabled = false
 	use_custom_combat_stats = true
 	super._ready()
-	floor_snap_length = 10.0
+	_anchor_pos = global_position if global_position != Vector2.ZERO else Vector2(boss_anchor_x, boss_standing_center_y)
+	boss_anchor_x = _anchor_pos.x
+	boss_standing_center_y = _anchor_pos.y
 	_cache_visual_parts()
+	_update_facing()
 	_reset_boss_internal(1.25)
 
 
@@ -127,9 +123,9 @@ func _cache_visual_parts() -> void:
 
 
 func reset_boss_for_retry() -> void:
-	global_position = _spawn_pos
+	global_position = _anchor_pos
 	velocity = Vector2.ZERO
-	facing_direction = _initial_facing
+	facing_direction = -1
 	collision_layer = _base_body_layer
 	collision_mask = _base_body_mask
 	if collision_shape:
@@ -145,10 +141,10 @@ func reset_boss_for_retry() -> void:
 	visible = true
 	modulate = Color.WHITE
 	if visual_root:
-		visual_root.scale = Vector2(float(facing_direction), 1.0)
 		visual_root.position = Vector2.ZERO
 		visual_root.modulate = Color.WHITE
-	_reset_boss_internal(0.95)
+	_update_facing()
+	_reset_boss_internal(1.0)
 
 
 func _reset_boss_internal(intro_duration: float) -> void:
@@ -159,77 +155,34 @@ func _reset_boss_internal(intro_duration: float) -> void:
 	is_passive_contact_safe = true
 	_hurt_invuln_timer = 0.0
 	_anim_time = 0.0
-	_run_cycle_timer = 0.0
-	_run_frame = 1
 	_defeat_elapsed = 0.0
 	_defeat_emitted = false
-	_stalk_chase_budget = 1.0
-	_jump_cooldown = 1.6
-	_sweep_combo_remaining = 0
-	_fireball_waves_remaining = 0
 	_pattern_cycle_idx = 0
-	_disable_attack_telegraphs_and_hazards()
+	_fireballs_remaining = 0
+	_barrage_orbs_remaining = 0
+	_barrage_lane_index = 0
+	_disable_attack_telegraphs()
 	_enter_state(BossState.INTRO, intro_duration)
 	boss_health_changed.emit(current_health, max_health)
 	boss_phase_changed.emit(current_phase)
 
 
-func _disable_attack_telegraphs_and_hazards() -> void:
+func _disable_attack_telegraphs() -> void:
 	if mouth_glow:
 		mouth_glow.visible = false
 	if tail_aura:
 		tail_aura.visible = false
-	if earth_cracks:
-		earth_cracks.visible = false
-	_set_tail_sweep_active(false)
-	_set_lunge_hazard_active(false)
-
-
-func _set_tail_sweep_active(active: bool) -> void:
-	if tail_sweep_hazard:
-		var target_layer := 4 if active else 0
-		if tail_sweep_hazard.collision_layer != target_layer:
-			tail_sweep_hazard.collision_layer = target_layer
-		if tail_sweep_hazard.monitoring != active:
-			tail_sweep_hazard.set_deferred("monitoring", active)
-		if tail_sweep_hazard.monitorable != active:
-			tail_sweep_hazard.set_deferred("monitorable", active)
-	if tail_sweep_col and tail_sweep_col.disabled != (not active):
-		tail_sweep_col.set_deferred("disabled", not active)
-
-
-func _set_lunge_hazard_active(active: bool) -> void:
-	if lunge_hazard:
-		var target_layer := 4 if active else 0
-		if lunge_hazard.collision_layer != target_layer:
-			lunge_hazard.collision_layer = target_layer
-		if lunge_hazard.monitoring != active:
-			lunge_hazard.set_deferred("monitoring", active)
-		if lunge_hazard.monitorable != active:
-			lunge_hazard.set_deferred("monitorable", active)
-	if lunge_col and lunge_col.disabled != (not active):
-		lunge_col.set_deferred("disabled", not active)
+	if earth_warning_strip:
+		earth_warning_strip.visible = false
 
 
 func _update_facing() -> void:
+	# Strictly faces LEFT (-1) from the right sanctum toward challenger arena
+	facing_direction = -1
 	if visual_root:
-		visual_root.scale.x = 1.0 if facing_direction >= 0 else -1.0
-	var sgn: float = 1.0 if facing_direction >= 0 else -1.0
+		visual_root.scale.x = -1.0
 	if muzzle_pos:
-		muzzle_pos.position = Vector2(sgn * 66.0, -14.0)
-	if tail_sweep_hazard:
-		tail_sweep_hazard.position = Vector2(sgn * 112.0, 12.0)
-
-
-func _face_player(player: Node2D, threshold: float = 28.0) -> void:
-	if not player:
-		return
-	var dx := player.global_position.x - global_position.x
-	if absf(dx) > threshold:
-		var new_dir := 1 if dx >= 0.0 else -1
-		if new_dir != facing_direction:
-			facing_direction = new_dir
-			_update_facing()
+		muzzle_pos.position = Vector2(-72.0, -14.0)
 
 
 func _compute_phase_for_hp(hp: int) -> int:
@@ -243,8 +196,8 @@ func _compute_phase_for_hp(hp: int) -> int:
 func _enter_state(next_state: BossState, duration: float) -> void:
 	current_state = next_state
 	_state_timer = duration
-	_disable_attack_telegraphs_and_hazards()
-	is_passive_contact_safe = (next_state != BossState.LUNGE_DASH)
+	_disable_attack_telegraphs()
+	is_passive_contact_safe = true
 
 	match next_state:
 		BossState.INTRO:
@@ -252,84 +205,54 @@ func _enter_state(next_state: BossState, duration: float) -> void:
 			_set_body_texture(TEX_IDLE)
 			if alert_icon:
 				alert_icon.visible = false
-		BossState.STALK:
-			_set_body_texture(TEX_RUN1)
+		BossState.IDLE_GUARD:
+			velocity = Vector2.ZERO
+			_set_body_texture(TEX_IDLE)
 			if alert_icon:
 				alert_icon.visible = false
-		BossState.PREDATOR_JUMP:
-			_set_body_texture(TEX_RUN1)
-		BossState.ATTACK_OPENING:
-			velocity.x = 0.0
-			_set_body_texture(TEX_IDLE)
-		BossState.TAIL_SWEEP_PREP:
-			velocity.x = 0.0
-			last_attack_name = "NINE_TAIL_SWEEP"
-			_set_body_texture(TEX_CROUCH)
-			if tail_aura:
-				tail_aura.visible = true
-		BossState.TAIL_SWEEP_STRIKE:
-			velocity.x = float(facing_direction) * 95.0
-			_set_body_texture(TEX_IDLE)
-			if tail_aura:
-				tail_aura.visible = true
-			_set_tail_sweep_active(true)
-			if AudioManager:
-				AudioManager.play_sfx("sword_slash")
-		BossState.LUNGE_PREP:
-			velocity.x = 0.0
-			last_attack_name = "PREDATOR_LUNGE"
-			_set_body_texture(TEX_CROUCH)
-		BossState.LUNGE_DASH:
-			var dash_spd := 450.0 if current_phase == 1 else (515.0 if current_phase == 2 else 575.0)
-			velocity.x = _lunge_dir_x * dash_spd
-			_set_body_texture(TEX_RUN1)
-			_set_lunge_hazard_active(true)
-			if AudioManager:
-				AudioManager.play_sfx("warning")
 		BossState.FIREBALL_CHARGE:
-			velocity.x = 0.0
-			last_attack_name = "CRIMSON_FIREBALLS"
+			last_attack_name = "CRIMSON_FIREBALL"
 			_set_body_texture(TEX_MOUTH_CHARGE)
 			if mouth_glow:
 				mouth_glow.visible = true
-		BossState.FIREBALL_BURST:
-			velocity.x = 0.0
-			_set_body_texture(TEX_MOUTH_CHARGE)
+		BossState.FIREBALL_FIRE:
+			_set_body_texture(TEX_MOUTH_FIRE)
 			if mouth_glow:
 				mouth_glow.visible = true
-			_fire_crimson_energy_ball_wave()
-		BossState.EARTHBREAKER_PREP:
-			velocity.x = 0.0
-			last_attack_name = "EARTHBREAKER"
-			_set_body_texture(TEX_PAW_RAISE)
-			if earth_cracks:
-				earth_cracks.visible = true
-		BossState.EARTHBREAKER_SLAM:
-			velocity.x = 0.0
-			_set_body_texture(TEX_CROUCH)
-			_execute_earthbreaker_slam()
+			_fire_crimson_fireball()
 		BossState.BARRAGE_CHARGE:
-			velocity.x = 0.0
-			last_attack_name = "NINE_TAILED_BARRAGE"
-			_set_body_texture(TEX_CROUCH)
+			last_attack_name = "CRIMSON_FIREBALL_BARRAGE"
+			_set_body_texture(TEX_MOUTH_CHARGE)
+			if mouth_glow:
+				mouth_glow.visible = true
 			if tail_aura:
 				tail_aura.visible = true
 		BossState.BARRAGE_FIRE:
-			velocity.x = 0.0
-			_set_body_texture(TEX_IDLE)
+			_set_body_texture(TEX_MOUTH_FIRE)
+			if mouth_glow:
+				mouth_glow.visible = true
 			if tail_aura:
 				tail_aura.visible = true
-			_fire_nine_tailed_barrage()
+			_fire_next_barrage_orb()
+		BossState.EARTHBREAKER_PREP:
+			last_attack_name = "EARTHBREAKER"
+			_set_body_texture(TEX_PAW_RAISE)
+			if earth_warning_strip:
+				earth_warning_strip.visible = true
+		BossState.EARTHBREAKER_SLAM:
+			_set_body_texture(TEX_SLAM)
+			_execute_earthbreaker_slam()
 		BossState.HURT:
-			velocity.x = 0.0
 			_set_body_texture(TEX_HURT)
 		BossState.WEAKENED_FINISH:
 			velocity = Vector2.ZERO
+			_fireballs_remaining = 0
+			_barrage_orbs_remaining = 0
 			_set_body_texture(TEX_WEAKENED)
-			_sweep_combo_remaining = 0
-			_fireball_waves_remaining = 0
 		BossState.DEFEATED:
 			velocity = Vector2.ZERO
+			_fireballs_remaining = 0
+			_barrage_orbs_remaining = 0
 			_set_body_texture(TEX_DEFEAT)
 			collision_layer = 0
 			collision_mask = 0
@@ -351,8 +274,13 @@ func _set_body_texture(tex: Texture2D) -> void:
 
 func _physics_process(delta: float) -> void:
 	_anim_time += delta
-	_update_tail_animations(delta)
-	_update_ambient_fx(delta)
+	_update_tail_animations()
+	_update_ambient_fx()
+
+	# Keep Kyuubi anchored firmly on the right stone dais at all times (never chases)
+	global_position = _anchor_pos
+	velocity = Vector2.ZERO
+	_update_facing()
 
 	if is_dead or current_state == BossState.DEFEATED:
 		_process_defeat_dissolve(delta)
@@ -360,258 +288,158 @@ func _physics_process(delta: float) -> void:
 
 	if _hurt_invuln_timer > 0.0:
 		_hurt_invuln_timer = maxf(0.0, _hurt_invuln_timer - delta)
-	if _jump_cooldown > 0.0:
-		_jump_cooldown = maxf(0.0, _jump_cooldown - delta)
 
-	if not is_on_floor():
-		velocity.y = minf(velocity.y + gravity * delta, 840.0)
-	else:
-		velocity.y = 0.0
-
-	var player := _get_active_player()
 	_state_timer -= delta
 
 	match current_state:
 		BossState.INTRO:
-			_face_player(player)
 			if _state_timer <= 0.0:
 				boss_intro_completed.emit()
-				_begin_stalk_or_attack(player)
-		BossState.STALK:
-			_process_stalk_state(player, delta)
-		BossState.PREDATOR_JUMP:
-			_process_predator_jump(delta)
-		BossState.ATTACK_OPENING:
-			_face_player(player, 38.0)
-			velocity.x = 0.0
+				_enter_state(BossState.IDLE_GUARD, 0.75)
+		BossState.IDLE_GUARD:
+			# Subtle living breathing frame swap while waiting
+			if int(_anim_time * 2.2) % 2 == 0:
+				_set_body_texture(TEX_IDLE)
+			else:
+				_set_body_texture(TEX_IDLE_BREATHE)
 			if _state_timer <= 0.0:
-				_begin_stalk_or_attack(player)
-		BossState.TAIL_SWEEP_PREP:
-			_face_player(player, 42.0)
-			if _state_timer <= 0.0:
-				_enter_state(BossState.TAIL_SWEEP_STRIKE, 0.30)
-		BossState.TAIL_SWEEP_STRIKE:
-			velocity.x = move_toward(velocity.x, 0.0, 320.0 * delta)
-			if _state_timer <= 0.0:
-				if _sweep_combo_remaining > 0:
-					_sweep_combo_remaining -= 1
-					_face_player(player, 18.0)
-					_enter_state(BossState.TAIL_SWEEP_PREP, 1.05 if current_phase == 2 else 0.90)
-				else:
-					_enter_post_attack_opening()
-		BossState.LUNGE_PREP:
-			# Lock direction slightly before leap cleanly without directional arrows
-			if _state_timer > 0.30:
-				_face_player(player, 24.0)
-				_lunge_dir_x = float(facing_direction)
-			if _state_timer <= 0.0:
-				_enter_state(BossState.LUNGE_DASH, 0.44)
-		BossState.LUNGE_DASH:
-			if global_position.x <= arena_left_x + 8.0 and velocity.x < 0.0:
-				velocity.x = 0.0
-			elif global_position.x >= arena_right_x - 8.0 and velocity.x > 0.0:
-				velocity.x = 0.0
-			if _state_timer <= 0.0:
-				_enter_post_attack_opening()
+				_choose_next_attack()
 		BossState.FIREBALL_CHARGE:
-			_face_player(player, 24.0)
+			if mouth_glow:
+				var p := 1.0 + 0.25 * absf(sin(_anim_time * 18.0))
+				mouth_glow.scale = Vector2(p, p)
 			if _state_timer <= 0.0:
-				_fireball_locked_dir = _compute_locked_aim_direction(player)
-				_fireball_waves_remaining = 0 if current_phase == 1 else (1 if current_phase == 2 else 2)
-				_enter_state(BossState.FIREBALL_BURST, 0.26)
-		BossState.FIREBALL_BURST:
+				_fireballs_remaining = 0 if current_phase == 1 else (1 if current_phase == 2 else 2)
+				_enter_state(BossState.FIREBALL_FIRE, 0.34 if current_phase == 2 else 0.28)
+		BossState.FIREBALL_FIRE:
 			if _state_timer <= 0.0:
-				if _fireball_waves_remaining > 0:
-					_fireball_waves_remaining -= 1
-					_face_player(player, 18.0)
-					_fireball_locked_dir = _compute_locked_aim_direction(player)
-					_enter_state(BossState.FIREBALL_BURST, 0.28)
+				if _fireballs_remaining > 0:
+					_fireballs_remaining -= 1
+					_enter_state(BossState.FIREBALL_FIRE, 0.34 if current_phase == 2 else 0.28)
 				else:
-					_enter_post_attack_opening()
-		BossState.EARTHBREAKER_PREP:
-			if earth_cracks:
-				earth_cracks.modulate.a = 0.55 + 0.45 * absf(sin(_anim_time * 18.0))
-			if _state_timer <= 0.0:
-				_enter_state(BossState.EARTHBREAKER_SLAM, 0.28)
-		BossState.EARTHBREAKER_SLAM:
-			if _state_timer <= 0.0:
-				_enter_post_attack_opening()
+					_enter_post_attack_guard()
 		BossState.BARRAGE_CHARGE:
-			_face_player(player, 24.0)
+			if mouth_glow:
+				var p2 := 1.0 + 0.22 * absf(sin(_anim_time * 20.0))
+				mouth_glow.scale = Vector2(p2, p2)
 			if _state_timer <= 0.0:
-				_enter_state(BossState.BARRAGE_FIRE, 0.34)
+				_barrage_lane_index = 0
+				_barrage_orbs_remaining = (BARRAGE_HEIGHT_LANES_P2.size() - 1) if current_phase <= 2 else (BARRAGE_HEIGHT_LANES_P3.size() - 1)
+				_enter_state(BossState.BARRAGE_FIRE, 0.26 if current_phase <= 2 else 0.22)
 		BossState.BARRAGE_FIRE:
 			if _state_timer <= 0.0:
-				_enter_post_attack_opening()
+				if _barrage_orbs_remaining > 0:
+					_barrage_orbs_remaining -= 1
+					_barrage_lane_index += 1
+					_enter_state(BossState.BARRAGE_FIRE, 0.26 if current_phase <= 2 else 0.22)
+				else:
+					_enter_post_attack_guard()
+		BossState.EARTHBREAKER_PREP:
+			if earth_warning_strip:
+				earth_warning_strip.modulate.a = 0.45 + 0.55 * absf(sin(_anim_time * 22.0))
+			if _state_timer <= 0.0:
+				_enter_state(BossState.EARTHBREAKER_SLAM, 0.34)
+		BossState.EARTHBREAKER_SLAM:
+			if _state_timer <= 0.0:
+				_enter_post_attack_guard()
 		BossState.HURT:
 			if _state_timer <= 0.0:
-				# Resume interrupted windup cleanly OR stalk naturally without breaking rhythm
-				if _resume_state_after_hurt != BossState.STALK and _resume_state_after_hurt != BossState.HURT:
+				if _resume_state_after_hurt != BossState.IDLE_GUARD and _resume_state_after_hurt != BossState.HURT:
 					_enter_state(_resume_state_after_hurt, maxf(0.28, _resume_timer_after_hurt))
 				else:
-					_begin_stalk_or_attack(player)
+					_enter_post_attack_guard()
 		BossState.WEAKENED_FINISH:
-			# Paused trembling on four paws awaiting the 11th Giant Shuriken strike!
-			velocity = Vector2.ZERO
-
-	move_and_slide()
-	global_position.x = clampf(global_position.x, arena_left_x, arena_right_x)
-	if global_position.y > boss_standing_center_y + 16.0:
-		global_position.y = boss_standing_center_y
-		velocity.y = 0.0
+			# Paused trembling at 0 HP awaiting 11th Giant Shuriken finishing strike
+			pass
 
 
-func _process_stalk_state(player: Node2D, delta: float) -> void:
-	_face_player(player, 34.0)
-	_run_cycle_timer += delta
-	if _run_cycle_timer >= 0.14:
-		_run_cycle_timer = 0.0
-		_run_frame = 2 if _run_frame == 1 else 1
-		_set_body_texture(TEX_RUN2 if _run_frame == 2 else TEX_RUN1)
-
-	var stalk_spd := 155.0 if current_phase == 1 else (188.0 if current_phase == 2 else 222.0)
-	if player:
-		var dx := player.global_position.x - global_position.x
-		var dist := absf(dx)
-		if dist > 225.0:
-			velocity.x = signf(dx) * stalk_spd
-		elif dist < 138.0:
-			# Back off / create breathing room cleanly without body camping
-			var retreat_dir := -signf(dx) if absf(dx) > 4.0 else -float(facing_direction)
-			if (global_position.x <= arena_left_x + 36.0 and retreat_dir < 0.0) or (global_position.x >= arena_right_x - 36.0 and retreat_dir > 0.0):
-				velocity.x = 0.0
-			else:
-				velocity.x = retreat_dir * (stalk_spd * 0.82)
-		else:
-			velocity.x = 0.0
-
-		# Fox leaps athletically toward arena center or elevated player when camping high
-		if _jump_cooldown <= 0.0 and is_on_floor() and (player.global_position.y < arena_floor_y - 95.0 or (dist > 360.0 and _pattern_cycle_idx % 3 == 2)):
-			_launch_predator_jump(player)
-			return
-	else:
-		velocity.x = 0.0
-
-	if _state_timer <= 0.0:
-		_choose_next_attack(player)
+func _enter_post_attack_guard() -> void:
+	var wait_dur := 1.05 if current_phase == 1 else (0.76 if current_phase == 2 else 0.56)
+	_enter_state(BossState.IDLE_GUARD, wait_dur)
 
 
-func _launch_predator_jump(player: Node2D) -> void:
-	_jump_cooldown = 3.2
-	_face_player(player, 14.0)
-	var jump_dir := float(facing_direction)
-	if global_position.x < 260.0:
-		jump_dir = 1.0
-	elif global_position.x > 1020.0:
-		jump_dir = -1.0
-	velocity = Vector2(jump_dir * 275.0, -490.0)
-	_enter_state(BossState.PREDATOR_JUMP, 1.35)
-
-
-func _process_predator_jump(delta: float) -> void:
-	_set_body_texture(TEX_RUN1 if velocity.y < 0.0 else TEX_CROUCH)
-	if is_on_floor() and velocity.y >= 0.0 and _state_timer < 1.15:
-		velocity.x = move_toward(velocity.x, 0.0, 520.0 * delta)
-		_choose_next_attack(_get_active_player())
-	elif _state_timer <= 0.0:
-		_enter_state(BossState.STALK, 0.6)
-
-
-func _begin_stalk_or_attack(player: Node2D) -> void:
-	var chase_dur := 0.95 if current_phase == 1 else (0.78 if current_phase == 2 else 0.62)
-	_enter_state(BossState.STALK, chase_dur)
-
-
-func _enter_post_attack_opening() -> void:
-	var open_dur := 0.85 if current_phase == 1 else (0.70 if current_phase == 2 else 0.58)
-	_enter_state(BossState.ATTACK_OPENING, open_dur)
-
-
-func _choose_next_attack(player: Node2D) -> void:
-	_face_player(player, 18.0)
-	var dist := 240.0
-	if player:
-		dist = absf(player.global_position.x - global_position.x)
+func _choose_next_attack() -> void:
 	_pattern_cycle_idx += 1
 
 	if current_phase == 1:
-		# Phase 1 Awakening (10-8 HP): Tail Sweep, Predator Lunge, Occasional Crimson Fireballs
-		var slot := _pattern_cycle_idx % 3
-		if slot == 0 and dist <= 290.0:
-			_sweep_combo_remaining = 0
-			_enter_state(BossState.TAIL_SWEEP_PREP, 1.50)
-		elif slot == 1:
-			_lunge_dir_x = float(facing_direction)
-			_enter_state(BossState.LUNGE_PREP, 1.55)
-		else:
-			_enter_state(BossState.FIREBALL_CHARGE, 1.60)
+		# Phase 1 Awakening (10-8 HP): Introduces clear Crimson Fireballs at moderate pace
+		_enter_state(BossState.FIREBALL_CHARGE, 1.15)
 		return
 
 	if current_phase == 2:
-		# Phase 2 Unleashed (7-4 HP): Tail Combo, Earthbreaker, Crimson Fireballs, Nine-Tailed Barrage, Lunge
-		var slot := _pattern_cycle_idx % 5
+		# Phase 2 Unleashed (7-4 HP): Crimson Fireball + Earthbreaker + Controlled Barrage + Flame Vents
+		var slot := _pattern_cycle_idx % 4
 		if slot == 0:
-			_sweep_combo_remaining = 1
-			_enter_state(BossState.TAIL_SWEEP_PREP, 1.25)
+			_enter_state(BossState.FIREBALL_CHARGE, 0.96)
 		elif slot == 1:
-			_enter_state(BossState.EARTHBREAKER_PREP, 1.70)
+			_enter_state(BossState.EARTHBREAKER_PREP, 0.92)
 		elif slot == 2:
-			_enter_state(BossState.BARRAGE_CHARGE, 1.60)
-		elif slot == 3:
-			_lunge_dir_x = float(facing_direction)
-			_enter_state(BossState.LUNGE_PREP, 1.30)
+			_enter_state(BossState.BARRAGE_CHARGE, 1.00)
 		else:
-			_enter_state(BossState.FIREBALL_CHARGE, 1.35)
+			boss_flame_vents_requested.emit(2)
+			_enter_state(BossState.FIREBALL_CHARGE, 0.94)
 		return
 
-	# Phase 3 Nine-Tailed Fury (3-1 HP): Tactical combos with shorter yet fair telegraphs (1.0s-1.45s)
-	var p3_slot := _pattern_cycle_idx % 5
-	if p3_slot == 0:
-		_sweep_combo_remaining = 1
-		_enter_state(BossState.TAIL_SWEEP_PREP, 1.05)
-	elif p3_slot == 1:
-		_enter_state(BossState.FIREBALL_CHARGE, 1.15)
-	elif p3_slot == 2:
-		_enter_state(BossState.EARTHBREAKER_PREP, 1.45)
-	elif p3_slot == 3:
-		_enter_state(BossState.BARRAGE_CHARGE, 1.30)
+	# Phase 3 Nine-Tailed Fury (3-1 HP): Brisk demanding combinations with fair reaction windows
+	var p3 := _pattern_cycle_idx % 4
+	boss_flame_vents_requested.emit(3)
+	if p3 == 0:
+		_enter_state(BossState.BARRAGE_CHARGE, 0.88)
+	elif p3 == 1:
+		_enter_state(BossState.EARTHBREAKER_PREP, 0.78)
+	elif p3 == 2:
+		_enter_state(BossState.FIREBALL_CHARGE, 0.82)
 	else:
-		_lunge_dir_x = float(facing_direction)
-		_enter_state(BossState.LUNGE_PREP, 1.05)
+		_enter_state(BossState.BARRAGE_CHARGE, 0.86)
 
 
-func _compute_locked_aim_direction(player: Node2D) -> Vector2:
-	var muzzle := muzzle_pos.global_position if muzzle_pos else (global_position + Vector2(float(facing_direction) * 66.0, -14.0))
+func _compute_fireball_direction() -> Vector2:
+	var muzzle := muzzle_pos.global_position if muzzle_pos else (_anchor_pos + Vector2(-72.0, -14.0))
+	var player := _get_active_player()
 	if not player:
-		return Vector2(float(facing_direction), 0.0)
-	var delta := player.global_position - muzzle
+		return Vector2.LEFT
+	var target := player.global_position + Vector2(0.0, -4.0)
+	var delta := target - muzzle
 	if delta.length_squared() < 4.0:
-		return Vector2(float(facing_direction), 0.0)
-	return delta.normalized()
+		return Vector2.LEFT
+	var dir := delta.normalized()
+	# Ensure every Crimson Fireball cleanly flies leftward across the arena (never shoots down at floor under boss)
+	if dir.x > -0.45:
+		dir.x = -0.45
+		dir = dir.normalized()
+	return dir
 
 
-func _fire_crimson_energy_ball_wave() -> void:
-	# Replaces the removed long laser completely with compact fixed-direction Crimson Fireballs
+func _fire_crimson_fireball() -> void:
 	var host := get_parent() if get_parent() else get_tree().current_scene
 	if not host:
 		return
-	var muzzle := muzzle_pos.global_position if muzzle_pos else (global_position + Vector2(float(facing_direction) * 66.0, -14.0))
-	var base_ang := _fireball_locked_dir.angle()
-	var offsets_deg: Array[float] = [-13.0, 0.0, 13.0]
-	var spd := 275.0
-	if current_phase == 2:
-		offsets_deg = [-16.0, 16.0] if _fireball_waves_remaining == 1 else [-7.0, 7.0]
-		spd = 305.0
-	elif current_phase >= 3:
-		offsets_deg = [-19.0, 0.0, 19.0] if _fireball_waves_remaining % 2 == 0 else [-11.0, 11.0]
-		spd = 328.0
+	var muzzle := muzzle_pos.global_position if muzzle_pos else (_anchor_pos + Vector2(-72.0, -14.0))
+	var aim_dir := _compute_fireball_direction()
+	var spd := 315.0 if current_phase == 1 else (355.0 if current_phase == 2 else 390.0)
+	var orb := PROJ_ATTACK_SCRIPT.new() as Area2D
+	orb.global_position = muzzle
+	host.add_child(orb)
+	orb.call("configure", 0, aim_dir, spd, -40.0, 1280.0)
+	if AudioManager:
+		AudioManager.play_sfx("shuriken_throw")
 
-	for off_deg in offsets_deg:
-		var ang := base_ang + deg_to_rad(off_deg)
-		var orb := PROJ_ATTACK_SCRIPT.new() as Area2D
-		orb.global_position = muzzle
-		host.add_child(orb)
-		orb.call("configure", 0, Vector2(cos(ang), sin(ang)), spd, 0.0, 1280.0)
+
+func _fire_next_barrage_orb() -> void:
+	var host := get_parent() if get_parent() else get_tree().current_scene
+	if not host or not FOX_ORB_SCENE:
+		return
+	var lanes: Array[float] = BARRAGE_HEIGHT_LANES_P2 if current_phase <= 2 else BARRAGE_HEIGHT_LANES_P3
+	var lane_y := lanes[clampi(_barrage_lane_index, 0, lanes.size() - 1)]
+	var spawn_x := _anchor_pos.x - 76.0
+	var spd := 275.0 if current_phase <= 2 else 308.0
+	var orb := FOX_ORB_SCENE.instantiate()
+	orb.global_position = Vector2(spawn_x, lane_y)
+	host.add_child(orb)
+	if orb.has_method("set_fireball_variant"):
+		orb.set_fireball_variant(_barrage_lane_index % 3)
+	if orb.has_method("set_initial_velocity"):
+		orb.set_initial_velocity(Vector2.LEFT, spd)
 	if AudioManager:
 		AudioManager.play_sfx("shuriken_throw")
 
@@ -619,61 +447,33 @@ func _fire_crimson_energy_ball_wave() -> void:
 func _execute_earthbreaker_slam() -> void:
 	var host := get_parent() if get_parent() else get_tree().current_scene
 	if host:
-		var spd := 295.0 if current_phase == 2 else 350.0
-		for wave_dir_x in [-1.0, 1.0]:
-			var wave := PROJ_ATTACK_SCRIPT.new() as Area2D
-			wave.global_position = Vector2(global_position.x + wave_dir_x * 52.0, arena_floor_y)
-			host.add_child(wave)
-			wave.call("configure", 1, Vector2(wave_dir_x, 0.0), spd, 0.0, 1280.0)
-	boss_earthbreaker_triggered.emit(Vector2(global_position.x, arena_floor_y), current_phase)
+		var spd := 315.0 if current_phase <= 2 else 365.0
+		var wave := PROJ_ATTACK_SCRIPT.new() as Area2D
+		wave.global_position = Vector2(_anchor_pos.x - 72.0, arena_floor_y)
+		host.add_child(wave)
+		wave.call("configure", 1, Vector2.LEFT, spd, -40.0, 1280.0)
+	boss_earthbreaker_triggered.emit(Vector2(_anchor_pos.x - 72.0, arena_floor_y), current_phase)
 	if AudioManager:
 		AudioManager.play_sfx("warning")
 
 
-func _fire_nine_tailed_barrage() -> void:
-	var host := get_parent() if get_parent() else get_tree().current_scene
-	if not host or not FOX_ORB_SCENE:
-		return
-	var player := _get_active_player()
-	var aim_dir := _compute_locked_aim_direction(player)
-	var base_ang := aim_dir.angle()
-	var offsets_deg: Array[float] = [-28.0, -14.0, 0.0, 14.0, 28.0]
-	var spd := 258.0
-	if current_phase >= 3:
-		offsets_deg = [-36.0, -24.0, -12.0, 0.0, 12.0, 24.0, 36.0]
-		spd = 290.0
-	var tail_origin := tail_rig.global_position if tail_rig else (global_position + Vector2(-float(facing_direction) * 46.0, -6.0))
-	for i in range(offsets_deg.size()):
-		var ang := base_ang + deg_to_rad(offsets_deg[i])
-		var orb := FOX_ORB_SCENE.instantiate()
-		orb.global_position = tail_origin + Vector2(0.0, -18.0)
-		host.add_child(orb)
-		if orb.has_method("set_fireball_variant"):
-			orb.set_fireball_variant(i % 3)
-		if orb.has_method("set_initial_velocity"):
-			orb.set_initial_velocity(Vector2(cos(ang), sin(ang)), spd)
-	if AudioManager:
-		AudioManager.play_sfx("shuriken_throw")
-
-
-func _update_tail_animations(_delta: float) -> void:
+func _update_tail_animations() -> void:
 	if _tail_nodes.is_empty():
 		return
-	var freq := 2.6
-	var amp := 9.0
+	var freq := 2.4
+	var amp := 8.5
 	var tint := Color(1.0, 1.0, 1.0, 1.0)
 	if current_phase == 2:
-		freq = 4.4
-		amp = 12.5
-		tint = Color(1.0, 0.88, 0.90, 1.0)
+		freq = 4.0
+		amp = 11.5
+		tint = Color(1.0, 0.90, 0.92, 1.0)
 	elif current_phase >= 3:
-		freq = 6.6
-		amp = 16.5
-		tint = Color(1.0, 0.68, 0.72, 1.0)
+		freq = 5.8
+		amp = 14.5
+		tint = Color(1.0, 0.74, 0.78, 1.0)
 
-	var is_sweep_prep := (current_state == BossState.TAIL_SWEEP_PREP)
-	var is_whipping := (current_state == BossState.TAIL_SWEEP_STRIKE)
 	var is_barrage := (current_state == BossState.BARRAGE_CHARGE or current_state == BossState.BARRAGE_FIRE)
+	var is_earth := (current_state == BossState.EARTHBREAKER_PREP)
 	var is_weakened := (current_state == BossState.WEAKENED_FINISH)
 	var is_defeat := (current_state == BossState.DEFEATED)
 
@@ -681,55 +481,44 @@ func _update_tail_animations(_delta: float) -> void:
 		var t_node := _tail_nodes[i]
 		if not is_instance_valid(t_node):
 			continue
-		var base_deg := TAIL_BASE_ANGLES_DEG[i] if i < TAIL_BASE_ANGLES_DEG.size() else 0.0
+		var base_deg := TAIL_BASE_ANGLES_DEG[i] if i < TAIL_BASE_ANGLES_DEG.size() else 25.0
 		var base_scl := TAIL_SCALES[i] if i < TAIL_SCALES.size() else 1.0
 		var wave := sin(_anim_time * freq + float(i) * 0.72) * amp
 		if is_defeat:
-			t_node.rotation_degrees = lerpf(t_node.rotation_degrees, -12.0 - float(i) * 1.5, 0.14)
+			t_node.rotation_degrees = lerpf(t_node.rotation_degrees, -10.0 - float(i) * 1.4, 0.14)
 		elif is_weakened:
-			# Tails sag trembling low near back when destabilized at 0 HP
-			t_node.rotation_degrees = lerpf(t_node.rotation_degrees, -4.0 + float(i) * 3.5 + sin(_anim_time * 9.0 + float(i)) * 3.0, 0.15)
-		elif is_sweep_prep:
-			# Raise tails high back above fox before whip (natural telegraph)
-			t_node.rotation_degrees = lerpf(t_node.rotation_degrees, 56.0 + float(i) * 4.5 + sin(_anim_time * 16.0 + float(i)) * 4.0, 0.22)
-		elif is_whipping:
-			t_node.rotation_degrees = lerpf(base_deg, 152.0 + float(i) * 4.0, 0.85)
+			t_node.rotation_degrees = lerpf(t_node.rotation_degrees, -2.0 + float(i) * 3.5 + sin(_anim_time * 9.0 + float(i)) * 3.0, 0.15)
+		elif is_earth:
+			t_node.rotation_degrees = lerpf(t_node.rotation_degrees, 34.0 + float(i) * 7.5, 0.18)
 		elif is_barrage:
-			t_node.rotation_degrees = base_deg * 1.25 + sin(_anim_time * 14.0 + float(i)) * 8.0
+			t_node.rotation_degrees = base_deg * 1.12 + sin(_anim_time * 12.0 + float(i)) * 7.0
 		else:
 			t_node.rotation_degrees = base_deg + wave
 		t_node.scale = Vector2(base_scl, base_scl)
 		t_node.modulate = tint
 
 
-func _update_ambient_fx(_delta: float) -> void:
-	if body_sprite and current_state != BossState.DEFEATED:
-		var breathe := 1.0 + 0.022 * sin(_anim_time * 3.4)
+func _update_ambient_fx() -> void:
+	if body_sprite and current_state != BossState.DEFEATED and current_state != BossState.IDLE_GUARD:
+		var breathe := 1.0 + 0.018 * sin(_anim_time * 3.2)
 		body_sprite.scale = Vector2(1.0, breathe)
 		if current_state == BossState.WEAKENED_FINISH:
-			body_sprite.position.x = sin(_anim_time * 34.0) * 2.0
+			body_sprite.position.x = sin(_anim_time * 32.0) * 2.0
 		else:
 			body_sprite.position.x = 0.0
 
 	if smoke_aura_root:
-		var aura_scale := 1.0 if current_phase == 1 else (1.15 if current_phase == 2 else 1.32)
+		var aura_scale := 1.0 if current_phase == 1 else (1.14 if current_phase == 2 else 1.28)
 		smoke_aura_root.scale = Vector2(aura_scale, aura_scale)
 		for i in range(_smoke_wisps.size()):
 			var wisp := _smoke_wisps[i]
 			if current_state == BossState.WEAKENED_FINISH:
-				wisp.color.a = 0.16 + 0.14 * sin(_anim_time * 22.0 + float(i))
+				wisp.color.a = 0.16 + 0.12 * sin(_anim_time * 22.0 + float(i))
 			elif current_state == BossState.DEFEATED:
-				wisp.color.a = maxf(0.0, wisp.color.a - 0.04)
+				wisp.color.a = maxf(0.0, wisp.color.a - 0.035)
 			else:
-				var base_a := 0.34 if current_phase == 1 else (0.48 if current_phase == 2 else 0.62)
-				wisp.color.a = base_a + 0.14 * sin(_anim_time * 5.0 + float(i) * 1.6)
-				wisp.position.y = sin(_anim_time * 3.5 + float(i) * 1.4) * 4.0
-
-	if mouth_glow and mouth_glow.visible:
-		var mp := 0.85 + 0.28 * absf(sin(_anim_time * 18.0))
-		mouth_glow.scale = Vector2(mp, mp)
-	if tail_aura and tail_aura.visible:
-		tail_aura.color.a = 0.26 + 0.24 * absf(sin(_anim_time * 16.0))
+				var base_a := 0.34 if current_phase == 1 else (0.46 if current_phase == 2 else 0.58)
+				wisp.color.a = base_a + 0.12 * sin(_anim_time * 4.8 + float(i) * 1.6)
 
 
 func _process_defeat_dissolve(delta: float) -> void:
@@ -757,7 +546,7 @@ func is_vulnerable_now() -> bool:
 
 
 func try_receive_shuriken_hit(_damage: int = 1, _hit_part: Node = null) -> int:
-	# Handles ONLY small Shurikens (1 HP per valid hit, max 10 -> WEAKENED_FINISH awaiting Giant Shuriken)
+	# Strictly accepts valid small Shurikens only (1 HP per hit, max 10 hits)
 	if is_dead or current_state == BossState.DEFEATED:
 		return -1
 	if not is_vulnerable_now():
@@ -781,9 +570,9 @@ func try_receive_shuriken_hit(_damage: int = 1, _hit_part: Node = null) -> int:
 	if new_phase > current_phase:
 		current_phase = new_phase
 		boss_phase_changed.emit(current_phase)
-	_resume_state_after_hurt = current_state if current_state != BossState.HURT else BossState.STALK
-	_resume_timer_after_hurt = maxf(0.25, _state_timer)
-	_enter_state(BossState.HURT, 0.14)
+	_resume_state_after_hurt = current_state if current_state != BossState.HURT else BossState.IDLE_GUARD
+	_resume_timer_after_hurt = maxf(0.28, _state_timer)
+	_enter_state(BossState.HURT, 0.13)
 	return 1
 
 
@@ -803,12 +592,12 @@ func try_receive_giant_shuriken_hit() -> int:
 func _on_alive_respawn_reset() -> void:
 	if is_dead:
 		return
-	_disable_attack_telegraphs_and_hazards()
+	_disable_attack_telegraphs()
 	if current_state == BossState.WEAKENED_FINISH:
 		return
-	_sweep_combo_remaining = 0
-	_fireball_waves_remaining = 0
-	_enter_state(BossState.STALK, 0.90)
+	_fireballs_remaining = 0
+	_barrage_orbs_remaining = 0
+	_enter_state(BossState.IDLE_GUARD, 0.90)
 
 
 func _on_full_run_reset() -> void:
@@ -835,6 +624,10 @@ func get_last_attack_name() -> String:
 	return last_attack_name
 
 
+func has_tail_sweep_attack() -> bool:
+	return "NINE_TAIL_SWEEP" in ALLOWED_ATTACKS or get_node_or_null("TailSweepHazard") != null
+
+
 func is_weakened_for_giant_shuriken() -> bool:
 	return current_state == BossState.WEAKENED_FINISH and not is_dead
 
@@ -843,22 +636,12 @@ func force_pattern_for_test(pattern_name: String) -> void:
 	if is_dead:
 		return
 	_hurt_invuln_timer = 0.0
-	var p := _get_active_player()
-	_face_player(p, 10.0)
 	match pattern_name:
-		"STALK":
-			_enter_state(BossState.STALK, 1.2)
-		"TAIL_SWEEP":
-			_sweep_combo_remaining = 0
-			_enter_state(BossState.TAIL_SWEEP_PREP, 0.16)
-		"LUNGE":
-			_lunge_dir_x = float(facing_direction)
-			_enter_state(BossState.LUNGE_PREP, 0.16)
-		"CRIMSON_FIREBALLS":
+		"IDLE", "OPEN":
+			_enter_state(BossState.IDLE_GUARD, 0.95)
+		"CRIMSON_FIREBALL", "CRIMSON_FIREBALLS":
 			_enter_state(BossState.FIREBALL_CHARGE, 0.16)
-		"EARTHBREAKER":
-			_enter_state(BossState.EARTHBREAKER_PREP, 0.16)
-		"BARRAGE":
+		"BARRAGE", "CRIMSON_FIREBALL_BARRAGE":
 			_enter_state(BossState.BARRAGE_CHARGE, 0.16)
-		"OPEN":
-			_enter_state(BossState.ATTACK_OPENING, 0.90)
+		"EARTHBREAKER":
+			_enter_state(BossState.EARTHBREAKER_PREP, 0.22)

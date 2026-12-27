@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cnsgelp0yfqc5"
-path="res://.godot/imported/nn_boss_kyuubi_run2.png-899b640e0bc76679039961d7f3b08bf1.ctex"
+uid="uid://dxa0drdn7evkn"
+path="res://.godot/imported/nn_boss_kyuubi_slam.png-d6d32c94c86b7107a3dbe7aec4249aa3.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/nn_boss_kyuubi_run2.png"
-dest_files=["res://.godot/imported/nn_boss_kyuubi_run2.png-899b640e0bc76679039961d7f3b08bf1.ctex"]
+source_file="res://assets/sprites/nn_boss_kyuubi_slam.png"
+dest_files=["res://.godot/imported/nn_boss_kyuubi_slam.png-d6d32c94c86b7107a3dbe7aec4249aa3.ctex"]
 
 [params]
 

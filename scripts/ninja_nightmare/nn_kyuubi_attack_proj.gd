@@ -16,8 +16,8 @@ const TEX_ORB: Texture2D = preload("res://assets/sprites/nn_kyuubi_energy_ball.p
 const TEX_WAVE: Texture2D = preload("res://assets/sprites/nn_kyuubi_shockwave.png")
 
 @export var kind: ProjKind = ProjKind.CRIMSON_ENERGY_BALL
-@export var speed: float = 290.0
-@export var max_lifetime: float = 4.2
+@export var speed: float = 330.0
+@export var max_lifetime: float = 5.0
 
 var direction: Vector2 = Vector2.LEFT
 var age: float = 0.0
@@ -83,17 +83,18 @@ func _apply_kind_setup() -> void:
 		_sprite.position = Vector2.ZERO
 		rotation = 0.0
 		var circ := CircleShape2D.new()
-		circ.radius = 7.0
+		circ.radius = 10.5
 		_col.shape = circ
 		_col.position = Vector2.ZERO
 		_aura.polygon = PackedVector2Array([
-			Vector2(-10, -4), Vector2(-4, -10), Vector2(4, -10), Vector2(10, -4),
-			Vector2(10, 4), Vector2(4, 10), Vector2(-4, 10), Vector2(-10, 4),
+			Vector2(-15, -6), Vector2(-6, -15), Vector2(6, -15), Vector2(15, -6),
+			Vector2(15, 6), Vector2(6, 15), Vector2(-6, 15), Vector2(-15, 6),
 		])
 		if _smoke_wake:
 			_smoke_wake.visible = true
-			_smoke_wake.points = PackedVector2Array([Vector2.ZERO, -direction * 30.0])
-		collision_mask = 3
+			_smoke_wake.width = 13.0
+			_smoke_wake.points = PackedVector2Array([Vector2.ZERO, -direction * 42.0])
+		collision_mask = 1
 	else:
 		_sprite.texture = TEX_WAVE
 		_sprite.position = Vector2(0.0, -20.0)

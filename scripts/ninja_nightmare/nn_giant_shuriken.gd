@@ -1,14 +1,13 @@
 class_name NinjaGiantShuriken
 extends Area2D
 
-## The 11th & final Giant Shuriken unlocked strictly after landing 10 small Shurikens on Kyuubi.
-## Strikes weakened Kyuubi cleanly to trigger the final collapse & World 4 Clear animation.
-## Zero effect on Levels 1-19. Emits giant_shuriken_missed if thrown into empty air/walls so stage
-## can cleanly re-arm the final blow without softlocking.
+## The 11th & final Giant Shuriken unlocked strictly after 10 valid small-Shuriken hits.
+## Strikes weakened Kyuubi cleanly with a dramatic visual impact burst to trigger the final collapse.
+## Emits giant_shuriken_missed if thrown away from the boss so finale re-arms cleanly without softlock.
 
 signal giant_shuriken_missed
 
-@export var speed: float = 760.0
+@export var speed: float = 820.0
 @export var max_lifetime: float = 2.4
 
 var direction: Vector2 = Vector2.RIGHT
@@ -41,9 +40,9 @@ func _physics_process(delta: float) -> void:
 	global_position += direction * speed * delta
 	if sprite:
 		var dir_sign := 1.0 if direction.x >= 0.0 else -1.0
-		sprite.rotation += 20.0 * dir_sign * delta
+		sprite.rotation += 22.0 * dir_sign * delta
 	if halo:
-		var pulse := 1.0 + 0.16 * sin(_life_timer * 24.0)
+		var pulse := 1.0 + 0.18 * sin(_life_timer * 24.0)
 		halo.scale = Vector2(pulse, pulse)
 
 
@@ -74,10 +73,41 @@ func _on_body_entered(body: Node) -> void:
 		_strike_boss(boss)
 		return
 	if body is StaticBody2D or body is TileMapLayer or body is TileMap:
-		# Never shatter against the horizontal ground beneath a grounded throw
-		if body.name == "SanctuaryFloor":
-			return
-		_finish_miss()
+		# Fly freely across arena floors/ledges; only miss against vertical boundary walls
+		if "BoundWall" in body.name:
+			_finish_miss()
+
+
+func _spawn_impact_burst(hit_pos: Vector2) -> void:
+	var host := get_parent()
+	if not host:
+		return
+	var fx := Node2D.new()
+	fx.z_index = 9
+	fx.global_position = hit_pos
+	host.add_child(fx)
+
+	var flash := Polygon2D.new()
+	flash.color = Color(0.45, 0.96, 1.0, 0.90)
+	flash.polygon = PackedVector2Array([
+		Vector2(-38, -8), Vector2(-12, -12), Vector2(0, -44), Vector2(12, -12),
+		Vector2(38, 0), Vector2(12, 12), Vector2(0, 44), Vector2(-12, 12),
+	])
+	fx.add_child(flash)
+
+	var core := Polygon2D.new()
+	core.color = Color(1.0, 0.24, 0.42, 0.85)
+	core.polygon = PackedVector2Array([
+		Vector2(-18, -6), Vector2(-6, -18), Vector2(6, -18), Vector2(18, -6),
+		Vector2(18, 6), Vector2(6, 18), Vector2(-6, 18), Vector2(-18, 6),
+	])
+	fx.add_child(core)
+
+	var tw := fx.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(fx, "scale", Vector2(2.2, 2.2), 0.36)
+	tw.tween_property(fx, "modulate:a", 0.0, 0.36)
+	tw.chain().tween_callback(fx.queue_free)
 
 
 func _strike_boss(boss: Node) -> void:
@@ -85,6 +115,7 @@ func _strike_boss(boss: Node) -> void:
 	if res <= 0:
 		return
 	_has_impacted = true
+	_spawn_impact_burst(global_position)
 	collision_layer = 0
 	collision_mask = 0
 	set_deferred("monitoring", false)

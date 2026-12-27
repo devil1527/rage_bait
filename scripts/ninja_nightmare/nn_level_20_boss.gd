@@ -2,30 +2,33 @@ class_name NinjaNightmareLevel20Boss
 extends NinjaNightmareLevelBase
 
 ## World 4 Final Boss Controller — Stage 20: KYUUBI — THE NINE-TAILED FOX.
-## Strictly enforces the redesigned 10 + 1 Shuriken & 6-second Regeneration system:
-## - Kyuubi starts with 10 HP across 3 Phases (P1: 10-8, P2: 7-4, P3: 3-1).
-## - Player begins with 10 small Shurikens (max capacity = 10, allow_shuriken_recovery = false).
-## - ZERO Shuriken pickups drop from Kyuubi. Missed Shurikens are consumed.
-## - One small Shuriken regenerates automatically every 6.0 seconds when below 10
-##   (timer advances continuously without resetting when player throws another Shuriken).
-## - Only valid small-Shuriken hits reduce HP and increment small_shuriken_hits (missed/blocked do not).
-## - Upon the 10th valid small-Shuriken hit (0 HP): regular attacks stop, traps stabilize,
-##   Kyuubi enters WEAKENED_FINISH, and player unlocks strictly ONE Giant Shuriken (11th attack)
-##   to strike Kyuubi and trigger the four-legged collapse defeat sequence.
+## Arena & Combat Rules:
+## - Stationary Kyuubi on right dais (x=1055) vs challenger across left & mid multi-route arena (x=[18..898]).
+## - Strictly 10 HP across 3 Phases: P1 (10-8), P2 (7-4), P3 (3-1).
+## - Authoritative single countdown timer (shuriken_regen_countdown = 6.0s):
+##   - Inactive when ammo == 10.
+##   - Starts once when ammo drops below 10; ticks continuously without resetting on additional throws.
+##   - Grants strictly 1 Shuriken on reaching 0.0 (never grants multiple in one event), then restarts
+##     only if ammo < 10. Stops completely & clears when reaching 10 or on finale/death/retry.
+## - Zero pickups drop from Kyuubi. Zero camera screen shake.
+## - 10th valid small-Shuriken hit enters WEAKENED_FINISH, halts all boss attacks & arena hazards,
+##   and grants strictly 1 Giant Shuriken (11th & final blow) -> collapse & dissolve -> WORLD 4 CLEARED!
 
 const GIANT_SHURIKEN_SCENE: PackedScene = preload("res://scenes/ninja_nightmare/nn_giant_shuriken.tscn")
 const REGEN_INTERVAL_SECONDS: float = 6.0
+const ARENA_PLAYER_MIN_X: float = 18.0
+const ARENA_PLAYER_MAX_X: float = 852.0
 
 @onready var kyuubi_boss: NinjaBossKyuubi = get_node_or_null("Enemies/KyuubiBoss")
 @onready var camera_node: Camera2D = get_node_or_null("Player/Camera2D")
 @onready var horizon_haze: ColorRect = get_node_or_null("SkyLayer/CrimsonHeatHaze")
 
-var shuriken_regen_timer: float = 0.0
+var shuriken_regen_active: bool = false
+var shuriken_regen_countdown: float = 0.0
 var giant_shuriken_unlocked: bool = false
 var _giant_rearm_timer: float = 0.0
 var _boss_defeated_handled: bool = false
-var _shake_timer: float = 0.0
-var _shake_magnitude: float = 0.0
+var _last_hud_tenths: int = -1
 
 
 func _ready() -> void:
@@ -34,12 +37,19 @@ func _ready() -> void:
 	total_enemies = 10
 	void_kill_y = 620.0
 	enemies_allow_rooftop_jumps = false
-	camera_limit_top = -180.0
-	camera_limit_right = 1280.0
-	camera_limit_bottom = 540.0
+	camera_limit_top = -60.0
+	camera_limit_right = 1170.0
+	camera_limit_bottom = 598.0
 	super._ready()
-	if player and not player.shuriken_fired.is_connected(_on_player_shuriken_fired):
-		player.shuriken_fired.connect(_on_player_shuriken_fired)
+	if camera_node and is_instance_valid(camera_node):
+		camera_node.zoom = Vector2(0.82, 0.82)
+		camera_node.position_smoothing_enabled = false
+		camera_node.global_position = Vector2(585.0, 270.0)
+	if player:
+		if not player.shuriken_fired.is_connected(_on_player_shuriken_fired):
+			player.shuriken_fired.connect(_on_player_shuriken_fired)
+		if not player.shuriken_ammo_updated.is_connected(_on_player_ammo_updated):
+			player.shuriken_ammo_updated.connect(_on_player_ammo_updated)
 	_configure_boss_stage_state()
 	call_deferred("_announce_boss_intro")
 
@@ -48,14 +58,61 @@ func _exit_tree() -> void:
 	super._exit_tree()
 
 
+func _stop_shuriken_regen() -> void:
+	shuriken_regen_active = false
+	shuriken_regen_countdown = 0.0
+	_last_hud_tenths = -1
+	if hud:
+		hud.set_shuriken_regen_progress(false, 0.0)
+
+
+func _ensure_regen_started_if_needed() -> void:
+	if giant_shuriken_unlocked or _boss_defeated_handled or level_completed:
+		_stop_shuriken_regen()
+		return
+	if not player or not player.is_alive:
+		_stop_shuriken_regen()
+		return
+	if player.shuriken_ammo >= 10:
+		_stop_shuriken_regen()
+		return
+	# Authoritative guard: ONLY start 6.0s countdown if no countdown is currently running!
+	if not shuriken_regen_active:
+		shuriken_regen_active = true
+		shuriken_regen_countdown = REGEN_INTERVAL_SECONDS
+	_sync_regen_hud()
+
+
+func _sync_regen_hud() -> void:
+	if not hud:
+		return
+	if not shuriken_regen_active or not player or player.shuriken_ammo >= 10:
+		if _last_hud_tenths != -1:
+			_last_hud_tenths = -1
+			hud.set_shuriken_regen_progress(false, 0.0)
+		return
+	var display_secs := maxf(0.1, shuriken_regen_countdown)
+	var tenths := int(round(display_secs * 10.0))
+	if tenths != _last_hud_tenths or player.shuriken_ammo <= 0:
+		_last_hud_tenths = tenths
+		hud.set_shuriken_regen_progress(true, display_secs)
+		if player.shuriken_ammo <= 0:
+			hud.set_custom_ammo_banner_text("SHURIKEN RECHARGING (%.1fs) — KEEP MOVING!" % display_secs)
+
+
 func _configure_boss_stage_state() -> void:
-	shuriken_regen_timer = 0.0
 	giant_shuriken_unlocked = false
 	_giant_rearm_timer = 0.0
 	_boss_defeated_handled = false
 	total_enemies = 10
 	enemies_eliminated = 0
 	_clear_pickups()
+	_stop_shuriken_regen()
+
+	if camera_node and is_instance_valid(camera_node):
+		camera_node.offset = Vector2.ZERO
+		camera_node.zoom = Vector2(0.82, 0.82)
+		camera_node.global_position = Vector2(585.0, 270.0)
 
 	if extraction_gate:
 		extraction_gate.visible = false
@@ -81,15 +138,15 @@ func _configure_boss_stage_state() -> void:
 		hud.set_custom_ammo_banner_text("RECHARGING SHURIKEN — KEEP MOVING!")
 
 	if horizon_haze:
-		horizon_haze.color = Color(0.68, 0.05, 0.12, 0.26)
+		horizon_haze.color = Color(0.66, 0.05, 0.12, 0.24)
 
 
 func _announce_boss_intro() -> void:
 	if hud and not level_completed and not _boss_defeated_handled:
 		hud.show_boss_intro_banner(
 			"KYUUBI — THE NINE-TAILED FOX",
-			"10 HP  •  1 SHURIKEN REGENS EVERY 6s  •  UNLOCK THE GIANT SHURIKEN!",
-			2.45
+			"10 HP  •  1 SHURIKEN EVERY 6s  •  UNLOCK THE GIANT SHURIKEN!",
+			2.4
 		)
 
 
@@ -105,6 +162,8 @@ func _setup_enemies() -> void:
 			kyuubi_boss.boss_weakened_ready_for_finale.connect(_on_boss_weakened_ready_for_finale)
 		if not kyuubi_boss.boss_earthbreaker_triggered.is_connected(_on_boss_earthbreaker_triggered):
 			kyuubi_boss.boss_earthbreaker_triggered.connect(_on_boss_earthbreaker_triggered)
+		if not kyuubi_boss.boss_flame_vents_requested.is_connected(_on_boss_flame_vents_requested):
+			kyuubi_boss.boss_flame_vents_requested.connect(_on_boss_flame_vents_requested)
 		if not kyuubi_boss.boss_defeated.is_connected(_on_boss_defeated):
 			kyuubi_boss.boss_defeated.connect(_on_boss_defeated)
 	if hud:
@@ -112,47 +171,57 @@ func _setup_enemies() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if _shake_timer > 0.0:
-		_shake_timer = maxf(0.0, _shake_timer - delta)
-		if camera_node and is_instance_valid(camera_node):
-			var decay := _shake_timer / 0.35
-			camera_node.offset = Vector2(
-				sin(_shake_timer * 64.0) * _shake_magnitude * decay,
-				cos(_shake_timer * 52.0) * _shake_magnitude * 0.65 * decay
-			)
-	elif camera_node and is_instance_valid(camera_node) and camera_node.offset != Vector2.ZERO:
+	if camera_node and is_instance_valid(camera_node) and camera_node.offset != Vector2.ZERO:
 		camera_node.offset = Vector2.ZERO
 
-	if level_completed or _boss_defeated_handled or not player or not player.is_alive or player.input_disabled:
+	if not player or not player.is_alive:
+		return
+
+	# Keep challenger inside the left & central playable arena clear of boss dais
+	if player.global_position.x < ARENA_PLAYER_MIN_X or player.global_position.x > ARENA_PLAYER_MAX_X:
+		player.global_position.x = clampf(player.global_position.x, ARENA_PLAYER_MIN_X, ARENA_PLAYER_MAX_X)
+		if (player.global_position.x <= ARENA_PLAYER_MIN_X and player.velocity.x < 0.0) or (player.global_position.x >= ARENA_PLAYER_MAX_X and player.velocity.x > 0.0):
+			player.velocity.x = 0.0
+
+	if level_completed or _boss_defeated_handled or player.input_disabled:
 		return
 
 	if giant_shuriken_unlocked:
+		if shuriken_regen_active:
+			_stop_shuriken_regen()
 		if _giant_rearm_timer > 0.0:
 			_giant_rearm_timer = maxf(0.0, _giant_rearm_timer - delta)
 			if _giant_rearm_timer <= 0.0 and player.shuriken_ammo <= 0:
 				_arm_giant_shuriken_for_finale()
 		return
 
-	# Continuous 6-second Shuriken regeneration timer (never resets when another Shuriken is fired!)
-	if player.shuriken_ammo < 10:
-		shuriken_regen_timer += delta
-		while shuriken_regen_timer >= REGEN_INTERVAL_SECONDS and player.shuriken_ammo < 10:
-			shuriken_regen_timer -= REGEN_INTERVAL_SECONDS
-			player.restore_shuriken(1)
-		if player.shuriken_ammo >= 10:
-			shuriken_regen_timer = 0.0
-			if hud:
-				hud.set_shuriken_regen_progress(false, 0.0)
+	if player.shuriken_ammo >= 10:
+		if shuriken_regen_active:
+			_stop_shuriken_regen()
+		return
+
+	if not shuriken_regen_active:
+		_ensure_regen_started_if_needed()
+
+	# Single authoritative countdown: grants strictly 1 Shuriken on reaching zero
+	shuriken_regen_countdown -= delta
+	if shuriken_regen_countdown <= 0.0:
+		player.restore_shuriken(1)
+		if player.shuriken_ammo < 10:
+			shuriken_regen_countdown = REGEN_INTERVAL_SECONDS
+			shuriken_regen_active = true
 		else:
-			var secs_left := maxf(0.1, REGEN_INTERVAL_SECONDS - shuriken_regen_timer)
-			if hud:
-				hud.set_shuriken_regen_progress(true, secs_left)
-				if player.shuriken_ammo <= 0:
-					hud.set_custom_ammo_banner_text("SHURIKEN RECHARGING (%.1fs) — SURVIVE!" % secs_left)
-	else:
-		shuriken_regen_timer = 0.0
-		if hud:
-			hud.set_shuriken_regen_progress(false, 0.0)
+			_stop_shuriken_regen()
+	_sync_regen_hud()
+
+
+func _on_player_ammo_updated(current: int, _max_amount: int) -> void:
+	_last_hud_tenths = -1
+	if current < 10 and not giant_shuriken_unlocked and not _boss_defeated_handled and not level_completed:
+		# Note: intentionally does NOT reset shuriken_regen_countdown if shuriken_regen_active is already true
+		_ensure_regen_started_if_needed()
+	elif current >= 10 and shuriken_regen_active:
+		_stop_shuriken_regen()
 
 
 func _on_boss_health_changed(current_hp: int, max_hp: int) -> void:
@@ -165,20 +234,20 @@ func _on_boss_health_changed(current_hp: int, max_hp: int) -> void:
 func _on_boss_phase_changed(new_phase: int) -> void:
 	if horizon_haze:
 		if new_phase == 2:
-			horizon_haze.color = Color(0.82, 0.07, 0.14, 0.34)
+			horizon_haze.color = Color(0.78, 0.07, 0.14, 0.30)
 		elif new_phase >= 3:
-			horizon_haze.color = Color(0.95, 0.08, 0.18, 0.42)
+			horizon_haze.color = Color(0.92, 0.08, 0.18, 0.38)
 	if hud and not level_completed and not _boss_defeated_handled and not giant_shuriken_unlocked:
 		if new_phase == 2:
 			hud.show_boss_intro_banner(
 				"PHASE II — UNLEASHED!",
-				"EARTHBREAKER SLAM & NINE-TAILED BARRAGE AWAKEN",
+				"EARTHBREAKER, FIREBALL BARRAGES & FLAME VENTS AWAKEN",
 				1.9
 			)
 		elif new_phase >= 3:
 			hud.show_boss_intro_banner(
 				"PHASE III — NINE-TAILED FURY!",
-				"DARK AURA SURGING  •  KEEP MOVING & WATCH EVERY TAIL!",
+				"STAY MOBILE ACROSS THE PLATFORMS!",
 				1.9
 			)
 
@@ -187,7 +256,7 @@ func _on_boss_weakened_ready_for_finale() -> void:
 	if giant_shuriken_unlocked or _boss_defeated_handled or level_completed:
 		return
 	giant_shuriken_unlocked = true
-	shuriken_regen_timer = 0.0
+	_stop_shuriken_regen()
 	_giant_rearm_timer = 0.0
 	_clear_active_projectiles()
 	_freeze_all_arena_hazards()
@@ -195,7 +264,7 @@ func _on_boss_weakened_ready_for_finale() -> void:
 	if hud:
 		hud.show_boss_intro_banner(
 			"GIANT SHURIKEN UNLOCKED!",
-			"10 / 10 HITS LANDED — FINISH KYUUBI WITH THE FINAL BLOW!",
+			"ALL 10 HITS LANDED — STRIKE KYUUBI WITH THE FINAL BLOW!",
 			2.6
 		)
 
@@ -203,6 +272,7 @@ func _on_boss_weakened_ready_for_finale() -> void:
 func _arm_giant_shuriken_for_finale() -> void:
 	if not player or _boss_defeated_handled or level_completed:
 		return
+	_stop_shuriken_regen()
 	player.max_shuriken_ammo = 1
 	player.shuriken_ammo = 1
 	player.next_shuriken_override_scene = GIANT_SHURIKEN_SCENE
@@ -223,35 +293,40 @@ func _on_giant_shuriken_missed() -> void:
 	if _boss_defeated_handled or level_completed:
 		return
 	if kyuubi_boss and kyuubi_boss.is_weakened_for_giant_shuriken():
-		_giant_rearm_timer = 0.75
+		_giant_rearm_timer = 0.70
 		if hud:
 			hud.set_custom_ammo_banner_text("MISSED — RE-ARMING GIANT SHURIKEN!")
 
 
-func _on_boss_earthbreaker_triggered(_slam_origin: Vector2, phase: int) -> void:
-	_shake_timer = 0.35
-	_shake_magnitude = 5.5 if phase == 2 else 7.5
-	if not hazards_container or giant_shuriken_unlocked:
+func _on_boss_earthbreaker_triggered(_slam_origin: Vector2, _phase: int) -> void:
+	# Clean impact visual without screen shake
+	pass
+
+
+func _on_boss_flame_vents_requested(phase: int) -> void:
+	# Coordinate at most 1 (P2) or 2 non-adjacent (P3) IDLE flame vents cleanly; never all simultaneously
+	if not hazards_container or giant_shuriken_unlocked or _boss_defeated_handled or level_completed:
 		return
-	# Wake at most 2 non-adjacent floor hazards cleanly into WARNING (never trap all escape lanes)
-	var desired_triggers := 2
-	var triggered := 0
-	var last_triggered_x := -999.0
+	var vents: Array[NinjaFireVent] = []
+	var busy_count := 0
 	for child in hazards_container.get_children():
-		if triggered >= desired_triggers:
+		if child is NinjaFireVent:
+			vents.append(child as NinjaFireVent)
+			if child.get_phase() != NinjaFireVent.VentPhase.IDLE:
+				busy_count += 1
+	if vents.size() <= 1 or busy_count >= vents.size() - 1:
+		return
+	var desired := 1 if phase <= 2 else mini(2, vents.size() - 1 - busy_count)
+	var activated := 0
+	var last_x := -999.0
+	for v in vents:
+		if activated >= desired:
 			break
-		if child is NinjaFortressBladeTrap or child is NinjaFireVent:
-			if absf((child as Node2D).global_position.x - last_triggered_x) < 180.0:
-				continue
-			if child is NinjaFortressBladeTrap and child.current_state == NinjaFortressBladeTrap.TrapState.IDLE:
-				child._enter_state(NinjaFortressBladeTrap.TrapState.WARNING, maxf(0.65, child.warning_duration))
-				last_triggered_x = child.global_position.x
-				triggered += 1
-			elif child is NinjaFireVent and child.get_phase() == NinjaFireVent.VentPhase.IDLE:
-				child._cycle_timer = child.idle_duration
-				child._evaluate_phase(true)
-				last_triggered_x = child.global_position.x
-				triggered += 1
+		if v.get_phase() == NinjaFireVent.VentPhase.IDLE and absf(v.global_position.x - last_x) >= 210.0:
+			v._cycle_timer = v.idle_duration
+			v._evaluate_phase(true)
+			last_x = v.global_position.x
+			activated += 1
 
 
 func _on_boss_defeated() -> void:
@@ -259,6 +334,7 @@ func _on_boss_defeated() -> void:
 		return
 	_boss_defeated_handled = true
 	enemies_eliminated = total_enemies
+	_stop_shuriken_regen()
 	_clear_active_projectiles()
 	_clear_pickups()
 	_freeze_all_arena_hazards()
@@ -317,19 +393,19 @@ func _clear_active_projectiles() -> void:
 
 
 func _on_player_died() -> void:
+	_stop_shuriken_regen()
 	_clear_active_projectiles()
 	super._on_player_died()
 
 
 func _on_rewarded_revive_requested() -> void:
-	# Preserves boss HP & phase while restoring 10 small Shurikens (or Giant Shuriken if in finale!)
 	super._on_rewarded_revive_requested()
 	if not player:
 		return
 	if giant_shuriken_unlocked or (kyuubi_boss and kyuubi_boss.is_weakened_for_giant_shuriken()):
 		_arm_giant_shuriken_for_finale()
 	else:
-		shuriken_regen_timer = 0.0
+		_stop_shuriken_regen()
 		player.initial_shuriken_count = 10
 		player.max_shuriken_ammo = 10
 		player.next_shuriken_override_scene = null

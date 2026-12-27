@@ -1,9 +1,9 @@
-"""Generate original World 4 Stage 20 ('KYUUBI — THE NINE-TAILED FOX') artwork:
-- Gigantic supernatural living four-legged black nine-tailed fox (ZERO dragon/robot/armor parts).
-- Natural vulpine body proportions, long snout, sharp fangs, pointed fox ears, thick dark fur,
-  and bushy fluffy fox tail sprite for 9 independently animated tails.
-- Compact crimson energy ball, Earthbreaker ground cracks & shockwave, and Giant Shuriken finale sprite.
-- Sanctuary arena background & platform tiles.
+"""Generate World 4 Stage 20 ('KYUUBI — THE NINE-TAILED FOX') pixel-art sprites:
+- Directly modeled on Stage 16's Small Fox (nn_fox_small_*.png) pixel-art anatomy & silhouette,
+  crafted at native 96x68 pixel-art resolution and cleanly 2x NEAREST-upscaled to 192x136.
+- ZERO internal polygon plate seams, ZERO armor/metal edges, ZERO sharp origami diamonds.
+- Unified perimeter rim pass produces an unmistakable living four-legged black nine-tailed fox
+  with lush wavy bushy tails, digitigrade paws, cheek fur tufts, tall fox ears, and blazing crimson eyes.
 """
 
 from __future__ import annotations
@@ -15,355 +15,377 @@ from PIL import Image, ImageDraw
 SPRITES_DIR = Path(r"c:\AntiGravity\Games\rage_bait\assets\sprites")
 
 
-def _draw_quadruped_fox(d: ImageDraw.ImageDraw, pose: str = "idle") -> None:
-    """Draw a terrifying gigantic living 4-legged black fox facing RIGHT (+X) inside 168x112 canvas.
-    Ground level is y = 106. Sleek natural fox limbs, thick furry shoulders, tapered fox muzzle,
-    tall pointed furry ears, burning crimson eyes. ZERO armor, metal, horns, spikes, or dragon traits.
-    """
-    fur_black = (7, 5, 11, 255)
-    fur_deep = (15, 10, 21, 255)
-    fur_charcoal = (26, 15, 30, 255)
-    fur_outline = (74, 16, 32, 255)
-    inner_ear = (132, 16, 36, 255)
-    crimson_eye = (255, 24, 48, 255)
-    eye_core = (255, 212, 200, 255)
-    jaw_crimson = (146, 12, 32, 255)
-    fang_white = (240, 232, 228, 255)
-    maw_glow = (255, 56, 78, 235)
+def _apply_clean_outer_rim(img: Image.Image, rim_col: tuple[int, int, int, int]) -> Image.Image:
+    """Apply a crisp 1px outer pixel-art outline strictly around the exterior silhouette (zero internal plate seams!)."""
+    w, h = img.size
+    src = img.load()
+    out = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    dst = out.load()
+    for y in range(h):
+        for x in range(w):
+            if src[x, y][3] > 0:
+                dst[x, y] = src[x, y]
+                continue
+            has_neighbor = False
+            for dx, dy in [(-1, 0), (1, 0), (0, -1), (0, 1)]:
+                nx, ny = x + dx, y + dy
+                if 0 <= nx < w and 0 <= ny < h and src[nx, ny][3] > 128:
+                    has_neighbor = True
+                    break
+            if has_neighbor:
+                dst[x, y] = rim_col
+    return out
 
-    body_dy = 12
+
+def _draw_thick_curve(
+    d: ImageDraw.ImageDraw,
+    pts: list[tuple[float, float]],
+    radii: list[float],
+    col: tuple[int, int, int, int],
+) -> None:
+    """Draw a smooth organic tapered limb/body stroke with zero straight-box corners."""
+    steps = 22
+    for idx in range(len(pts) - 1):
+        x0, y0 = pts[idx]
+        x1, y1 = pts[idx + 1]
+        r0 = radii[idx]
+        r1 = radii[idx + 1]
+        for s in range(steps + 1):
+            t = s / float(steps)
+            cx = x0 + (x1 - x0) * t
+            cy = y0 + (y1 - y0) * t
+            r = r0 + (r1 - r0) * t
+            d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=col)
+
+
+def _draw_quadruped_fox_pixelart(pose: str = "idle") -> Image.Image:
+    """Draw 96x68 pixel-art Kyuubi facing RIGHT (+X) referencing nn_fox_small_idle proportions,
+    with ground paws on y=64, then upscale 2x NEAREST -> 192x136."""
+    w, h = 96, 68
+    base = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(base, "RGBA")
+
+    # Palette matching small fox dark-crimson-fur identity shifted darker for final-boss black fur
+    fur_far = (11, 6, 15, 255)
+    fur_black = (17, 10, 23, 255)
+    fur_mid = (31, 14, 32, 255)
+    fur_ruff = (52, 20, 42, 255)
+    fur_rim = (128, 28, 52, 255)
+    ear_inner = (188, 26, 54, 255)
+    eye_red = (255, 34, 60, 255)
+    eye_core = (255, 228, 212, 255)
+    mouth_red = (162, 16, 40, 255)
+    fang_col = (242, 228, 228, 255)
+
+    body_dy = 0
     head_dx = 0
-    head_dy = 12
-    jaw_open = 2
+    head_dy = 0
+    jaw_open = 1
 
-    if pose == "run1":
-        body_dy = 9
-        head_dx = 5
-        head_dy = 13
-        jaw_open = 5
-    elif pose == "run2":
-        body_dy = 13
-        head_dx = 2
-        head_dy = 15
-        jaw_open = 4
-    elif pose == "crouch":
-        body_dy = 20
-        head_dx = 8
-        head_dy = 23
-        jaw_open = 7
-    elif pose == "mouth_charge":
-        body_dy = 14
-        head_dx = 6
-        head_dy = 14
-        jaw_open = 13
-    elif pose == "paw_raise":
-        # Reared back firmly onto hindquarters while lifting thick black forepaws high off ground
-        body_dy = 8
-        head_dx = -4
-        head_dy = 4
-        jaw_open = 9
-    elif pose == "hurt":
-        body_dy = 10
-        head_dx = -5
-        head_dy = 9
-        jaw_open = 8
-    elif pose == "weakened":
-        body_dy = 23
-        head_dx = 2
-        head_dy = 26
-        jaw_open = 5
-    elif pose == "defeat":
-        body_dy = 36
-        head_dx = 7
-        head_dy = 38
+    if pose == "idle_breathe":
+        body_dy = 1
+        head_dy = 1
         jaw_open = 2
-
-    # 1) FAR HIND LEG & FAR FRONT LEG (slender natural fox limb proportions)
-    if pose == "run1":
-        d.polygon([(36, 54 + body_dy), (48, 54 + body_dy), (28, 76 + body_dy // 2), (16, 98), (11, 98), (22, 74 + body_dy // 2)], fill=fur_black)
-        d.polygon([(90, 52 + body_dy), (102, 52 + body_dy), (124, 72 + body_dy // 2), (134, 84), (124, 86), (102, 66 + body_dy // 2)], fill=fur_black)
-    elif pose == "run2":
-        d.polygon([(36, 54 + body_dy), (48, 54 + body_dy), (54, 78), (48, 105), (41, 105), (40, 78)], fill=fur_black)
-        d.polygon([(86, 54 + body_dy), (98, 54 + body_dy), (88, 82), (80, 105), (73, 105), (78, 80)], fill=fur_black)
+    elif pose == "mouth_charge":
+        body_dy = 1
+        head_dx = 3
+        head_dy = 1
+        jaw_open = 7
+    elif pose == "mouth_fire":
+        body_dy = 0
+        head_dx = 4
+        head_dy = 0
+        jaw_open = 6
     elif pose == "paw_raise":
-        d.polygon([(30, 56 + body_dy), (46, 56 + body_dy), (44, 82), (40, 105), (30, 105), (28, 78)], fill=fur_black)
-        # Far paw raised high in air ahead of chest
-        d.polygon([(92, 46 + body_dy), (106, 36 + body_dy), (126, 22 + body_dy), (134, 28 + body_dy), (126, 36 + body_dy), (104, 52 + body_dy)], fill=fur_black, outline=fur_outline)
-    elif pose == "defeat":
-        d.polygon([(26, 94), (46, 92), (32, 106), (12, 106)], fill=fur_black)
-        d.polygon([(90, 94), (110, 94), (122, 106), (98, 106)], fill=fur_black)
-    else:
-        d.polygon([(36, 54 + body_dy), (48, 54 + body_dy), (46, 80), (42, 105), (34, 105), (34, 78)], fill=fur_black)
-        d.polygon([(88, 52 + body_dy), (99, 52 + body_dy), (104, 80), (108, 105), (99, 105), (90, 78)], fill=fur_black)
-
-    # 2) LITHE MUSCULAR QUADRUPEDAL FOX TORSO + THICK FURRY MANE/SPINE FLUFF
-    torso_tilt = -9 if pose == "paw_raise" else (4 if pose == "crouch" else 0)
-    torso = [
-        (24, 52 + body_dy),
-        (36, 37 + body_dy),
-        (56, 38 + body_dy),
-        (80, 34 + body_dy + torso_tilt),
-        (102, 40 + body_dy + torso_tilt),
-        (104, 60 + body_dy + torso_tilt // 2),
-        (80, 66 + body_dy),
-        (54, 62 + body_dy),
-        (30, 66 + body_dy),
-    ]
-    d.polygon(torso, fill=fur_black, outline=fur_outline)
-
-    # Sleek curved charcoal spine fur highlight (clean organic wolf-fox silhouette, ZERO spikes)
-    d.line([(36, 40 + body_dy), (58, 39 + body_dy), (82, 37 + body_dy + torso_tilt)], fill=fur_charcoal, width=3)
-    d.polygon([
-        (76, 40 + body_dy + torso_tilt),
-        (98, 41 + body_dy + torso_tilt),
-        (100, 61 + body_dy + torso_tilt // 2),
-        (82, 62 + body_dy),
-    ], fill=fur_deep)
-    d.polygon([(80, 48 + body_dy + torso_tilt), (66, 54 + body_dy), (78, 59 + body_dy)], fill=fur_charcoal)
-
-    # 3) NEAR HIND LEG & NEAR FORELEG (athletic digitigrade fox anatomy: thigh -> hock -> slender ankle -> paw)
-    if pose == "run1":
-        d.polygon([(24, 48 + body_dy), (42, 50 + body_dy), (28, 72), (10, 96), (3, 98), (6, 88), (20, 66)], fill=fur_deep, outline=fur_outline)
-        d.polygon([(82, 46 + body_dy), (98, 48 + body_dy), (118, 66), (134, 80), (126, 86), (110, 74), (92, 60)], fill=fur_deep, outline=fur_outline)
-    elif pose == "run2":
-        d.polygon([(26, 50 + body_dy), (44, 50 + body_dy), (52, 78), (48, 105), (39, 105), (38, 78)], fill=fur_deep, outline=fur_outline)
-        d.polygon([(80, 46 + body_dy), (96, 48 + body_dy), (90, 78), (82, 105), (73, 105), (78, 76)], fill=fur_deep, outline=fur_outline)
-    elif pose == "crouch":
-        d.polygon([(22, 54 + body_dy), (44, 54 + body_dy), (32, 84), (16, 105), (8, 105), (22, 76)], fill=fur_deep, outline=fur_outline)
-        d.polygon([(80, 50 + body_dy), (98, 52 + body_dy), (108, 82), (118, 105), (106, 105), (90, 78)], fill=fur_deep, outline=fur_outline)
-    elif pose == "paw_raise":
-        d.polygon([(22, 52 + body_dy), (42, 54 + body_dy), (34, 80), (24, 105), (14, 105), (22, 74)], fill=fur_deep, outline=fur_outline)
-        # Heavy black fox foreleg lifted dramatically upward/forward BELOW jaw so both paws clearly read mid-smash!
-        d.polygon([
-            (76, 44 + body_dy), (94, 46 + body_dy), (124, 44 + body_dy),
-            (136, 56 + body_dy), (126, 68 + body_dy), (110, 60 + body_dy), (92, 60 + body_dy),
-        ], fill=fur_deep, outline=crimson_eye)
-        for cx, cy in [(133, 56 + body_dy), (130, 62 + body_dy), (124, 67 + body_dy)]:
-            d.polygon([(cx, cy), (cx + 8, cy + 5), (cx + 1, cy + 6)], fill=fang_white)
+        # Reared back firmly onto hindquarters with headroom (y=64 ground, ears stay safely >= y=4!)
+        body_dy = 2
+        head_dx = -3
+        head_dy = -4
+        jaw_open = 4
+    elif pose == "slam":
+        body_dy = 5
+        head_dx = 4
+        head_dy = 5
+        jaw_open = 4
+    elif pose == "hurt":
+        body_dy = -1
+        head_dx = -3
+        head_dy = -1
+        jaw_open = 4
     elif pose == "weakened":
-        d.polygon([(24, 60 + body_dy), (42, 60 + body_dy), (34, 105), (22, 105)], fill=fur_deep, outline=fur_outline)
-        d.polygon([(80, 58 + body_dy), (96, 60 + body_dy), (106, 105), (94, 105)], fill=fur_deep, outline=fur_outline)
+        body_dy = 7
+        head_dx = 2
+        head_dy = 8
+        jaw_open = 3
     elif pose == "defeat":
-        d.polygon([(18, 92), (42, 92), (24, 106), (6, 106)], fill=fur_deep, outline=fur_outline)
-        d.polygon([(82, 92), (106, 92), (124, 106), (98, 106)], fill=fur_deep, outline=fur_outline)
-    else:
-        # Elegant tapered fox stance
-        d.polygon([(24, 48 + body_dy), (44, 50 + body_dy), (34, 78), (30, 105), (20, 105), (22, 74)], fill=fur_deep, outline=fur_outline)
-        d.polygon([(78, 46 + body_dy), (96, 48 + body_dy), (102, 78), (108, 105), (97, 105), (88, 76)], fill=fur_deep, outline=fur_outline)
+        body_dy = 15
+        head_dx = 5
+        head_dy = 17
+        jaw_open = 1
 
-    # 4) FURRED NECK & SLEEK LONG-MUZZLED VULPINE FOX HEAD
-    hx = 98 + head_dx
-    hy = 28 + head_dy + torso_tilt // 2
+    gy = 63
 
-    d.polygon([
-        (84, 42 + body_dy + torso_tilt),
-        (hx - 4, hy + 8),
-        (hx + 14, hy + 16),
-        (100, 58 + body_dy + torso_tilt // 2),
-    ], fill=fur_black, outline=fur_outline)
-
-    # Cheek fur ruff tufts
-    d.polygon([(hx - 8, hy + 14), (hx - 18, hy + 19), (hx - 6, hy + 24), (hx + 4, hy + 21)], fill=fur_deep, outline=fur_outline)
-
-    # Far Tall Pointed Fox Ear
-    d.polygon([(hx + 6, hy + 5), (hx + 2, hy - 18), (hx + 17, hy + 2)], fill=fur_black, outline=fur_outline)
-    d.polygon([(hx + 7, hy + 2), (hx + 4, hy - 11), (hx + 13, hy + 1)], fill=inner_ear)
-
-    # Sleek tapered Fox Skull & Long Pointed Muzzle
-    d.polygon([
-        (hx - 10, hy + 9),
-        (hx + 4, hy - 2),
-        (hx + 24, hy),
-        (hx + 56, hy + 10),
-        (hx + 52, hy + 15),
-        (hx + 18, hy + 16),
-        (hx - 4, hy + 18),
-    ], fill=fur_black, outline=fur_outline)
-
-    d.line([(hx + 12, hy + 3), (hx + 50, hy + 10)], fill=fur_charcoal, width=2)
-    d.polygon([(hx + 51, hy + 9), (hx + 57, hy + 11), (hx + 53, hy + 15)], fill=(26, 6, 14, 255))
-
-    # Open Snarling Fox Jaws & Subtle Sharp Fangs
-    jy = hy + 15 + jaw_open
-    if jaw_open >= 4:
-        d.polygon([(hx + 14, hy + 13), (hx + 48, hy + 13), (hx + 42, jy + 1), (hx + 12, jy)], fill=jaw_crimson)
-        if pose == "mouth_charge":
-            vx, vy = hx + 38, hy + 14 + jaw_open // 3
-            d.ellipse([vx - 13, vy - 13, vx + 13, vy + 13], fill=(210, 18, 42, 145))
-            d.ellipse([vx - 8, vy - 8, vx + 8, vy + 8], fill=maw_glow)
-            d.ellipse([vx - 3, vy - 3, vx + 3, vy + 3], fill=(255, 232, 224, 255))
-
-    d.polygon([
-        (hx + 2, hy + 15),
-        (hx + 47, jy),
-        (hx + 40, jy + 4),
-        (hx + 8, jy + 5),
-        (hx - 4, hy + 19),
-    ], fill=fur_black, outline=fur_outline)
-
-    # Sharp Canine Fangs (longer front canines + smaller molars)
-    for fx, fh in [(22, 4), (32, 4), (43, 6)]:
-        d.polygon([(hx + fx - 2, hy + 14), (hx + fx + 2, hy + 14), (hx + fx, hy + 14 + fh)], fill=fang_white)
-    if jaw_open >= 4:
-        for fx, fh in [(21, 3), (31, 4), (40, 5)]:
-            d.polygon([(hx + fx - 1, jy + 1), (hx + fx + 2, jy + 1), (hx + fx, jy - fh)], fill=fang_white)
-
-    # Near Tall Pointed Fox Ear
-    d.polygon([(hx - 6, hy + 7), (hx - 14, hy - 22), (hx + 8, hy)], fill=fur_deep, outline=fur_outline)
-    d.polygon([(hx - 5, hy + 3), (hx - 10, hy - 14), (hx + 4, hy + 1)], fill=inner_ear)
-
-    # Burning Crimson Fox Slit Eye
-    d.polygon([
-        (hx + 15, hy + 6),
-        (hx + 29, hy + 3),
-        (hx + 26, hy + 8),
-        (hx + 14, hy + 8),
-    ], fill=crimson_eye)
-    d.polygon([(hx + 19, hy + 6), (hx + 25, hy + 5), (hx + 23, hy + 7)], fill=eye_core)
-
-    if pose == "hurt":
-        d.polygon(torso, fill=(255, 190, 190, 90))
+    # 1) FAR LEGS (organic digitigrade curves distinctly spaced from near legs so all 4 legs clearly show!)
+    if pose == "paw_raise":
+        _draw_thick_curve(d, [(35, 43), (32, 53), (34, 58), (36, gy)], [4.0, 2.6, 2.1, 2.4], fur_far)
+        # Far foreleg lifted forward clearly BELOW chest/jaw line
+        _draw_thick_curve(d, [(59, 41), (70, 39), (80, 36)], [3.3, 2.4, 2.2], fur_far)
+    elif pose == "defeat":
+        _draw_thick_curve(d, [(32, 56), (20, gy)], [4.0, 2.6], fur_far)
+        _draw_thick_curve(d, [(64, 56), (76, gy)], [3.8, 2.5], fur_far)
     elif pose == "weakened":
-        d.ellipse([hx + 16, hy + 2, hx + 30, hy + 10], fill=(255, 42, 68, 70))
+        _draw_thick_curve(d, [(34, 48), (31, 57), (33, gy)], [3.8, 2.5, 2.3], fur_far)
+        _draw_thick_curve(d, [(62, 48), (66, 57), (68, gy)], [3.5, 2.3, 2.3], fur_far)
+    else:
+        _draw_thick_curve(d, [(35, 42 + body_dy), (32, 53 + body_dy // 2), (34, 58), (36, gy)], [4.0, 2.5, 2.0, 2.3], fur_far)
+        _draw_thick_curve(d, [(62, 41 + body_dy), (65, 53 + body_dy // 2), (66, 59), (68, gy)], [3.4, 2.3, 2.0, 2.3], fur_far)
+
+    # 2) UNIFIED QUADRUPEDAL FOX TORSO + REAR/SHOULDER CONTOURS (zero armor seams!)
+    rear_y = 39 + body_dy + (4 if pose == "paw_raise" else 0)
+    shld_y = 37 + body_dy + (-6 if pose == "paw_raise" else (2 if pose == "slam" else 0))
+    _draw_thick_curve(
+        d,
+        [(26, rear_y + 2), (34, rear_y), (46, (rear_y + shld_y) * 0.5 + 1), (57, shld_y + 2), (62, shld_y + 4)],
+        [7.0, 8.8, 8.5, 9.2, 7.6],
+        fur_black,
+    )
+    # Soft layered dorsal back & muscular shoulder/chest ruff shading (no outlines!)
+    _draw_thick_curve(
+        d,
+        [(29, rear_y - 2), (43, (rear_y + shld_y) * 0.5 - 2), (57, shld_y)],
+        [4.2, 4.6, 5.2],
+        fur_mid,
+    )
+    # Fluffy fox chest mane
+    d.ellipse([52, shld_y - 2, 66, shld_y + 12], fill=fur_ruff)
+    d.polygon([(56, shld_y + 9), (61, shld_y + 14), (63, shld_y + 8)], fill=fur_ruff)
+
+    # 3) NEAR LEGS (natural curved thigh -> backward hock -> slender ankle -> rounded paw)
+    if pose == "paw_raise":
+        _draw_thick_curve(d, [(24, 43), (19, 53), (22, 58), (23, gy)], [4.5, 2.8, 2.3, 2.6], fur_black)
+        # Near foreleg lifted clearly forward/outward in slam windup well below snout!
+        _draw_thick_curve(d, [(53, 41), (63, 43), (75, 42)], [3.8, 2.8, 2.6], fur_black)
+        d.ellipse([73, 39, 79, 45], fill=fur_ruff)
+        d.point((78, 40), fill=eye_red)
+        d.point((79, 42), fill=eye_red)
+        d.point((78, 44), fill=eye_red)
+    elif pose == "slam":
+        _draw_thick_curve(d, [(24, 45), (18, 54), (20, 59), (21, gy)], [4.5, 2.8, 2.3, 2.6], fur_black)
+        _draw_thick_curve(d, [(54, 44), (60, 54), (62, 59), (64, gy)], [4.0, 2.7, 2.3, 2.6], fur_black)
+    elif pose == "defeat":
+        _draw_thick_curve(d, [(24, 55), (12, 62), (9, gy)], [4.5, 2.8, 2.5], fur_black)
+        _draw_thick_curve(d, [(55, 55), (67, 61), (72, gy)], [4.2, 2.7, 2.5], fur_black)
+    elif pose == "weakened":
+        _draw_thick_curve(d, [(25, 47), (21, 57), (22, gy)], [4.4, 2.6, 2.4], fur_black)
+        _draw_thick_curve(d, [(53, 46), (55, 57), (57, gy)], [3.8, 2.4, 2.4], fur_black)
+    else:
+        _draw_thick_curve(d, [(24, 41 + body_dy), (20, 52 + body_dy // 2), (22, 58), (24, gy)], [4.5, 2.8, 2.3, 2.6], fur_black)
+        _draw_thick_curve(d, [(53, 40 + body_dy), (53, 52 + body_dy // 2), (54, 59), (56, gy)], [4.0, 2.5, 2.2, 2.5], fur_black)
+
+    # 4) SMALL-FOX-REFERENCED HEAD: BUSHY CHEEK RUFF, TALL EARS, SNUBBED NOSE & BIG CRIMSON EYE
+    hx = 56 + head_dx
+    hy = 23 + head_dy + (-4 if pose == "paw_raise" else (2 if pose == "slam" else 0))
+
+    # Thick furred neck connecting shoulder & head naturally
+    _draw_thick_curve(d, [(55, shld_y + 2), (hx + 4, hy + 11)], [6.8, 6.2], fur_black)
+
+    # Rounded furry fox cheek tufts (matching nn_fox_small)
+    d.ellipse([hx - 5, hy + 7, hx + 8, hy + 18], fill=fur_mid)
+    d.polygon([(hx - 3, hy + 11), (hx - 9, hy + 14), (hx - 3, hy + 16)], fill=fur_ruff)
+
+    # Far Pointed Fox Ear (tall triangle)
+    d.polygon([(hx + 8, hy + 5), (hx + 9, max(2, hy - 11)), (hx + 16, hy + 4)], fill=fur_far)
+    d.polygon([(hx + 9, hy + 4), (hx + 10, max(4, hy - 7)), (hx + 14, hy + 4)], fill=ear_inner)
+
+    # Cranium & Upper Fox Muzzle
+    d.polygon([
+        (hx - 2, hy + 6),
+        (hx + 6, hy + 1),
+        (hx + 16, hy + 2),
+        (hx + 29, hy + 8),
+        (hx + 28, hy + 12),
+        (hx + 9, hy + 12),
+        (hx - 1, hy + 13),
+    ], fill=fur_black)
+    d.polygon([(hx + 4, hy + 2), (hx + 16, hy + 3), (hx + 25, hy + 8), (hx + 12, hy + 7)], fill=fur_ruff)
+    # Dark wet fox nose tip
+    d.ellipse([hx + 26, hy + 7, hx + 30, hy + 11], fill=(12, 4, 9, 255))
+
+    # Open Snarling Maw & Articulated Lower Jaw
+    jy = hy + 11 + jaw_open
+    if jaw_open >= 3:
+        d.polygon([(hx + 8, hy + 10), (hx + 25, hy + 10), (hx + 22, jy + 1), (hx + 7, jy)], fill=mouth_red)
+    d.polygon([(hx + 3, hy + 11), (hx + 25, jy), (hx + 21, jy + 3), (hx + 4, jy + 4)], fill=fur_black)
+
+    # Crisp small white canines
+    d.point((hx + 14, hy + 11), fill=fang_col)
+    d.point((hx + 19, hy + 11), fill=fang_col)
+    d.point((hx + 23, hy + 11), fill=fang_col)
+    d.point((hx + 23, hy + 12), fill=fang_col)
+    if jaw_open >= 3:
+        d.point((hx + 15, jy), fill=fang_col)
+        d.point((hx + 21, jy), fill=fang_col)
+
+    # Near Large Pointed Fox Ear (overlapping smoothly with glowing red inner fur)
+    d.polygon([(hx - 1, hy + 6), (hx - 4, max(1, hy - 13)), (hx + 8, hy + 3)], fill=fur_black)
+    d.polygon([(hx, hy + 4), (hx - 2, max(3, hy - 9)), (hx + 6, hy + 3)], fill=ear_inner)
+
+    # Expressive Large Crimson Fox Eye + bright pupil glint (directly matching nn_fox_small!)
+    d.polygon([
+        (hx + 8, hy + 5),
+        (hx + 17, hy + 4),
+        (hx + 15, hy + 8),
+        (hx + 9, hy + 8),
+    ], fill=eye_red)
+    d.rectangle([hx + 12, hy + 5, hx + 14, hy + 6], fill=eye_core)
+
+    # Mouth Energy Charge/Fire VFX cleanly applied BEFORE rim so glow pops nicely outside jaw
+    outlined = _apply_clean_outer_rim(base, fur_rim)
+    od = ImageDraw.Draw(outlined, "RGBA")
+    if pose == "mouth_charge":
+        vx, vy = hx + 25, hy + 11 + jaw_open // 3
+        od.ellipse([vx - 8, vy - 8, vx + 8, vy + 8], fill=(215, 22, 46, 150))
+        od.ellipse([vx - 5, vy - 5, vx + 5, vy + 5], fill=(255, 58, 84, 235))
+        od.ellipse([vx - 2, vy - 2, vx + 2, vy + 2], fill=(255, 230, 220, 255))
+    elif pose == "mouth_fire":
+        vx, vy = hx + 27, hy + 11 + jaw_open // 3
+        od.ellipse([vx - 6, vy - 6, vx + 6, vy + 6], fill=(255, 68, 92, 225))
+        od.ellipse([vx - 3, vy - 3, vx + 3, vy + 3], fill=(255, 238, 228, 255))
+    elif pose == "hurt":
+        d_h = Image.new("RGBA", (w, h), (255, 210, 210, 65))
+        outlined = Image.alpha_composite(outlined, Image.composite(d_h, Image.new("RGBA", (w, h), (0, 0, 0, 0)), outlined.split()[3]))
+
+    return outlined.resize((w * 2, h * 2), Image.Resampling.NEAREST)
 
 
 def generate_kyuubi_fox_poses() -> None:
     poses = [
         "idle",
-        "run1",
-        "run2",
-        "crouch",
+        "idle_breathe",
         "mouth_charge",
+        "mouth_fire",
         "paw_raise",
+        "slam",
         "hurt",
         "weakened",
         "defeat",
     ]
-    w, h = 168, 112
     for pose in poses:
-        img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-        d = ImageDraw.Draw(img, "RGBA")
-        _draw_quadruped_fox(d, pose=pose)
-        img.save(SPRITES_DIR / f"nn_boss_kyuubi_{pose}.png")
+        _draw_quadruped_fox_pixelart(pose=pose).save(SPRITES_DIR / f"nn_boss_kyuubi_{pose}.png")
 
 
 def generate_bushy_fox_tail() -> None:
-    """Natural thick, bushy black fox tail (124x44) with sinuous layered fur tufts & subtle crimson-tipped brush.
-    Pivot sits cleanly near right (x=116, y=22) so offset (-52, 0) fans all 9 tails organically behind haunches."""
-    w, h = 124, 44
-    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img, "RGBA")
+    """Organic wavy sinuous bushy black fox tail (68x28 pixel-art -> 136x56 NEAREST),
+    matching small fox fluffy tapered fur tail scaled smoothly into a grand brush."""
+    w, h = 68, 28
+    base = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(base, "RGBA")
 
-    outer_fur = [
-        (120, 19), (100, 14), (76, 7), (48, 5), (22, 11), (6, 18), (1, 22),
-        (14, 30), (36, 37), (62, 36), (88, 30), (106, 25), (120, 24),
-    ]
-    d.polygon(outer_fur, fill=(8, 6, 12, 255), outline=(72, 14, 30, 255))
+    fur_black = (17, 10, 23, 255)
+    fur_mid = (36, 15, 36, 255)
+    fur_ruff = (58, 21, 44, 255)
+    fur_rim = (128, 28, 52, 255)
 
-    inner_fur = [
-        (114, 21), (90, 17), (62, 13), (36, 15), (16, 22),
-        (38, 28), (64, 29), (92, 24), (114, 22),
-    ]
-    d.polygon(inner_fur, fill=(22, 11, 24, 255))
+    # Graceful S-curved bushy tail (narrow root right (64, 15), full fluffy belly mid (32, 11), slender tip left (5, 13))
+    tail_pts = [(64.0, 15.5), (51.0, 12.0), (35.0, 10.0), (20.0, 12.5), (7.0, 13.5)]
+    tail_rad = [2.6, 5.2, 6.8, 5.4, 2.4]
+    _draw_thick_curve(d, tail_pts, tail_rad, fur_black)
 
-    # Sweeping pointed fur tufts along upper/lower tail curves (natural fox tail fluff, zero spots!)
-    for tx, ty, flip in [(78, 12, -1), (56, 10, -1), (36, 14, -1), (68, 32, 1), (46, 33, 1)]:
-        d.polygon([(tx + 8, ty), (tx - 10, ty + 4 * flip), (tx - 2, ty - 2 * flip)], fill=(34, 14, 28, 235))
+    # Smooth longitudinal fur streaks along S-curve (no spotted bumps!)
+    _draw_thick_curve(d, [(58.0, 14.0), (42.0, 10.0), (25.0, 11.5)], [1.8, 3.0, 2.4], fur_mid)
+    _draw_thick_curve(d, [(48.0, 13.5), (34.0, 12.5), (22.0, 14.0)], [1.5, 2.4, 2.0], fur_ruff)
 
-    # Glowing dark-crimson supernatural fur tip
-    d.polygon([(28, 13), (10, 17), (1, 22), (12, 28), (28, 30), (20, 22)], fill=(192, 18, 40, 230))
-    d.polygon([(18, 18), (7, 20), (2, 22), (9, 25), (18, 24)], fill=(255, 78, 86, 240))
+    # Tapered crimson fox-brush flame tip
+    _draw_thick_curve(d, [(18.0, 12.5), (10.5, 13.5), (5.0, 13.8)], [4.2, 2.8, 1.5], (202, 24, 48, 255))
+    _draw_thick_curve(d, [(13.5, 13.0), (7.0, 13.8)], [2.2, 1.2], (255, 92, 112, 255))
 
-    img.save(SPRITES_DIR / "nn_boss_kyuubi_tail.png")
+    outlined = _apply_clean_outer_rim(base, fur_rim)
+    outlined.resize((w * 2, h * 2), Image.Resampling.NEAREST).save(SPRITES_DIR / "nn_boss_kyuubi_tail.png")
 
 
-def generate_crimson_energy_ball_and_fx() -> None:
-    # 1. Small Crimson Energy Ball (24x24) — replaces laser completely
-    ew, eh = 24, 24
-    eimg = Image.new("RGBA", (ew, eh), (0, 0, 0, 0))
-    ed = ImageDraw.Draw(eimg, "RGBA")
-    cx, cy = 12, 12
-    ed.ellipse([2, 2, 21, 21], fill=(160, 14, 34, 110))
-    ed.ellipse([5, 5, 18, 18], fill=(236, 28, 54, 235), outline=(255, 96, 114, 255))
-    ed.ellipse([8, 8, 15, 15], fill=(255, 198, 184, 255))
-    eimg.save(SPRITES_DIR / "nn_kyuubi_energy_ball.png")
+def generate_projectiles_and_fx() -> None:
+    # 1. Crimson Fireball (34x34) — primary fireball cleanly glowing with dark-crimson wake
+    fw, fh = 34, 34
+    fimg = Image.new("RGBA", (fw, fh), (0, 0, 0, 0))
+    fd = ImageDraw.Draw(fimg, "RGBA")
+    fd.ellipse([2, 2, 31, 31], fill=(165, 14, 36, 118))
+    fd.ellipse([6, 6, 27, 27], fill=(238, 26, 54, 240), outline=(255, 102, 120, 255))
+    fd.ellipse([11, 11, 22, 22], fill=(255, 210, 194, 255))
+    fd.polygon([(25, 11), (33, 17), (25, 23), (27, 17)], fill=(255, 72, 92, 210))
+    fimg.save(SPRITES_DIR / "nn_kyuubi_energy_ball.png")
 
-    # 2. Earthbreaker Shockwave (64x48) — dark stone/crimson ground fissure surge
-    sw, sh = 64, 48
+    # 2. Earthbreaker Shockwave (68x52) — ground-level crimson wave
+    sw, sh = 68, 52
     simg = Image.new("RGBA", (sw, sh), (0, 0, 0, 0))
     sd = ImageDraw.Draw(simg, "RGBA")
     sd.polygon([
-        (2, sh - 2), (14, 20), (24, 30), (34, 5), (44, 24), (54, 14), (62, sh - 2),
-    ], fill=(14, 9, 18, 255), outline=(235, 36, 56, 255))
-    sd.polygon([(12, sh - 2), (24, 26), (34, 12), (44, 28), (54, sh - 2)], fill=(210, 26, 48, 210))
-    sd.polygon([(24, sh - 2), (34, 20), (42, sh - 2)], fill=(255, 168, 142, 240))
+        (2, sh - 2), (14, 22), (25, 32), (35, 5), (46, 24), (56, 14), (66, sh - 2),
+    ], fill=(16, 8, 20, 255), outline=(245, 38, 60, 255))
+    sd.polygon([(12, sh - 2), (25, 28), (35, 12), (46, 30), (57, sh - 2)], fill=(215, 26, 48, 220))
+    sd.polygon([(26, sh - 2), (35, 20), (44, sh - 2)], fill=(255, 180, 152, 245))
     simg.save(SPRITES_DIR / "nn_kyuubi_shockwave.png")
 
-    # 3. Earthbreaker Natural Stone Crack Decal (160x20) — natural ground cracks before impact (NOT an arrow!)
+    # 3. Earthbreaker Ground Warning Fissure Strip (160x20)
     cw, ch = 160, 20
     cimg = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
     cd = ImageDraw.Draw(cimg, "RGBA")
-    pts = [(6, 14), (24, 8), (44, 15), (68, 6), (92, 14), (118, 7), (142, 14), (154, 10)]
-    cd.line(pts, fill=(235, 32, 54, 240), width=3)
-    cd.line(pts, fill=(255, 174, 148, 255), width=1)
-    for bx in [28, 68, 112]:
-        cd.line([(bx, 9), (bx - 8, 2)], fill=(255, 68, 78, 220), width=2)
-        cd.line([(bx, 11), (bx + 9, 18)], fill=(220, 28, 46, 220), width=2)
+    pts = [(6, 14), (26, 7), (46, 15), (70, 6), (94, 15), (120, 7), (144, 14), (154, 10)]
+    cd.line(pts, fill=(240, 32, 54, 245), width=4)
+    cd.line(pts, fill=(255, 184, 152, 255), width=1)
+    for bx in [28, 70, 114]:
+        cd.line([(bx, 9), (bx - 9, 2)], fill=(255, 68, 82, 230), width=2)
+        cd.line([(bx, 11), (bx + 9, 18)], fill=(228, 28, 48, 230), width=2)
     cimg.save(SPRITES_DIR / "nn_kyuubi_ground_crack.png")
 
-    # 4. Giant Final Shuriken (48x48) — huge glowing supernatural ninja weapon for the 11th final strike
-    gw, gh = 48, 48
+    # 4. Giant Final Shuriken (54x54)
+    gw, gh = 54, 54
     gimg = Image.new("RGBA", (gw, gh), (0, 0, 0, 0))
     gd = ImageDraw.Draw(gimg, "RGBA")
-    gc = 24
-    # Outer blazing aura ring
-    gd.ellipse([3, 3, 44, 44], fill=(42, 215, 255, 64), outline=(120, 245, 255, 195))
-    # 4 huge razor-edged steel + neon cyan-crimson spirit blades
+    gc = 27
+    gd.ellipse([3, 3, 50, 50], fill=(42, 215, 255, 68), outline=(128, 248, 255, 205))
     blades = [
-        [(gc - 5, gc - 5), (gc, 1), (gc + 8, gc - 6), (gc + 4, gc)],
-        [(gc + 5, gc - 5), (46, gc), (gc + 6, gc + 8), (gc, gc + 4)],
-        [(gc + 5, gc + 5), (gc, 46), (gc - 8, gc + 6), (gc - 4, gc)],
-        [(gc - 5, gc + 5), (1, gc), (gc - 6, gc - 8), (gc, gc - 4)],
+        [(gc - 6, gc - 6), (gc, 1), (gc + 9, gc - 7), (gc + 5, gc)],
+        [(gc + 6, gc - 6), (52, gc), (gc + 7, gc + 9), (gc, gc + 5)],
+        [(gc + 6, gc + 6), (gc, 52), (gc - 9, gc + 7), (gc - 5, gc)],
+        [(gc - 6, gc + 6), (1, gc), (gc - 7, gc - 9), (gc, gc - 5)],
     ]
     for b in blades:
-        gd.polygon(b, fill=(24, 34, 52, 255), outline=(110, 245, 255, 255))
-    gd.ellipse([gc - 8, gc - 8, gc + 8, gc + 8], fill=(16, 24, 40, 255), outline=(255, 76, 108, 255))
-    gd.ellipse([gc - 4, gc - 4, gc + 4, gc + 4], fill=(195, 252, 255, 255))
+        gd.polygon(b, fill=(24, 34, 56, 255), outline=(118, 248, 255, 255))
+    gd.ellipse([gc - 9, gc - 9, gc + 9, gc + 9], fill=(16, 24, 42, 255), outline=(255, 76, 108, 255))
+    gd.ellipse([gc - 4, gc - 4, gc + 4, gc + 4], fill=(208, 252, 255, 255))
     gimg.save(SPRITES_DIR / "nn_giant_shuriken.png")
 
 
 def generate_arena_environment() -> None:
-    # Preserve / refine clean dark Sanctuary sky, eclipse blood moon, ruined shrines, stone floor & ledges
     w, h = 960, 540
-    sky = Image.new("RGBA", (w, h), (7, 2, 9, 255))
+    sky = Image.new("RGBA", (w, h), (7, 2, 10, 255))
     px = sky.load()
     for y in range(h):
         t = y / (h - 1)
-        r = int(9 + 72 * (t ** 1.48))
+        r = int(9 + 64 * (t ** 1.48))
         g = int(3 + 8 * (t ** 2.1))
-        b = int(12 + 20 * math.sin(t * math.pi))
+        b = int(12 + 22 * math.sin(t * math.pi))
         for x in range(w):
             px[x, y] = (min(255, r), min(255, g), min(255, b), 255)
 
     ov = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(ov, "RGBA")
+    for y in range(300, h):
+        t = (y - 300) / float(h - 300)
+        d.line([(0, y), (w, y)], fill=(156, 12, 30, int(98 * t)))
 
-    for y in range(290, h):
-        t = (y - 290) / float(h - 290)
-        d.line([(0, y), (w, y)], fill=(164, 12, 30, int(108 * t)))
-
-    mx, my = 480, 118
+    mx, my = 520, 118
     for rad, col in [
-        (134, (132, 8, 28, 34)),
-        (106, (186, 14, 36, 62)),
-        (82, (230, 24, 48, 120)),
-        (64, (248, 38, 56, 242)),
+        (132, (132, 8, 28, 34)),
+        (104, (186, 14, 36, 62)),
+        (80, (230, 24, 48, 120)),
+        (62, (248, 38, 56, 242)),
     ]:
         d.ellipse([mx - rad, my - rad, mx + rad, my + rad], fill=col)
-    d.ellipse([mx - 44, my - 44, mx + 44, my + 44], fill=(16, 4, 12, 232))
-    d.arc([mx - 68, my - 68, mx + 68, my + 68], 0, 360, fill=(255, 110, 96, 180), width=2)
+    d.ellipse([mx - 42, my - 42, mx + 42, my + 42], fill=(16, 4, 12, 232))
+    d.arc([mx - 66, my - 66, mx + 66, my + 66], 0, 360, fill=(255, 110, 96, 180), width=2)
 
-    for i in range(105):
+    for i in range(95):
         sx = (i * 199 + 41) % (w - 4) + 2
         sy = (i * 107 + 23) % (h - 14) + 6
         a = 80 + (i % 4) * 38
@@ -376,8 +398,7 @@ def generate_arena_environment() -> None:
     far = Image.new("RGBA", (fw, fh), (0, 0, 0, 0))
     fd = ImageDraw.Draw(far, "RGBA")
     fd.rectangle([0, 200, fw, fh], fill=(18, 5, 12, 235))
-    towers = [(60, 110, 88), (220, 72, 110), (430, 56, 132), (650, 84, 108), (820, 102, 96)]
-    for tx, ty, tw in towers:
+    for tx, ty, tw in [(60, 110, 88), (220, 72, 110), (430, 56, 132), (650, 84, 108), (820, 102, 96)]:
         fd.rectangle([tx, ty + 32, tx + tw, 240], fill=(22, 6, 14, 245))
         fd.polygon([(tx - 18, ty + 34), (tx + tw // 2, ty), (tx + tw + 18, ty + 34)], fill=(28, 7, 16, 250), outline=(140, 16, 36, 150))
         fd.rectangle([tx + tw // 2 - 5, ty + 52, tx + tw // 2 + 5, ty + 84], fill=(215, 28, 48, 175))
@@ -433,16 +454,16 @@ def generate_arena_environment() -> None:
 
 def main() -> None:
     SPRITES_DIR.mkdir(parents=True, exist_ok=True)
-    # Remove obsolete laser-beam sprite from old design cleanly if present
-    for obsolete in ["nn_kyuubi_breath_beam.png", "nn_kyuubi_breath_beam.png.import", "nn_boss_kyuubi_roar.png", "nn_boss_kyuubi_roar.png.import", "nn_boss_kyuubi_charge.png", "nn_boss_kyuubi_charge.png.import", "nn_boss_kyuubi_earthbreaker.png", "nn_boss_kyuubi_earthbreaker.png.import"]:
-        p = SPRITES_DIR / obsolete
-        if p.exists():
-            p.unlink()
+    for old_pose in ["nn_boss_kyuubi_run1", "nn_boss_kyuubi_run2", "nn_boss_kyuubi_crouch"]:
+        for suffix in [".png", ".png.import"]:
+            p = SPRITES_DIR / f"{old_pose}{suffix}"
+            if p.exists():
+                p.unlink()
     generate_kyuubi_fox_poses()
     generate_bushy_fox_tail()
-    generate_crimson_energy_ball_and_fx()
+    generate_projectiles_and_fx()
     generate_arena_environment()
-    print("Generated true quadrupedal Fox Kyuubi & Giant Shuriken assets cleanly.")
+    print("Generated pixel-art Small-Fox-referenced Kyuubi sprites cleanly.")
 
 
 if __name__ == "__main__":

@@ -7196,7 +7196,7 @@ func test_stage19_ammo_revive_retry_stars_and_progression() -> void:
 
 
 func test_stage20_kyuubi_boss_rig_phases_and_attacks() -> void:
-	print("\n--- TEST: Stage 20 Kyuubi Fox Redesign, Active Predator AI, 10 HP, 6s Regen & Attack Patterns ---")
+	print("\n--- TEST: Stage 20 Stationary Fox Redesign, Arena Routes, 10 HP, 6s Regen & Approved Attack Set ---")
 	var lvl: NinjaNightmareLevel20Boss = load("res://scenes/ninja_nightmare/nn_level_20.tscn").instantiate()
 	add_child(lvl)
 	await _settle_frames(5)
@@ -7207,20 +7207,30 @@ func test_stage20_kyuubi_boss_rig_phases_and_attacks() -> void:
 	assert_eq(lvl.stage_id, 20, "Stage 20 id registered cleanly")
 	assert_true("KYUUBI" in hud.stage_label.text, "Stage 20 HUD label identifies Kyuubi Final Boss")
 	assert_true(lvl.get_node_or_null("SkyLayer/SkyBackdrop") != null, "Stage 20 Sanctuary eclipse backdrop present")
+
+	# 1. Visual & anatomical verification: quadrupedal fox, 9 tails, NO tail sweep / directional arrows / chase
 	assert_true(boss != null and boss.max_health == 10 and boss.current_health == 10, "Kyuubi starts with strictly 10 HP")
-	assert_eq(boss.get_tail_count(), 9, "Kyuubi features 9 distinct animated tails")
-	assert_true(boss.get_node_or_null("VisualRoot/Sightline") == null, "Kyuubi removes all directional sightline/arrows completely")
+	assert_eq(boss.get_tail_count(), 9, "Kyuubi represents strictly 9 distinct tails")
+	assert_true(not boss.has_tail_sweep_attack(), "Nine-Tail Sweep completely removed from boss attack set")
+	assert_true(boss.get_node_or_null("TailSweepHazard") == null and boss.get_node_or_null("LungeHazard") == null,
+		"Removed TailSweepHazard and LungeHazard melee nodes completely")
+	assert_true(boss.get_node_or_null("VisualRoot/Sightline") == null, "Zero directional attack arrows / sightline nodes")
 	assert_true(boss.body_sprite != null and boss.body_sprite.texture == NinjaBossKyuubi.TEX_IDLE,
-		"Kyuubi uses natural four-legged fox idle sprite")
+		"Kyuubi uses Small-Fox-referenced quadrupedal idle sprite")
 	assert_eq(hud.get_boss_segment_count(), 10, "Boss health bar displays strictly 10 HP segments")
 	assert_true(hud.get_boss_bar_visible() and hud._boss_name_label.text == "KYUUBI — THE NINE-TAILED FOX",
 		"Boss health bar shows exact name KYUUBI — THE NINE-TAILED FOX")
-	assert_eq(lvl.enemies_container.get_child_count(), 1, "Stage 20 contains solely the Kyuubi boss (zero ordinary foxes/ninjas)")
+	assert_eq(lvl.enemies_container.get_child_count(), 1, "Stage 20 contains solely the Kyuubi boss")
 	assert_eq(p.shuriken_ammo, 10, "Player begins Stage 20 with strictly 10 small Shurikens")
 	assert_eq(p.max_shuriken_ammo, 10, "Player max_shuriken_ammo capped cleanly at 10")
 	assert_true(not p.allow_shuriken_recovery, "Missed Shurikens are NOT auto-recovered in Stage 20")
 	assert_true(p.next_shuriken_override_scene == null, "Giant Shuriken remains locked before 10 valid hits")
 
+	# 2. Redesigned multi-route arena geometry & all 4 hazard types
+	assert_true(lvl.get_node_or_null("Terrain/Floor_WestGround") != null and lvl.get_node_or_null("Terrain/Floor_CentralMain") != null,
+		"Stage 20 arena has west deck, double-jump chasm gap, and central ground route")
+	assert_true(lvl.get_node_or_null("Terrain/ElevPlat_West") != null and lvl.get_node_or_null("Terrain/ElevPlat_Center") != null and lvl.get_node_or_null("Terrain/ElevPlat_HighWest") != null,
+		"Stage 20 arena includes multiple elevated platforms for multi-route dodging")
 	var spike_count := 0
 	var vent_count := 0
 	var swing_count := 0
@@ -7234,96 +7244,84 @@ func test_stage20_kyuubi_boss_rig_phases_and_attacks() -> void:
 			swing_count += 1
 		elif h is NinjaCollapsingPlatform:
 			collapse_count += 1
-	assert_true(spike_count >= 2 and vent_count >= 2 and swing_count >= 2 and collapse_count >= 2,
-		"Stage 20 sanctuary coordinates all 4 trap types cleanly")
+	assert_true(spike_count >= 2 and vent_count >= 3 and swing_count >= 2 and collapse_count >= 2,
+		"Stage 20 arena places rising spikes, staggered flame vents, swinging blades, and collapsing platforms")
 
-	# 1. Active Predator AI: stalks toward player across arena, protects passive contact, jumps when player elevates
+	# 3. Stationary right-side anchor verification (does NOT chase or follow player)
+	var anchor_pos := boss.global_position
+	assert_true(anchor_pos.x >= 980.0 and boss.facing_direction == -1, "Kyuubi remains stationed on right dais facing left")
 	p.is_invulnerable = false
-	p.global_position = Vector2(220.0, 396.0)
-	boss.global_position = Vector2(900.0, 370.0)
-	boss.force_pattern_for_test("STALK")
-	var start_boss_x := boss.global_position.x
-	for _i in range(14):
+	p.global_position = Vector2(140.0, 396.0)
+	for _i in range(25):
 		await get_tree().physics_frame
-	assert_true(boss.global_position.x < start_boss_x - 8.0, "Kyuubi actively stalks toward distant player instead of standing idle")
-	assert_true(boss.is_passive_contact_safe, "Passive stalking protects player from unfair body-overlap instant damage")
+	assert_true(boss.global_position.distance_to(anchor_pos) < 0.5, "Kyuubi stays completely stationary on right side (never chases)")
+	p.global_position = Vector2(960.0, 396.0)
+	await get_tree().physics_frame
+	assert_true(p.global_position.x <= NinjaNightmareLevel20Boss.ARENA_PLAYER_MAX_X + 0.5,
+		"Arena keeps challenger cleanly inside left/middle combat zone clear of boss body")
 
-	boss._jump_cooldown = 0.0
-	p.global_position = Vector2(540.0, 210.0)
-	for _i in range(6):
-		await get_tree().physics_frame
-	assert_true(boss.get_boss_state() == NinjaBossKyuubi.BossState.PREDATOR_JUMP or boss.velocity.y < 0.0,
-		"Kyuubi leaps physically with PREDATOR_JUMP when player holds high ground")
-	boss.global_position = Vector2(880.0, 370.0)
-	boss.velocity = Vector2.ZERO
-
-	# 2. Continuous 6.0-second Shuriken regen (never resets when throwing another Shuriken, zero pickups!)
-	p.global_position = Vector2(240.0, 396.0)
+	# 4. Authoritative 6.0-second Shuriken regen timer & HUD countdown accuracy
+	p.global_position = Vector2(140.0, 396.0)
 	p.facing_direction = -1
 	p._update_facing()
 	p._attempt_throw_shuriken()
-	assert_eq(p.shuriken_ammo, 9, "Throwing 1 small Shuriken consumes ammo 10 -> 9")
+	assert_eq(p.shuriken_ammo, 9, "Missed throw consumes ammo 10 -> 9 without damaging boss")
+	assert_eq(boss.current_health, 10, "Missed throw leaves boss HP untouched at 10")
 	assert_eq(get_tree().get_nodes_in_group("nn_shuriken_pickups").size(), 0, "Stage 20 spawns zero pickups")
-	for _r in range(40):
+	assert_true(lvl.shuriken_regen_active and absf(lvl.shuriken_regen_countdown - 6.0) < 0.15,
+		"Dropping below 10 starts single authoritative 6.0s countdown")
+	assert_true("(+6.0s)" in hud.shuriken_label.text or "(+5." in hud.shuriken_label.text,
+		"HUD countdown matches authoritative regen timer immediately")
+
+	for _t in range(20):
 		lvl._physics_process(0.1)
-	assert_true(lvl.shuriken_regen_timer >= 3.9 and lvl.shuriken_regen_timer < 4.5,
-		"Regen timer advances continuously toward 6.0s while below 10 Shurikens")
+	var mid_countdown := lvl.shuriken_regen_countdown
+	assert_true(mid_countdown >= 3.8 and mid_countdown <= 4.2, "Regen countdown advances smoothly toward zero (got %.2fs)" % mid_countdown)
 	p._attempt_throw_shuriken()
-	assert_eq(p.shuriken_ammo, 8, "Throwing another Shuriken consumes ammo 9 -> 8")
-	assert_true(lvl.shuriken_regen_timer >= 3.8, "Throwing another Shuriken NEVER resets ongoing 6.0s regen timer")
-	for _r2 in range(22):
-		lvl._physics_process(0.1)
-	assert_eq(p.shuriken_ammo, 9, "Completing 6.0s restores +1 Shuriken automatically (8 -> 9)")
-	lvl.shuriken_regen_timer = 0.0
-	p.restore_shuriken(1)
-	assert_eq(p.shuriken_ammo, 10, "Regen caps cleanly at max 10 Shurikens")
+	assert_eq(p.shuriken_ammo, 8, "Firing during active regen consumes ammo 9 -> 8")
+	assert_true(absf(lvl.shuriken_regen_countdown - mid_countdown) < 0.15,
+		"Firing another Shuriken NEVER restarts or duplicates active countdown")
+	assert_true(("(+%.1fs)" % maxf(0.1, lvl.shuriken_regen_countdown)) in hud.shuriken_label.text,
+		"HUD timer stays synchronized with authoritative countdown after firing")
+
+	# Even a large single delta event restores strictly ONE Shuriken per expiration event (never multiple!)
+	lvl._physics_process(4.5)
+	assert_eq(p.shuriken_ammo, 9, "Countdown expiration grants strictly 1 Shuriken (8 -> 9) and starts next 6s cycle")
+	assert_true(lvl.shuriken_regen_active and lvl.shuriken_regen_countdown >= 5.5,
+		"If still below 10 after restoring 1, restarts fresh 6.0s countdown cleanly")
+	lvl._physics_process(6.2)
+	assert_eq(p.shuriken_ammo, 10, "Second 6.0s regen restores 9 -> 10")
+	assert_true(not lvl.shuriken_regen_active and not ("(+" in hud.shuriken_label.text),
+		"At 10 Shurikens regen stops and HUD countdown clears")
+	p.restore_shuriken(3)
+	assert_eq(p.shuriken_ammo, 10, "Ammo never exceeds 10")
 	lvl._clear_active_projectiles()
 
-	# 3. Tail Sweep, Predator Lunge & Non-Homing Crimson Fireballs (Zero Laser Beam!)
-	boss.force_pattern_for_test("TAIL_SWEEP")
-	for _i in range(20):
-		await get_tree().physics_frame
-	assert_eq(boss.get_boss_state(), NinjaBossKyuubi.BossState.TAIL_SWEEP_STRIKE, "Nine-Tail Sweep transitions prep -> strike hazard")
-
-	boss.force_pattern_for_test("LUNGE")
-	for _i in range(20):
-		await get_tree().physics_frame
-	assert_eq(boss.get_boss_state(), NinjaBossKyuubi.BossState.LUNGE_DASH, "Predator Lunge transitions crouch prep -> fast horizontal dash")
-	assert_true(not boss.is_passive_contact_safe, "Predator Lunge enables active body impact hazard during dash")
-
+	# 5. Attack A: Crimson Fireball (travels cleanly across arena, non-homing fixed direction)
 	p.global_position = Vector2(220.0, 396.0)
-	boss.global_position = Vector2(880.0, 370.0)
-	boss.force_pattern_for_test("CRIMSON_FIREBALLS")
+	boss.force_pattern_for_test("CRIMSON_FIREBALL")
 	for _i in range(20):
 		await get_tree().physics_frame
-	var fireballs := get_tree().get_nodes_in_group("nn_enemy_projectiles")
-	assert_true(fireballs.size() >= 2, "Crimson Fireballs launches compact straight-line energy balls")
-	if fireballs.size() >= 1:
-		var fb := fireballs[0] as Area2D
+	var fbs := get_tree().get_nodes_in_group("nn_enemy_projectiles")
+	assert_true(fbs.size() >= 1, "Crimson Fireball attack fires visible projectile across arena")
+	if fbs.size() >= 1:
+		var fb := fbs[0] as Area2D
 		assert_true(fb is NinjaKyuubiAttackProj and (fb as NinjaKyuubiAttackProj).kind == NinjaKyuubiAttackProj.ProjKind.CRIMSON_ENERGY_BALL,
-			"Fireball projectile uses compact CRIMSON_ENERGY_BALL (zero long laser beam)")
-		var dir_at_fire: Vector2 = fb.direction
-		p.global_position = Vector2(220.0, 170.0)
-		for _i in range(8):
+			"Crimson Fireball uses compact energy ball (no laser beam)")
+		var locked_dir: Vector2 = fb.direction
+		p.global_position = Vector2(220.0, 175.0)
+		for _t2 in range(48):
 			await get_tree().physics_frame
+			if not is_instance_valid(fb):
+				break
 		if is_instance_valid(fb):
-			assert_true(fb.direction.distance_to(dir_at_fire) < 0.001,
-				"Crimson Fireballs stay locked straight along launch vector (zero post-fire homing)")
+			assert_true(fb.direction.distance_to(locked_dir) < 0.001, "Crimson Fireball stays fixed direction (zero homing)")
+			assert_true(fb.global_position.x < 700.0, "Crimson Fireball travels smoothly across center/left arena")
 	lvl._clear_active_projectiles()
 
-	# 4. Valid hits -> NO pickups, P1 (10-8), P2 (7-4) Earthbreaker & Barrage, P3 (3-1) Fury
-	boss.force_pattern_for_test("OPEN")
-	assert_true(boss.is_vulnerable_now(), "Kyuubi is 100% hittable when openly exposed")
-	assert_eq(boss.try_receive_giant_shuriken_hit(), 0, "Giant Shuriken cannot trigger defeat before 10 small hits")
-	var hit1 := boss.try_receive_shuriken_hit(1, null)
-	assert_eq(hit1, 1, "Valid small Shuriken hit returns 1")
-	assert_eq(boss.current_health, 9, "Valid hit reduces Kyuubi HP 10 -> 9")
-	await _settle_frames(3)
-	assert_eq(get_tree().get_nodes_in_group("nn_shuriken_pickups").size(), 0,
-		"Valid boss hit drops ZERO replacement pickups (10+1 regen design)")
-
+	# 6. Phase 2 transition + Earthbreaker ground warning + platform-dodgeable shockwave + Barrage gaps + Flame Vents
 	p.is_invulnerable = true
-	for _s in range(6):
+	for _s in range(5):
 		if boss.current_health <= 7:
 			break
 		boss.force_pattern_for_test("OPEN")
@@ -7331,19 +7329,53 @@ func test_stage20_kyuubi_boss_rig_phases_and_attacks() -> void:
 	assert_eq(boss.get_phase(), 2, "Kyuubi transitions cleanly to Phase 2 (Unleashed) at 7 HP")
 
 	boss.force_pattern_for_test("EARTHBREAKER")
+	await _settle_frames(2)
+	assert_true(boss.earth_warning_strip != null and boss.earth_warning_strip.visible,
+		"Earthbreaker shows clear ground warning fissure BEFORE shockwave impact")
 	for _i in range(20):
 		await get_tree().physics_frame
-	assert_true(get_tree().get_nodes_in_group("nn_enemy_projectiles").size() >= 2,
-		"Earthbreaker slam spawns left & right floor shockwaves")
+	var waves := get_tree().get_nodes_in_group("nn_enemy_projectiles")
+	assert_true(waves.size() >= 1, "Earthbreaker slam launches floor shockwave across the arena")
+	if waves.size() >= 1:
+		var wv := waves[0] as Area2D
+		assert_true(wv is NinjaKyuubiAttackProj and (wv as NinjaKyuubiAttackProj).kind == NinjaKyuubiAttackProj.ProjKind.EARTHBREAKER_WAVE,
+			"Earthbreaker shockwave stays at ground height (avoidable by jumping or elevated platforms)")
 	lvl._clear_active_projectiles()
 
+	# Barrage fires sequential smaller orbs across varied height lanes leaving dodgeable gaps
 	boss.force_pattern_for_test("BARRAGE")
-	for _i in range(20):
+	for _i in range(62):
 		await get_tree().physics_frame
-	assert_true(get_tree().get_nodes_in_group("nn_enemy_projectiles").size() >= 5,
-		"Phase 2 Nine-Tailed Barrage launches 5 straight non-homing crimson orbs")
+	var barrage_orbs := get_tree().get_nodes_in_group("nn_enemy_projectiles")
+	assert_true(barrage_orbs.size() >= 3, "Phase 2 Barrage emits multiple staggered crimson fireballs across arena")
+	var lane_ys: Array[float] = []
+	for orb in barrage_orbs:
+		if is_instance_valid(orb) and orb is Node2D:
+			var oy: float = (orb as Node2D).global_position.y
+			var dup := false
+			for prev_y in lane_ys:
+				if absf(prev_y - oy) < 18.0:
+					dup = true
+					break
+			if not dup:
+				lane_ys.append(oy)
+	assert_true(lane_ys.size() >= 3, "Barrage varies vertical lanes cleanly so players have identifiable dodge gaps")
 	lvl._clear_active_projectiles()
 
+	# Environmental Flame Vents: warning period before flame and never all vents active simultaneously
+	lvl._on_boss_flame_vents_requested(3)
+	var warning_or_active := 0
+	var idle_vents := 0
+	for h in lvl.hazards_container.get_children():
+		if h is NinjaFireVent:
+			if h.get_phase() == NinjaFireVent.VentPhase.IDLE:
+				idle_vents += 1
+			else:
+				warning_or_active += 1
+	assert_true(warning_or_active >= 1 and idle_vents >= 1,
+		"Flame Vents coordinate staggered WARNING sequences while keeping safe alternate routes open")
+
+	# Phase 3 transition at 3 HP
 	for _s in range(6):
 		if boss.current_health <= 3:
 			break
@@ -7356,7 +7388,7 @@ func test_stage20_kyuubi_boss_rig_phases_and_attacks() -> void:
 
 
 func test_stage20_boss_defeat_revive_retry_and_world4_clear() -> void:
-	print("\n--- TEST: Stage 20 Revive (Preserves HP + 10 Shurikens), Full Retry, 10+1 Giant Shuriken Finale & World 4 Clear ---")
+	print("\n--- TEST: Stage 20 Miss-Lock Rule, Revive, Full Retry, 10+1 Giant Shuriken Finale & World 4 Clear ---")
 	var orig_nn_high := SaveManager.nn_highest_unlocked_level
 	var orig_nn_comp := SaveManager.nn_completed_levels.duplicate()
 	var orig_nn_stars := SaveManager.nn_stage_stars.duplicate()
@@ -7417,9 +7449,34 @@ func test_stage20_boss_defeat_revive_retry_and_world4_clear() -> void:
 	assert_true(not lvl.giant_shuriken_unlocked and p.next_shuriken_override_scene == null, "Full retry re-locks Giant Shuriken cleanly")
 	assert_true(GameManager.can_revive_this_run(), "Full retry restores revive allowance cleanly")
 
-	# Land 9 hits (stays alive at 1 HP), then 10th valid small hit -> WEAKENED_FINISH + Giant Shuriken unlocked!
+	# Throwing 10 missed shots NEVER unlocks Giant Shuriken or damages boss
 	p.is_invulnerable = true
-	for _hit in range(9):
+	p.facing_direction = -1
+	p._update_facing()
+	for _miss in range(10):
+		p._attempt_throw_shuriken()
+	assert_eq(boss.current_health, 10, "Throwing 10 missed Shurikens deals 0 damage to Kyuubi")
+	assert_true(not lvl.giant_shuriken_unlocked and p.next_shuriken_override_scene == null,
+		"Missed throws NEVER unlock Giant Shuriken")
+	lvl._clear_active_projectiles()
+	p.restore_shuriken(10)
+	lvl.shuriken_regen_active = false
+	lvl.shuriken_regen_countdown = 0.0
+
+	# Verify horizontal Shuriken throw from Center Bridge (x=550, y=291) reliably strikes stationary Kyuubi!
+	p.global_position = Vector2(550.0, 291.0)
+	p.facing_direction = 1
+	p._update_facing()
+	boss.force_pattern_for_test("OPEN")
+	p._attempt_throw_shuriken()
+	for _f in range(55):
+		await get_tree().physics_frame
+		if boss.current_health <= 9:
+			break
+	assert_eq(boss.current_health, 9, "Horizontal Shuriken from elevated Center Bridge hits stationary Kyuubi (10 -> 9 HP)")
+
+	# Land remaining hits down to 1 HP (still locked!), then 10th valid hit -> WEAKENED_FINISH & attacks stop!
+	for _hit in range(8):
 		boss.force_pattern_for_test("OPEN")
 		boss.try_receive_shuriken_hit(1, null)
 	assert_eq(boss.current_health, 1, "9 valid hits leave Kyuubi at 1 HP")
@@ -7437,9 +7494,16 @@ func test_stage20_boss_defeat_revive_retry_and_world4_clear() -> void:
 	assert_true(p.next_shuriken_override_scene != null and "GIANT SHURIKEN" in hud.shuriken_label.text,
 		"HUD clearly displays unlocked GIANT SHURIKEN finale state")
 
-	# Verify missing Giant Shuriken re-arms safely without softlocking
+	# Confirm ALL boss attacks and hazards stop while waiting in WEAKENED_FINISH
+	for _w in range(45):
+		await get_tree().physics_frame
+	assert_eq(boss.get_boss_state(), NinjaBossKyuubi.BossState.WEAKENED_FINISH,
+		"Kyuubi remains in WEAKENED_FINISH without resuming attacks before 11th blow")
+	assert_eq(get_tree().get_nodes_in_group("nn_enemy_projectiles").size(), 0,
+		"Zero enemy projectiles spawn after 10th valid hit")
+
+	# Verify missing Giant Shuriken re-arms cleanly without softlocking
 	p.global_position = Vector2(220.0, 396.0)
-	boss.global_position = Vector2(920.0, 370.0)
 	p.facing_direction = -1
 	p._update_facing()
 	p._attempt_throw_shuriken()
@@ -7452,8 +7516,8 @@ func test_stage20_boss_defeat_revive_retry_and_world4_clear() -> void:
 	assert_true(p.shuriken_ammo == 1 and p.next_shuriken_override_scene != null,
 		"Missing Giant Shuriken re-arms cleanly without softlocking finale")
 
-	# Aim directly at weakened Kyuubi and throw 11th Giant Shuriken -> 4-legged collapse defeat -> WORLD 4 CLEARED!
-	p.global_position = Vector2(boss.global_position.x - 165.0, 396.0)
+	# Launch 11th Giant Shuriken across central arena -> strikes weakened Kyuubi -> collapse & WORLD 4 CLEARED!
+	p.global_position = Vector2(820.0, 396.0)
 	p.facing_direction = 1
 	p._update_facing()
 	p._attempt_throw_shuriken()
@@ -7466,7 +7530,6 @@ func test_stage20_boss_defeat_revive_retry_and_world4_clear() -> void:
 	assert_eq(boss.get_boss_state(), NinjaBossKyuubi.BossState.DEFEATED,
 		"Giant Shuriken striking weakened Kyuubi triggers final DEFEATED state")
 
-	# Wait for 1.50s four-legged collapse & tail/aura dissolve -> WORLD 4 CLEARED!
 	for _f in range(120):
 		await get_tree().physics_frame
 		if lvl.level_completed:

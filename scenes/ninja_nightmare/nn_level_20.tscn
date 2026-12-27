@@ -1,4 +1,4 @@
-[gd_scene load_steps=26 format=3 uid="uid://nnlevel020"]
+[gd_scene load_steps=28 format=3 uid="uid://nnlevel020"]
 
 [ext_resource type="Script" path="res://scripts/ninja_nightmare/nn_level_20_boss.gd" id="1_lvl"]
 [ext_resource type="PackedScene" path="res://scenes/ninja_nightmare/nn_player.tscn" id="2_player"]
@@ -17,14 +17,23 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/nn_kyuubi_facade.png" id="15_facade"]
 [ext_resource type="Texture2D" path="res://assets/sprites/nn_kyuubi_pillar.png" id="16_pillar"]
 
-[sub_resource type="RectangleShape2D" id="Shape_SanctuaryFloor"]
-size = Vector2(1280, 32)
+[sub_resource type="RectangleShape2D" id="Shape_FloorWest"]
+size = Vector2(260, 32)
 
-[sub_resource type="RectangleShape2D" id="Shape_SanctuaryLedge_Low"]
-size = Vector2(170, 22)
+[sub_resource type="RectangleShape2D" id="Shape_FloorCentral"]
+size = Vector2(490, 32)
 
-[sub_resource type="RectangleShape2D" id="Shape_SanctuaryLedge_High"]
+[sub_resource type="RectangleShape2D" id="Shape_FloorDais"]
+size = Vector2(256, 32)
+
+[sub_resource type="RectangleShape2D" id="Shape_PlatWest"]
 size = Vector2(160, 22)
+
+[sub_resource type="RectangleShape2D" id="Shape_PlatCenter"]
+size = Vector2(180, 22)
+
+[sub_resource type="RectangleShape2D" id="Shape_PlatHighWest"]
+size = Vector2(140, 22)
 
 [sub_resource type="RectangleShape2D" id="Shape_LeftBoundWall"]
 size = Vector2(32, 760)
@@ -38,9 +47,9 @@ stage_id = 20
 stage_title = "W4-5: KYUUBI — FINAL BOSS"
 void_kill_y = 620.0
 enemies_allow_rooftop_jumps = false
-camera_limit_top = -180.0
-camera_limit_right = 1280.0
-camera_limit_bottom = 540.0
+camera_limit_top = -60.0
+camera_limit_right = 1170.0
+camera_limit_bottom = 598.0
 
 [node name="SkyLayer" type="CanvasLayer" parent="."]
 layer = -10
@@ -65,7 +74,7 @@ offset_top = -150.0
 grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
-color = Color(0.68, 0.05, 0.12, 0.26)
+color = Color(0.66, 0.05, 0.12, 0.24)
 
 [node name="ParallaxBackground" type="ParallaxBackground" parent="."]
 layer = -5
@@ -90,49 +99,73 @@ texture = ExtResource("12_mid")
 z_index = -1
 
 [node name="Facade_West" type="Sprite2D" parent="SanctuaryProps"]
-position = Vector2(210, 352)
+position = Vector2(140, 352)
 texture = ExtResource("15_facade")
 
 [node name="Facade_Center" type="Sprite2D" parent="SanctuaryProps"]
-position = Vector2(640, 352)
+position = Vector2(590, 352)
 texture = ExtResource("15_facade")
 
-[node name="Facade_East" type="Sprite2D" parent="SanctuaryProps"]
-position = Vector2(1070, 352)
+[node name="Facade_SanctumRight" type="Sprite2D" parent="SanctuaryProps"]
+position = Vector2(1030, 352)
 texture = ExtResource("15_facade")
 
-[node name="Pillar_West" type="Sprite2D" parent="SanctuaryProps"]
+[node name="Pillar_WestGate" type="Sprite2D" parent="SanctuaryProps"]
 texture_repeat = 2
-position = Vector2(84, 336)
+position = Vector2(40, 336)
 texture = ExtResource("16_pillar")
 region_enabled = true
 region_rect = Rect2(0, 0, 32, 160)
 
-[node name="Pillar_MidWest" type="Sprite2D" parent="SanctuaryProps"]
+[node name="Pillar_SwingWest" type="Sprite2D" parent="SanctuaryProps"]
 texture_repeat = 2
-position = Vector2(390, 156)
+position = Vector2(330, 58)
 texture = ExtResource("16_pillar")
 region_enabled = true
 region_rect = Rect2(0, 0, 32, 160)
 
-[node name="Pillar_MidEast" type="Sprite2D" parent="SanctuaryProps"]
+[node name="Pillar_SwingEast" type="Sprite2D" parent="SanctuaryProps"]
 texture_repeat = 2
-position = Vector2(830, 156)
+position = Vector2(665, 42)
 texture = ExtResource("16_pillar")
 region_enabled = true
 region_rect = Rect2(0, 0, 32, 160)
 
-[node name="Pillar_East" type="Sprite2D" parent="SanctuaryProps"]
+[node name="ShrineSealPillar" type="Sprite2D" parent="SanctuaryProps"]
 texture_repeat = 2
-position = Vector2(1196, 336)
+position = Vector2(876, 336)
 texture = ExtResource("16_pillar")
 region_enabled = true
 region_rect = Rect2(0, 0, 32, 160)
+
+[node name="ShrineSealGlow" type="ColorRect" parent="SanctuaryProps"]
+offset_left = 870.0
+offset_top = 180.0
+offset_right = 876.0
+offset_bottom = 416.0
+mouse_filter = 2
+color = Color(1, 0.14, 0.28, 0.36)
+
+[node name="ChasmAbyssGlow_W" type="ColorRect" parent="SanctuaryProps"]
+offset_left = 260.0
+offset_top = 420.0
+offset_right = 375.0
+offset_bottom = 640.0
+mouse_filter = 2
+color = Color(0.28, 0.02, 0.08, 0.72)
+
+[node name="ChasmAbyssGlow_E" type="ColorRect" parent="SanctuaryProps"]
+offset_left = 865.0
+offset_top = 420.0
+offset_right = 925.0
+offset_bottom = 640.0
+mouse_filter = 2
+color = Color(0.38, 0.03, 0.10, 0.76)
 
 [node name="ArenaAbyssFill" type="ColorRect" parent="SanctuaryProps"]
 offset_left = 0.0
 offset_top = 448.0
-offset_right = 1280.0
+offset_right = 1220.0
 offset_bottom = 640.0
 mouse_filter = 2
 color = Color(0.055, 0.024, 0.055, 1)
@@ -148,149 +181,163 @@ collision_mask = 0
 shape = SubResource("Shape_LeftBoundWall")
 
 [node name="RightBoundWall" type="StaticBody2D" parent="Terrain"]
-position = Vector2(1296, 200)
+position = Vector2(1196, 200)
 collision_layer = 2
 collision_mask = 0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/RightBoundWall"]
 shape = SubResource("Shape_RightBoundWall")
 
-[node name="SanctuaryFloor" type="StaticBody2D" parent="Terrain" groups=["rooftop_platforms"]]
-position = Vector2(640, 432)
+[node name="Floor_WestGround" type="StaticBody2D" parent="Terrain" groups=["rooftop_platforms"]]
+position = Vector2(130, 432)
 collision_layer = 2
 collision_mask = 0
 
-[node name="FloorVisual" type="Sprite2D" parent="Terrain/SanctuaryFloor"]
+[node name="FloorVisual" type="Sprite2D" parent="Terrain/Floor_WestGround"]
 texture_repeat = 2
 texture = ExtResource("13_floor")
 region_enabled = true
-region_rect = Rect2(0, 0, 1280, 32)
+region_rect = Rect2(0, 0, 260, 32)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/SanctuaryFloor"]
-shape = SubResource("Shape_SanctuaryFloor")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Floor_WestGround"]
+shape = SubResource("Shape_FloorWest")
 
-[node name="SanctuaryLedge_WestLow" type="StaticBody2D" parent="Terrain" groups=["rooftop_platforms", "nn_jumpable_platforms"]]
-position = Vector2(230, 306)
+[node name="Floor_CentralMain" type="StaticBody2D" parent="Terrain" groups=["rooftop_platforms"]]
+position = Vector2(620, 432)
 collision_layer = 2
 collision_mask = 0
 
-[node name="Visual" type="Sprite2D" parent="Terrain/SanctuaryLedge_WestLow"]
+[node name="FloorVisual" type="Sprite2D" parent="Terrain/Floor_CentralMain"]
 texture_repeat = 2
-texture = ExtResource("14_plat")
+texture = ExtResource("13_floor")
 region_enabled = true
-region_rect = Rect2(0, 0, 170, 22)
+region_rect = Rect2(0, 0, 490, 32)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/SanctuaryLedge_WestLow"]
-shape = SubResource("Shape_SanctuaryLedge_Low")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Floor_CentralMain"]
+shape = SubResource("Shape_FloorCentral")
 
-[node name="SanctuaryLedge_EastLow" type="StaticBody2D" parent="Terrain" groups=["rooftop_platforms", "nn_jumpable_platforms"]]
-position = Vector2(1050, 306)
+[node name="Floor_BossDais" type="StaticBody2D" parent="Terrain" groups=["rooftop_platforms"]]
+position = Vector2(1053, 432)
 collision_layer = 2
 collision_mask = 0
 
-[node name="Visual" type="Sprite2D" parent="Terrain/SanctuaryLedge_EastLow"]
+[node name="FloorVisual" type="Sprite2D" parent="Terrain/Floor_BossDais"]
 texture_repeat = 2
-texture = ExtResource("14_plat")
+texture = ExtResource("13_floor")
 region_enabled = true
-region_rect = Rect2(0, 0, 170, 22)
+region_rect = Rect2(0, 0, 256, 32)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/SanctuaryLedge_EastLow"]
-shape = SubResource("Shape_SanctuaryLedge_Low")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Floor_BossDais"]
+shape = SubResource("Shape_FloorDais")
 
-[node name="SanctuaryLedge_MidWest" type="StaticBody2D" parent="Terrain" groups=["rooftop_platforms", "nn_jumpable_platforms"]]
-position = Vector2(475, 222)
+[node name="ElevPlat_West" type="StaticBody2D" parent="Terrain" groups=["rooftop_platforms", "nn_jumpable_platforms"]]
+position = Vector2(250, 325)
 collision_layer = 2
 collision_mask = 0
 
-[node name="Visual" type="Sprite2D" parent="Terrain/SanctuaryLedge_MidWest"]
-texture_repeat = 2
-texture = ExtResource("14_plat")
-region_enabled = true
-region_rect = Rect2(0, 0, 160, 22)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/SanctuaryLedge_MidWest"]
-shape = SubResource("Shape_SanctuaryLedge_High")
-
-[node name="SanctuaryLedge_MidEast" type="StaticBody2D" parent="Terrain" groups=["rooftop_platforms", "nn_jumpable_platforms"]]
-position = Vector2(805, 222)
-collision_layer = 2
-collision_mask = 0
-
-[node name="Visual" type="Sprite2D" parent="Terrain/SanctuaryLedge_MidEast"]
+[node name="Visual" type="Sprite2D" parent="Terrain/ElevPlat_West"]
 texture_repeat = 2
 texture = ExtResource("14_plat")
 region_enabled = true
 region_rect = Rect2(0, 0, 160, 22)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/SanctuaryLedge_MidEast"]
-shape = SubResource("Shape_SanctuaryLedge_High")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/ElevPlat_West"]
+shape = SubResource("Shape_PlatWest")
+
+[node name="ElevPlat_Center" type="StaticBody2D" parent="Terrain" groups=["rooftop_platforms", "nn_jumpable_platforms"]]
+position = Vector2(550, 319)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Visual" type="Sprite2D" parent="Terrain/ElevPlat_Center"]
+texture_repeat = 2
+texture = ExtResource("14_plat")
+region_enabled = true
+region_rect = Rect2(0, 0, 180, 22)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/ElevPlat_Center"]
+shape = SubResource("Shape_PlatCenter")
+
+[node name="ElevPlat_HighWest" type="StaticBody2D" parent="Terrain" groups=["rooftop_platforms", "nn_jumpable_platforms"]]
+position = Vector2(430, 229)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Visual" type="Sprite2D" parent="Terrain/ElevPlat_HighWest"]
+texture_repeat = 2
+texture = ExtResource("14_plat")
+region_enabled = true
+region_rect = Rect2(0, 0, 140, 22)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/ElevPlat_HighWest"]
+shape = SubResource("Shape_PlatHighWest")
 
 [node name="Hazards" type="Node2D" parent="."]
 
-[node name="FloorSpike_W" parent="Hazards" instance=ExtResource("6_bladetrap")]
-position = Vector2(340, 416)
-idle_duration = 1.75
-warning_duration = 0.70
-active_duration = 0.72
-cycle_offset = 0.0
-
-[node name="FloorSpike_C" parent="Hazards" instance=ExtResource("6_bladetrap")]
-position = Vector2(640, 416)
-idle_duration = 1.75
-warning_duration = 0.70
-active_duration = 0.72
-cycle_offset = 1.15
-
-[node name="FloorSpike_E" parent="Hazards" instance=ExtResource("6_bladetrap")]
-position = Vector2(900, 416)
-idle_duration = 1.75
-warning_duration = 0.70
-active_duration = 0.72
-cycle_offset = 2.30
-
-[node name="FireVent_W" parent="Hazards" instance=ExtResource("8_firevent")]
-position = Vector2(490, 416)
-idle_duration = 1.65
+[node name="FireVent_West" parent="Hazards" instance=ExtResource("8_firevent")]
+position = Vector2(190, 416)
+idle_duration = 1.90
 warning_duration = 0.85
 active_duration = 0.82
 start_offset_seconds = 0.0
 
-[node name="FireVent_E" parent="Hazards" instance=ExtResource("8_firevent")]
-position = Vector2(790, 416)
-idle_duration = 1.65
+[node name="FloorSpike_MidW" parent="Hazards" instance=ExtResource("6_bladetrap")]
+position = Vector2(465, 416)
+idle_duration = 1.95
+warning_duration = 0.75
+active_duration = 0.72
+cycle_offset = 0.0
+
+[node name="FireVent_Center" parent="Hazards" instance=ExtResource("8_firevent")]
+position = Vector2(585, 416)
+idle_duration = 1.85
 warning_duration = 0.85
 active_duration = 0.82
-start_offset_seconds = 1.7
+start_offset_seconds = 1.10
 
-[node name="SwingBlade_W" parent="Hazards" instance=ExtResource("7_swingblade")]
-position = Vector2(390, 76)
-chain_length = 76.0
-max_swing_angle_deg = 42.0
-swing_frequency = 2.15
+[node name="FloorSpike_MidE" parent="Hazards" instance=ExtResource("6_bladetrap")]
+position = Vector2(705, 416)
+idle_duration = 1.95
+warning_duration = 0.75
+active_duration = 0.72
+cycle_offset = 1.95
+
+[node name="FireVent_East" parent="Hazards" instance=ExtResource("8_firevent")]
+position = Vector2(810, 416)
+idle_duration = 1.85
+warning_duration = 0.85
+active_duration = 0.82
+start_offset_seconds = 2.45
+
+[node name="SwingBlade_West" parent="Hazards" instance=ExtResource("7_swingblade")]
+position = Vector2(330, 134)
+chain_length = 112.0
+max_swing_angle_deg = 44.0
+swing_frequency = 2.05
 initial_phase_rad = 0.0
 
-[node name="SwingBlade_E" parent="Hazards" instance=ExtResource("7_swingblade")]
-position = Vector2(830, 76)
-chain_length = 76.0
-max_swing_angle_deg = 42.0
-swing_frequency = 2.15
+[node name="SwingBlade_East" parent="Hazards" instance=ExtResource("7_swingblade")]
+position = Vector2(665, 118)
+chain_length = 112.0
+max_swing_angle_deg = 44.0
+swing_frequency = 2.05
 initial_phase_rad = 1.57
 
 [node name="CollapsePerch_W" parent="Hazards" instance=ExtResource("9_collapse")]
-position = Vector2(105, 276)
-warning_duration = 0.65
-respawn_duration = 2.40
+position = Vector2(135, 266)
+warning_duration = 0.72
+respawn_duration = 2.35
 
 [node name="CollapsePerch_E" parent="Hazards" instance=ExtResource("9_collapse")]
-position = Vector2(1175, 276)
-warning_duration = 0.65
-respawn_duration = 2.40
+position = Vector2(765, 244)
+warning_duration = 0.72
+respawn_duration = 2.35
 
 [node name="SpawnPoint" type="Marker2D" parent="."]
-position = Vector2(168, 396)
+position = Vector2(86, 396)
 
 [node name="Player" parent="." instance=ExtResource("2_player")]
-position = Vector2(168, 396)
+position = Vector2(86, 396)
 initial_shuriken_count = 10
 max_shuriken_ammo = 10
 allow_shuriken_recovery = false
@@ -298,11 +345,11 @@ allow_shuriken_recovery = false
 [node name="Enemies" type="Node2D" parent="."]
 
 [node name="KyuubiBoss" parent="Enemies" instance=ExtResource("5_boss")]
-position = Vector2(960, 370)
+position = Vector2(1005, 368)
 
 [node name="ExtractionGate" parent="." instance=ExtResource("4_gate")]
 visible = false
-position = Vector2(1240, 416)
+position = Vector2(1150, 416)
 
 [node name="HUD" parent="." instance=ExtResource("3_hud")]
 current_stage_id = 20

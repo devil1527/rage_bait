@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://mmnn4wbw8kux"
-path="res://.godot/imported/nn_boss_kyuubi_crouch.png-3fc5eadf4bf012d0d75f05304dcd449e.ctex"
+uid="uid://woiti2pllwj7"
+path="res://.godot/imported/nn_boss_kyuubi_idle_breathe.png-7151774bff420eb9157c4f2e4620e13b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/nn_boss_kyuubi_crouch.png"
-dest_files=["res://.godot/imported/nn_boss_kyuubi_crouch.png-3fc5eadf4bf012d0d75f05304dcd449e.ctex"]
+source_file="res://assets/sprites/nn_boss_kyuubi_idle_breathe.png"
+dest_files=["res://.godot/imported/nn_boss_kyuubi_idle_breathe.png-7151774bff420eb9157c4f2e4620e13b.ctex"]
 
 [params]
 
