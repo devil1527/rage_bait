@@ -46,6 +46,8 @@ enum FoxState {
 @export var jump_aggressiveness: float = 0.42
 @export var direction_variation_enabled: bool = false
 @export var orb_speed: float = 282.0
+@export var fireballs_per_attack: int = 1
+@export var second_fireball_delay: float = 0.28
 @export var can_jump_platforms: bool = true
 @export var can_attack_in_air: bool = true
 @export var retreat_distance: float = 108.0
@@ -89,6 +91,9 @@ var _planned_jump_kind: String = ""
 var _shot_origin_airborne: bool = false
 var _rng_seed_val: int = 0
 var _decision_cycle_count: int = 0
+var _shots_fired_in_volley: int = 0
+var _volley_delay_timer: float = 0.0
+var _second_shot_recharge_mode: bool = false
 
 # Performance caches (zero recursive tree walks, zero group allocs, zero RID churn)
 var _hazards_cached: bool = false
@@ -202,6 +207,9 @@ func _on_alive_respawn_reset() -> void:
 	_variation_timer = 0.45 + float(_rng_seed_val % 5) * 0.14
 	_decision_cycle_count = 0
 	_shot_fired_this_cycle = false
+	_shots_fired_in_volley = 0
+	_volley_delay_timer = 0.0
+	_second_shot_recharge_mode = false
 	_fox_airborne_elapsed = 0.0
 	_airborne_started_attack = false
 	_shot_origin_airborne = false
@@ -562,10 +570,12 @@ func find_valid_fox_jump(mode: String, player: Node2D = null) -> Dictionary:
 	if not space:
 		return {}
 
+	var level_node := get_parent().get_parent() if get_parent() else null
+	var arena_max_x: float = float(level_node.get("camera_limit_right")) - 48.0 if (level_node and "camera_limit_right" in level_node) else 4840.0
 	var candidates: Array[Vector2] = []
 	for ox: float in CANDIDATE_X_OFFSETS:
 		var cx := global_position.x + ox
-		if cx < 72.0 or cx > 4840.0:
+		if cx < 72.0 or cx > arena_max_x:
 			continue
 		for scan_top in [maxf(40.0, global_position.y - 165.0), global_position.y - 16.0]:
 			_reusable_ray_q.from = Vector2(cx, scan_top)
@@ -706,6 +716,9 @@ func _enter_charge(player: Node2D, airborne: bool = false) -> void:
 	_state_timer = air_charge_duration if airborne else charge_duration
 	_charge_pulse = 0.0
 	_shot_fired_this_cycle = false
+	_shots_fired_in_volley = 0
+	_volley_delay_timer = 0.0
+	_second_shot_recharge_mode = false
 	if not airborne:
 		velocity.x = 0.0
 	_face_player(player)
@@ -717,21 +730,38 @@ func _enter_charge(player: Node2D, airborne: bool = false) -> void:
 
 func _enter_fire(player: Node2D) -> void:
 	current_state = FoxState.FIRE
-	_state_timer = fire_duration
 	if is_on_floor():
 		velocity.x = 0.0
-	_face_player(player)
-	_apply_pose(_tex_fire, 0.0)
-	_sync_mouth_vfx(false, 0.0)
-	if not _shot_fired_this_cycle:
-		_shot_fired_this_cycle = true
-		_spawn_single_crimson_orb(player)
+	_fire_volley_shot(player)
 	fox_state_changed.emit(current_state)
+
+
+func _fire_volley_shot(player: Node2D) -> void:
+	_face_player(player)
+	var target_shots := maxi(1, fireballs_per_attack)
+	var variant := _shots_fired_in_volley
+	_shots_fired_in_volley += 1
+	_spawn_single_crimson_orb(player, variant)
+
+	if _shots_fired_in_volley < target_shots:
+		_shot_fired_this_cycle = false
+		_second_shot_recharge_mode = true
+		_state_timer = maxf(0.18, second_fireball_delay)
+		_volley_delay_timer = 0.09
+		_apply_pose(_tex_fire, 0.0)
+		_sync_mouth_vfx(false, 0.0)
+	else:
+		_shot_fired_this_cycle = true
+		_second_shot_recharge_mode = false
+		_state_timer = fire_duration
+		_apply_pose(_tex_fire, 0.0)
+		_sync_mouth_vfx(false, 0.0)
 
 
 func _enter_recover() -> void:
 	current_state = FoxState.RECOVER
 	_state_timer = recover_duration
+	_second_shot_recharge_mode = false
 	velocity.x = 0.0
 	_attack_cooldown_timer = attack_cooldown_duration
 	_sync_mouth_vfx(false, 0.0)
@@ -739,7 +769,7 @@ func _enter_recover() -> void:
 	fox_state_changed.emit(current_state)
 
 
-func _spawn_single_crimson_orb(player: Node2D) -> Area2D:
+func _spawn_single_crimson_orb(player: Node2D, orb_variant: int = 0) -> Area2D:
 	if is_dead or not FOX_ORB_SCENE or not get_parent():
 		return null
 	var spawn_pos := muzzle_pos.global_position if muzzle_pos else (global_position + Vector2(18.0 * float(facing_direction), 1.0))
@@ -752,6 +782,8 @@ func _spawn_single_crimson_orb(player: Node2D) -> Area2D:
 		return null
 	get_parent().add_child(orb)
 	orb.global_position = spawn_pos
+	if orb.has_method("set_fireball_variant"):
+		orb.set_fireball_variant(orb_variant)
 	if orb.has_method("set_initial_velocity"):
 		orb.set_initial_velocity(raw_dir.normalized(), orb_speed)
 	elif "direction" in orb:
@@ -857,7 +889,7 @@ func _physics_process(delta: float) -> void:
 				if direction_variation_enabled:
 					_variation_timer -= delta
 					if _variation_timer <= 0.0:
-						_variation_timer = 0.62 + float((_decision_cycle_count + _rng_seed_val) % 4) * 0.16
+						_variation_timer = clampf(patrol_duration_min * 1.15, 0.42, 0.72) + float((_decision_cycle_count + _rng_seed_val) % 4) * 0.15
 						if _can_move_dir_safely(-_patrol_dir):
 							_reverse_patrol_smoothly()
 
@@ -973,11 +1005,23 @@ func _physics_process(delta: float) -> void:
 					_check_and_recover_from_unexpected_fall()
 					return
 			else:
+				if is_on_floor():
+					_shot_origin_airborne = false
 				velocity.x = 0.0
 				move_and_slide()
 
+			if _second_shot_recharge_mode:
+				_volley_delay_timer -= delta
+				if _volley_delay_timer <= 0.0:
+					_face_player(player)
+					_apply_pose(_tex_charge, 0.0)
+					_charge_pulse += delta * 1.45
+					_sync_mouth_vfx(true, _charge_pulse)
+
 			if _state_timer <= 0.0:
-				if not is_on_floor():
+				if _shots_fired_in_volley < maxi(1, fireballs_per_attack):
+					_fire_volley_shot(player)
+				elif not is_on_floor():
 					current_state = FoxState.AIRBORNE
 					_attack_cooldown_timer = attack_cooldown_duration
 					_apply_pose(_tex_jump, 0.0)

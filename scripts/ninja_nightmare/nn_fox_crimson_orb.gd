@@ -10,6 +10,10 @@ extends Area2D
 @export var max_lifetime: float = 4.2
 
 const TRAIL_CAP: int = 8
+const TEXTURE_PRIMARY_ORB: Texture2D = preload("res://assets/sprites/nn_fox_crimson_orb.png")
+const TEXTURE_SECONDARY_ORB: Texture2D = preload("res://assets/sprites/nn_fox_blazing_orb_2.png")
+
+@export var fireball_variant: int = 0
 
 var direction: Vector2 = Vector2.RIGHT
 var age: float = 0.0
@@ -30,9 +34,24 @@ func _ready() -> void:
 		direction = Vector2.RIGHT
 	else:
 		direction = direction.normalized()
+	_apply_variant_visuals()
 	_sync_straight_trail(0.0)
 	area_entered.connect(_on_area_entered)
 	body_entered.connect(_on_body_entered)
+
+
+func set_fireball_variant(variant: int) -> void:
+	fireball_variant = variant
+	_apply_variant_visuals()
+
+
+func _apply_variant_visuals() -> void:
+	var is_second := (fireball_variant == 1)
+	if orb_sprite:
+		orb_sprite.texture = TEXTURE_SECONDARY_ORB if is_second else TEXTURE_PRIMARY_ORB
+	if trail_line:
+		trail_line.modulate = Color(1.0, 0.84, 0.56, 1.0) if is_second else Color.WHITE
+		trail_line.width = 9.5 if is_second else 8.0
 
 
 func set_initial_velocity(aim_dir: Vector2, projectile_speed: float = 285.0) -> void:
@@ -53,22 +72,24 @@ func _physics_process(delta: float) -> void:
 
 	# Constant straight-line velocity locked at release (never tracks player mid-flight)
 	position += direction * speed * delta
-	if global_position.x < -120.0 or global_position.x > 4750.0 or global_position.y < -360.0 or global_position.y > 680.0:
+	if global_position.x < -120.0 or global_position.x > 5500.0 or global_position.y < -360.0 or global_position.y > 680.0:
 		queue_free()
 		return
 
-	_pulse += delta * 18.0
+	var is_second := (fireball_variant == 1)
+	_pulse += delta * (22.0 if is_second else 18.0)
 	if orb_sprite:
-		orb_sprite.rotation += delta * 7.5
-		var s := 1.0 + 0.08 * sin(_pulse)
+		orb_sprite.rotation += delta * (-10.5 if is_second else 7.5)
+		var base_s := 1.10 if is_second else 1.0
+		var s := base_s + 0.09 * sin(_pulse)
 		orb_sprite.scale = Vector2(s, s)
 	if outer_aura:
-		var a := 0.36 + 0.14 * sin(_pulse * 1.3)
-		outer_aura.color = Color(0.95, 0.12, 0.24, a)
-		var ascl := 1.0 + 0.14 * cos(_pulse)
+		var a := (0.42 if is_second else 0.36) + 0.14 * sin(_pulse * 1.3)
+		outer_aura.color = Color(1.0, 0.34, 0.14, a) if is_second else Color(0.95, 0.12, 0.24, a)
+		var ascl := (1.16 if is_second else 1.0) + 0.14 * cos(_pulse)
 		outer_aura.scale = Vector2(ascl, ascl)
 
-	_sync_straight_trail(minf(44.0, age * speed * 0.45))
+	_sync_straight_trail(minf(52.0 if is_second else 44.0, age * speed * 0.45))
 
 
 func _sync_straight_trail(tail_len: float) -> void:
