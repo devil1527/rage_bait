@@ -1,18 +1,19 @@
 class_name NinjaEnemySmallFox
 extends NinjaEnemyBase
 
-## World 4 Small Nine-Tailed Fox (Kitsune Scout) for Ninja Nightmare Stage 16: The Cursed Gate.
+## World 4 Small Nine-Tailed Fox (Kitsune Scout) for Ninja Nightmare Stages 16 & 17.
 ## Original supernatural quadruped nine-tailed fox creature (NOT a ninja in disguise).
-## Mechanics for Stage 16 (initial introduction — simple single-shot ranged hunter):
-## - Jumps cleanly: leaps toward the player, retreats away to reposition, and hops between
-##   reachable solid platforms via physics-validated ballistic arcs (NO teleportation).
-## - Excludes all hazard zones (blade traps, fire vents, swinging blades) and collapsing platforms
-##   from both grounded patrol edges and jump landing destinations.
-## - Attacks BOTH while grounded and while mid-air: detects -> aims -> charges dark-crimson energy
-##   at its mouth -> fires STRICTLY ONE straight-line NinjaFoxCrimsonOrb aimed at the player's
-##   position at release (no post-release homing/tracking) -> brief recovery.
-## - Strictly 1-hit kill immediately whenever alive and visible (killable before 1st attack,
-##   between attacks, mid-jump, while charging, or after attacking; zero artificial immunity).
+## Movement & combat design:
+## - Continuously patrols left and right across safe platform decks within [center - d .. + d],
+##   turning smoothly at boundaries, hazards, collapsing decks, and walls while always facing
+##   the direction of travel (and aiming toward the player when charging/firing).
+## - Jumps purposefully via physics-validated ballistic arcs: hops toward the player, retreats
+##   when crowded, and navigates across reachable elevated/lower platforms (never teleports
+##   and never lands inside hazards or on collapsing platforms).
+## - Re-centers patrol anchors upon landing on a new platform so it stays active there too.
+## - Attacks both grounded and airborne via readable crimson mouth-charge glow -> fires
+##   STRICTLY ONE straight-line NinjaFoxCrimsonOrb aimed at the player's position at release.
+## - Strictly 1-hit kill immediately whenever alive and visible (zero pre-attack immunity).
 
 signal fox_state_changed(new_state: int)
 signal fox_charge_started(enemy: NinjaEnemySmallFox, is_airborne: bool)
@@ -29,16 +30,21 @@ enum FoxState {
 	RECOVER = 6,
 }
 
-@export var patrol_speed: float = 96.0
+@export var patrol_speed: float = 100.0
 @export var patrol_distance: float = 94.0
+@export var patrol_duration_min: float = 0.78
+@export var patrol_duration_max: float = 1.25
+@export var turn_pause_duration: float = 0.08
 @export var charge_duration: float = 0.44
 @export var air_charge_duration: float = 0.30
 @export var fire_duration: float = 0.14
-@export var recover_duration: float = 0.56
-@export var land_duration: float = 0.14
-@export var fox_windup_duration: float = 0.13
-@export var jump_cooldown_duration: float = 0.85
+@export var recover_duration: float = 0.22
+@export var land_duration: float = 0.11
+@export var fox_windup_duration: float = 0.12
+@export var jump_cooldown_duration: float = 1.00
 @export var attack_cooldown_duration: float = 0.95
+@export var jump_aggressiveness: float = 0.42
+@export var direction_variation_enabled: bool = false
 @export var orb_speed: float = 282.0
 @export var can_jump_platforms: bool = true
 @export var can_attack_in_air: bool = true
@@ -49,12 +55,12 @@ const FOX_ORB_SCENE: PackedScene = preload("res://scenes/ninja_nightmare/nn_fox_
 const BODY_HALF_WIDTH: float = 12.0
 const FOOT_OFFSET_Y: float = 17.0
 const MAX_JUMP_APEX_GAIN: float = 152.0
-const MAX_JUMP_DROP: float = 185.0
+const MAX_JUMP_DROP: float = 195.0
 const MIN_HORIZ_SPEED: float = 140.0
-const MAX_HORIZ_SPEED: float = 340.0
+const MAX_HORIZ_SPEED: float = 355.0
 const MIN_JUMP_DY_CLEARANCE: float = 28.0
 const ACTIVE_ENGAGE_WAKE_X: float = 860.0
-const CANDIDATE_X_OFFSETS: Array[float] = [-230.0, -180.0, -135.0, -90.0, -56.0, 56.0, 90.0, 135.0, 180.0, 230.0]
+const CANDIDATE_X_OFFSETS: Array[float] = [-235.0, -185.0, -138.0, -94.0, -58.0, 58.0, 94.0, 138.0, 185.0, 235.0]
 
 var current_state: FoxState = FoxState.PATROL
 var last_jump_kind: String = ""
@@ -62,11 +68,14 @@ var total_orbs_fired: int = 0
 var grounded_attacks_fired: int = 0
 var airborne_attacks_fired: int = 0
 var total_jumps_launched: int = 0
+var total_patrol_turns: int = 0
 
 var _state_timer: float = 0.0
 var _fox_jump_cd: float = 0.0
 var _attack_cooldown_timer: float = 0.0
 var _patrol_dir: int = -1
+var _turn_pause_timer: float = 0.0
+var _variation_timer: float = 0.0
 var _walk_timer: float = 0.0
 var _walk_frame: int = 1
 var _charge_pulse: float = 0.0
@@ -78,14 +87,16 @@ var _planned_jump_velocity: Vector2 = Vector2.ZERO
 var _fox_jump_target: Vector2 = Vector2.ZERO
 var _planned_jump_kind: String = ""
 var _shot_origin_airborne: bool = false
+var _rng_seed_val: int = 0
+var _decision_cycle_count: int = 0
 
-# Performance caches (eliminate recursive tree walks, group lookups, and PhysicsServer2D RID churn)
+# Performance caches (zero recursive tree walks, zero group allocs, zero RID churn)
 var _hazards_cached: bool = false
 var _cached_hazard_rects: Array[Rect2] = []
 var _cached_player: Node2D = null
 var _safe_anchor_tick_accum: float = 0.0
-var _last_facing_applied: int = 0
 var _last_pose_tex: Texture2D = null
+var _last_sprite_y_off: float = 0.0
 var _mouth_vfx_active: bool = false
 var _reusable_ray_q: PhysicsRayQueryParameters2D
 var _reusable_shape_q: PhysicsShapeQueryParameters2D
@@ -126,7 +137,12 @@ func _ready() -> void:
 	_reusable_shape_q.exclude = [get_rid()]
 
 	super._ready()
+	if ledge_check and is_instance_valid(ledge_check):
+		ledge_check.position = Vector2(14.0 * float(facing_direction if facing_direction != 0 else -1), 11.0)
+		ledge_check.target_position = Vector2(0.0, 26.0)
+
 	_patrol_dir = facing_direction if facing_direction != 0 else -1
+	_rng_seed_val = int(absf(_spawn_pos.x)) % 17 + 1
 
 	_tex_idle = load("res://assets/sprites/nn_fox_small_idle.png")
 	_tex_walk1 = load("res://assets/sprites/nn_fox_small_walk_1.png")
@@ -136,10 +152,17 @@ func _ready() -> void:
 	_tex_charge = load("res://assets/sprites/nn_fox_small_charge.png")
 	_tex_fire = load("res://assets/sprites/nn_fox_small_fire.png")
 
-	_enter_patrol(0.24 + maxf(0.0, start_delay))
+	_enter_patrol(_next_patrol_duration() + maxf(0.0, start_delay))
 	_update_facing()
 	_sync_mouth_vfx(false, 0.0)
 	call_deferred("_ensure_hazard_cache")
+
+
+func _next_patrol_duration() -> float:
+	if patrol_duration_max <= patrol_duration_min:
+		return maxf(0.30, patrol_duration_min)
+	var frac := float(((_decision_cycle_count * 7 + _rng_seed_val) % 11)) / 10.0
+	return lerpf(patrol_duration_min, patrol_duration_max, frac)
 
 
 func get_state_name() -> String:
@@ -175,13 +198,15 @@ func _on_alive_respawn_reset() -> void:
 	_fox_jump_cd = 0.25
 	_attack_cooldown_timer = 0.22
 	_charge_pulse = 0.0
+	_turn_pause_timer = 0.0
+	_variation_timer = 0.45 + float(_rng_seed_val % 5) * 0.14
+	_decision_cycle_count = 0
 	_shot_fired_this_cycle = false
 	_fox_airborne_elapsed = 0.0
 	_airborne_started_attack = false
 	_shot_origin_airborne = false
-	_last_facing_applied = 0
-	_patrol_dir = facing_direction if facing_direction != 0 else -1
-	_enter_patrol(0.24 + maxf(0.0, start_delay))
+	_patrol_dir = _initial_facing if _initial_facing != 0 else -1
+	_enter_patrol(_next_patrol_duration() + maxf(0.0, start_delay))
 	_update_facing()
 	_sync_mouth_vfx(false, 0.0)
 
@@ -191,6 +216,7 @@ func _on_full_run_reset() -> void:
 	grounded_attacks_fired = 0
 	airborne_attacks_fired = 0
 	total_jumps_launched = 0
+	total_patrol_turns = 0
 	last_jump_kind = ""
 	_cached_player = null
 	_hazards_cached = false
@@ -199,11 +225,12 @@ func _on_full_run_reset() -> void:
 
 
 func _update_facing() -> void:
-	_last_facing_applied = facing_direction
 	super._update_facing()
 	var dir_sign := 1.0 if facing_direction >= 0 else -1.0
 	if muzzle_pos:
 		muzzle_pos.position = Vector2(18.0 * dir_sign, 1.0)
+	if ledge_check:
+		ledge_check.position = Vector2(14.0 * dir_sign, 11.0)
 	_position_mouth_vfx()
 
 
@@ -234,10 +261,14 @@ func _sync_mouth_vfx(charging: bool, pulse_val: float) -> void:
 			mouth_core.scale = Vector2(csc, csc)
 
 
-func _apply_pose(tex: Texture2D) -> void:
-	if sprite and tex and _last_pose_tex != tex:
-		_last_pose_tex = tex
-		sprite.texture = tex
+func _apply_pose(tex: Texture2D, bob_y: float = 0.0) -> void:
+	if sprite and tex:
+		if _last_pose_tex != tex:
+			_last_pose_tex = tex
+			sprite.texture = tex
+		if absf(_last_sprite_y_off - bob_y) > 0.05:
+			_last_sprite_y_off = bob_y
+			sprite.position.y = bob_y
 
 
 func _face_player(player: Node2D) -> void:
@@ -355,9 +386,40 @@ func _has_fox_solid_floor_at(space: PhysicsDirectSpaceState2D, world_x: float, f
 	return not _is_point_in_cached_hazards(Vector2(world_x, foot_y))
 
 
+func _recenter_patrol_anchor_on_current_platform() -> void:
+	## Recenters _patrol_center_x cleanly onto safe walkable space of whatever roof/bridge the Fox just landed on.
+	var space := get_world_2d().direct_space_state if get_world_2d() else null
+	if not space:
+		_patrol_center_x = global_position.x
+		return
+	var foot_y := global_position.y + FOOT_OFFSET_Y
+	var min_safe := global_position.x
+	var max_safe := global_position.x
+	var probe := maxf(36.0, patrol_distance)
+	var step_fracs: Array[float] = [0.25, 0.50, 0.75, 1.0]
+	for step_frac in step_fracs:
+		var lx: float = global_position.x - probe * step_frac
+		if _has_fox_solid_floor_at(space, lx, foot_y):
+			min_safe = lx
+		else:
+			break
+	for step_frac in step_fracs:
+		var rx: float = global_position.x + probe * step_frac
+		if _has_fox_solid_floor_at(space, rx, foot_y):
+			max_safe = rx
+		else:
+			break
+	if max_safe - min_safe >= 24.0:
+		_patrol_center_x = (min_safe + max_safe) * 0.5
+		if _patrol_dir > 0 and global_position.x >= max_safe - 18.0:
+			_patrol_dir = -1
+		elif _patrol_dir < 0 and global_position.x <= min_safe + 18.0:
+			_patrol_dir = 1
+	else:
+		_patrol_center_x = global_position.x
+
+
 func _tick_fox_timers(delta: float) -> bool:
-	## Lightweight replacement for NinjaEnemyBase._tick_shared_timers that eliminates
-	## 3x/frame RectangleShape2D RID allocations while preserving exact safe-anchor tracking.
 	_peace_timer = maxf(0.0, _peace_timer - delta)
 	_throw_cooldown_timer = maxf(0.0, _throw_cooldown_timer - delta)
 	_turn_lock_timer = maxf(0.0, _turn_lock_timer - delta)
@@ -398,7 +460,6 @@ func is_landing_position_safe(landing_pos: Vector2) -> bool:
 	if space == null:
 		return false
 
-	# Require a continuous solid non-collapsing Layer 2 deck across [-13, 0, +13] at the exact foot level
 	for dx in [-13.0, 0.0, 13.0]:
 		_reusable_ray_q.from = Vector2(landing_pos.x + dx, foot_y - 12.0)
 		_reusable_ray_q.to = Vector2(landing_pos.x + dx, foot_y + 10.0)
@@ -416,7 +477,6 @@ func is_landing_position_safe(landing_pos: Vector2) -> bool:
 			if cn.get_parent() and cn.get_parent() is NinjaCollapsingPlatform:
 				return false
 
-	# Require headroom for the fox body (so it never lands jammed into a ceiling)
 	_reusable_ray_q.from = landing_pos
 	_reusable_ray_q.to = Vector2(landing_pos.x, landing_pos.y - 26.0)
 	if not space.intersect_ray(_reusable_ray_q).is_empty():
@@ -433,10 +493,11 @@ func _can_move_dir_safely(dir: int) -> bool:
 		return false
 	if ledge_check and is_instance_valid(ledge_check):
 		var old_x := ledge_check.position.x
-		ledge_check.position.x = 14.0 * float(dir)
+		var old_y := ledge_check.position.y
+		ledge_check.position = Vector2(14.0 * float(dir), 11.0)
 		ledge_check.force_raycast_update()
 		var ok := ledge_check.is_colliding()
-		ledge_check.position.x = old_x
+		ledge_check.position = Vector2(old_x, old_y)
 		if not ok:
 			return false
 	var space := get_world_2d().direct_space_state if get_world_2d() else null
@@ -472,7 +533,6 @@ func _solve_fox_ballistic_jump(target_pos: Vector2) -> Dictionary:
 	if absf(dx) >= 48.0 and absf(vx) < 75.0:
 		return {}
 
-	# Check full-body sampled parabola corridor against Layer 2 geometry (reuses single Shape2D RID)
 	var space := get_world_2d().direct_space_state if get_world_2d() else null
 	if space and _reusable_shape_q:
 		var steps := 9
@@ -505,9 +565,9 @@ func find_valid_fox_jump(mode: String, player: Node2D = null) -> Dictionary:
 	var candidates: Array[Vector2] = []
 	for ox: float in CANDIDATE_X_OFFSETS:
 		var cx := global_position.x + ox
-		if cx < 72.0 or cx > 4520.0:
+		if cx < 72.0 or cx > 4840.0:
 			continue
-		for scan_top in [maxf(64.0, global_position.y - 165.0), global_position.y - 16.0]:
+		for scan_top in [maxf(40.0, global_position.y - 165.0), global_position.y - 16.0]:
 			_reusable_ray_q.from = Vector2(cx, scan_top)
 			_reusable_ray_q.to = Vector2(cx, minf(518.0, global_position.y + 195.0))
 			var hit := space.intersect_ray(_reusable_ray_q)
@@ -525,9 +585,9 @@ func find_valid_fox_jump(mode: String, player: Node2D = null) -> Dictionary:
 			if not dup:
 				candidates.append(cand_center)
 
-	# Score and filter cheaply BEFORE running heavy deck + parabola physics sweeps!
 	var ppos := player.global_position if player and is_instance_valid(player) else global_position
 	var cur_dist := absf(ppos.x - global_position.x)
+	var parent_enemies := get_parent()
 	var scored: Array[Dictionary] = []
 
 	for cand in candidates:
@@ -538,24 +598,32 @@ func find_valid_fox_jump(mode: String, player: Node2D = null) -> Dictionary:
 
 		var new_dist := absf(ppos.x - cand.x)
 		var height_diff := absf(cand.y - global_position.y)
+		var crowd_pen := 0.0
+		if parent_enemies:
+			for ally in parent_enemies.get_children():
+				if ally != self and ally is NinjaEnemySmallFox and not ally.is_dead:
+					if (ally as Node2D).global_position.distance_to(cand) < 44.0:
+						crowd_pen = 70.0
+						break
+
 		var score := 0.0
 		match mode:
 			"toward":
 				if new_dist >= cur_dist - 24.0:
 					continue
-				score = (cur_dist - new_dist) * 1.4 - absf(cand.y - ppos.y) * 0.45
+				score = (cur_dist - new_dist) * 1.4 - absf(cand.y - ppos.y) * 0.45 - crowd_pen
 				if new_dist >= 110.0 and new_dist <= 230.0:
 					score += 60.0
 			"away":
 				if new_dist <= cur_dist + 26.0:
 					continue
-				score = (new_dist - cur_dist) * 1.3 + (28.0 if height_diff > 24.0 else 0.0)
+				score = (new_dist - cur_dist) * 1.3 + (28.0 if height_diff > 24.0 else 0.0) - crowd_pen
 			"platform_hop":
 				if height_diff < 22.0 and absf(cand.x - global_position.x) < 110.0:
 					continue
-				score = height_diff * 1.2 + (45.0 if new_dist <= 340.0 else -80.0)
+				score = height_diff * 1.25 + (45.0 if new_dist <= 340.0 else -80.0) - crowd_pen
 			_:
-				score = -absf(new_dist - 180.0)
+				score = -absf(new_dist - 180.0) - crowd_pen
 
 		scored.append({"cand": cand, "score": score})
 
@@ -593,9 +661,9 @@ func trigger_fox_jump(arc: Dictionary, kind: String = "") -> bool:
 
 func _enter_patrol(dur: float) -> void:
 	current_state = FoxState.PATROL
-	_state_timer = maxf(0.18, dur)
+	_state_timer = maxf(0.24, dur)
 	_sync_mouth_vfx(false, 0.0)
-	_apply_pose(_tex_idle)
+	_apply_pose(_tex_idle, 0.0)
 	fox_state_changed.emit(current_state)
 
 
@@ -604,7 +672,7 @@ func _enter_jump_windup() -> void:
 	_state_timer = fox_windup_duration
 	velocity = Vector2.ZERO
 	_sync_mouth_vfx(false, 0.0)
-	_apply_pose(_tex_land)
+	_apply_pose(_tex_land, 0.0)
 	fox_state_changed.emit(current_state)
 
 
@@ -617,7 +685,7 @@ func _launch_airborne_jump() -> void:
 	_fox_jump_cd = jump_cooldown_duration
 	total_jumps_launched += 1
 	_sync_mouth_vfx(false, 0.0)
-	_apply_pose(_tex_jump)
+	_apply_pose(_tex_jump, 0.0)
 	fox_state_changed.emit(current_state)
 	fox_jump_launched.emit(self, _planned_jump_kind, _fox_jump_target)
 
@@ -626,8 +694,9 @@ func _enter_land() -> void:
 	current_state = FoxState.LAND
 	_state_timer = land_duration
 	velocity.x = 0.0
+	_recenter_patrol_anchor_on_current_platform()
 	_sync_mouth_vfx(false, 0.0)
-	_apply_pose(_tex_land)
+	_apply_pose(_tex_land, 0.0)
 	fox_state_changed.emit(current_state)
 
 
@@ -640,7 +709,7 @@ func _enter_charge(player: Node2D, airborne: bool = false) -> void:
 	if not airborne:
 		velocity.x = 0.0
 	_face_player(player)
-	_apply_pose(_tex_charge)
+	_apply_pose(_tex_charge, 0.0)
 	_sync_mouth_vfx(true, 0.0)
 	fox_state_changed.emit(current_state)
 	fox_charge_started.emit(self, airborne)
@@ -652,7 +721,7 @@ func _enter_fire(player: Node2D) -> void:
 	if is_on_floor():
 		velocity.x = 0.0
 	_face_player(player)
-	_apply_pose(_tex_fire)
+	_apply_pose(_tex_fire, 0.0)
 	_sync_mouth_vfx(false, 0.0)
 	if not _shot_fired_this_cycle:
 		_shot_fired_this_cycle = true
@@ -666,7 +735,7 @@ func _enter_recover() -> void:
 	velocity.x = 0.0
 	_attack_cooldown_timer = attack_cooldown_duration
 	_sync_mouth_vfx(false, 0.0)
-	_apply_pose(_tex_idle)
+	_apply_pose(_tex_idle, 0.0)
 	fox_state_changed.emit(current_state)
 
 
@@ -702,9 +771,24 @@ func _spawn_single_crimson_orb(player: Node2D) -> Area2D:
 	return orb
 
 
+func _reverse_patrol_smoothly() -> void:
+	_patrol_dir = -_patrol_dir
+	_turn_pause_timer = turn_pause_duration
+	total_patrol_turns += 1
+	if facing_direction != _patrol_dir:
+		facing_direction = _patrol_dir
+		_update_facing()
+
+
+func _should_jump_this_cycle() -> bool:
+	_decision_cycle_count += 1
+	var roll := float(((_decision_cycle_count * 13 + _rng_seed_val * 3) % 100)) / 100.0
+	return roll < clampf(jump_aggressiveness, 0.0, 1.0)
+
+
 func _choose_combat_decision(player: Node2D) -> void:
 	if not player or not is_instance_valid(player):
-		_enter_patrol(0.32)
+		_enter_patrol(_next_patrol_duration())
 		return
 	var dist := absf(player.global_position.x - global_position.x)
 	var dy := absf(player.global_position.y - global_position.y)
@@ -717,8 +801,9 @@ func _choose_combat_decision(player: Node2D) -> void:
 			return
 		_fox_jump_cd = 0.35
 
-	# 2) Farther / on different elevation -> leap toward or hop platforms first occasionally
-	if (dist > 280.0 or dy > 65.0) and _fox_jump_cd <= 0.0 and can_jump_platforms:
+	# 2) Farther, elevation gap, or scheduled repositioning leap -> jump toward or across platforms
+	var want_jump := (dist > 275.0 or dy > 58.0 or _should_jump_this_cycle())
+	if want_jump and _fox_jump_cd <= 0.0 and can_jump_platforms:
 		var mode := "toward" if dist > 235.0 else "platform_hop"
 		var arc := find_valid_fox_jump(mode, player)
 		if not arc.is_empty():
@@ -731,15 +816,8 @@ func _choose_combat_decision(player: Node2D) -> void:
 		_enter_charge(player, false)
 		return
 
-	# 4) Otherwise hop platforms or keep patrolling cleanly
-	if _fox_jump_cd <= 0.0 and can_jump_platforms:
-		var hop := find_valid_fox_jump("platform_hop", player)
-		if not hop.is_empty():
-			trigger_fox_jump(hop, "platform_hop")
-			return
-		_fox_jump_cd = 0.35
-
-	_enter_patrol(0.28)
+	# 4) Keep prowling smoothly until next opportunity
+	_enter_patrol(_next_patrol_duration())
 
 
 func _physics_process(delta: float) -> void:
@@ -749,7 +827,7 @@ func _physics_process(delta: float) -> void:
 	var player := _get_fox_active_player()
 
 	# Off-screen grounded patrol sleep: foxes far outside active camera corridor pause patrol physics
-	# without losing readiness and wake seamlessly well before detection_range.
+	# while keeping readiness; wake cleanly well outside detection_range.
 	if current_state == FoxState.PATROL and is_on_floor() and player != null:
 		if absf(player.global_position.x - global_position.x) > ACTIVE_ENGAGE_WAKE_X:
 			_peace_timer = maxf(0.0, _peace_timer - delta)
@@ -757,7 +835,7 @@ func _physics_process(delta: float) -> void:
 			_fox_jump_cd = maxf(0.0, _fox_jump_cd - delta)
 			_attack_cooldown_timer = maxf(0.0, _attack_cooldown_timer - delta)
 			velocity.x = 0.0
-			_apply_pose(_tex_idle)
+			_apply_pose(_tex_idle, 0.0)
 			return
 
 	var on_floor_now := _tick_fox_timers(delta)
@@ -768,36 +846,65 @@ func _physics_process(delta: float) -> void:
 
 	match current_state:
 		FoxState.PATROL:
-			var off := global_position.x - _patrol_center_x
 			if _patrol_dir == 0:
 				_patrol_dir = -1
-			var hit_bound := (off >= patrol_distance and _patrol_dir > 0) or (off <= -patrol_distance and _patrol_dir < 0)
-			if hit_bound or (on_floor_now and is_on_wall()):
-				_patrol_dir = -_patrol_dir
-			if on_floor_now:
-				if _can_move_dir_safely(_patrol_dir):
+
+			if _turn_pause_timer > 0.0:
+				_turn_pause_timer = maxf(0.0, _turn_pause_timer - delta)
+				velocity.x = 0.0
+				_apply_pose(_tex_idle, 0.0)
+			elif on_floor_now:
+				if direction_variation_enabled:
+					_variation_timer -= delta
+					if _variation_timer <= 0.0:
+						_variation_timer = 0.62 + float((_decision_cycle_count + _rng_seed_val) % 4) * 0.16
+						if _can_move_dir_safely(-_patrol_dir):
+							_reverse_patrol_smoothly()
+
+				var off := global_position.x - _patrol_center_x
+				var hit_bound := (off >= patrol_distance and _patrol_dir > 0) or (off <= -patrol_distance and _patrol_dir < 0)
+				if hit_bound or is_on_wall():
+					if _can_move_dir_safely(-_patrol_dir):
+						_reverse_patrol_smoothly()
+						velocity.x = 0.0
+						_apply_pose(_tex_idle, 0.0)
+					else:
+						velocity.x = 0.0
+						_apply_pose(_tex_idle, 0.0)
+				elif _can_move_dir_safely(_patrol_dir):
 					velocity.x = float(_patrol_dir) * patrol_speed
 					if facing_direction != _patrol_dir:
 						facing_direction = _patrol_dir
 						_update_facing()
 					_walk_timer += delta
-					if _walk_timer >= 0.12:
+					var anim_step := clampf(9.6 / maxf(40.0, patrol_speed), 0.075, 0.12)
+					if _walk_timer >= anim_step:
 						_walk_timer = 0.0
 						_walk_frame = 2 if _walk_frame == 1 else 1
-					_apply_pose(_tex_walk2 if _walk_frame == 2 else _tex_walk1)
-				else:
-					_patrol_dir = -_patrol_dir
+					_apply_pose(_tex_walk2 if _walk_frame == 2 else _tex_walk1, -1.0 if _walk_frame == 1 else 0.0)
+				elif _can_move_dir_safely(-_patrol_dir):
+					_reverse_patrol_smoothly()
 					velocity.x = 0.0
-					_apply_pose(_tex_idle)
+					_apply_pose(_tex_idle, 0.0)
+				else:
+					# Fallback for ultra-narrow perch: jump off safely rather than standing frozen
+					velocity.x = 0.0
+					_apply_pose(_tex_idle, 0.0)
+					if can_jump_platforms and _fox_jump_cd <= 0.0:
+						var escape_arc := find_valid_fox_jump("platform_hop", player)
+						if not escape_arc.is_empty():
+							trigger_fox_jump(escape_arc, "platform_hop")
+							move_and_slide()
+							return
 			else:
 				velocity.x = 0.0
-				_apply_pose(_tex_idle)
+				_apply_pose(_tex_idle, 0.0)
 
 			if _state_timer <= 0.0:
 				if in_range:
 					_choose_combat_decision(player)
 				else:
-					_enter_patrol(0.32)
+					_enter_patrol(_next_patrol_duration())
 
 			move_and_slide()
 			_check_and_recover_from_unexpected_fall()
@@ -821,10 +928,9 @@ func _physics_process(delta: float) -> void:
 				_enter_land()
 				return
 			if _fox_airborne_elapsed > 2.8:
-				_enter_patrol(0.24)
+				_enter_patrol(_next_patrol_duration())
 				return
 
-			# Airborne Fox can seamlessly initiate Charge -> Fire -> Airborne while gliding over a gap!
 			if (
 				can_attack_in_air
 				and not _airborne_started_attack
@@ -843,7 +949,7 @@ func _physics_process(delta: float) -> void:
 				if in_range and _attack_cooldown_timer <= 0.0:
 					_enter_charge(player, false)
 				else:
-					_enter_patrol(0.28)
+					_enter_patrol(_next_patrol_duration())
 
 		FoxState.CHARGE:
 			_charge_pulse += delta
@@ -874,7 +980,7 @@ func _physics_process(delta: float) -> void:
 				if not is_on_floor():
 					current_state = FoxState.AIRBORNE
 					_attack_cooldown_timer = attack_cooldown_duration
-					_apply_pose(_tex_jump)
+					_apply_pose(_tex_jump, 0.0)
 					fox_state_changed.emit(current_state)
 				else:
 					_enter_recover()
@@ -883,16 +989,14 @@ func _physics_process(delta: float) -> void:
 			velocity.x = 0.0
 			move_and_slide()
 			if _state_timer <= 0.0:
-				if in_range:
-					_choose_combat_decision(player)
-				else:
-					_enter_patrol(0.32)
+				# Resume active prowling immediately between attacks (never camp still)
+				_enter_patrol(_next_patrol_duration())
 
 
 func force_state_for_test(target_state: FoxState, player: Node2D = null, airborne: bool = false) -> void:
 	match target_state:
 		FoxState.PATROL:
-			_enter_patrol(0.30)
+			_enter_patrol(_next_patrol_duration())
 		FoxState.JUMP_WINDUP:
 			_enter_jump_windup()
 		FoxState.AIRBORNE:

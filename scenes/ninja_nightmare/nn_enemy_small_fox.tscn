@@ -48,8 +48,8 @@ shape = SubResource("RectangleShape2D_foxhurt")
 position = Vector2(18, 1)
 
 [node name="LedgeCheck" type="RayCast2D" parent="."]
-position = Vector2(-14, 17)
-target_position = Vector2(0, 22)
+position = Vector2(-14, 11)
+target_position = Vector2(0, 26)
 collision_mask = 2
 
 [node name="AlertIcon" type="Label" parent="."]
