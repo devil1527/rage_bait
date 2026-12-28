@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://lpq5uwvhsu7k"
-path="res://.godot/imported/col_shadow_run_4.png-10d732cd642eab60a531a6a87f432a3e.ctex"
+uid="uid://d1rnr0y5cewnr"
+path="res://.godot/imported/col_devil_attack_1.png-ac474eac58f8f2d46c0cbd43bd695b39.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/col_shadow_run_4.png"
-dest_files=["res://.godot/imported/col_shadow_run_4.png-10d732cd642eab60a531a6a87f432a3e.ctex"]
+source_file="res://assets/sprites/col_devil_attack_1.png"
+dest_files=["res://.godot/imported/col_devil_attack_1.png-ac474eac58f8f2d46c0cbd43bd695b39.ctex"]
 
 [params]
 

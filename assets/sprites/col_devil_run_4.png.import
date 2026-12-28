@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d2yb3msv146qn"
-path="res://.godot/imported/col_shadow_idle.png-6bdd939995bc2e4c37036d6c20d1cbc3.ctex"
+uid="uid://c1i3w4lcbcgsh"
+path="res://.godot/imported/col_devil_run_4.png-8f720ca06d1b7b80697be5dc9bcdd638.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/col_shadow_idle.png"
-dest_files=["res://.godot/imported/col_shadow_idle.png-6bdd939995bc2e4c37036d6c20d1cbc3.ctex"]
+source_file="res://assets/sprites/col_devil_run_4.png"
+dest_files=["res://.godot/imported/col_devil_run_4.png-8f720ca06d1b7b80697be5dc9bcdd638.ctex"]
 
 [params]
 

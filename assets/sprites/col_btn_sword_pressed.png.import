@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b3atp8k718u8i"
-path="res://.godot/imported/col_shadow_double_jump.png-4ae916dc6a873630126dc35d065ae9dc.ctex"
+uid="uid://gobnox1oio7j"
+path="res://.godot/imported/col_btn_sword_pressed.png-9cb19e47b767771a739ec285e4ed6667.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/col_shadow_double_jump.png"
-dest_files=["res://.godot/imported/col_shadow_double_jump.png-4ae916dc6a873630126dc35d065ae9dc.ctex"]
+source_file="res://assets/sprites/col_btn_sword_pressed.png"
+dest_files=["res://.godot/imported/col_btn_sword_pressed.png-9cb19e47b767771a739ec285e4ed6667.ctex"]
 
 [params]
 

@@ -5,13 +5,12 @@ extends Node
 ## Verifies:
 ## - Preserved MainMenu -> 4-World / 20-Stage Castle Menu
 ## - Isolated SaveManager col_* persistence
-## - 2D Side-Scrolling Arcade Camera & Shadow scale + responsive jump + 1 airborne Double Jump
+## - 2D Side-Scrolling Arcade Camera & Small Devil Warrior (horns, tail, Shadow Blade) + 1 Double Jump
 ## - Two mandatory Double-Jump challenges (Cistern Chasm +136px & Sanctum Parapet +128px)
-## - Shadow Blade close-range melee (facing + proximity enforced, no ranged kills, no ammo/guns/shurikens/shield)
-## - Skill-based Blade Deflection parry (staggers attacker, enforces cooldown, no permanent invuln)
-## - Multi-directional Castle Blade Enemies (animations, Hit 1 -> Hit 2 Death, dormant doorway spawns)
-## - Seamless collapsing floors (no visible gaps underneath while intact) & concealed sudden spikes
-## - Exit Gate remains locked until EVERY enemy in stage is defeated, then unlocks for physical completion.
+## - Active-window Sword Swing melee (2-phase anim, cooldown anti-spam, facing + proximity enforced)
+## - Instant 1-hit death when player touches living enemies (with Hit -> Death anim), zero shield/deflect HUD
+## - Classic 4-button >= 100px mobile-friendly HUD (Left, Right, Metallic Sword, Jump)
+## - Multi-directional Castle Blade Enemies, seamless collapsing floors, sudden spikes, Gate Lock -> Unlock.
 
 var passed_count: int = 0
 var failed_count: int = 0
@@ -64,8 +63,8 @@ func _settle_frames(count: int = 3) -> void:
 func run_all_tests() -> void:
 	await test_main_menu_and_castle_menu_preserved()
 	test_save_manager_col_isolation_and_compat()
-	await test_camera_scale_shadow_movement_and_double_jumps()
-	await test_shadow_blade_melee_deflection_and_no_shield_hud()
+	await test_camera_scale_devil_movement_and_double_jumps()
+	await test_sword_swing_hitbox_contact_death_and_4btn_hud()
 	await test_blade_enemies_traps_gate_lock_and_victory()
 
 
@@ -144,8 +143,8 @@ func test_save_manager_col_isolation_and_compat() -> void:
 	SaveManager.save_data()
 
 
-func test_camera_scale_shadow_movement_and_double_jumps() -> void:
-	print("\n--- TEST: Arcade Camera, Shadow Movement & Two Mandatory Double-Jump Challenges ---")
+func test_camera_scale_devil_movement_and_double_jumps() -> void:
+	print("\n--- TEST: Arcade Camera, Small Devil Warrior & Two Mandatory Double-Jump Challenges ---")
 	var lvl: ColLevel1 = (load("res://scenes/castle_of_lies/col_level_1.tscn") as PackedScene).instantiate()
 	add_child(lvl)
 	await _settle_frames(4)
@@ -157,8 +156,19 @@ func test_camera_scale_shadow_movement_and_double_jumps() -> void:
 	assert_eq(cam.limit_bottom, 540, "Camera2D bottom bound matches 960x540")
 
 	var nn_idle: Texture2D = load("res://assets/sprites/nn_ninja_idle.png")
-	assert_true(p.sprite.texture == ColPlayer.TEX_IDLE and p.sprite.texture != nn_idle, "Shadow uses bespoke character sprites")
-	assert_true(p.sprite.texture.get_height() >= nn_idle.get_height(), "Shadow character scale matches/exceeds Ninja scale")
+	assert_true(
+		p.sprite.texture == ColPlayer.TEX_IDLE
+		and p.sprite.texture.resource_path.ends_with("col_devil_idle.png")
+		and p.sprite.texture != nn_idle,
+		"Player uses bespoke Small Devil Warrior sprites (not Shadow or Ninja)"
+	)
+	assert_true(
+		ColPlayer.TEX_ATTACK_1 != ColPlayer.TEX_ATTACK_2
+		and ColPlayer.TEX_HIT != ColPlayer.TEX_DEATH
+		and ColPlayer.TEX_RUN_1 != ColPlayer.TEX_RUN_3,
+		"Devil Warrior has distinct windup/cleave sword, hit, death, and animated tail run frames"
+	)
+	assert_true(p.sprite.texture.get_height() >= nn_idle.get_height(), "Devil Warrior scale matches/exceeds arcade scale")
 
 	# Primary jump -> Double Jump -> Landing reset
 	p.touch_jump_just_pressed = true
@@ -225,8 +235,10 @@ func test_camera_scale_shadow_movement_and_double_jumps() -> void:
 		await get_tree().physics_frame
 	p.touch_jump_just_pressed = true
 	await get_tree().physics_frame
-	for _b2 in range(46):
+	for _b2 in range(52):
 		await get_tree().physics_frame
+		if p.global_position.x >= 2825.0:
+			p.touch_right = false
 		if p.global_position.x >= 2790.0 and p.is_on_floor() and p.global_position.y < 300.0:
 			break
 	p.touch_right = false
@@ -237,82 +249,116 @@ func test_camera_scale_shadow_movement_and_double_jumps() -> void:
 	await _settle_frames(2)
 
 
-func test_shadow_blade_melee_deflection_and_no_shield_hud() -> void:
-	print("\n--- TEST: Shadow Blade Melee (Proximity + Facing), Blade Deflection & HUD ---")
+func test_sword_swing_hitbox_contact_death_and_4btn_hud() -> void:
+	print("\n--- TEST: Active Sword Swing Hitbox, 1-Hit Contact Death & Large 4-Button HUD (No Shield/Deflect) ---")
 	var lvl: ColLevel1 = (load("res://scenes/castle_of_lies/col_level_1.tscn") as PackedScene).instantiate()
 	add_child(lvl)
 	await _settle_frames(4)
 
 	var p: ColPlayer = lvl.player
 	var hud: ColHUD = lvl.hud
-	assert_true(hud.left_btn != null and hud.right_btn != null and hud.deflect_btn != null and hud.blade_btn != null and hud.jump_btn != null,
-		"HUD has Left, Right, Deflect, Blade Attack, Jump controls")
+	var metrics := hud.get_touch_layout_metrics()
+	assert_eq(metrics["button_count"], 4, "HUD has exactly 4 classic arcade buttons (Left, Right, Sword, Jump)")
 	assert_true(
-		hud.get_node_or_null("TouchControls/ShieldBtn") == null
+		metrics["left_size"].x >= 100.0 and metrics["right_size"].x >= 100.0
+		and metrics["blade_size"].x >= 100.0 and metrics["jump_size"].x >= 100.0,
+		"Touch buttons resized to large >= 100px mobile arcade scale (%s)" % str(metrics["blade_size"])
+	)
+	assert_true(
+		hud.blade_btn.texture_normal.resource_path.ends_with("col_btn_sword.png")
+		and hud.blade_btn.texture_normal.get_width() == 128,
+		"Sword button uses crisp 128x128 metallic sword silhouette"
+	)
+	assert_true(
+		not InputMap.has_action("col_deflect")
+		and not p.has_method("try_activate_deflect")
+		and not p.has_method("try_deflect_incoming_attack")
+		and p.get_node_or_null("DeflectGlint") == null
+		and hud.get_node_or_null("TouchControls/DeflectBtn") == null
+		and hud.get_node_or_null("TouchControls/ShieldBtn") == null
+		and hud.get_node_or_null("TopBar/Margin/HBox/DeflectBox") == null
+		and hud.get_node_or_null("TopBar/Margin/HBox/ShieldBox") == null
 		and hud.get_node_or_null("TouchControls/ShurikenBtn") == null
-		and hud.get_node_or_null("TouchControls/FireBtn") == null
-		and hud.get_node_or_null("TouchControls/DPadBase") == null,
-		"HUD contains zero physical Shield, Shuriken, Gun, or isometric D-pad controls"
+		and hud.get_node_or_null("TouchControls/FireBtn") == null,
+		"Zero Shield, Deflect, Shuriken, or Gun mechanics anywhere in Player/HUD/Input"
 	)
 
 	var enemy1: ColEnemyBlade = lvl.get_node("Enemies/BladeEnemy_1_HallWest")
-	# Distance check: attacking from >= 120px away MUST NOT hit enemy (Shadow Blade is melee only!)
+	enemy1.set_physics_process(false)
+
+	# Distance check: swinging across full active window from >= 145px away MUST NOT hit enemy
 	p.reset_for_spawn(Vector2(615, 414))
-	enemy1.reset_enemy()
 	enemy1.position = Vector2(760, 414)
 	await _settle_frames(2)
-	var dist_hits := p.try_attack_blade()
-	assert_eq(dist_hits, 0, "Shadow Blade CANNOT hit enemies from a distance")
-	assert_eq(enemy1.current_health, 2, "Distant enemy takes 0 damage")
+	assert_true(p.try_attack_blade(), "Sword swing initiates cleanly")
+	assert_true(not p.try_attack_blade(), "Overlapping sword press blocked during swing/cooldown")
+	await _settle_frames(15)
+	assert_eq(enemy1.current_health, 2, "Distant enemy takes 0 damage across entire active swing")
 
-	# Facing check: close enemy BEHIND player MUST NOT be hit when player faces away
+	# Facing check: close enemy BEHIND player MUST NOT be hit across full active window
+	for _c0 in range(10):
+		await get_tree().physics_frame
 	p.reset_for_spawn(Vector2(730, 414))
 	p.facing_direction = -1
 	p._update_facing()
-	enemy1.set_physics_process(false)
-	enemy1.position = Vector2(760, 414)  # 30px right (behind left-facing player!)
+	enemy1.position = Vector2(760, 414)  # 30px right (behind left-facing Devil!)
 	await _settle_frames(2)
-	var back_hits := p.try_attack_blade()
-	assert_eq(back_hits, 0, "Shadow Blade facing away misses enemy behind player")
-	assert_eq(enemy1.current_health, 2, "Facing requirement enforced cleanly")
-	enemy1.set_physics_process(true)
+	assert_true(p.try_attack_blade(), "Facing-away sword swing initiates")
+	await _settle_frames(15)
+	assert_eq(enemy1.current_health, 2, "Sword facing away misses enemy behind player across entire swing")
 
-	# Turn to face enemy within close melee reach -> Hit 1 staggers, Hit 2 defeats
+	# Close-range facing Hit 1 -> active cleave anim + hit reaction; Single swing max 1 hit!
+	for _c1 in range(10):
+		await get_tree().physics_frame
+	enemy1.set_physics_process(true)
+	p.reset_for_spawn(Vector2(716, 414))
 	p.facing_direction = 1
 	p._update_facing()
-	for _w in range(20):
-		await get_tree().physics_frame
-	var hit1 := p.try_attack_blade()
-	assert_eq(hit1, 1, "Close-range facing Shadow Blade lands Hit 1")
-	assert_true(p.sprite.texture == ColPlayer.TEX_ATTACK, "Player plays Shadow Blade attack animation")
-	assert_eq(enemy1.current_health, 1, "Blade Enemy drops from 2 HP to 1 HP")
-	assert_eq(enemy1.current_state, ColEnemyBlade.State.HIT_STUN, "Blade Enemy enters Hit stun reaction")
-	assert_true(enemy1.sprite.texture == ColEnemyBlade.TEX_HIT, "Blade Enemy displays hit animation frame")
+	enemy1.position = Vector2(758, 414)  # 42px in front
+	await _settle_frames(2)
+	assert_true(p.try_attack_blade(), "Close-range facing swing starts with windup")
+	assert_true(p.sprite.texture == ColPlayer.TEX_ATTACK_1, "Swing phase 1 displays overhead windup pose")
+	await _settle_frames(5)
+	assert_true(p.sprite.texture == ColPlayer.TEX_ATTACK_2 and p.is_blade_hitbox_active(),
+		"Swing phase 2 enters active cleave pose with active hitbox")
+	await _settle_frames(10)
+	assert_eq(enemy1.current_health, 1, "Single sword swing deals strictly 1 damage (no instant-kill glitch)")
+	assert_eq(enemy1.current_state, ColEnemyBlade.State.HIT_STUN, "Blade Enemy enters hit stun after Hit 1")
+	assert_true(enemy1.sprite.texture == ColEnemyBlade.TEX_HIT, "Blade Enemy renders hit animation frame")
 
-	for _c in range(20):
+	# Hit 2 defeats enemy
+	for _c2 in range(15):
 		await get_tree().physics_frame
-	enemy1.position = Vector2(755, 414)
-	var hit2 := p.try_attack_blade()
-	assert_eq(hit2, 1, "Shadow Blade Hit 2 defeats Blade Enemy")
-	assert_true(not enemy1.is_enemy_alive(), "Blade Enemy is defeated after 2 close hits")
-	assert_eq(enemy1.current_state, ColEnemyBlade.State.DYING, "Blade Enemy plays death collapse state")
+	enemy1.position = Vector2(754, 414)
+	p.position = Vector2(716, 414)
+	p.facing_direction = 1
+	p._update_facing()
+	assert_true(p.try_attack_blade(), "Follow-up swing after cooldown initiates")
+	await _settle_frames(8)
+	assert_true(not enemy1.is_enemy_alive(), "Sword Hit 2 defeats Blade Enemy")
+	assert_eq(enemy1.current_state, ColEnemyBlade.State.DYING, "Blade Enemy enters death collapse state")
 	assert_true(enemy1.sprite.texture == ColEnemyBlade.TEX_DEATH, "Blade Enemy renders death sprite")
 
-	# Blade Deflection skill parry check against fresh close attacker
-	p.reset_for_spawn(Vector2(695, 414))
+	# Immediate 1-hit contact death when walking into living enemy without swinging
+	for _w0 in range(28):
+		await get_tree().physics_frame
+	p.reset_for_spawn(Vector2(692, 414))
 	enemy1.reset_enemy()
-	enemy1.position = Vector2(728, 414)
-	p.facing_direction = 1
-	p._update_facing()
-	enemy1.facing_direction = -1
+	enemy1.position = Vector2(722, 414)
 	await _settle_frames(2)
-
-	assert_true(p.try_activate_deflect(), "Blade Deflection activates cleanly")
-	assert_true(p.sprite.texture == ColPlayer.TEX_DEFLECT, "Deflection displays raised-blade parry pose (not physical shield)")
-	assert_true(p.try_deflect_incoming_attack(enemy1), "Active Blade Deflection parries close enemy strike")
-	assert_true(p.is_alive and enemy1.current_state == ColEnemyBlade.State.STAGGERED,
-		"Deflected Blade Enemy is pushed back and staggered safely")
-	assert_true(not p.try_activate_deflect(), "Deflect enforces bounded cooldown against spam")
+	p.touch_right = true
+	var saw_hit_flash := false
+	for _m in range(20):
+		await get_tree().physics_frame
+		if not p.is_alive:
+			saw_hit_flash = (p.sprite.texture == ColPlayer.TEX_HIT)
+			break
+	p.touch_right = false
+	assert_true(not p.is_alive and p.last_death_cause.contains("Touched"),
+		"Touching living enemy kills Devil Warrior immediately on contact (%s)" % p.last_death_cause)
+	assert_true(saw_hit_flash, "Player briefly flashes Devil Hit pose on fatal enemy contact")
+	await _settle_frames(10)
+	assert_true(p.sprite.texture == ColPlayer.TEX_DEATH, "Player transitions from Hit pose to Devil Death pose")
 
 	lvl.queue_free()
 	await _settle_frames(2)

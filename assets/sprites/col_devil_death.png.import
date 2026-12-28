@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://pheeupllnmok"
-path="res://.godot/imported/col_shadow_run_2.png-6fdcf7b22038bec3f03871214a3294cb.ctex"
+uid="uid://dymi5qy5uhras"
+path="res://.godot/imported/col_devil_death.png-c03fe49b4d40072a9fcb8773b4f411db.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/col_shadow_run_2.png"
-dest_files=["res://.godot/imported/col_shadow_run_2.png-6fdcf7b22038bec3f03871214a3294cb.ctex"]
+source_file="res://assets/sprites/col_devil_death.png"
+dest_files=["res://.godot/imported/col_devil_death.png-c03fe49b4d40072a9fcb8773b4f411db.ctex"]
 
 [params]
 

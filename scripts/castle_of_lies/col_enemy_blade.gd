@@ -5,7 +5,7 @@ extends Node2D
 ## Close-range melee combat only: patrols assigned stone chamber safely without falling into pits,
 ## can emerge from recessed castle doorways from left or right (configurable trigger/direction),
 ## telegraphs melee strikes (WINDUP), strikes close-range (ATTACK), takes hit stagger (HIT_STUN),
-## can be parried by Player's Blade Deflection (STAGGERED), and plays death slump before clearing.
+## inflicts instant 1-hit contact death if touched alive, and plays death slump before clearing.
 ## Deterministically resets via reset_enemy() on full Retry.
 
 signal enemy_defeated(enemy: ColEnemyBlade)
@@ -18,7 +18,6 @@ enum State {
 	ATTACK,
 	RECOVER,
 	HIT_STUN,
-	STAGGERED,
 	DYING,
 	DEAD,
 }
@@ -60,11 +59,15 @@ var _attack_dealt_this_swing: bool = false
 var _player_ref: ColPlayer = null
 
 @onready var sprite: Sprite2D = get_node_or_null("Sprite2D")
+@onready var contact_area: Area2D = get_node_or_null("ContactArea")
+@onready var contact_shape: CollisionShape2D = get_node_or_null("ContactArea/CollisionShape2D")
 
 
 func _ready() -> void:
 	add_to_group("col_enemies")
 	_spawn_pos = position
+	if contact_area and not contact_area.body_entered.is_connected(_on_contact_body_entered):
+		contact_area.body_entered.connect(_on_contact_body_entered)
 	reset_enemy()
 
 
@@ -77,13 +80,17 @@ func reset_enemy() -> void:
 	_attack_dealt_this_swing = false
 	visible = true
 	modulate = Color.WHITE
+	if sprite:
+		sprite.scale = Vector2.ONE
 	_set_physics_active(true)
 	if start_dormant:
 		current_state = State.DORMANT
 		visible = false
+		_set_contact_enabled(false)
 		_set_sprite_texture(TEX_IDLE)
 	else:
 		current_state = State.PATROL
+		_set_contact_enabled(true)
 		_set_sprite_texture(TEX_WALK_1)
 
 
@@ -99,6 +106,14 @@ func is_targetable() -> bool:
 	return is_enemy_alive() and current_state != State.DORMANT
 
 
+func _set_contact_enabled(enabled: bool) -> void:
+	if contact_area:
+		contact_area.monitoring = enabled
+		contact_area.monitorable = enabled
+	if contact_shape:
+		contact_shape.set_deferred("disabled", not enabled)
+
+
 func _set_physics_active(active: bool) -> void:
 	set_physics_process(active)
 
@@ -111,6 +126,9 @@ func _physics_process(delta: float) -> void:
 		var players := get_tree().get_nodes_in_group("col_player")
 		if not players.is_empty():
 			_player_ref = players[0] as ColPlayer
+
+	if sprite:
+		sprite.scale = sprite.scale.lerp(Vector2.ONE, minf(1.0, delta * 14.0))
 
 	match current_state:
 		State.DORMANT:
@@ -127,10 +145,11 @@ func _physics_process(delta: float) -> void:
 			_process_recover(delta)
 		State.HIT_STUN:
 			_process_hit_stun(delta)
-		State.STAGGERED:
-			_process_staggered(delta)
 		State.DYING:
 			_process_dying(delta)
+
+	if is_targetable():
+		_check_player_contact()
 
 
 func _process_dormant() -> void:
@@ -140,6 +159,7 @@ func _process_dormant() -> void:
 	var should_wake := px >= wake_trigger_x if wake_when_player_past_x else px <= wake_trigger_x
 	if should_wake:
 		visible = true
+		_set_contact_enabled(true)
 		modulate = Color(1, 1, 1, 0.2)
 		var tw := create_tween()
 		tw.tween_property(self, "modulate:a", 1.0, 0.16)
@@ -226,9 +246,22 @@ func _try_strike_player() -> void:
 	var forward := delta_vec.x * float(facing_direction)
 	if forward >= -8.0 and forward <= attack_reach_x and absf(delta_vec.y) <= 34.0:
 		_attack_dealt_this_swing = true
-		if _player_ref.try_deflect_incoming_attack(self):
-			return
 		_player_ref.die("Slain by Castle Blade Soldier")
+
+
+func _check_player_contact() -> void:
+	if not is_targetable() or not is_instance_valid(_player_ref) or not _player_ref.is_alive:
+		return
+	var delta_vec := _player_ref.global_position - global_position
+	if absf(delta_vec.x) <= 17.0 and absf(delta_vec.y) <= 30.0:
+		_player_ref.die("Touched Castle Blade Soldier")
+
+
+func _on_contact_body_entered(body: Node2D) -> void:
+	if not is_targetable() or not body or not body.is_in_group("col_player"):
+		return
+	if body is ColPlayer and (body as ColPlayer).is_alive:
+		(body as ColPlayer).die("Touched Castle Blade Soldier")
 
 
 func _process_recover(delta: float) -> void:
@@ -249,15 +282,6 @@ func _process_hit_stun(delta: float) -> void:
 		current_state = State.APPROACH if _can_engage_player() else State.PATROL
 
 
-func _process_staggered(delta: float) -> void:
-	_state_timer -= delta
-	_set_sprite_texture(TEX_HIT)
-	modulate = Color(0.85, 0.92, 1.0, 1.0)
-	if _state_timer <= 0.0:
-		modulate = Color.WHITE
-		current_state = State.APPROACH if _can_engage_player() else State.PATROL
-
-
 func _process_dying(delta: float) -> void:
 	_state_timer -= delta
 	_set_sprite_texture(TEX_DEATH)
@@ -265,6 +289,7 @@ func _process_dying(delta: float) -> void:
 	if _state_timer <= 0.0:
 		current_state = State.DEAD
 		visible = false
+		_set_contact_enabled(false)
 		_set_physics_active(false)
 
 
@@ -272,30 +297,25 @@ func take_blade_hit(knock_dir: int = 1) -> void:
 	if not is_enemy_alive():
 		return
 	current_health -= 1
-	position.x = clampf(position.x + float(knock_dir) * 14.0, patrol_min_x, patrol_max_x)
-	if AudioManager:
-		AudioManager.play_sfx("enemy_hit" if current_health > 0 else "enemy_kill")
+	position.x = clampf(position.x + float(knock_dir) * 16.0, patrol_min_x, patrol_max_x)
+	if AudioManager and current_health <= 0:
+		AudioManager.play_sfx("enemy_kill")
 	if current_health <= 0:
 		current_state = State.DYING
 		_state_timer = 0.36
-		modulate = Color.WHITE
+		modulate = Color(1.0, 0.85, 0.85, 1.0)
+		_set_contact_enabled(false)
+		if sprite:
+			sprite.scale = Vector2(1.18, 0.82)
 		_set_sprite_texture(TEX_DEATH)
 		enemy_defeated.emit(self)
 	else:
 		current_state = State.HIT_STUN
-		_state_timer = 0.24
-		modulate = Color(1.0, 0.85, 0.85, 1.0)
+		_state_timer = 0.28
+		modulate = Color(1.0, 0.72, 0.72, 1.0)
+		if sprite:
+			sprite.scale = Vector2(0.86, 1.14)
 		_set_sprite_texture(TEX_HIT)
-
-
-func on_parried(deflect_dir: int = 1) -> void:
-	if not is_enemy_alive():
-		return
-	_attack_dealt_this_swing = true
-	position.x = clampf(position.x + float(deflect_dir) * 20.0, patrol_min_x, patrol_max_x)
-	current_state = State.STAGGERED
-	_state_timer = 0.85
-	_set_sprite_texture(TEX_HIT)
 
 
 func _can_engage_player() -> bool:

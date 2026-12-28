@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bsb5g6mafocnx"
-path="res://.godot/imported/col_btn_deflect_pressed.png-ed1c182dea0db4b66ea0dccf7009a8e8.ctex"
+uid="uid://cw13cgl1kcbqn"
+path="res://.godot/imported/col_devil_run_2.png-551d95c0a956eae5d624f323633c6c3b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/col_btn_deflect_pressed.png"
-dest_files=["res://.godot/imported/col_btn_deflect_pressed.png-ed1c182dea0db4b66ea0dccf7009a8e8.ctex"]
+source_file="res://assets/sprites/col_devil_run_2.png"
+dest_files=["res://.godot/imported/col_devil_run_2.png-551d95c0a956eae5d624f323633c6c3b.ctex"]
 
 [params]
 

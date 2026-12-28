@@ -81,8 +81,8 @@ func _generate_retro_sounds() -> void:
 	_sounds["col_double_jump"] = _synth_tone(0.12, 320.0, 660.0, 0.32, "triangle")
 	_sounds["col_stone_collapse"] = _synth_tone(0.14, 150.0, 58.0, 0.42, "saw")
 	_sounds["col_spikes"] = _synth_tone(0.09, 680.0, 190.0, 0.38, "saw")
-	_sounds["col_blade_slash"] = _synth_tone(0.10, 560.0, 210.0, 0.34, "saw")
-	_sounds["col_blade_deflect"] = _synth_arpeggio([880.0, 1318.5], 0.05)
+	_sounds["col_blade_slash"] = _synth_claw_slash()
+	_sounds["col_blade_hit"] = _synth_col_blade_hit()
 
 func set_stage_sfx_allowlist(allowed: PackedStringArray, owner_id: int = 0) -> void:
 	_stage_sfx_allowlist = allowed.duplicate()
@@ -499,6 +499,38 @@ func _synth_nn_shadow_burst() -> AudioStreamWAV:
 		var decay: float = (1.0 - t) * (1.0 - t * 0.4)
 		var val: float = saw * 0.58 + noise * 0.42
 		data[i] = int(clampf((val * attack * decay * 0.58 * 120.0) + 128.0, 0.0, 255.0))
+
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_8_BITS
+	stream.mix_rate = sample_rate
+	stream.stereo = false
+	stream.loop_mode = AudioStreamWAV.LOOP_DISABLED
+	stream.data = data
+	return stream
+
+func _synth_col_blade_hit() -> AudioStreamWAV:
+	var sample_rate: int = 22050
+	var total_samples: int = int(0.16 * float(sample_rate))
+	var data := PackedByteArray()
+	data.resize(total_samples)
+
+	var phase: float = 0.0
+	var metallic_phase: float = 0.0
+	for i: int in range(total_samples):
+		var t: float = float(i) / float(total_samples)
+		var freq: float = lerpf(740.0, 140.0, sqrt(t))
+		var metal_freq: float = lerpf(1620.0, 920.0, t)
+		phase += (freq * TAU) / float(sample_rate)
+		metallic_phase += (metal_freq * TAU) / float(sample_rate)
+		if phase > TAU:
+			phase -= TAU
+		if metallic_phase > TAU:
+			metallic_phase -= TAU
+
+		var crunch: float = ((phase / PI) - 1.0) * 0.50 + randf_range(-0.48, 0.48) * (1.0 - t)
+		var clang: float = sin(metallic_phase) * 0.42 * (1.0 - t * 0.65)
+		var env: float = minf(1.0, t * 24.0) * pow(1.0 - t, 1.15) * 0.72
+		data[i] = int(clampf(((crunch + clang) * env * 120.0) + 128.0, 0.0, 255.0))
 
 	var stream := AudioStreamWAV.new()
 	stream.format = AudioStreamWAV.FORMAT_8_BITS

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bmu7skvj06qrs"
-path="res://.godot/imported/col_shadow_jump.png-9754fe42a2d74d6f4b58b8f73b856a8b.ctex"
+uid="uid://dwjsa02g0l8lh"
+path="res://.godot/imported/col_devil_fall.png-10220a5a64df6520f03ab4a5832c94a8.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/col_shadow_jump.png"
-dest_files=["res://.godot/imported/col_shadow_jump.png-9754fe42a2d74d6f4b58b8f73b856a8b.ctex"]
+source_file="res://assets/sprites/col_devil_fall.png"
+dest_files=["res://.godot/imported/col_devil_fall.png-10220a5a64df6520f03ab4a5832c94a8.ctex"]
 
 [params]
 

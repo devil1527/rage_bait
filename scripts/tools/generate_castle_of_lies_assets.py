@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-Procedural crisp pixel-art generator for Castle of Lies (World 1: Castle of Shadows, Stage 1).
+Procedural pixel-art & UI medallion generator for Castle of Lies (World 1: Castle of Shadows, Stage 1).
 2D side-scrolling arcade scale matching Retro Rage Arcade:
-- The Shadow character with Shadow Blade melee attack & Blade Deflection parry (zero physical shield)
+- Small Devil Warrior playable character (two horns, long animated tail, glowing eyes,
+  dark-fantasy shadow aura, carrying Shadow Blade, 2-phase melee sword attack, hit, death)
 - Stage 1 basic sword-wielding Blade Enemy (idle, walk, windup, attack, hit stagger, death)
-- Medieval castle environment (sky keep, parallax towers & arcade, masonry, floor, ceiling vault,
-  pillars, arches, heavy entrance & locked/unlocked sanctum exit gates, torches, banners, spikes)
-- Touch action icons: Shadow Blade Attack, Blade Deflection, Jump.
+- Medieval castle environment (approved Stone Gatehouse, arches, masonry, floor, spikes, gate bars)
+- Crisp 128x128 dark-fantasy metallic touch icons: Sword Attack & Jump (NO shield/deflect).
 """
 
 import math
@@ -32,34 +32,73 @@ def rect(draw: ImageDraw.ImageDraw, x: int, y: int, w: int, h: int, col) -> None
     draw.rectangle([x, y, x + w - 1, y + h - 1], fill=col)
 
 
+def _draw_tail(d: ImageDraw.ImageDraw, pts: list[tuple[float, float]], col_dark, col_mid, col_tip) -> None:
+    """Draw a tapered articulated devil tail ending in a sharp barbed spade tip."""
+    for i in range(len(pts) - 1):
+        p0 = pts[i]
+        p1 = pts[i + 1]
+        steps = 8
+        for s in range(steps + 1):
+            t = s / float(steps)
+            px = int(round(p0[0] + (p1[0] - p0[0]) * t))
+            py = int(round(p0[1] + (p1[1] - p0[1]) * t))
+            thick = 3 if i < len(pts) - 2 else 2
+            rect(d, px - thick // 2, py - thick // 2, thick, thick, col_dark)
+            rect(d, px, py, max(1, thick - 1), max(1, thick - 1), col_mid)
+
+    # Barbed devil spade tip pointing along last segment
+    tx, ty = pts[-1]
+    px, py = pts[-2]
+    dx = tx - px
+    dy = ty - py
+    length = max(1e-4, math.hypot(dx, dy))
+    ux, uy = dx / length, dy / length
+    nx, ny = -uy, ux
+    tip_pt = (tx + ux * 4.2, ty + uy * 4.2)
+    left_wing = (tx - ux * 1.5 + nx * 3.0, ty - uy * 1.5 + ny * 3.0)
+    right_wing = (tx - ux * 1.5 - nx * 3.0, ty - uy * 1.5 - ny * 3.0)
+    d.polygon([tip_pt, left_wing, (tx - ux * 0.4, ty - uy * 0.4), right_wing], fill=col_tip)
+
+
 # ==============================================================================
-# 1. THE SHADOW — Playable Character (Shadow Blade + Blade Deflection)
+# 1. SMALL DEVIL WARRIOR — Playable Character (Horns, Animated Tail, Shadow Blade)
 # ==============================================================================
-def draw_shadow_frame(pose: str = "idle", run_phase: int = 0) -> Image.Image:
+def draw_devil_frame(pose: str = "idle", run_phase: int = 0) -> Image.Image:
     """
-    44px tall dark-fantasy Shadow survivor. Attack/deflect poses extend slightly wider (52x44)
-    so Shadow Blade arcs cleanly ahead while keeping center grounded identically.
+    44px tall dark-fantasy Small Devil Warrior (two horns, long animated tail,
+    glowing eyes, shadow embers, carrying & swinging Shadow Blade).
+    Normal poses: 44x44 (cx=22); Sword attack poses: 64x44 (cx=22, +20px front reach so slash never clips).
     """
-    w = 52 if pose in ("attack", "deflect") else 36
+    w = 64 if pose in ("attack_1", "attack_2") else 44
     h = 44
     img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
 
-    cloak_dark = (22, 22, 34, 255)
-    cloak_mid = (42, 44, 68, 255)
-    cloak_hi = (74, 78, 114, 255)
-    cloak_trim = (118, 102, 166, 255)
-    armor_steel = (112, 122, 146, 255)
-    armor_hi = (164, 174, 202, 255)
-    boots_col = (34, 30, 44, 255)
-    void_face = (8, 8, 14, 255)
-    eye_glow = (255, 226, 130, 255)
-    buckle_gold = (222, 180, 76, 255)
-    blade_core = (224, 212, 255, 255)
-    blade_edge = (158, 124, 250, 255)
-    blade_slash = (182, 146, 255, 215)
+    # Dark-fantasy palette
+    aura_violet = (124, 46, 178, 190)
+    aura_crimson = (188, 38, 62, 185)
+    cloak_dark = (14, 12, 24, 255)
+    cloak_mid = (36, 22, 48, 255)
+    skin_dark = (44, 12, 20, 255)
+    skin_mid = (88, 22, 34, 255)
+    skin_hi = (128, 38, 48, 255)
+    armor_dark = (32, 32, 46, 255)
+    armor_steel = (84, 88, 114, 255)
+    armor_hi = (140, 148, 180, 255)
+    horn_base = (34, 18, 24, 255)
+    horn_mid = (126, 46, 48, 255)
+    horn_tip = (224, 198, 172, 255)
+    eye_glow = (255, 220, 88, 255)
+    eye_rim = (255, 64, 52, 255)
+    tail_dark = (52, 12, 22, 255)
+    tail_mid = (148, 32, 50, 255)
+    tail_tip = (228, 56, 78, 255)
+    guard_gold = (198, 158, 74, 255)
+    blade_steel = (202, 212, 236, 255)
+    blade_edge = (244, 248, 255, 255)
+    blade_shadow = (146, 88, 234, 255)
 
-    cx = 18
+    cx = 22
     bob = 0
     if pose == "run":
         bob = -1 if run_phase in (0, 2) else 1
@@ -67,125 +106,179 @@ def draw_shadow_frame(pose: str = "idle", run_phase: int = 0) -> Image.Image:
         bob = -2
     elif pose == "fall":
         bob = 1
+    elif pose == "attack_2":
+        cx += 2
+    elif pose == "hit":
+        cx -= 3
+        bob = 1
 
+    # Double-jump supernatural crimson-violet burst ring under feet
     if pose == "double_jump":
-        for ang in range(0, 360, 24):
+        for ang in range(0, 360, 20):
             rad = math.radians(ang)
-            rx = int(round(cx + math.cos(rad) * 14.0))
-            ry = int(round(24 + math.sin(rad) * 7.0))
-            rect(d, rx - 1, ry - 1, 2, 2, (165, 136, 255, 200))
-        rect(d, 4, 31, 28, 3, (148, 120, 240, 150))
+            rx = int(round(cx + math.cos(rad) * 15.0))
+            ry = int(round(36 + math.sin(rad) * 5.0))
+            rect(d, rx - 1, ry - 1, 3, 2, (220, 68, 94, 215))
+            rect(d, rx, ry - 1, 2, 1, (255, 210, 128, 225))
+        rect(d, cx - 14, 34, 28, 2, aura_violet)
 
+    # Death pose: fallen small devil figure on dark stone, fading shadow embers & shattered sword
     if pose == "death":
-        rect(d, 4, 30, 28, 9, cloak_dark)
-        rect(d, 6, 31, 22, 5, cloak_mid)
-        rect(d, 8, 28, 14, 5, cloak_hi)
-        rect(d, 10, 35, 18, 2, cloak_trim)
-        rect(d, 26, 34, 6, 4, boots_col)
-        rect(d, 6, 32, 3, 2, (180, 80, 100, 210))
+        rect(d, 6, 33, 30, 8, cloak_dark)
+        rect(d, 8, 31, 20, 6, skin_dark)
+        rect(d, 10, 30, 10, 5, armor_dark)
+        rect(d, 26, 31, 7, 6, skin_mid)
+        rect(d, 29, 27, 2, 4, horn_mid)
+        rect(d, 31, 25, 2, 3, horn_tip)
+        _draw_tail(d, [(10, 36), (6, 38), (3, 35)], tail_dark, skin_dark, tail_mid)
+        rect(d, 14, 39, 14, 2, blade_steel)
+        rect(d, 12, 38, 2, 4, guard_gold)
+        rect(d, 12, 26, 2, 2, aura_crimson)
+        rect(d, 20, 23, 2, 3, aura_violet)
+        rect(d, 28, 27, 2, 2, aura_crimson)
         return img
 
-    # Back cape
-    trail = 0
-    if pose == "run":
-        trail = -4 + (run_phase % 2) * -1
-    elif pose in ("jump", "double_jump", "attack"):
-        trail = -3
+    # Long animated devil tail (moves naturally across every state)
+    if pose == "idle":
+        tail_pts = [(cx - 3, 28 + bob), (cx - 10, 31 + bob), (cx - 16, 27 + bob), (cx - 18, 20 + bob)]
+    elif pose == "run":
+        phase_tails = [
+            [(cx - 4, 28 + bob), (cx - 11, 32 + bob), (cx - 17, 30 + bob), (cx - 20, 25 + bob)],
+            [(cx - 4, 28 + bob), (cx - 11, 29 + bob), (cx - 17, 26 + bob), (cx - 20, 21 + bob)],
+            [(cx - 4, 28 + bob), (cx - 10, 26 + bob), (cx - 16, 22 + bob), (cx - 19, 17 + bob)],
+            [(cx - 4, 28 + bob), (cx - 11, 29 + bob), (cx - 17, 28 + bob), (cx - 20, 23 + bob)],
+        ]
+        tail_pts = phase_tails[run_phase % 4]
+    elif pose == "jump":
+        tail_pts = [(cx - 3, 29 + bob), (cx - 9, 34 + bob), (cx - 14, 38 + bob), (cx - 18, 35 + bob)]
+    elif pose == "double_jump":
+        tail_pts = [(cx - 3, 28 + bob), (cx - 11, 31 + bob), (cx - 17, 36 + bob), (cx - 20, 30 + bob)]
     elif pose == "fall":
-        trail = -2
+        tail_pts = [(cx - 3, 27 + bob), (cx - 9, 20 + bob), (cx - 14, 13 + bob), (cx - 17, 8 + bob)]
+    elif pose == "attack_1":
+        tail_pts = [(cx - 4, 28 + bob), (cx - 11, 31 + bob), (cx - 17, 24 + bob), (cx - 19, 16 + bob)]
+    elif pose == "attack_2":
+        tail_pts = [(cx - 5, 28 + bob), (cx - 13, 24 + bob), (cx - 19, 18 + bob), (cx - 21, 12 + bob)]
+    else:  # hit
+        tail_pts = [(cx - 3, 29 + bob), (cx - 9, 35 + bob), (cx - 14, 39 + bob), (cx - 16, 41 + bob)]
+    _draw_tail(d, tail_pts, tail_dark, tail_mid, tail_tip)
 
-    rect(d, 6 + trail, 17 + bob, 14, 17, cloak_dark)
-    rect(d, 5 + trail, 22 + bob, 10, 13, cloak_mid)
-    rect(d, 5 + trail, 33 + bob, 8, 2, cloak_trim)
-    if trail < 0:
-        rect(d, 3 + trail, 27 + bob, 4, 7, cloak_mid)
+    # Dark-fantasy shadow cloak & drifting shadow embers
+    trail = -4 if pose in ("run", "attack_2") else (-2 if pose in ("jump", "double_jump", "fall") else 0)
+    rect(d, cx - 10 + trail, 17 + bob, 11, 16, cloak_dark)
+    rect(d, cx - 11 + trail, 22 + bob, 7, 11, cloak_mid)
+    rect(d, cx - 12 + trail, 31 + bob, 3, 3, aura_crimson)
+    rect(d, cx - 9 + trail, 33 + bob, 3, 2, aura_violet)
+    rect(d, cx - 13 + trail, 25 + bob, 2, 2, aura_violet)
+    if pose in ("run", "attack_2"):
+        rect(d, cx - 16 + trail, 27 + bob, 3, 2, aura_violet)
 
-    # Legs
+    # Dark armored legs & clawed sabatons
     if pose == "run":
         offsets = [(-4, 4), (-1, 1), (4, -4), (1, -1)]
         lx, rx = offsets[run_phase % 4]
-        rect(d, cx - 5 + lx, 31 + bob, 4, 9, cloak_dark)
-        rect(d, cx - 5 + lx, 37 + bob, 5, 4, boots_col)
-        rect(d, cx + 1 + rx, 31 + bob, 4, 9, cloak_dark)
-        rect(d, cx + 1 + rx, 37 + bob, 5, 4, boots_col)
+        rect(d, cx - 5 + lx, 31 + bob, 4, 8, armor_dark)
+        rect(d, cx - 5 + lx, 38 + bob, 6, 4, skin_dark)
+        rect(d, cx - 1 + lx, 39 + bob, 3, 3, armor_steel)
+        rect(d, cx + 1 + rx, 31 + bob, 4, 8, armor_dark)
+        rect(d, cx + 1 + rx, 38 + bob, 6, 4, skin_dark)
+        rect(d, cx + 5 + rx, 39 + bob, 3, 3, armor_steel)
     elif pose in ("jump", "double_jump"):
-        rect(d, cx - 6, 29 + bob, 5, 7, cloak_dark)
-        rect(d, cx - 7, 34 + bob, 5, 4, boots_col)
-        rect(d, cx + 2, 27 + bob, 5, 7, cloak_dark)
-        rect(d, cx + 3, 32 + bob, 5, 4, boots_col)
-    elif pose == "fall":
-        rect(d, cx - 6, 31 + bob, 4, 9, cloak_dark)
-        rect(d, cx - 7, 38 + bob, 5, 4, boots_col)
-        rect(d, cx + 2, 30 + bob, 4, 9, cloak_dark)
-        rect(d, cx + 2, 37 + bob, 5, 4, boots_col)
-    elif pose == "attack":
-        # Forward lunge stance
-        rect(d, cx - 7, 31 + bob, 4, 9, cloak_dark)
-        rect(d, cx - 8, 38 + bob, 5, 4, boots_col)
-        rect(d, cx + 3, 30 + bob, 5, 9, cloak_dark)
-        rect(d, cx + 4, 37 + bob, 5, 4, boots_col)
+        rect(d, cx - 6, 29 + bob, 4, 7, armor_dark)
+        rect(d, cx - 7, 35 + bob, 6, 4, skin_dark)
+        rect(d, cx + 2, 27 + bob, 4, 7, armor_dark)
+        rect(d, cx + 3, 33 + bob, 6, 4, skin_dark)
+    elif pose == "attack_2":
+        rect(d, cx - 8, 31 + bob, 4, 8, armor_dark)
+        rect(d, cx - 9, 38 + bob, 6, 4, skin_dark)
+        rect(d, cx + 3, 30 + bob, 5, 9, armor_dark)
+        rect(d, cx + 4, 38 + bob, 6, 4, skin_dark)
+        rect(d, cx + 8, 39 + bob, 3, 3, armor_steel)
     else:
-        rect(d, cx - 5, 31 + bob, 4, 9, cloak_dark)
-        rect(d, cx - 6, 38 + bob, 5, 4, boots_col)
-        rect(d, cx + 1, 31 + bob, 4, 9, cloak_dark)
-        rect(d, cx + 1, 38 + bob, 5, 4, boots_col)
+        rect(d, cx - 5, 31 + bob, 4, 8, armor_dark)
+        rect(d, cx - 6, 38 + bob, 6, 4, skin_dark)
+        rect(d, cx + 1, 31 + bob, 4, 8, armor_dark)
+        rect(d, cx + 1, 38 + bob, 6, 4, skin_dark)
+        rect(d, cx + 5, 39 + bob, 2, 3, armor_steel)
 
-    # Tunic & belt
-    rect(d, cx - 6, 17 + bob, 12, 15, cloak_dark)
-    rect(d, cx - 5, 18 + bob, 10, 13, cloak_mid)
-    rect(d, cx - 6, 27 + bob, 12, 2, (48, 34, 28, 255))
-    rect(d, cx - 2, 27 + bob, 4, 2, buckle_gold)
+    # Dark iron cuirass, crimson waist sash & jagged shoulder pauldrons
+    rect(d, cx - 6, 17 + bob, 12, 15, armor_dark)
+    rect(d, cx - 5, 18 + bob, 10, 10, skin_dark)
+    rect(d, cx - 4, 19 + bob, 8, 7, armor_steel)
+    rect(d, cx - 2, 20 + bob, 4, 4, armor_hi)
+    rect(d, cx - 6, 28 + bob, 12, 3, skin_mid)
+    rect(d, cx - 2, 28 + bob, 4, 3, guard_gold)
 
-    # Pauldrons
-    rect(d, cx - 8, 16 + bob, 16, 6, cloak_mid)
-    rect(d, cx - 9, 17 + bob, 5, 5, armor_steel)
-    rect(d, cx - 8, 17 + bob, 3, 2, armor_hi)
-    rect(d, cx + 4, 17 + bob, 5, 5, armor_steel)
-    rect(d, cx + 5, 17 + bob, 3, 2, armor_hi)
-    rect(d, cx - 6, 21 + bob, 12, 2, cloak_trim)
+    # Jagged dark shadow-forged pauldrons
+    rect(d, cx - 9, 16 + bob, 6, 5, armor_steel)
+    rect(d, cx - 10, 15 + bob, 3, 3, armor_hi)
+    rect(d, cx + 3, 16 + bob, 6, 5, armor_steel)
+    rect(d, cx + 7, 15 + bob, 3, 3, armor_hi)
 
-    # Hood & eyes
-    rect(d, cx - 6, 6 + bob, 12, 11, cloak_dark)
-    rect(d, cx - 5, 4 + bob, 9, 4, cloak_mid)
-    rect(d, cx - 7, 2 + bob, 6, 3, cloak_mid)
-    rect(d, cx - 8, 1 + bob, 4, 2, cloak_hi)
-    rect(d, cx - 4, 7 + bob, 10, 9, cloak_mid)
-    rect(d, cx - 2, 8 + bob, 7, 7, cloak_hi)
-    rect(d, cx - 1, 9 + bob, 6, 6, void_face)
-    rect(d, cx + 1, 11 + bob, 2, 2, eye_glow)
-    rect(d, cx + 4, 11 + bob, 1, 2, eye_glow)
+    # Angular Devil Head, Pointed Ears & TWO Curved Horns
+    rect(d, cx - 5, 7 + bob, 10, 10, skin_dark)
+    rect(d, cx - 4, 8 + bob, 9, 8, skin_mid)
+    rect(d, cx - 1, 9 + bob, 6, 6, skin_hi)
+    # Shadowed jagged brow helmet crest
+    rect(d, cx - 5, 7 + bob, 11, 3, armor_dark)
+    rect(d, cx - 7, 9 + bob, 3, 2, skin_mid)
+    rect(d, cx - 8, 8 + bob, 2, 2, skin_hi)
+    # Two unmistakable swept curved devil horns (tapered, razor-dark silhouette)
+    # Back horn curving backward-up
+    rect(d, cx - 5, 5 + bob, 2, 3, horn_base)
+    rect(d, cx - 6, 3 + bob, 2, 3, horn_mid)
+    rect(d, cx - 8, 1 + bob, 2, 2, horn_tip)
+    # Front horn curving sharply forward-up
+    rect(d, cx + 1, 5 + bob, 2, 3, horn_base)
+    rect(d, cx + 3, 3 + bob, 2, 3, horn_mid)
+    rect(d, cx + 5, 0 + bob, 2, 3, horn_tip)
 
-    # Shadow Blade poses (carried at hip normally, sweeping slash in attack, diagonal parry in deflect)
-    if pose == "attack":
-        # Extended arm + gleaming horizontal Shadow Blade thrust/slash + spectral arc
-        rect(d, cx + 5, 20 + bob, 8, 4, armor_steel)
-        rect(d, cx + 12, 18 + bob, 2, 8, buckle_gold)  # crossguard
-        rect(d, cx + 14, 20 + bob, 18, 4, blade_edge)
-        rect(d, cx + 14, 21 + bob, 16, 2, blade_core)
-        # Crescent slash smear
-        d.arc([cx + 6, 8, cx + 33, 35], start=-65, end=65, fill=blade_slash, width=3)
-        d.arc([cx + 9, 10, cx + 32, 33], start=-50, end=50, fill=blade_core, width=1)
-    elif pose == "deflect":
-        # Raised blade parry stance — diagonal blade held forward with golden-violet deflect glint
-        rect(d, cx + 4, 19 + bob, 7, 4, armor_steel)
-        rect(d, cx + 9, 22 + bob, 5, 2, buckle_gold)  # crossguard
-        # Angled steel/spectral blade guarding front torso-head line
-        for step in range(17):
-            bx = cx + 11 + step // 2
-            by = 23 + bob - step
-            rect(d, bx, by, 3, 2, blade_edge)
-            rect(d, bx + 1, by, 1, 2, blade_core)
-        # Parry spark star along edge
-        rect(d, cx + 14, 12 + bob, 7, 2, (255, 240, 176, 245))
-        rect(d, cx + 16, 10 + bob, 3, 6, (255, 248, 216, 255))
+    # Fierce slanted glowing eyes inside deep shadow socket (1px tall menacing slits)
+    rect(d, cx - 1, 10 + bob, 6, 3, (16, 4, 8, 255))
+    rect(d, cx + 0, 10 + bob, 2, 1, eye_rim)
+    rect(d, cx + 1, 11 + bob, 2, 1, eye_glow)
+    rect(d, cx + 4, 10 + bob, 1, 1, eye_rim)
+    rect(d, cx + 4, 11 + bob, 2, 1, eye_glow)
+    # Grim fanged jaw glint
+    rect(d, cx + 1, 15 + bob, 4, 1, (30, 8, 14, 255))
+    rect(d, cx + 4, 14 + bob, 1, 1, horn_tip)
+
+    # Crisp slash sparks on hit (no solid box!)
+    if pose == "hit":
+        d.line([(cx - 7, 13 + bob), (cx + 7, 27 + bob)], fill=(255, 86, 86, 245), width=2)
+        d.line([(cx + 7, 14 + bob), (cx - 6, 26 + bob)], fill=(255, 224, 180, 245), width=1)
+        rect(d, cx + 6, 10 + bob, 3, 2, (255, 232, 196, 255))
+
+    # Shadow Blade & 2-Phase Sword Attack Arc
+    if pose == "attack_1":
+        rect(d, cx + 3, 14 + bob, 6, 4, armor_steel)
+        rect(d, cx + 1, 10 + bob, 3, 6, guard_gold)
+        for s in range(15):
+            rect(d, cx - 1 - s // 2, 9 + bob - min(s, 8), 4, 2, blade_shadow)
+            rect(d, cx - s // 2, 9 + bob - min(s, 8), 2, 2, blade_edge)
+        d.arc([cx - 8, 1, cx + 22, 24], start=-115, end=-20, fill=(214, 130, 255, 195), width=2)
+    elif pose == "attack_2":
+        rect(d, cx + 6, 19 + bob, 8, 4, skin_mid)
+        rect(d, cx + 7, 19 + bob, 6, 4, armor_steel)
+        rect(d, cx + 13, 16 + bob, 3, 10, guard_gold)
+        # Broad forged Shadow Blade extending forward (fits inside w=64 cleanly!)
+        rect(d, cx + 16, 18 + bob, 18, 5, blade_shadow)
+        rect(d, cx + 16, 19 + bob, 19, 3, blade_steel)
+        rect(d, cx + 16, 19 + bob, 20, 1, blade_edge)
+        rect(d, cx + 34, 20 + bob, 3, 2, blade_edge)
+        # Unclipped wide sweeping crimson-violet crescent slash arc
+        d.arc([cx + 4, 4, cx + 38, 38], start=-72, end=64, fill=(198, 72, 136, 225), width=4)
+        d.arc([cx + 8, 6, cx + 37, 36], start=-58, end=56, fill=(236, 212, 255, 255), width=2)
     else:
-        # Forearm & resting sheathed/low Shadow Blade hilt hint
         arm_x = cx + 4 if pose != "run" else cx + (3 if run_phase % 2 == 0 else 1)
-        rect(d, arm_x, 21 + bob, 4, 7, armor_steel)
-        rect(d, arm_x + 1, 22 + bob, 2, 3, armor_hi)
-        # Low trailing Shadow Blade behind hip
-        rect(d, cx - 10, 27 + bob, 8, 2, blade_edge)
-        rect(d, cx - 3, 26 + bob, 2, 4, buckle_gold)
+        rect(d, arm_x, 21 + bob, 5, 5, skin_mid)
+        rect(d, arm_x, 21 + bob, 4, 4, armor_steel)
+        rect(d, arm_x + 3, 22 + bob, 3, 6, guard_gold)
+        for s in range(12):
+            bx = arm_x + 5 + s
+            by = 23 + bob + (s // 4)
+            rect(d, bx, by, 2, 3, blade_shadow)
+            rect(d, bx, by, 2, 1, blade_edge)
 
     return img
 
@@ -630,78 +723,125 @@ def make_castle_spikes_emerged() -> Image.Image:
 
 
 # ==============================================================================
-# 4. ARCADE TOUCH BUTTON ICONS (Shadow Blade, Blade Deflection, Jump)
+# 4. ARCADE TOUCH BUTTON ICONS (128x128: Crisp Metallic Sword + Jump)
 # ==============================================================================
 def make_arcade_circle_btn(kind: str, pressed: bool) -> Image.Image:
-    size = 80
-    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    """
+    Draw 256x256 dark-fantasy metallic circular button and downsample via LANCZOS to 128x128
+    to match Retro Rage Arcade's standard 128x128 touch controls (Coin Hell / Bullet Betrayal).
+    """
+    hi_size = 256
+    img = Image.new("RGBA", (hi_size, hi_size), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    cx, cy = size // 2, size // 2
+    cx, cy = hi_size // 2, hi_size // 2
 
-    if kind == "blade":
-        ring = (232, 140, 255, 255) if pressed else (190, 96, 246, 240)
-        bg = (52, 20, 74, 232) if pressed else (22, 12, 34, 212)
-        blade_col = (244, 232, 255, 255) if pressed else (220, 198, 255, 248)
-        hilt_col = (240, 192, 86, 255)
-    elif kind == "deflect":
-        ring = (140, 236, 255, 255) if pressed else (96, 204, 246, 240)
-        bg = (18, 46, 68, 232) if pressed else (12, 22, 36, 212)
-        blade_col = (224, 248, 255, 255) if pressed else (184, 232, 255, 248)
-        hilt_col = (255, 224, 124, 255)
+    if kind == "sword":
+        outer_ring = (232, 92, 108, 255) if pressed else (178, 184, 206, 238)
+        inner_ring = (255, 198, 160, 185) if pressed else (106, 112, 138, 145)
+        bg_fill = (52, 22, 34, 235) if pressed else (22, 24, 38, 215)
     else:  # jump gold
-        ring = (255, 230, 120, 255) if pressed else (238, 194, 62, 240)
-        bg = (54, 42, 14, 232) if pressed else (22, 18, 10, 212)
-        blade_col = (255, 244, 178, 255) if pressed else (246, 208, 86, 245)
-        hilt_col = blade_col
+        outer_ring = (255, 234, 134, 255) if pressed else (238, 194, 62, 240)
+        inner_ring = (255, 246, 190, 175) if pressed else (178, 144, 52, 145)
+        bg_fill = (58, 44, 14, 235) if pressed else (24, 20, 12, 215)
 
-    d.ellipse([3, 3, size - 4, size - 4], fill=bg, outline=ring, width=3)
-    d.ellipse([7, 7, size - 8, size - 8], outline=(ring[0], ring[1], ring[2], 95), width=1)
+    d.ellipse([8, 8, hi_size - 9, hi_size - 9], fill=bg_fill, outline=outer_ring, width=10)
+    d.ellipse([22, 22, hi_size - 23, hi_size - 23], outline=inner_ring, width=4)
 
-    if kind == "blade":
-        # Diagonal Shadow Blade + crescent swing glow
-        for t in range(28):
-            bx = cx - 10 + t
-            by = cy + 12 - t
-            rect(d, bx - 2, by - 2, 5, 4, blade_col)
-        # Hilt & guard bottom-left
-        rect(d, cx - 17, cy + 5, 11, 4, hilt_col)
-        rect(d, cx - 15, cy + 9, 5, 8, hilt_col)
-        d.arc([cx - 12, cy - 20, cx + 22, cy + 14], start=-70, end=25, fill=ring, width=3)
-    elif kind == "deflect":
-        # Angled parry blade catching crisp spark rays (NO shield shape!)
-        for t in range(26):
-            bx = cx - 12 + t
-            by = cy + 11 - t
-            rect(d, bx - 1, by - 1, 4, 3, blade_col)
-        # Second parried strike bouncing off at top-right glint
-        rect(d, cx + 2, cy - 12, 14, 3, hilt_col)
-        rect(d, cx + 6, cy - 18, 3, 14, hilt_col)
-        rect(d, cx + 1, cy - 15, 10, 8, (255, 250, 210, 220))
-        rect(d, cx - 16, cy + 6, 8, 4, hilt_col)
+    if kind == "sword":
+        s2 = math.sqrt(0.5)
+        ux, uy = s2, -s2
+        nx, ny = -s2, -s2
+
+        def pt(along: float, perp: float) -> tuple[float, float]:
+            return (cx + ux * along + nx * perp, cy + uy * along + ny * perp)
+
+        # Sharp metallic broadsword silhouette
+        d.polygon(
+            [pt(86, 0), pt(64, -15), pt(-22, -16), pt(-22, 16), pt(64, 15)],
+            fill=(16, 16, 26, 255),
+        )
+        d.polygon(
+            [pt(82, 0), pt(63, -12), pt(-20, -13), pt(-20, 0)],
+            fill=(238, 244, 255, 255) if not pressed else (255, 248, 242, 255),
+        )
+        d.polygon(
+            [pt(82, 0), pt(63, -12), pt(-18, -13), pt(-18, -8), pt(61, -8)],
+            fill=(255, 255, 255, 255),
+        )
+        d.polygon(
+            [pt(82, 0), pt(-20, 0), pt(-20, 13), pt(63, 12)],
+            fill=(136, 146, 174, 255),
+        )
+        d.polygon(
+            [pt(82, 0), pt(-18, 9), pt(-18, 13), pt(63, 12)],
+            fill=(96, 104, 130, 255),
+        )
+        d.polygon(
+            [pt(52, 0), pt(46, -3), pt(-18, -3), pt(-18, 3), pt(46, 3)],
+            fill=(62, 68, 92, 255),
+        )
+
+        guard_dark = (34, 28, 24, 255)
+        guard_body = (182, 144, 72, 255) if not pressed else (228, 184, 96, 255)
+        guard_hi = (240, 210, 132, 255)
+        d.polygon([pt(-16, -42), pt(-29, -46), pt(-32, 46), pt(-16, 42)], fill=guard_dark)
+        d.polygon([pt(-18, -38), pt(-27, -41), pt(-29, 41), pt(-18, 38)], fill=guard_body)
+        d.polygon([pt(-18, -34), pt(-22, -36), pt(-22, 36), pt(-18, 34)], fill=guard_hi)
+        d.polygon([pt(-11, 0), pt(-23, -14), pt(-35, 0), pt(-23, 14)], fill=guard_body, outline=guard_hi)
+
+        d.polygon(
+            [pt(-29, -8), pt(-64, -7), pt(-64, 7), pt(-29, 8)],
+            fill=(78, 26, 32, 255),
+            outline=(26, 16, 18, 255),
+        )
+        for cord in (-38, -48, -58):
+            d.line([pt(cord, -7), pt(cord - 3, 7)], fill=(138, 52, 60, 255), width=3)
+
+        d.polygon([pt(-60, 0), pt(-74, -14), pt(-88, 0), pt(-74, 14)], fill=guard_body, outline=guard_dark)
+        d.polygon([pt(-64, 0), pt(-74, -10), pt(-84, 0)], fill=guard_hi)
     else:
-        d.polygon([(cx, cy - 20), (cx + 16, cy - 2), (cx - 16, cy - 2)], fill=blade_col)
-        rect(d, cx - 6, cy - 2, 12, 14, blade_col)
-    return img
+        col_hi = (255, 246, 186, 255) if pressed else (248, 212, 92, 255)
+        col_lo = (212, 164, 48, 255)
+        d.polygon(
+            [(cx, cy - 66), (cx + 52, cy - 8), (cx + 22, cy - 8), (cx + 22, cy + 54),
+             (cx - 22, cy + 54), (cx - 22, cy - 8), (cx - 52, cy - 8)],
+            fill=col_lo,
+            outline=(38, 28, 12, 255),
+        )
+        d.polygon(
+            [(cx, cy - 58), (cx + 42, cy - 12), (cx + 16, cy - 12), (cx + 16, cy + 48),
+             (cx - 16, cy + 48), (cx - 16, cy - 12), (cx - 42, cy - 12)],
+            fill=col_hi,
+        )
+
+    return img.resize((128, 128), Image.Resampling.LANCZOS)
 
 
 def main() -> None:
-    # Remove obsolete shield visuals
-    for old_name in ("col_shadow_shield", "col_btn_shield", "col_btn_shield_pressed"):
+    obsolete = [
+        "col_shadow_shield", "col_btn_shield", "col_btn_shield_pressed",
+        "col_btn_deflect", "col_btn_deflect_pressed",
+        "col_btn_blade", "col_btn_blade_pressed",
+        "col_shadow_idle", "col_shadow_jump", "col_shadow_double_jump",
+        "col_shadow_fall", "col_shadow_attack", "col_shadow_deflect", "col_shadow_death",
+    ] + [f"col_shadow_run_{i}" for i in range(1, 5)]
+    for old_name in obsolete:
         for ext in (".png", ".png.import"):
             p = os.path.join(OUT_DIR, f"{old_name}{ext}")
             if os.path.exists(p):
                 os.remove(p)
 
-    # Player (The Shadow)
-    save_img("col_shadow_idle", draw_shadow_frame("idle"))
+    # Small Devil Warrior (Horns, Tail, Shadow Blade, 2-phase slash, Hit, Death)
+    save_img("col_devil_idle", draw_devil_frame("idle"))
     for i in range(4):
-        save_img(f"col_shadow_run_{i + 1}", draw_shadow_frame("run", i))
-    save_img("col_shadow_jump", draw_shadow_frame("jump"))
-    save_img("col_shadow_double_jump", draw_shadow_frame("double_jump"))
-    save_img("col_shadow_fall", draw_shadow_frame("fall"))
-    save_img("col_shadow_attack", draw_shadow_frame("attack"))
-    save_img("col_shadow_deflect", draw_shadow_frame("deflect"))
-    save_img("col_shadow_death", draw_shadow_frame("death"))
+        save_img(f"col_devil_run_{i + 1}", draw_devil_frame("run", i))
+    save_img("col_devil_jump", draw_devil_frame("jump"))
+    save_img("col_devil_double_jump", draw_devil_frame("double_jump"))
+    save_img("col_devil_fall", draw_devil_frame("fall"))
+    save_img("col_devil_attack_1", draw_devil_frame("attack_1"))
+    save_img("col_devil_attack_2", draw_devil_frame("attack_2"))
+    save_img("col_devil_hit", draw_devil_frame("hit"))
+    save_img("col_devil_death", draw_devil_frame("death"))
 
     # Stage 1 Basic Blade Enemy
     save_img("col_enemy_blade_idle", draw_blade_enemy_frame("idle"))
@@ -729,14 +869,12 @@ def main() -> None:
     save_img("col_castle_window_slit", make_castle_window_slit())
     save_img("col_castle_spikes_emerged", make_castle_spikes_emerged())
 
-    # Touch Action Icons
-    save_img("col_btn_blade", make_arcade_circle_btn("blade", False))
-    save_img("col_btn_blade_pressed", make_arcade_circle_btn("blade", True))
-    save_img("col_btn_deflect", make_arcade_circle_btn("deflect", False))
-    save_img("col_btn_deflect_pressed", make_arcade_circle_btn("deflect", True))
+    # 128x128 Touch Action Icons (Realistic Metallic Sword + Jump)
+    save_img("col_btn_sword", make_arcade_circle_btn("sword", False))
+    save_img("col_btn_sword_pressed", make_arcade_circle_btn("sword", True))
     save_img("col_btn_jump", make_arcade_circle_btn("jump", False))
     save_img("col_btn_jump_pressed", make_arcade_circle_btn("jump", True))
-    print(f"Generated Stage 1 Blade & Enemy sprites in: {OUT_DIR}")
+    print(f"Generated Devil Warrior, Sword Button & Castle assets in: {OUT_DIR}")
 
 
 if __name__ == "__main__":

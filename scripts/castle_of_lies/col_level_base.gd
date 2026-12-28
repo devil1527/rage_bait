@@ -10,7 +10,7 @@ const MENU_SCENE: String = "res://scenes/castle_of_lies/col_menu.tscn"
 const ARCADE_SCENE: String = "res://scenes/ui/main_menu.tscn"
 const STAGE_SFX_PALETTE: Array[String] = [
 	"click", "jump", "col_double_jump", "land",
-	"col_stone_collapse", "col_spikes", "col_blade_slash", "col_blade_deflect",
+	"col_stone_collapse", "col_spikes", "col_blade_slash", "col_blade_hit",
 	"enemy_hit", "enemy_kill", "death", "unlock", "complete", "warning",
 ]
 

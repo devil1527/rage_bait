@@ -2,8 +2,9 @@ class_name ColHUD
 extends CanvasLayer
 
 ## 2D Side-Scrolling Arcade HUD for Castle of Lies:
-## - Top bar: DEFLECT status, ENEMIES defeated counter (gate unlock progress), ATTEMPT #, Stage Title, PAUSE
-## - Touch controls: Left, Right, Blade Deflection, Shadow Blade Attack, Jump (NO guns/shurikens/physical shield)
+## - Top bar: ENEMIES defeated counter (gate unlock progress), ATTEMPT #, Stage Title, PAUSE
+## - Classic 4-button arcade Touch controls matching Bullet Betrayal / Coin Hell / Ninja Nightmare:
+##   Left, Right (bottom-left) + Sword Attack, Jump (bottom-right). ZERO shield or deflect controls.
 ## - Pause, instant-Retry Death (no ads), and Victory overlays.
 
 signal full_retry_requested
@@ -15,17 +16,15 @@ const STAGE_2_MESSAGE: String = "Stage 1 cleared! Stage 2 onward will unlock aft
 @export var current_stage_id: int = 1
 
 @onready var top_bar_panel: PanelContainer = $TopBar
-@onready var deflect_label: Label = $TopBar/Margin/HBox/DeflectBox/DeflectLabel
 @onready var enemies_label: Label = $TopBar/Margin/HBox/EnemiesBox/EnemiesLabel
 @onready var attempts_label: Label = $TopBar/Margin/HBox/AttemptsBox/AttemptsLabel
 @onready var stage_label: Label = $TopBar/Margin/HBox/StageBox/StageLabel
 @onready var pause_btn: Button = $TopBar/Margin/HBox/PauseBtn
 
-# Touch controls: Left, Right (bottom-left) + Deflect, Blade Attack, Jump (bottom-right)
+# Classic 4-button arcade Touch controls: Left, Right (bottom-left) + Sword, Jump (bottom-right)
 @onready var touch_controls: Control = $TouchControls
 @onready var left_btn: TouchButton = $TouchControls/LeftBtn
 @onready var right_btn: TouchButton = $TouchControls/RightBtn
-@onready var deflect_btn: TouchButton = $TouchControls/DeflectBtn
 @onready var blade_btn: TouchButton = $TouchControls/BladeBtn
 @onready var jump_btn: TouchButton = $TouchControls/JumpBtn
 
@@ -121,11 +120,6 @@ func _wire_buttons() -> void:
 			if is_instance_valid(_player_ref):
 				_player_ref.touch_right = false
 		)
-	if deflect_btn:
-		deflect_btn.button_down.connect(func():
-			if is_instance_valid(_player_ref):
-				_player_ref.touch_deflect_just_pressed = true
-		)
 	if blade_btn:
 		blade_btn.button_down.connect(func():
 			if is_instance_valid(_player_ref):
@@ -158,13 +152,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func connect_player(player: ColPlayer) -> void:
-	if _player_ref and is_instance_valid(_player_ref):
-		if _player_ref.deflect_state_changed.is_connected(_on_player_deflect_state_changed):
-			_player_ref.deflect_state_changed.disconnect(_on_player_deflect_state_changed)
 	_player_ref = player
-	if _player_ref:
-		_player_ref.deflect_state_changed.connect(_on_player_deflect_state_changed)
-		_on_player_deflect_state_changed(_player_ref.is_deflect_active, _player_ref.get_deflect_cooldown_remaining())
 
 
 func set_stage_title(title: String) -> void:
@@ -193,28 +181,6 @@ func prepare_for_run() -> void:
 	_hide_all_overlays()
 	if touch_controls:
 		touch_controls.visible = true
-	if _player_ref and is_instance_valid(_player_ref):
-		_on_player_deflect_state_changed(_player_ref.is_deflect_active, _player_ref.get_deflect_cooldown_remaining())
-
-
-func _on_player_deflect_state_changed(is_active: bool, cooldown_remaining: float) -> void:
-	if deflect_btn:
-		if is_active:
-			deflect_btn.modulate = Color(1.0, 1.0, 1.0, 1.0)
-		elif cooldown_remaining > 0.0:
-			deflect_btn.modulate = Color(0.45, 0.50, 0.62, 0.72)
-		else:
-			deflect_btn.modulate = Color.WHITE
-	if deflect_label:
-		if is_active:
-			deflect_label.text = "DEFLECT: PARRY!"
-			deflect_label.add_theme_color_override("font_color", Color(1.0, 0.94, 0.56))
-		elif cooldown_remaining > 0.05:
-			deflect_label.text = "DEFLECT: %.1fs" % cooldown_remaining
-			deflect_label.add_theme_color_override("font_color", Color(0.68, 0.70, 0.80))
-		else:
-			deflect_label.text = "DEFLECT: READY"
-			deflect_label.add_theme_color_override("font_color", Color(0.55, 0.92, 1.0))
 
 
 func _hide_all_overlays() -> void:
@@ -343,32 +309,45 @@ func _update_responsive_layout() -> void:
 		return
 	var vp_size := vp.get_visible_rect().size
 	var compact := vp_size.x < 700.0
-	var btn_sz := 68.0 if compact else 82.0
-	var pad := 12.0 if compact else 16.0
-	var gap := 12.0 if compact else 14.0
+	# Matches Bullet Betrayal / Coin Hell (104x104, touch_margin 16, drag_margin 40) & Ninja Nightmare (92..102)
+	var btn_sz := 92.0 if compact else 104.0
+	var pad_left := 16.0 if compact else 20.0
+	var pad_right := 24.0 if compact else 32.0
+	var pad_bot := 16.0 if compact else 20.0
+	var gap := 16.0 if compact else 20.0
 
 	if left_btn:
-		left_btn.offset_left = pad
-		left_btn.offset_right = pad + btn_sz
-		left_btn.offset_top = -pad - btn_sz
-		left_btn.offset_bottom = -pad
+		left_btn.offset_left = pad_left
+		left_btn.offset_right = pad_left + btn_sz
+		left_btn.offset_top = -pad_bot - btn_sz
+		left_btn.offset_bottom = -pad_bot
 	if right_btn:
-		right_btn.offset_left = pad + btn_sz + gap
-		right_btn.offset_right = pad + btn_sz * 2.0 + gap
-		right_btn.offset_top = -pad - btn_sz
-		right_btn.offset_bottom = -pad
+		right_btn.offset_left = pad_left + btn_sz + gap
+		right_btn.offset_right = pad_left + btn_sz * 2.0 + gap
+		right_btn.offset_top = -pad_bot - btn_sz
+		right_btn.offset_bottom = -pad_bot
 	if jump_btn:
-		jump_btn.offset_right = -pad
-		jump_btn.offset_left = -pad - btn_sz
-		jump_btn.offset_top = -pad - btn_sz
-		jump_btn.offset_bottom = -pad
+		jump_btn.offset_right = -pad_right
+		jump_btn.offset_left = -pad_right - btn_sz
+		jump_btn.offset_top = -pad_bot - btn_sz
+		jump_btn.offset_bottom = -pad_bot
 	if blade_btn:
-		blade_btn.offset_right = -pad - btn_sz - gap
-		blade_btn.offset_left = -pad - btn_sz * 2.0 - gap
-		blade_btn.offset_top = -pad - btn_sz
-		blade_btn.offset_bottom = -pad
-	if deflect_btn:
-		deflect_btn.offset_right = -pad - btn_sz * 2.0 - gap * 2.0
-		deflect_btn.offset_left = -pad - btn_sz * 3.0 - gap * 2.0
-		deflect_btn.offset_top = -pad - btn_sz
-		deflect_btn.offset_bottom = -pad
+		blade_btn.offset_right = -pad_right - btn_sz - gap
+		blade_btn.offset_left = -pad_right - btn_sz * 2.0 - gap
+		blade_btn.offset_top = -pad_bot - btn_sz
+		blade_btn.offset_bottom = -pad_bot
+
+
+func get_touch_layout_metrics() -> Dictionary:
+	var buttons := 0
+	if touch_controls:
+		for c in touch_controls.get_children():
+			if c is BaseButton:
+				buttons += 1
+	return {
+		"button_count": buttons,
+		"left_size": left_btn.size if left_btn else Vector2.ZERO,
+		"right_size": right_btn.size if right_btn else Vector2.ZERO,
+		"blade_size": blade_btn.size if blade_btn else Vector2.ZERO,
+		"jump_size": jump_btn.size if jump_btn else Vector2.ZERO,
+	}

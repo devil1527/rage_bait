@@ -667,9 +667,9 @@ start_dormant = true
 wake_trigger_x = 1955.0
 
 [node name="BladeEnemy_5_ParapetGuard" parent="Enemies" instance=ExtResource("6_blade_enemy")]
-position = Vector2(2940, 286)
-patrol_min_x = 2835.0
-patrol_max_x = 2972.0
+position = Vector2(2955, 286)
+patrol_min_x = 2905.0
+patrol_max_x = 2975.0
 initial_facing = -1
 
 [node name="BladeEnemy_6_SanctumFlank" parent="Enemies" instance=ExtResource("6_blade_enemy")]
