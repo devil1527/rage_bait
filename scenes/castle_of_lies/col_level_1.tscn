@@ -1,23 +1,25 @@
-[gd_scene load_steps=29 format=3 uid="uid://col_level_1_2d_v2"]
+[gd_scene load_steps=34 format=3 uid="uid://col_level_1_2d_v2"]
 
 [ext_resource type="Script" path="res://scripts/castle_of_lies/col_level_1.gd" id="1_lvl1"]
 [ext_resource type="PackedScene" path="res://scenes/castle_of_lies/col_player.tscn" id="2_player"]
 [ext_resource type="PackedScene" path="res://scenes/castle_of_lies/col_hud.tscn" id="3_hud"]
 [ext_resource type="PackedScene" path="res://scenes/castle_of_lies/col_collapsing_floor.tscn" id="4_collapse"]
 [ext_resource type="PackedScene" path="res://scenes/castle_of_lies/col_spike_trap.tscn" id="5_spikes"]
-[ext_resource type="Texture2D" path="res://assets/sprites/col_castle_sky_bg.png" id="6_sky"]
-[ext_resource type="Texture2D" path="res://assets/sprites/col_castle_far.png" id="7_far"]
-[ext_resource type="Texture2D" path="res://assets/sprites/col_castle_mid.png" id="8_mid"]
-[ext_resource type="Texture2D" path="res://assets/sprites/col_castle_wall_masonry.png" id="9_masonry"]
-[ext_resource type="Texture2D" path="res://assets/sprites/col_castle_floor_tile.png" id="10_floor"]
-[ext_resource type="Texture2D" path="res://assets/sprites/col_castle_ceiling_vault.png" id="11_ceiling"]
-[ext_resource type="Texture2D" path="res://assets/sprites/col_castle_pillar.png" id="12_pillar"]
-[ext_resource type="Texture2D" path="res://assets/sprites/col_castle_archway_bg.png" id="13_arch"]
-[ext_resource type="Texture2D" path="res://assets/sprites/col_castle_gate_entrance.png" id="14_gate"]
-[ext_resource type="Texture2D" path="res://assets/sprites/col_castle_sanctum_door.png" id="15_exitdoor"]
-[ext_resource type="Texture2D" path="res://assets/sprites/col_castle_torch_wall.png" id="16_torch"]
-[ext_resource type="Texture2D" path="res://assets/sprites/col_castle_banner.png" id="17_banner"]
-[ext_resource type="Texture2D" path="res://assets/sprites/col_castle_window_slit.png" id="18_win"]
+[ext_resource type="PackedScene" path="res://scenes/castle_of_lies/col_enemy_blade.tscn" id="6_blade_enemy"]
+[ext_resource type="Texture2D" path="res://assets/sprites/col_castle_sky_bg.png" id="7_sky"]
+[ext_resource type="Texture2D" path="res://assets/sprites/col_castle_far.png" id="8_far"]
+[ext_resource type="Texture2D" path="res://assets/sprites/col_castle_mid.png" id="9_mid"]
+[ext_resource type="Texture2D" path="res://assets/sprites/col_castle_wall_masonry.png" id="10_masonry"]
+[ext_resource type="Texture2D" path="res://assets/sprites/col_castle_floor_tile.png" id="11_floor"]
+[ext_resource type="Texture2D" path="res://assets/sprites/col_castle_ceiling_vault.png" id="12_ceiling"]
+[ext_resource type="Texture2D" path="res://assets/sprites/col_castle_pillar.png" id="13_pillar"]
+[ext_resource type="Texture2D" path="res://assets/sprites/col_castle_archway_bg.png" id="14_arch"]
+[ext_resource type="Texture2D" path="res://assets/sprites/col_castle_gate_entrance.png" id="15_gate"]
+[ext_resource type="Texture2D" path="res://assets/sprites/col_castle_sanctum_door.png" id="16_exitdoor"]
+[ext_resource type="Texture2D" path="res://assets/sprites/col_exit_gate_bars.png" id="17_bars"]
+[ext_resource type="Texture2D" path="res://assets/sprites/col_castle_torch_wall.png" id="18_torch"]
+[ext_resource type="Texture2D" path="res://assets/sprites/col_castle_banner.png" id="19_banner"]
+[ext_resource type="Texture2D" path="res://assets/sprites/col_castle_window_slit.png" id="20_win"]
 
 [sub_resource type="RectangleShape2D" id="Shape_LeftWall"]
 size = Vector2(48, 560)
@@ -41,10 +43,13 @@ size = Vector2(324, 32)
 size = Vector2(220, 32)
 
 [sub_resource type="RectangleShape2D" id="Shape_SanctumWest"]
-size = Vector2(230, 32)
+size = Vector2(200, 32)
+
+[sub_resource type="RectangleShape2D" id="Shape_SanctumParapet"]
+size = Vector2(214, 32)
 
 [sub_resource type="RectangleShape2D" id="Shape_SanctumEast"]
-size = Vector2(506, 32)
+size = Vector2(322, 32)
 
 [sub_resource type="RectangleShape2D" id="Shape_ExitDoor"]
 size = Vector2(56, 94)
@@ -68,7 +73,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-texture = ExtResource("6_sky")
+texture = ExtResource("7_sky")
 expand_mode = 1
 stretch_mode = 6
 
@@ -81,7 +86,7 @@ motion_mirroring = Vector2(960, 0)
 
 [node name="KeepHorizon" type="Sprite2D" parent="ParallaxBackground/FarCastleLayer"]
 position = Vector2(480, 290)
-texture = ExtResource("7_far")
+texture = ExtResource("8_far")
 
 [node name="MidArcadeLayer" type="ParallaxLayer" parent="ParallaxBackground"]
 motion_scale = Vector2(0.28, 0.08)
@@ -89,11 +94,11 @@ motion_mirroring = Vector2(960, 0)
 
 [node name="Arcade1" type="Sprite2D" parent="ParallaxBackground/MidArcadeLayer"]
 position = Vector2(240, 340)
-texture = ExtResource("8_mid")
+texture = ExtResource("9_mid")
 
 [node name="Arcade2" type="Sprite2D" parent="ParallaxBackground/MidArcadeLayer"]
 position = Vector2(720, 340)
-texture = ExtResource("8_mid")
+texture = ExtResource("9_mid")
 
 [node name="CastleInteriorBackdrop" type="Node2D" parent="."]
 z_index = -2
@@ -105,33 +110,33 @@ offset_top = 80.0
 offset_right = 1180.0
 offset_bottom = 440.0
 mouse_filter = 2
-texture = ExtResource("9_masonry")
+texture = ExtResource("10_masonry")
 stretch_mode = 1
 
 [node name="Chamber1_Arch1" type="Sprite2D" parent="CastleInteriorBackdrop"]
 modulate = Color(0.84, 0.86, 0.96, 0.94)
 position = Vector2(290, 342)
-texture = ExtResource("13_arch")
+texture = ExtResource("14_arch")
 
 [node name="Chamber1_Arch2" type="Sprite2D" parent="CastleInteriorBackdrop"]
 modulate = Color(0.84, 0.86, 0.96, 0.94)
 position = Vector2(695, 342)
-texture = ExtResource("13_arch")
+texture = ExtResource("14_arch")
 
 [node name="Chamber1_Arch3" type="Sprite2D" parent="CastleInteriorBackdrop"]
 modulate = Color(0.84, 0.86, 0.96, 0.94)
 position = Vector2(1010, 342)
-texture = ExtResource("13_arch")
+texture = ExtResource("14_arch")
 
 [node name="Chamber1_Win1" type="Sprite2D" parent="CastleInteriorBackdrop"]
 modulate = Color(0.92, 0.94, 1, 0.9)
 position = Vector2(540, 210)
-texture = ExtResource("18_win")
+texture = ExtResource("20_win")
 
 [node name="Chamber1_Win2" type="Sprite2D" parent="CastleInteriorBackdrop"]
 modulate = Color(0.92, 0.94, 1, 0.9)
 position = Vector2(860, 210)
-texture = ExtResource("18_win")
+texture = ExtResource("20_win")
 
 [node name="Chamber1_Ceiling" type="TextureRect" parent="CastleInteriorBackdrop"]
 offset_left = 48.0
@@ -139,7 +144,7 @@ offset_top = 42.0
 offset_right = 1180.0
 offset_bottom = 98.0
 mouse_filter = 2
-texture = ExtResource("11_ceiling")
+texture = ExtResource("12_ceiling")
 stretch_mode = 1
 
 [node name="Bastion_BackHall" type="TextureRect" parent="CastleInteriorBackdrop"]
@@ -149,33 +154,33 @@ offset_top = 74.0
 offset_right = 2250.0
 offset_bottom = 304.0
 mouse_filter = 2
-texture = ExtResource("9_masonry")
+texture = ExtResource("10_masonry")
 stretch_mode = 1
 
 [node name="Bastion_Arch1" type="Sprite2D" parent="CastleInteriorBackdrop"]
 modulate = Color(0.84, 0.86, 0.96, 0.94)
 position = Vector2(1480, 206)
-texture = ExtResource("13_arch")
+texture = ExtResource("14_arch")
 
 [node name="Bastion_Arch2" type="Sprite2D" parent="CastleInteriorBackdrop"]
 modulate = Color(0.84, 0.86, 0.96, 0.94)
 position = Vector2(1740, 206)
-texture = ExtResource("13_arch")
+texture = ExtResource("14_arch")
 
 [node name="Bastion_Arch3" type="Sprite2D" parent="CastleInteriorBackdrop"]
 modulate = Color(0.84, 0.86, 0.96, 0.94)
 position = Vector2(2095, 206)
-texture = ExtResource("13_arch")
+texture = ExtResource("14_arch")
 
 [node name="Bastion_Win1" type="Sprite2D" parent="CastleInteriorBackdrop"]
 modulate = Color(0.92, 0.94, 1, 0.9)
 position = Vector2(1610, 148)
-texture = ExtResource("18_win")
+texture = ExtResource("20_win")
 
 [node name="Bastion_Win2" type="Sprite2D" parent="CastleInteriorBackdrop"]
 modulate = Color(0.92, 0.94, 1, 0.9)
 position = Vector2(1975, 148)
-texture = ExtResource("18_win")
+texture = ExtResource("20_win")
 
 [node name="Bastion_Ceiling" type="TextureRect" parent="CastleInteriorBackdrop"]
 offset_left = 1320.0
@@ -183,7 +188,7 @@ offset_top = 42.0
 offset_right = 2250.0
 offset_bottom = 98.0
 mouse_filter = 2
-texture = ExtResource("11_ceiling")
+texture = ExtResource("12_ceiling")
 stretch_mode = 1
 
 [node name="Sanctum_WallBg" type="TextureRect" parent="CastleInteriorBackdrop"]
@@ -193,28 +198,33 @@ offset_top = 74.0
 offset_right = 3312.0
 offset_bottom = 440.0
 mouse_filter = 2
-texture = ExtResource("9_masonry")
+texture = ExtResource("10_masonry")
 stretch_mode = 1
 
 [node name="Sanctum_Arch1" type="Sprite2D" parent="CastleInteriorBackdrop"]
 modulate = Color(0.86, 0.86, 0.96, 0.94)
-position = Vector2(2620, 342)
-texture = ExtResource("13_arch")
+position = Vector2(2580, 342)
+texture = ExtResource("14_arch")
+
+[node name="Sanctum_Arch_Parapet" type="Sprite2D" parent="CastleInteriorBackdrop"]
+modulate = Color(0.86, 0.86, 0.96, 0.94)
+position = Vector2(2880, 214)
+texture = ExtResource("14_arch")
 
 [node name="Sanctum_Arch2" type="Sprite2D" parent="CastleInteriorBackdrop"]
 modulate = Color(0.86, 0.86, 0.96, 0.94)
-position = Vector2(2920, 342)
-texture = ExtResource("13_arch")
+position = Vector2(3045, 342)
+texture = ExtResource("14_arch")
 
 [node name="Sanctum_Win1" type="Sprite2D" parent="CastleInteriorBackdrop"]
 modulate = Color(0.94, 0.94, 1, 0.92)
-position = Vector2(2760, 200)
-texture = ExtResource("18_win")
+position = Vector2(2730, 180)
+texture = ExtResource("20_win")
 
 [node name="Sanctum_Win2" type="Sprite2D" parent="CastleInteriorBackdrop"]
 modulate = Color(0.94, 0.94, 1, 0.92)
-position = Vector2(3040, 200)
-texture = ExtResource("18_win")
+position = Vector2(3165, 195)
+texture = ExtResource("20_win")
 
 [node name="Sanctum_Ceiling" type="TextureRect" parent="CastleInteriorBackdrop"]
 offset_left = 2470.0
@@ -222,138 +232,138 @@ offset_top = 42.0
 offset_right = 3312.0
 offset_bottom = 98.0
 mouse_filter = 2
-texture = ExtResource("11_ceiling")
+texture = ExtResource("12_ceiling")
 stretch_mode = 1
 
 [node name="GatehouseDoor" type="Sprite2D" parent="CastleInteriorBackdrop"]
 z_index = 1
 position = Vector2(128, 364)
-texture = ExtResource("14_gate")
+texture = ExtResource("15_gate")
 
 [node name="Pillar_1" type="Sprite2D" parent="CastleInteriorBackdrop"]
 z_index = 1
 position = Vector2(236, 352)
-texture = ExtResource("12_pillar")
+texture = ExtResource("13_pillar")
 
 [node name="Pillar_2" type="Sprite2D" parent="CastleInteriorBackdrop"]
 z_index = 1
 position = Vector2(408, 352)
-texture = ExtResource("12_pillar")
+texture = ExtResource("13_pillar")
 
 [node name="Pillar_3" type="Sprite2D" parent="CastleInteriorBackdrop"]
 z_index = 1
 position = Vector2(586, 352)
-texture = ExtResource("12_pillar")
+texture = ExtResource("13_pillar")
 
 [node name="Pillar_4" type="Sprite2D" parent="CastleInteriorBackdrop"]
 z_index = 1
 position = Vector2(1140, 352)
-texture = ExtResource("12_pillar")
+texture = ExtResource("13_pillar")
 
 [node name="Pillar_5" type="Sprite2D" parent="CastleInteriorBackdrop"]
 z_index = 1
 position = Vector2(1352, 216)
-texture = ExtResource("12_pillar")
+texture = ExtResource("13_pillar")
 
 [node name="Pillar_6" type="Sprite2D" parent="CastleInteriorBackdrop"]
 z_index = 1
 position = Vector2(1804, 216)
-texture = ExtResource("12_pillar")
+texture = ExtResource("13_pillar")
 
 [node name="Pillar_7" type="Sprite2D" parent="CastleInteriorBackdrop"]
 z_index = 1
 position = Vector2(2220, 216)
-texture = ExtResource("12_pillar")
+texture = ExtResource("13_pillar")
 
 [node name="Pillar_8" type="Sprite2D" parent="CastleInteriorBackdrop"]
 z_index = 1
-position = Vector2(2524, 352)
-texture = ExtResource("12_pillar")
+position = Vector2(2514, 352)
+texture = ExtResource("13_pillar")
 
 [node name="Pillar_9" type="Sprite2D" parent="CastleInteriorBackdrop"]
 z_index = 1
-position = Vector2(3090, 352)
-texture = ExtResource("12_pillar")
+position = Vector2(2808, 224)
+texture = ExtResource("13_pillar")
 
 [node name="Pillar_10" type="Sprite2D" parent="CastleInteriorBackdrop"]
 z_index = 1
-position = Vector2(3286, 352)
-texture = ExtResource("12_pillar")
+position = Vector2(3155, 352)
+texture = ExtResource("13_pillar")
 
 [node name="Banner_1" type="Sprite2D" parent="CastleInteriorBackdrop"]
 z_index = 1
 position = Vector2(320, 240)
-texture = ExtResource("17_banner")
+texture = ExtResource("19_banner")
 
 [node name="Banner_2" type="Sprite2D" parent="CastleInteriorBackdrop"]
 z_index = 1
 position = Vector2(760, 240)
-texture = ExtResource("17_banner")
+texture = ExtResource("19_banner")
 
 [node name="Banner_3" type="Sprite2D" parent="CastleInteriorBackdrop"]
 z_index = 1
 position = Vector2(1480, 152)
-texture = ExtResource("17_banner")
+texture = ExtResource("19_banner")
 
 [node name="Banner_4" type="Sprite2D" parent="CastleInteriorBackdrop"]
 z_index = 1
 position = Vector2(2095, 152)
-texture = ExtResource("17_banner")
+texture = ExtResource("19_banner")
 
 [node name="Banner_5" type="Sprite2D" parent="CastleInteriorBackdrop"]
 z_index = 1
-position = Vector2(2920, 240)
-texture = ExtResource("17_banner")
+position = Vector2(2920, 160)
+texture = ExtResource("19_banner")
 
 [node name="Torch_1" type="Sprite2D" parent="CastleInteriorBackdrop"]
 z_index = 2
 position = Vector2(198, 326)
-texture = ExtResource("16_torch")
+texture = ExtResource("18_torch")
 
 [node name="Torch_2" type="Sprite2D" parent="CastleInteriorBackdrop"]
 z_index = 2
 position = Vector2(458, 326)
-texture = ExtResource("16_torch")
+texture = ExtResource("18_torch")
 
 [node name="Torch_3" type="Sprite2D" parent="CastleInteriorBackdrop"]
 z_index = 2
 position = Vector2(840, 326)
-texture = ExtResource("16_torch")
+texture = ExtResource("18_torch")
 
 [node name="Torch_4" type="Sprite2D" parent="CastleInteriorBackdrop"]
 z_index = 2
 position = Vector2(1100, 326)
-texture = ExtResource("16_torch")
+texture = ExtResource("18_torch")
 
 [node name="Torch_5" type="Sprite2D" parent="CastleInteriorBackdrop"]
 z_index = 2
 position = Vector2(1408, 198)
-texture = ExtResource("16_torch")
+texture = ExtResource("18_torch")
 
 [node name="Torch_6" type="Sprite2D" parent="CastleInteriorBackdrop"]
 z_index = 2
 position = Vector2(1690, 198)
-texture = ExtResource("16_torch")
+texture = ExtResource("18_torch")
 
 [node name="Torch_7" type="Sprite2D" parent="CastleInteriorBackdrop"]
 z_index = 2
 position = Vector2(2010, 198)
-texture = ExtResource("16_torch")
+texture = ExtResource("18_torch")
 
 [node name="Torch_8" type="Sprite2D" parent="CastleInteriorBackdrop"]
 z_index = 2
-position = Vector2(2564, 326)
-texture = ExtResource("16_torch")
+position = Vector2(2545, 326)
+texture = ExtResource("18_torch")
 
 [node name="Torch_9" type="Sprite2D" parent="CastleInteriorBackdrop"]
 z_index = 2
-position = Vector2(3120, 344)
-texture = ExtResource("16_torch")
+position = Vector2(3192, 344)
+texture = ExtResource("18_torch")
 
 [node name="Torch_10" type="Sprite2D" parent="CastleInteriorBackdrop"]
 z_index = 2
-position = Vector2(3260, 344)
-texture = ExtResource("16_torch")
+position = Vector2(3296, 344)
+texture = ExtResource("18_torch")
 
 [node name="Terrain" type="Node2D" parent="."]
 z_index = 1
@@ -372,7 +382,7 @@ offset_top = -270.0
 offset_right = 24.0
 offset_bottom = 290.0
 mouse_filter = 2
-texture = ExtResource("9_masonry")
+texture = ExtResource("10_masonry")
 stretch_mode = 1
 
 [node name="Wall_EastBound" type="StaticBody2D" parent="Terrain"]
@@ -389,7 +399,7 @@ offset_top = -270.0
 offset_right = 24.0
 offset_bottom = 290.0
 mouse_filter = 2
-texture = ExtResource("9_masonry")
+texture = ExtResource("10_masonry")
 stretch_mode = 1
 
 [node name="Hall_Gatehouse_West" type="StaticBody2D" parent="Terrain"]
@@ -406,7 +416,7 @@ offset_top = -16.0
 offset_right = 196.0
 offset_bottom = 16.0
 mouse_filter = 2
-texture = ExtResource("10_floor")
+texture = ExtResource("11_floor")
 stretch_mode = 1
 
 [node name="Foundation" type="TextureRect" parent="Terrain/Hall_Gatehouse_West"]
@@ -415,7 +425,7 @@ offset_top = 16.0
 offset_right = 196.0
 offset_bottom = 132.0
 mouse_filter = 2
-texture = ExtResource("9_masonry")
+texture = ExtResource("10_masonry")
 stretch_mode = 1
 
 [node name="Hall_SpikeCorridor" type="StaticBody2D" parent="Terrain"]
@@ -432,7 +442,7 @@ offset_top = -16.0
 offset_right = 322.0
 offset_bottom = 16.0
 mouse_filter = 2
-texture = ExtResource("10_floor")
+texture = ExtResource("11_floor")
 stretch_mode = 1
 
 [node name="Foundation" type="TextureRect" parent="Terrain/Hall_SpikeCorridor"]
@@ -441,7 +451,7 @@ offset_top = 16.0
 offset_right = 322.0
 offset_bottom = 132.0
 mouse_filter = 2
-texture = ExtResource("9_masonry")
+texture = ExtResource("10_masonry")
 stretch_mode = 1
 
 [node name="Bastion_UpperKeep" type="StaticBody2D" parent="Terrain"]
@@ -458,7 +468,7 @@ offset_top = -16.0
 offset_right = 265.0
 offset_bottom = 16.0
 mouse_filter = 2
-texture = ExtResource("10_floor")
+texture = ExtResource("11_floor")
 stretch_mode = 1
 
 [node name="Foundation" type="TextureRect" parent="Terrain/Bastion_UpperKeep"]
@@ -467,7 +477,7 @@ offset_top = 16.0
 offset_right = 265.0
 offset_bottom = 268.0
 mouse_filter = 2
-texture = ExtResource("9_masonry")
+texture = ExtResource("10_masonry")
 stretch_mode = 1
 
 [node name="Bastion_EastGallery" type="StaticBody2D" parent="Terrain"]
@@ -484,7 +494,7 @@ offset_top = -16.0
 offset_right = 162.0
 offset_bottom = 16.0
 mouse_filter = 2
-texture = ExtResource("10_floor")
+texture = ExtResource("11_floor")
 stretch_mode = 1
 
 [node name="Foundation" type="TextureRect" parent="Terrain/Bastion_EastGallery"]
@@ -493,7 +503,7 @@ offset_top = 16.0
 offset_right = 162.0
 offset_bottom = 268.0
 mouse_filter = 2
-texture = ExtResource("9_masonry")
+texture = ExtResource("10_masonry")
 stretch_mode = 1
 
 [node name="Stair_MidTerrace" type="StaticBody2D" parent="Terrain"]
@@ -510,7 +520,7 @@ offset_top = -16.0
 offset_right = 110.0
 offset_bottom = 16.0
 mouse_filter = 2
-texture = ExtResource("10_floor")
+texture = ExtResource("11_floor")
 stretch_mode = 1
 
 [node name="Foundation" type="TextureRect" parent="Terrain/Stair_MidTerrace"]
@@ -519,11 +529,11 @@ offset_top = 16.0
 offset_right = 110.0
 offset_bottom = 200.0
 mouse_filter = 2
-texture = ExtResource("9_masonry")
+texture = ExtResource("10_masonry")
 stretch_mode = 1
 
 [node name="Hall_SanctumWest" type="StaticBody2D" parent="Terrain"]
-position = Vector2(2595, 448)
+position = Vector2(2580, 448)
 collision_layer = 2
 collision_mask = 0
 
@@ -531,25 +541,51 @@ collision_mask = 0
 shape = SubResource("Shape_SanctumWest")
 
 [node name="FloorTile" type="TextureRect" parent="Terrain/Hall_SanctumWest"]
-offset_left = -115.0
+offset_left = -100.0
 offset_top = -16.0
-offset_right = 115.0
+offset_right = 100.0
 offset_bottom = 16.0
 mouse_filter = 2
-texture = ExtResource("10_floor")
+texture = ExtResource("11_floor")
 stretch_mode = 1
 
 [node name="Foundation" type="TextureRect" parent="Terrain/Hall_SanctumWest"]
-offset_left = -115.0
+offset_left = -100.0
 offset_top = 16.0
-offset_right = 115.0
+offset_right = 100.0
 offset_bottom = 132.0
 mouse_filter = 2
-texture = ExtResource("9_masonry")
+texture = ExtResource("10_masonry")
+stretch_mode = 1
+
+[node name="Parapet_Upper" type="StaticBody2D" parent="Terrain"]
+position = Vector2(2883, 320)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Parapet_Upper"]
+shape = SubResource("Shape_SanctumParapet")
+
+[node name="FloorTile" type="TextureRect" parent="Terrain/Parapet_Upper"]
+offset_left = -107.0
+offset_top = -16.0
+offset_right = 107.0
+offset_bottom = 16.0
+mouse_filter = 2
+texture = ExtResource("11_floor")
+stretch_mode = 1
+
+[node name="Foundation" type="TextureRect" parent="Terrain/Parapet_Upper"]
+offset_left = -107.0
+offset_top = 16.0
+offset_right = 107.0
+offset_bottom = 260.0
+mouse_filter = 2
+texture = ExtResource("10_masonry")
 stretch_mode = 1
 
 [node name="Hall_SanctumEast" type="StaticBody2D" parent="Terrain"]
-position = Vector2(3059, 448)
+position = Vector2(3151, 448)
 collision_layer = 2
 collision_mask = 0
 
@@ -557,52 +593,122 @@ collision_mask = 0
 shape = SubResource("Shape_SanctumEast")
 
 [node name="FloorTile" type="TextureRect" parent="Terrain/Hall_SanctumEast"]
-offset_left = -253.0
+offset_left = -161.0
 offset_top = -16.0
-offset_right = 253.0
+offset_right = 161.0
 offset_bottom = 16.0
 mouse_filter = 2
-texture = ExtResource("10_floor")
+texture = ExtResource("11_floor")
 stretch_mode = 1
 
 [node name="Foundation" type="TextureRect" parent="Terrain/Hall_SanctumEast"]
-offset_left = -253.0
+offset_left = -161.0
 offset_top = 16.0
-offset_right = 253.0
+offset_right = 161.0
 offset_bottom = 132.0
 mouse_filter = 2
-texture = ExtResource("9_masonry")
+texture = ExtResource("10_masonry")
 stretch_mode = 1
 
 [node name="Traps" type="Node2D" parent="."]
 
 [node name="Trap_Collapse_1" parent="Traps" instance=ExtResource("4_collapse")]
 position = Vector2(488, 448)
+underneath_height = 116.0
 
 [node name="Trap_Collapse_2" parent="Traps" instance=ExtResource("4_collapse")]
 position = Vector2(1888, 312)
+underneath_height = 252.0
 
 [node name="Trap_Collapse_3" parent="Traps" instance=ExtResource("4_collapse")]
-position = Vector2(2758, 448)
+position = Vector2(2728, 448)
+underneath_height = 116.0
 
 [node name="Trap_Spike_1" parent="Traps" instance=ExtResource("5_spikes")]
-position = Vector2(840, 432)
+position = Vector2(885, 432)
 
 [node name="Trap_Spike_2" parent="Traps" instance=ExtResource("5_spikes")]
-position = Vector2(1580, 296)
+position = Vector2(1535, 296)
 
 [node name="Trap_Spike_3" parent="Traps" instance=ExtResource("5_spikes")]
-position = Vector2(2960, 432)
+position = Vector2(2385, 364)
+
+[node name="Trap_Spike_4" parent="Traps" instance=ExtResource("5_spikes")]
+position = Vector2(3125, 432)
+
+[node name="Enemies" type="Node2D" parent="."]
+
+[node name="BladeEnemy_1_HallWest" parent="Enemies" instance=ExtResource("6_blade_enemy")]
+position = Vector2(760, 414)
+patrol_min_x = 565.0
+patrol_max_x = 845.0
+initial_facing = -1
+
+[node name="BladeEnemy_2_ArchRearAmbush" parent="Enemies" instance=ExtResource("6_blade_enemy")]
+position = Vector2(695, 414)
+patrol_min_x = 620.0
+patrol_max_x = 1140.0
+initial_facing = 1
+start_dormant = true
+wake_trigger_x = 965.0
+
+[node name="BladeEnemy_3_UpperKeep" parent="Enemies" instance=ExtResource("6_blade_enemy")]
+position = Vector2(1715, 278)
+patrol_min_x = 1575.0
+patrol_max_x = 1810.0
+initial_facing = -1
+
+[node name="BladeEnemy_4_GalleryDoorway" parent="Enemies" instance=ExtResource("6_blade_enemy")]
+position = Vector2(2110, 278)
+patrol_min_x = 1965.0
+patrol_max_x = 2235.0
+initial_facing = -1
+start_dormant = true
+wake_trigger_x = 1955.0
+
+[node name="BladeEnemy_5_ParapetGuard" parent="Enemies" instance=ExtResource("6_blade_enemy")]
+position = Vector2(2940, 286)
+patrol_min_x = 2835.0
+patrol_max_x = 2972.0
+initial_facing = -1
+
+[node name="BladeEnemy_6_SanctumFlank" parent="Enemies" instance=ExtResource("6_blade_enemy")]
+position = Vector2(3015, 414)
+patrol_min_x = 3005.0
+patrol_max_x = 3270.0
+initial_facing = 1
+start_dormant = true
+wake_trigger_x = 3155.0
+
+[node name="BladeEnemy_7_SanctumWarden" parent="Enemies" instance=ExtResource("6_blade_enemy")]
+position = Vector2(3210, 414)
+patrol_min_x = 3150.0
+patrol_max_x = 3290.0
+initial_facing = -1
 
 [node name="ExitGate" type="Area2D" parent="."]
 z_index = 2
-position = Vector2(3190, 432)
+position = Vector2(3250, 432)
 collision_layer = 0
 collision_mask = 1
 
 [node name="DoorSprite" type="Sprite2D" parent="ExitGate"]
 position = Vector2(0, -66)
-texture = ExtResource("15_exitdoor")
+texture = ExtResource("16_exitdoor")
+
+[node name="GateLockBars" type="Sprite2D" parent="ExitGate"]
+position = Vector2(0, -52)
+texture = ExtResource("17_bars")
+
+[node name="StatusLabel" type="Label" parent="ExitGate"]
+offset_left = -70.0
+offset_top = -152.0
+offset_right = 70.0
+offset_bottom = -132.0
+theme_override_colors/font_color = Color(1, 0.42, 0.46, 1)
+theme_override_font_sizes/font_size = 12
+text = "SEALED [0/7]"
+horizontal_alignment = 1
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="ExitGate"]
 position = Vector2(0, -47)

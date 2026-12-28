@@ -1,7 +1,8 @@
-[gd_scene load_steps=5 format=3 uid="uid://col_collapsing_floor_2d_v2"]
+[gd_scene load_steps=6 format=3 uid="uid://col_collapsing_floor_2d_v2"]
 
 [ext_resource type="Script" path="res://scripts/castle_of_lies/col_collapsing_floor.gd" id="1_scr"]
 [ext_resource type="Texture2D" path="res://assets/sprites/col_castle_floor_tile.png" id="2_tex"]
+[ext_resource type="Texture2D" path="res://assets/sprites/col_castle_wall_masonry.png" id="3_masonry"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_slab"]
 size = Vector2(96, 32)
@@ -22,6 +23,15 @@ offset_right = 48.0
 offset_bottom = 16.0
 mouse_filter = 2
 texture = ExtResource("2_tex")
+stretch_mode = 1
+
+[node name="UnderneathMask" type="TextureRect" parent="."]
+offset_left = -48.0
+offset_top = 16.0
+offset_right = 48.0
+offset_bottom = 132.0
+mouse_filter = 2
+texture = ExtResource("3_masonry")
 stretch_mode = 1
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]

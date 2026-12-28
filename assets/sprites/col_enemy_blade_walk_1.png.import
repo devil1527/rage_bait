@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://du4hbw5ttry3o"
-path="res://.godot/imported/col_btn_shield_pressed.png-3f1f2f35931a6429b9bb7d14e16b0b69.ctex"
+uid="uid://c8oxhscv8q2be"
+path="res://.godot/imported/col_enemy_blade_walk_1.png-da9cfffbaa2b035305ae84686c754b68.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/col_btn_shield_pressed.png"
-dest_files=["res://.godot/imported/col_btn_shield_pressed.png-3f1f2f35931a6429b9bb7d14e16b0b69.ctex"]
+source_file="res://assets/sprites/col_enemy_blade_walk_1.png"
+dest_files=["res://.godot/imported/col_enemy_blade_walk_1.png-da9cfffbaa2b035305ae84686c754b68.ctex"]
 
 [params]
 

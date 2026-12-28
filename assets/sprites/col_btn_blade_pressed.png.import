@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bse1tjfr2qax4"
-path="res://.godot/imported/col_btn_shield.png-58a99863c8e67fef7eb8c951e70b0e53.ctex"
+uid="uid://cfbups6oh3w62"
+path="res://.godot/imported/col_btn_blade_pressed.png-c685e792a6e87982b165bfd119913ad7.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/col_btn_shield.png"
-dest_files=["res://.godot/imported/col_btn_shield.png-58a99863c8e67fef7eb8c951e70b0e53.ctex"]
+source_file="res://assets/sprites/col_btn_blade_pressed.png"
+dest_files=["res://.godot/imported/col_btn_blade_pressed.png-c685e792a6e87982b165bfd119913ad7.ctex"]
 
 [params]
 

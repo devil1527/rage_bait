@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d22rxk6dnrj14"
-path="res://.godot/imported/col_shadow_shield.png-66154974045403d35eb07142a5c1f26c.ctex"
+uid="uid://mfasc14lbpeg"
+path="res://.godot/imported/col_btn_deflect.png-a222e9a10019fe4810069ccabf037951.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/col_shadow_shield.png"
-dest_files=["res://.godot/imported/col_shadow_shield.png-66154974045403d35eb07142a5c1f26c.ctex"]
+source_file="res://assets/sprites/col_btn_deflect.png"
+dest_files=["res://.godot/imported/col_btn_deflect.png-a222e9a10019fe4810069ccabf037951.ctex"]
 
 [params]
 

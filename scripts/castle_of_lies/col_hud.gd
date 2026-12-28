@@ -1,12 +1,10 @@
 class_name ColHUD
 extends CanvasLayer
 
-## Self-contained 2D Arcade HUD & 4-button virtual touch controller for Castle of Lies.
-## Matches Retro Rage Arcade layout conventions:
-## - Top status bar: SHIELD status, ATTEMPT #, Stage Title, PAUSE button
-## - 4-button touch arcade layout: LeftBtn + RightBtn (bottom-left), ShieldBtn + JumpBtn (bottom-right)
-## - Strictly NO Shuriken button, NO Fire button, NO tutorial banners
-## - Pause, instant-Retry Death (no ads/coins), and Victory overlays.
+## 2D Side-Scrolling Arcade HUD for Castle of Lies:
+## - Top bar: DEFLECT status, ENEMIES defeated counter (gate unlock progress), ATTEMPT #, Stage Title, PAUSE
+## - Touch controls: Left, Right, Blade Deflection, Shadow Blade Attack, Jump (NO guns/shurikens/physical shield)
+## - Pause, instant-Retry Death (no ads), and Victory overlays.
 
 signal full_retry_requested
 signal menu_requested
@@ -17,16 +15,18 @@ const STAGE_2_MESSAGE: String = "Stage 1 cleared! Stage 2 onward will unlock aft
 @export var current_stage_id: int = 1
 
 @onready var top_bar_panel: PanelContainer = $TopBar
-@onready var shield_label: Label = $TopBar/Margin/HBox/ShieldBox/ShieldLabel
+@onready var deflect_label: Label = $TopBar/Margin/HBox/DeflectBox/DeflectLabel
+@onready var enemies_label: Label = $TopBar/Margin/HBox/EnemiesBox/EnemiesLabel
 @onready var attempts_label: Label = $TopBar/Margin/HBox/AttemptsBox/AttemptsLabel
 @onready var stage_label: Label = $TopBar/Margin/HBox/StageBox/StageLabel
 @onready var pause_btn: Button = $TopBar/Margin/HBox/PauseBtn
 
-# 4-button virtual arcade controls (Left, Right, Shield, Jump) — NO fire/shuriken!
+# Touch controls: Left, Right (bottom-left) + Deflect, Blade Attack, Jump (bottom-right)
 @onready var touch_controls: Control = $TouchControls
 @onready var left_btn: TouchButton = $TouchControls/LeftBtn
 @onready var right_btn: TouchButton = $TouchControls/RightBtn
-@onready var shield_btn: TouchButton = $TouchControls/ShieldBtn
+@onready var deflect_btn: TouchButton = $TouchControls/DeflectBtn
+@onready var blade_btn: TouchButton = $TouchControls/BladeBtn
 @onready var jump_btn: TouchButton = $TouchControls/JumpBtn
 
 # Overlays
@@ -103,7 +103,6 @@ func _wire_buttons() -> void:
 				victory_modal.visible = false
 		)
 
-	# Direct TouchButton wiring matching Ninja Nightmare / Bullet Betrayal (action_name = "")
 	if left_btn:
 		left_btn.button_down.connect(func():
 			if is_instance_valid(_player_ref):
@@ -122,10 +121,15 @@ func _wire_buttons() -> void:
 			if is_instance_valid(_player_ref):
 				_player_ref.touch_right = false
 		)
-	if shield_btn:
-		shield_btn.button_down.connect(func():
+	if deflect_btn:
+		deflect_btn.button_down.connect(func():
 			if is_instance_valid(_player_ref):
-				_player_ref.touch_shield_just_pressed = true
+				_player_ref.touch_deflect_just_pressed = true
+		)
+	if blade_btn:
+		blade_btn.button_down.connect(func():
+			if is_instance_valid(_player_ref):
+				_player_ref.touch_attack_just_pressed = true
 		)
 	if jump_btn:
 		jump_btn.button_down.connect(func():
@@ -155,12 +159,12 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func connect_player(player: ColPlayer) -> void:
 	if _player_ref and is_instance_valid(_player_ref):
-		if _player_ref.shield_state_changed.is_connected(_on_player_shield_state_changed):
-			_player_ref.shield_state_changed.disconnect(_on_player_shield_state_changed)
+		if _player_ref.deflect_state_changed.is_connected(_on_player_deflect_state_changed):
+			_player_ref.deflect_state_changed.disconnect(_on_player_deflect_state_changed)
 	_player_ref = player
 	if _player_ref:
-		_player_ref.shield_state_changed.connect(_on_player_shield_state_changed)
-		_on_player_shield_state_changed(_player_ref.is_shield_active, _player_ref.get_shield_cooldown_remaining())
+		_player_ref.deflect_state_changed.connect(_on_player_deflect_state_changed)
+		_on_player_deflect_state_changed(_player_ref.is_deflect_active, _player_ref.get_deflect_cooldown_remaining())
 
 
 func set_stage_title(title: String) -> void:
@@ -173,33 +177,44 @@ func set_attempts(count: int) -> void:
 		attempts_label.text = "ATTEMPT #%d" % maxi(1, count)
 
 
+func update_enemies(defeated: int, total: int) -> void:
+	if not enemies_label:
+		return
+	var unlocked := total > 0 and defeated >= total
+	enemies_label.text = "ENEMIES: %d/%d" % [defeated, total]
+	enemies_label.add_theme_color_override(
+		"font_color",
+		Color(0.32, 0.98, 0.65) if unlocked else Color(1.0, 0.68, 0.44)
+	)
+
+
 func prepare_for_run() -> void:
 	_stage_cleared = false
 	_hide_all_overlays()
 	if touch_controls:
 		touch_controls.visible = true
 	if _player_ref and is_instance_valid(_player_ref):
-		_on_player_shield_state_changed(_player_ref.is_shield_active, _player_ref.get_shield_cooldown_remaining())
+		_on_player_deflect_state_changed(_player_ref.is_deflect_active, _player_ref.get_deflect_cooldown_remaining())
 
 
-func _on_player_shield_state_changed(is_active: bool, cooldown_remaining: float) -> void:
-	if shield_btn:
+func _on_player_deflect_state_changed(is_active: bool, cooldown_remaining: float) -> void:
+	if deflect_btn:
 		if is_active:
-			shield_btn.modulate = Color(1.0, 0.95, 1.0, 1.0)
+			deflect_btn.modulate = Color(1.0, 1.0, 1.0, 1.0)
 		elif cooldown_remaining > 0.0:
-			shield_btn.modulate = Color(0.45, 0.45, 0.58, 0.72)
+			deflect_btn.modulate = Color(0.45, 0.50, 0.62, 0.72)
 		else:
-			shield_btn.modulate = Color.WHITE
-	if shield_label:
+			deflect_btn.modulate = Color.WHITE
+	if deflect_label:
 		if is_active:
-			shield_label.text = "SHIELD: ACTIVE"
-			shield_label.add_theme_color_override("font_color", Color(0.84, 0.74, 1.0))
+			deflect_label.text = "DEFLECT: PARRY!"
+			deflect_label.add_theme_color_override("font_color", Color(1.0, 0.94, 0.56))
 		elif cooldown_remaining > 0.05:
-			shield_label.text = "SHIELD: %.1fs" % cooldown_remaining
-			shield_label.add_theme_color_override("font_color", Color(0.68, 0.68, 0.78))
+			deflect_label.text = "DEFLECT: %.1fs" % cooldown_remaining
+			deflect_label.add_theme_color_override("font_color", Color(0.68, 0.70, 0.80))
 		else:
-			shield_label.text = "SHIELD: READY"
-			shield_label.add_theme_color_override("font_color", Color(0.46, 0.94, 0.78))
+			deflect_label.text = "DEFLECT: READY"
+			deflect_label.add_theme_color_override("font_color", Color(0.55, 0.92, 1.0))
 
 
 func _hide_all_overlays() -> void:
@@ -240,13 +255,13 @@ func close_pause_menu() -> void:
 		get_tree().paused = false
 
 
-func show_death_overlay(reason: String = "Struck by castle trap") -> void:
+func show_death_overlay(reason: String = "Slain in the Castle") -> void:
 	if _stage_cleared:
 		return
 	if _player_ref and is_instance_valid(_player_ref):
 		_player_ref.clear_touch_inputs()
 	if death_reason_label:
-		death_reason_label.text = reason if not reason.is_empty() else "Struck by castle trap"
+		death_reason_label.text = reason if not reason.is_empty() else "Slain in the Castle"
 	if death_overlay:
 		death_overlay.visible = true
 	if touch_controls:
@@ -255,7 +270,7 @@ func show_death_overlay(reason: String = "Struck by castle trap") -> void:
 		get_tree().paused = true
 
 
-func show_victory_overlay(earned_stars: int, attempts: int) -> void:
+func show_victory_overlay(earned_stars: int, attempts: int, enemies_defeated: int = 0) -> void:
 	_stage_cleared = true
 	_hide_all_overlays()
 	if touch_controls:
@@ -271,7 +286,7 @@ func show_victory_overlay(earned_stars: int, attempts: int) -> void:
 			star_parts.append("★" if idx < filled else "☆")
 		victory_stars_label.text = " ".join(star_parts)
 	if victory_stats_label:
-		victory_stats_label.text = "FORGOTTEN ENTRANCE SURVIVED\nATTEMPTS THIS SESSION: %d" % maxi(1, attempts)
+		victory_stats_label.text = "FORGOTTEN ENTRANCE CLEARED (%d FOES SLAIN)\nATTEMPTS THIS SESSION: %d" % [enemies_defeated, maxi(1, attempts)]
 	if victory_overlay:
 		victory_overlay.visible = true
 	if get_tree():
@@ -328,9 +343,9 @@ func _update_responsive_layout() -> void:
 		return
 	var vp_size := vp.get_visible_rect().size
 	var compact := vp_size.x < 700.0
-	var btn_sz := 74.0 if compact else 92.0
-	var pad := 14.0 if compact else 18.0
-	var gap := 14.0 if compact else 16.0
+	var btn_sz := 68.0 if compact else 82.0
+	var pad := 12.0 if compact else 16.0
+	var gap := 12.0 if compact else 14.0
 
 	if left_btn:
 		left_btn.offset_left = pad
@@ -347,8 +362,13 @@ func _update_responsive_layout() -> void:
 		jump_btn.offset_left = -pad - btn_sz
 		jump_btn.offset_top = -pad - btn_sz
 		jump_btn.offset_bottom = -pad
-	if shield_btn:
-		shield_btn.offset_right = -pad - btn_sz - gap
-		shield_btn.offset_left = -pad - btn_sz * 2.0 - gap
-		shield_btn.offset_top = -pad - btn_sz
-		shield_btn.offset_bottom = -pad
+	if blade_btn:
+		blade_btn.offset_right = -pad - btn_sz - gap
+		blade_btn.offset_left = -pad - btn_sz * 2.0 - gap
+		blade_btn.offset_top = -pad - btn_sz
+		blade_btn.offset_bottom = -pad
+	if deflect_btn:
+		deflect_btn.offset_right = -pad - btn_sz * 2.0 - gap * 2.0
+		deflect_btn.offset_left = -pad - btn_sz * 3.0 - gap * 2.0
+		deflect_btn.offset_top = -pad - btn_sz
+		deflect_btn.offset_bottom = -pad

@@ -109,8 +109,9 @@ func _setup_input_actions() -> void:
 	_ensure_action("pause", [KEY_ESCAPE])
 	_ensure_action("shoot", [KEY_J, KEY_F, KEY_K, KEY_C, KEY_ENTER])
 	_ensure_action("nn_shadow_burst", [KEY_L, KEY_E, KEY_SHIFT])
-	# Castle of Lies tactical defense action (movement & jump reuse standard arcade controls)
-	_ensure_action("col_shield", [KEY_F, KEY_J, KEY_K, KEY_SHIFT])
+	# Castle of Lies tactical melee & blade deflection actions (movement/jump use standard arcade bindings)
+	_ensure_action("col_attack", [KEY_J, KEY_F, KEY_K, KEY_Z, KEY_ENTER])
+	_ensure_action("col_deflect", [KEY_L, KEY_E, KEY_X, KEY_SHIFT])
 
 func _ensure_action(action_name: String, key_codes: Array[Key]) -> void:
 	if not InputMap.has_action(action_name):

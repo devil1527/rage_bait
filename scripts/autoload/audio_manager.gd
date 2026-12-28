@@ -81,7 +81,8 @@ func _generate_retro_sounds() -> void:
 	_sounds["col_double_jump"] = _synth_tone(0.12, 320.0, 660.0, 0.32, "triangle")
 	_sounds["col_stone_collapse"] = _synth_tone(0.14, 150.0, 58.0, 0.42, "saw")
 	_sounds["col_spikes"] = _synth_tone(0.09, 680.0, 190.0, 0.38, "saw")
-	_sounds["col_shield"] = _synth_tone(0.15, 480.0, 740.0, 0.34, "triangle")
+	_sounds["col_blade_slash"] = _synth_tone(0.10, 560.0, 210.0, 0.34, "saw")
+	_sounds["col_blade_deflect"] = _synth_arpeggio([880.0, 1318.5], 0.05)
 
 func set_stage_sfx_allowlist(allowed: PackedStringArray, owner_id: int = 0) -> void:
 	_stage_sfx_allowlist = allowed.duplicate()
