@@ -230,6 +230,10 @@ def _draw_quadruped_fox_pixelart(pose: str = "idle") -> Image.Image:
     d.polygon([(hx - 1, hy + 6), (hx - 4, max(1, hy - 13)), (hx + 8, hy + 3)], fill=fur_black)
     d.polygon([(hx, hy + 4), (hx - 2, max(3, hy - 9)), (hx + 6, hy + 3)], fill=ear_inner)
 
+    # Subtle crimson war-fur stripe beneath eye & cheek so vulnerable face pops sharply from dark body
+    d.line([(hx + 6, hy + 10), (hx + 18, hy + 10)], fill=(158, 22, 46, 255))
+    d.line([(hx + 9, hy + 3), (hx + 18, hy + 3)], fill=(158, 22, 46, 255))
+
     # Expressive Large Crimson Fox Eye + bright pupil glint (directly matching nn_fox_small!)
     d.polygon([
         (hx + 8, hy + 5),

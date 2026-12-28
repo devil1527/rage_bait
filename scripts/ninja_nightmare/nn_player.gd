@@ -35,6 +35,7 @@ const REVIVE_INVULN_DURATION: float = 3.0
 @export var coyote_time_duration: float = 0.14
 @export var jump_buffer_duration: float = 0.12
 @export var shuriken_cooldown: float = 0.18
+@export var enforce_throw_cooldown_in_attempt: bool = false
 @export var shadow_burst_cooldown: float = 0.25
 @export var max_air_jumps: int = 1
 ## Reserved strictly for future dragon boss encounters; disabled in ordinary gameplay.
@@ -295,13 +296,18 @@ func _execute_double_jump() -> void:
 
 
 func _attempt_throw_shuriken() -> void:
-	_shuriken_timer = shuriken_cooldown
+	if enforce_throw_cooldown_in_attempt and _shuriken_timer > 0.0:
+		dry_fire.emit()
+		return
 	if shuriken_ammo <= 0:
+		if not enforce_throw_cooldown_in_attempt:
+			_shuriken_timer = shuriken_cooldown
 		if AudioManager:
 			AudioManager.play_sfx("dry_fire")
 		dry_fire.emit()
 		return
 
+	_shuriken_timer = shuriken_cooldown
 	shuriken_ammo -= 1
 	shuriken_ammo_updated.emit(shuriken_ammo, max_shuriken_ammo)
 	_throw_anim_timer = 0.16
@@ -325,6 +331,14 @@ func restore_shuriken(amount: int = 1) -> bool:
 	if AudioManager:
 		AudioManager.play_sfx("ammo_pickup")
 	return true
+
+
+func is_shuriken_ready() -> bool:
+	return _shuriken_timer <= 0.0 and shuriken_ammo > 0
+
+
+func get_shuriken_cooldown_remaining() -> float:
+	return maxf(0.0, _shuriken_timer)
 
 
 func _attempt_shadow_burst() -> void:

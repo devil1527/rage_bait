@@ -534,6 +534,8 @@ func set_giant_shuriken_hud_state(active: bool) -> void:
 func set_shuriken_regen_progress(active: bool, seconds_left: float) -> void:
 	_regen_active = active
 	_regen_seconds_left = maxf(0.0, seconds_left)
+	if shuriken_btn and not _giant_shuriken_active:
+		shuriken_btn.modulate = Color(0.58, 0.72, 0.85, 0.70) if active else Color.WHITE
 	update_shurikens(_last_shuriken_ammo, _last_max_ammo)
 
 
