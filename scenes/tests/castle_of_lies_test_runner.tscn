@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://coltestrunner1"]
+
+[ext_resource type="Script" path="res://scripts/tests/castle_of_lies_test_runner.gd" id="1_ctr"]
+
+[node name="CastleOfLiesTestRunner" type="Node"]
+script = ExtResource("1_ctr")

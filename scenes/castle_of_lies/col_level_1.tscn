@@ -1,0 +1,42 @@
+[gd_scene load_steps=4 format=3 uid="uid://collevel001"]
+
+[ext_resource type="Script" path="res://scripts/castle_of_lies/col_level_1.gd" id="1_lvl1"]
+[ext_resource type="PackedScene" path="res://scenes/castle_of_lies/col_player.tscn" id="2_plr"]
+[ext_resource type="PackedScene" path="res://scenes/castle_of_lies/col_hud.tscn" id="3_hud"]
+
+[node name="ColLevel1" type="Node2D"]
+script = ExtResource("1_lvl1")
+
+[node name="BackdropLayer" type="CanvasLayer" parent="."]
+layer = -10
+
+[node name="CastleVoidBg" type="ColorRect" parent="BackdropLayer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.035, 0.036, 0.062, 1)
+
+[node name="DepthVignetteTop" type="ColorRect" parent="BackdropLayer"]
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 160.0
+grow_horizontal = 2
+mouse_filter = 2
+color = Color(0.08, 0.06, 0.14, 0.28)
+
+[node name="WorldIso" type="Node2D" parent="."]
+
+[node name="FloorLayer" type="Node2D" parent="WorldIso"]
+
+[node name="TrapsLayer" type="Node2D" parent="WorldIso"]
+
+[node name="PropsLayer" type="Node2D" parent="WorldIso"]
+
+[node name="ColPlayer" parent="WorldIso" instance=ExtResource("2_plr")]
+
+[node name="FogLayer" type="Node2D" parent="WorldIso"]
+
+[node name="ColHUD" parent="." instance=ExtResource("3_hud")]

@@ -27,6 +27,10 @@ func _ready() -> void:
 	_generate_retro_sounds()
 	set_process_input(OS.has_feature("web") and not _web_audio_unlocked)
 
+func _exit_tree() -> void:
+	stop_all_sfx()
+	_sounds.clear()
+
 func _input(event: InputEvent) -> void:
 	if _web_audio_unlocked or not OS.has_feature("web"):
 		set_process_input(false)
@@ -74,6 +78,10 @@ func _generate_retro_sounds() -> void:
 	_sounds["nn_shadow_burst"] = _synth_nn_shadow_burst()
 	_sounds["nn_checkpoint"] = _synth_arpeggio([523.25, 659.25, 987.77], 0.06)
 	_sounds["nn_enemy_shuriken"] = _synth_tone(0.08, 360.0, 170.0, 0.30, "triangle")
+	_sounds["col_double_jump"] = _synth_tone(0.12, 320.0, 660.0, 0.32, "triangle")
+	_sounds["col_stone_collapse"] = _synth_tone(0.14, 150.0, 58.0, 0.42, "saw")
+	_sounds["col_spikes"] = _synth_tone(0.09, 680.0, 190.0, 0.38, "saw")
+	_sounds["col_shield"] = _synth_tone(0.15, 480.0, 740.0, 0.34, "triangle")
 
 func set_stage_sfx_allowlist(allowed: PackedStringArray, owner_id: int = 0) -> void:
 	_stage_sfx_allowlist = allowed.duplicate()

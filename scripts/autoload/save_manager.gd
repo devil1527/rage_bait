@@ -35,6 +35,11 @@ var nn_highest_unlocked_level: int = 1
 var nn_completed_levels: Array = []
 var nn_stage_stars: Dictionary = {}
 
+# Castle of Lies progression tracking (isolated from Coin Hell, Bullet Betrayal, Ninja Nightmare)
+var col_highest_unlocked_level: int = 1
+var col_completed_levels: Array = []
+var col_stage_stars: Dictionary = {}
+
 # Persistence status tracking (asynchronous confirmation on Web; immediate on native)
 var last_persist_state: PersistState = PersistState.IDLE
 var last_persist_error: String = ""
@@ -78,7 +83,10 @@ func get_default_data() -> Dictionary:
 		"bb_stage_stars": {},
 		"nn_highest_unlocked_level": 1,
 		"nn_completed_levels": [],
-		"nn_stage_stars": {}
+		"nn_stage_stars": {},
+		"col_highest_unlocked_level": 1,
+		"col_completed_levels": [],
+		"col_stage_stars": {}
 	}
 
 func load_save() -> void:
@@ -133,6 +141,9 @@ func _apply_defaults() -> void:
 	nn_highest_unlocked_level = 1
 	nn_completed_levels = []
 	nn_stage_stars = {}
+	col_highest_unlocked_level = 1
+	col_completed_levels = []
+	col_stage_stars = {}
 	progress_updated.emit()
 
 func _apply_dict(data: Dictionary) -> void:
@@ -194,6 +205,25 @@ func _apply_dict(data: Dictionary) -> void:
 			if lvl_id >= 1 and lvl_id <= 20:
 				nn_stage_stars[str(lvl_id)] = stars_val
 
+	col_highest_unlocked_level = clampi(int(data.get("col_highest_unlocked_level", 1)), 1, 20)
+
+	var raw_col_completed = data.get("col_completed_levels", [])
+	col_completed_levels = []
+	if typeof(raw_col_completed) == TYPE_ARRAY:
+		for item in raw_col_completed:
+			var lvl := int(item)
+			if lvl >= 1 and lvl <= 20 and not col_completed_levels.has(lvl):
+				col_completed_levels.append(lvl)
+
+	var raw_col_stars = data.get("col_stage_stars", {})
+	col_stage_stars = {}
+	if typeof(raw_col_stars) == TYPE_DICTIONARY:
+		for k in raw_col_stars.keys():
+			var lvl_id := int(k)
+			var stars_val := clampi(int(raw_col_stars[k]), 0, 3)
+			if lvl_id >= 1 and lvl_id <= 20:
+				col_stage_stars[str(lvl_id)] = stars_val
+
 	sfx_enabled = bool(data.get("sfx_enabled", true))
 	music_enabled = bool(data.get("music_enabled", true))
 	level_15_secret_revealed = bool(data.get("level_15_secret_revealed", false))
@@ -214,7 +244,10 @@ func save_data() -> bool:
 		"bb_stage_stars": bb_stage_stars,
 		"nn_highest_unlocked_level": nn_highest_unlocked_level,
 		"nn_completed_levels": nn_completed_levels,
-		"nn_stage_stars": nn_stage_stars
+		"nn_stage_stars": nn_stage_stars,
+		"col_highest_unlocked_level": col_highest_unlocked_level,
+		"col_completed_levels": col_completed_levels,
+		"col_stage_stars": col_stage_stars
 	}
 
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -649,3 +682,50 @@ func complete_nn_level(level_id: int, earned_stars: int = 0) -> void:
 
 func get_nn_completed_count() -> int:
 	return nn_completed_levels.size()
+
+func is_col_level_unlocked(level_id: int) -> bool:
+	if level_id == 1:
+		return true
+	return level_id <= col_highest_unlocked_level
+
+func is_col_level_completed(level_id: int) -> bool:
+	return col_completed_levels.has(level_id)
+
+func get_col_level_stars(level_id: int) -> int:
+	var key := str(level_id)
+	if col_stage_stars.has(key):
+		return int(col_stage_stars[key])
+	if col_stage_stars.has(level_id):
+		return int(col_stage_stars[level_id])
+	return 0
+
+func record_col_level_stars(level_id: int, earned_stars: int) -> int:
+	var current_best := get_col_level_stars(level_id)
+	var new_best := maxi(current_best, clampi(earned_stars, 0, 3))
+	col_stage_stars[str(level_id)] = new_best
+	save_data()
+	return new_best
+
+func complete_col_level(level_id: int, earned_stars: int = 0) -> void:
+	var changed := false
+	if not col_completed_levels.has(level_id):
+		col_completed_levels.append(level_id)
+		changed = true
+
+	var next_level := level_id + 1
+	if next_level <= 20 and next_level > col_highest_unlocked_level:
+		col_highest_unlocked_level = next_level
+		changed = true
+
+	if earned_stars > 0:
+		var current_best := get_col_level_stars(level_id)
+		var new_best := maxi(current_best, clampi(earned_stars, 0, 3))
+		if new_best != current_best or not col_stage_stars.has(str(level_id)):
+			col_stage_stars[str(level_id)] = new_best
+			changed = true
+
+	if changed:
+		save_data()
+
+func get_col_completed_count() -> int:
+	return col_completed_levels.size()

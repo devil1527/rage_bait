@@ -14,7 +14,7 @@ func _ready() -> void:
 	coin_hell_card.pressed.connect(_on_coin_hell_pressed)
 	bullet_betrayal_card.pressed.connect(_on_bullet_betrayal_pressed)
 	ninja_nightmare_card.pressed.connect(_on_ninja_nightmare_pressed)
-	castle_of_lies_card.pressed.connect(func(): _show_coming_soon("Castle of Lies"))
+	castle_of_lies_card.pressed.connect(_on_castle_of_lies_pressed)
 	
 	sfx_toggle_btn.pressed.connect(_on_sfx_toggle_pressed)
 	modal_ok_btn.pressed.connect(_on_modal_close)
@@ -45,6 +45,10 @@ func _on_bullet_betrayal_pressed() -> void:
 func _on_ninja_nightmare_pressed() -> void:
 	AudioManager.play_sfx("click")
 	get_tree().change_scene_to_file("res://scenes/ninja_nightmare/nn_menu.tscn")
+
+func _on_castle_of_lies_pressed() -> void:
+	AudioManager.play_sfx("click")
+	get_tree().change_scene_to_file("res://scenes/castle_of_lies/col_menu.tscn")
 
 func _show_coming_soon(game_name: String) -> void:
 	AudioManager.play_sfx("warning")
