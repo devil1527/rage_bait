@@ -2,11 +2,12 @@ class_name ColHUD
 extends CanvasLayer
 
 ## 2D Side-Scrolling Arcade HUD for Castle of Lies:
-## - Top bar: ENEMIES defeated counter (gate unlock progress), ATTEMPT #, Stage Title, PAUSE
+## - Top bar: ENEMIES defeated counter (gate unlock progress), Stage Title, PAUSE (no attempt/death counters)
 ## - Classic 4-button arcade Touch controls matching Bullet Betrayal / Coin Hell / Ninja Nightmare:
 ##   Left, Right (bottom-left) + Sword Attack, Jump (bottom-right). ZERO shield or deflect controls.
-## - Pause, instant-Retry Death (no ads), and Victory overlays.
+## - Pause, Rewarded-Ad Continue (1 per stage run) + normal Retry Death overlay, and Victory overlay.
 
+signal rewarded_revive_requested
 signal full_retry_requested
 signal menu_requested
 signal arcade_requested
@@ -17,7 +18,6 @@ const STAGE_2_MESSAGE: String = "Stage 1 cleared! Stage 2 onward will unlock aft
 
 @onready var top_bar_panel: PanelContainer = $TopBar
 @onready var enemies_label: Label = $TopBar/Margin/HBox/EnemiesBox/EnemiesLabel
-@onready var attempts_label: Label = $TopBar/Margin/HBox/AttemptsBox/AttemptsLabel
 @onready var stage_label: Label = $TopBar/Margin/HBox/StageBox/StageLabel
 @onready var pause_btn: Button = $TopBar/Margin/HBox/PauseBtn
 
@@ -37,6 +37,8 @@ const STAGE_2_MESSAGE: String = "Stage 1 cleared! Stage 2 onward will unlock aft
 
 @onready var death_overlay: Control = $Overlays/DeathOverlay
 @onready var death_reason_label: Label = $Overlays/DeathOverlay/Panel/VBox/ReasonLabel
+@onready var death_revive_btn: Button = $Overlays/DeathOverlay/Panel/VBox/ReviveBtn
+@onready var death_ad_status: Label = $Overlays/DeathOverlay/Panel/VBox/AdStatusLabel
 @onready var death_retry_btn: Button = $Overlays/DeathOverlay/Panel/VBox/RetryBtn
 @onready var death_level_select_btn: Button = $Overlays/DeathOverlay/Panel/VBox/LevelSelectBtn
 
@@ -55,20 +57,60 @@ const STAGE_2_MESSAGE: String = "Stage 1 cleared! Stage 2 onward will unlock aft
 
 var _player_ref: ColPlayer = null
 var _stage_cleared: bool = false
+var current_session_token: int = 1
+var revives_used_in_run: int = 0
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	revives_used_in_run = 0
 	_hide_all_overlays()
 	_wire_buttons()
+	_connect_ad_manager()
 	_update_sfx_button_text()
 	get_viewport().size_changed.connect(_update_responsive_layout)
 	call_deferred("_update_responsive_layout")
 
 
 func _exit_tree() -> void:
+	if AdManager:
+		if AdManager.initialization_completed.is_connected(_on_ad_init_updated):
+			AdManager.initialization_completed.disconnect(_on_ad_init_updated)
+		if AdManager.rewarded_ad_loaded.is_connected(_on_ad_state_updated):
+			AdManager.rewarded_ad_loaded.disconnect(_on_ad_state_updated)
+		if AdManager.rewarded_ad_failed_to_load.is_connected(_on_ad_load_failed):
+			AdManager.rewarded_ad_failed_to_load.disconnect(_on_ad_load_failed)
+		if AdManager.network_state_changed.is_connected(_on_ad_init_updated):
+			AdManager.network_state_changed.disconnect(_on_ad_init_updated)
+		AdManager.cancel_current_transaction()
 	if get_viewport() and get_viewport().size_changed.is_connected(_update_responsive_layout):
 		get_viewport().size_changed.disconnect(_update_responsive_layout)
+
+
+func _connect_ad_manager() -> void:
+	if not AdManager:
+		return
+	if not AdManager.initialization_completed.is_connected(_on_ad_init_updated):
+		AdManager.initialization_completed.connect(_on_ad_init_updated)
+	if not AdManager.rewarded_ad_loaded.is_connected(_on_ad_state_updated):
+		AdManager.rewarded_ad_loaded.connect(_on_ad_state_updated)
+	if not AdManager.rewarded_ad_failed_to_load.is_connected(_on_ad_load_failed):
+		AdManager.rewarded_ad_failed_to_load.connect(_on_ad_load_failed)
+	if not AdManager.network_state_changed.is_connected(_on_ad_init_updated):
+		AdManager.network_state_changed.connect(_on_ad_init_updated)
+
+
+func _on_ad_state_updated() -> void:
+	if death_overlay and death_overlay.visible:
+		_update_death_ad_status()
+
+
+func _on_ad_init_updated(_flag: bool) -> void:
+	_on_ad_state_updated()
+
+
+func _on_ad_load_failed(_t: int, _c: Variant, _m: String) -> void:
+	_on_ad_state_updated()
 
 
 func _wire_buttons() -> void:
@@ -83,6 +125,11 @@ func _wire_buttons() -> void:
 	if pause_sfx_btn:
 		pause_sfx_btn.pressed.connect(_on_sfx_pressed)
 
+	if death_revive_btn:
+		death_revive_btn.pressed.connect(_on_revive_ad_pressed)
+	if death_ad_status:
+		death_ad_status.mouse_filter = Control.MOUSE_FILTER_STOP
+		death_ad_status.gui_input.connect(_on_ad_status_gui_input)
 	if death_retry_btn:
 		death_retry_btn.pressed.connect(_on_retry_pressed)
 	if death_level_select_btn:
@@ -155,14 +202,13 @@ func connect_player(player: ColPlayer) -> void:
 	_player_ref = player
 
 
+func set_session_token(token: int) -> void:
+	current_session_token = token
+
+
 func set_stage_title(title: String) -> void:
 	if stage_label:
 		stage_label.text = title
-
-
-func set_attempts(count: int) -> void:
-	if attempts_label:
-		attempts_label.text = "ATTEMPT #%d" % maxi(1, count)
 
 
 func update_enemies(defeated: int, total: int) -> void:
@@ -228,15 +274,164 @@ func show_death_overlay(reason: String = "Slain in the Castle") -> void:
 		_player_ref.clear_touch_inputs()
 	if death_reason_label:
 		death_reason_label.text = reason if not reason.is_empty() else "Slain in the Castle"
+	if death_retry_btn:
+		death_retry_btn.disabled = false
+	if death_level_select_btn:
+		death_level_select_btn.disabled = false
 	if death_overlay:
 		death_overlay.visible = true
 	if touch_controls:
 		touch_controls.visible = false
 	if get_tree():
 		get_tree().paused = true
+	_update_death_ad_status()
+	if _can_use_rewarded_revive():
+		if AdManager and AdManager.is_ads_supported() and not AdManager.is_rewarded_ad_ready() and not AdManager.is_loading() and AdManager.is_plugin_initialized():
+			AdManager.load_rewarded_ad()
 
 
-func show_victory_overlay(earned_stars: int, attempts: int, enemies_defeated: int = 0) -> void:
+func _can_use_rewarded_revive() -> bool:
+	if revives_used_in_run >= 1:
+		return false
+	if GameManager and not GameManager.can_revive_this_run():
+		return false
+	return true
+
+
+func _update_death_ad_status() -> void:
+	if not death_overlay or not death_overlay.visible or not death_revive_btn or not death_ad_status:
+		return
+
+	if not AdManager or (not AdManager.is_ads_supported() and not AdManager.is_mock_mode()):
+		death_revive_btn.disabled = true
+		death_ad_status.text = AdManager.get_status_text() if AdManager else "Ad unavailable — tap Retry to restart"
+		death_ad_status.add_theme_color_override("font_color", Color(0.82, 0.85, 0.92, 0.85))
+		return
+
+	if not _can_use_rewarded_revive():
+		death_revive_btn.disabled = true
+		death_ad_status.text = "Revive already used this run (1/1)"
+		death_ad_status.add_theme_color_override("font_color", Color(0.82, 0.82, 0.88, 0.78))
+		return
+
+	if AdManager.is_rewarded_ad_ready():
+		death_revive_btn.disabled = false
+		death_ad_status.text = "Watch a short ad to continue here!"
+		death_ad_status.add_theme_color_override("font_color", Color(0.5, 1.0, 0.65, 0.95))
+	elif AdManager.is_initializing():
+		death_revive_btn.disabled = true
+		death_ad_status.text = "Initializing ad service..."
+		death_ad_status.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3, 0.9))
+	elif AdManager.is_loading():
+		death_revive_btn.disabled = true
+		death_ad_status.text = "Loading ad..."
+		death_ad_status.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3, 0.9))
+	else:
+		death_revive_btn.disabled = true
+		death_ad_status.text = AdManager.get_status_text()
+		death_ad_status.add_theme_color_override("font_color", Color(0.85, 0.85, 0.9, 0.85))
+
+
+func _on_ad_status_gui_input(event: InputEvent) -> void:
+	if AdManager and not AdManager.is_ads_supported() and not AdManager.is_mock_mode():
+		return
+	var is_click := false
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		is_click = true
+	elif event is InputEventScreenTouch and event.pressed:
+		is_click = true
+	if is_click and AdManager and not AdManager.is_rewarded_ad_ready() and not AdManager.is_loading() and not AdManager.is_initializing():
+		if AudioManager:
+			AudioManager.play_sfx("click")
+		if death_ad_status:
+			death_ad_status.text = "Loading ad..."
+			death_ad_status.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3, 0.9))
+		AdManager.retry_load_ad()
+
+
+func _on_revive_ad_pressed() -> void:
+	if not AdManager or (not AdManager.is_ads_supported() and not AdManager.is_mock_mode()):
+		_update_death_ad_status()
+		return
+	if not _can_use_rewarded_revive():
+		_update_death_ad_status()
+		return
+	if not _player_ref or not is_instance_valid(_player_ref) or _player_ref.is_alive:
+		_update_death_ad_status()
+		return
+
+	if AudioManager:
+		AudioManager.play_sfx("click")
+	if death_revive_btn:
+		death_revive_btn.disabled = true
+	if death_retry_btn:
+		death_retry_btn.disabled = true
+	if death_ad_status:
+		death_ad_status.text = "Preparing ad..."
+		death_ad_status.add_theme_color_override("font_color", Color(1.0, 0.9, 0.4, 1.0))
+	if get_tree():
+		get_tree().paused = true
+
+	var target_run_id: int = GameManager.current_run_id if GameManager else -1
+	var target_token: int = current_session_token
+	var started := AdManager.show_rewarded_ad_for_revive(
+		func(): _on_revive_reward_granted(target_run_id, target_token),
+		func(reason: String): _on_revive_ad_failed(reason, target_run_id, target_token)
+	)
+	if not started:
+		if death_retry_btn:
+			death_retry_btn.disabled = false
+		_update_death_ad_status()
+
+
+func _on_revive_reward_granted(expected_run_id: int, expected_session_token: int) -> void:
+	if not is_inside_tree():
+		return
+	if expected_run_id != -1 and (not GameManager or GameManager.current_run_id != expected_run_id):
+		return
+	if expected_session_token != current_session_token:
+		return
+	if not _can_use_rewarded_revive():
+		_update_death_ad_status()
+		return
+	if not _player_ref or not is_instance_valid(_player_ref) or _player_ref.is_alive:
+		if get_tree():
+			get_tree().paused = false
+		if death_overlay:
+			death_overlay.visible = false
+		return
+
+	revives_used_in_run += 1
+	if GameManager:
+		GameManager.revives_used_this_run += 1
+
+	if death_overlay:
+		death_overlay.visible = false
+	if touch_controls:
+		touch_controls.visible = true
+	if death_revive_btn:
+		death_revive_btn.disabled = false
+	if death_retry_btn:
+		death_retry_btn.disabled = false
+	if get_tree():
+		get_tree().paused = false
+	rewarded_revive_requested.emit()
+
+
+func _on_revive_ad_failed(reason: String, expected_run_id: int = -1, expected_session_token: int = -1) -> void:
+	if expected_run_id != -1 and (not GameManager or GameManager.current_run_id != expected_run_id):
+		return
+	if expected_session_token != -1 and expected_session_token != current_session_token:
+		return
+	if death_retry_btn:
+		death_retry_btn.disabled = false
+	_update_death_ad_status()
+	if death_ad_status:
+		death_ad_status.text = reason
+		death_ad_status.add_theme_color_override("font_color", Color(1.0, 0.45, 0.45, 1.0))
+
+
+func show_victory_overlay(earned_stars: int, enemies_defeated: int = 0) -> void:
 	_stage_cleared = true
 	_hide_all_overlays()
 	if touch_controls:
@@ -252,7 +447,7 @@ func show_victory_overlay(earned_stars: int, attempts: int, enemies_defeated: in
 			star_parts.append("★" if idx < filled else "☆")
 		victory_stars_label.text = " ".join(star_parts)
 	if victory_stats_label:
-		victory_stats_label.text = "FORGOTTEN ENTRANCE CLEARED (%d FOES SLAIN)\nATTEMPTS THIS SESSION: %d" % [enemies_defeated, maxi(1, attempts)]
+		victory_stats_label.text = "FORGOTTEN ENTRANCE CLEARED (%d FOES SLAIN)" % enemies_defeated
 	if victory_overlay:
 		victory_overlay.visible = true
 	if get_tree():
@@ -262,6 +457,8 @@ func show_victory_overlay(earned_stars: int, attempts: int, enemies_defeated: in
 func _on_retry_pressed() -> void:
 	if AudioManager:
 		AudioManager.play_sfx("click")
+	if AdManager:
+		AdManager.cancel_current_transaction()
 	_hide_all_overlays()
 	if get_tree():
 		get_tree().paused = false
@@ -271,6 +468,8 @@ func _on_retry_pressed() -> void:
 func _on_menu_pressed() -> void:
 	if AudioManager:
 		AudioManager.play_sfx("click")
+	if AdManager:
+		AdManager.cancel_current_transaction()
 	if get_tree():
 		get_tree().paused = false
 	menu_requested.emit()
@@ -309,7 +508,6 @@ func _update_responsive_layout() -> void:
 		return
 	var vp_size := vp.get_visible_rect().size
 	var compact := vp_size.x < 700.0
-	# Matches Bullet Betrayal / Coin Hell (104x104, touch_margin 16, drag_margin 40) & Ninja Nightmare (92..102)
 	var btn_sz := 92.0 if compact else 104.0
 	var pad_left := 16.0 if compact else 20.0
 	var pad_right := 24.0 if compact else 32.0

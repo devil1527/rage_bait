@@ -2,9 +2,10 @@ class_name ColLevelBase
 extends Node2D
 
 ## Base 2D Side-Scrolling Stage Orchestrator for Castle of Lies.
-## Coordinates player death -> instant retry loop, deterministic enemy/trap resets,
+## Coordinates rewarded-ad continue (strictly 1 per run via AdManager/GameManager) + full Retry reset,
+## deterministic enemy/trap preservation on revive and full reset on retry,
 ## Exit Gate seal (locked while any enemy remains alive, unlocks on clearing every enemy),
-## and isolated SaveManager col_* progression.
+## and isolated SaveManager col_* progression. Zero attempt or death counters.
 
 const MENU_SCENE: String = "res://scenes/castle_of_lies/col_menu.tscn"
 const ARCADE_SCENE: String = "res://scenes/ui/main_menu.tscn"
@@ -21,12 +22,12 @@ const STAGE_SFX_PALETTE: Array[String] = [
 @export var camera_limit_right: float = 3360.0
 @export var camera_limit_bottom: float = 540.0
 
-var attempts_count: int = 1
 var has_died_this_run: bool = false
 var level_completed: bool = false
 var total_enemies: int = 0
 var enemies_defeated: int = 0
 var is_exit_unlocked: bool = false
+var _run_session_token: int = 1
 var _death_seq_token: int = 0
 var _enemies: Array[Node] = []
 
@@ -40,15 +41,11 @@ var _enemies: Array[Node] = []
 
 
 func _ready() -> void:
-	attempts_count = 1
-	has_died_this_run = false
-	level_completed = false
+	_begin_fresh_run_state()
 
 	if AudioManager:
 		AudioManager.stop_all_sfx()
 		AudioManager.set_stage_sfx_allowlist(PackedStringArray(STAGE_SFX_PALETTE), get_instance_id())
-	if GameManager:
-		GameManager.is_gameplay_active = true
 	if get_tree():
 		get_tree().paused = false
 
@@ -56,6 +53,8 @@ func _ready() -> void:
 
 	if player:
 		player.void_kill_y = void_kill_y
+		player.revive_max_x = maxf(player.revive_max_x, camera_limit_right - 40.0)
+		player.revive_min_y = minf(player.revive_min_y, camera_limit_top + 40.0)
 		var cam := player.get_node_or_null("Camera2D") as Camera2D
 		if cam:
 			cam.limit_left = 0
@@ -70,9 +69,10 @@ func _ready() -> void:
 	if hud:
 		hud.current_stage_id = stage_id
 		hud.set_stage_title(stage_title)
-		hud.set_attempts(attempts_count)
+		hud.set_session_token(_run_session_token)
 		if player:
 			hud.connect_player(player)
+		hud.rewarded_revive_requested.connect(_on_rewarded_revive_requested)
 		hud.full_retry_requested.connect(full_retry_level)
 		hud.menu_requested.connect(return_to_menu)
 		hud.arcade_requested.connect(return_to_arcade)
@@ -87,11 +87,28 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if GameManager:
 		GameManager.is_gameplay_active = false
+	if AdManager:
+		AdManager.cancel_current_transaction()
 	if AudioManager:
 		AudioManager.stop_all_sfx()
 		AudioManager.clear_stage_sfx_allowlist(get_instance_id())
 	if get_tree():
 		get_tree().paused = false
+
+
+func _begin_fresh_run_state() -> void:
+	_run_session_token += 1
+	_death_seq_token += 1
+	has_died_this_run = false
+	level_completed = false
+	if AdManager:
+		AdManager.cancel_current_transaction()
+	if GameManager:
+		GameManager.start_new_run()
+		GameManager.is_gameplay_active = true
+	if hud:
+		hud.revives_used_in_run = 0
+		hud.set_session_token(_run_session_token)
 
 
 func _register_enemies() -> void:
@@ -142,17 +159,30 @@ func _on_player_died(cause: String) -> void:
 	has_died_this_run = true
 	_death_seq_token += 1
 	var token := _death_seq_token
+	var session := _run_session_token
 	await get_tree().create_timer(0.36).timeout
-	if not is_inside_tree() or token != _death_seq_token or level_completed:
+	if not is_inside_tree() or token != _death_seq_token or session != _run_session_token or level_completed:
 		return
 	if hud:
 		hud.show_death_overlay(cause)
 
 
+func _on_rewarded_revive_requested() -> void:
+	## Restore player at verified safe position without resetting stage progress or defeated enemies.
+	if not player or player.is_alive or level_completed:
+		return
+	var rescue_pos := player.get_safe_rescue_position_near(player.last_death_position)
+	for enemy in _enemies:
+		if is_instance_valid(enemy) and enemy.has_method("reset_alive_after_revive"):
+			enemy.call("reset_alive_after_revive", rescue_pos)
+	player.revive_near_death(rescue_pos, ColPlayer.REVIVE_PROTECTION_DURATION)
+	_sync_enemy_and_gate_state(true)
+	if hud:
+		hud.prepare_for_run()
+
+
 func full_retry_level() -> void:
-	_death_seq_token += 1
-	attempts_count += 1
-	level_completed = false
+	_begin_fresh_run_state()
 	enemies_defeated = 0
 	if get_tree():
 		get_tree().paused = false
@@ -167,7 +197,6 @@ func full_retry_level() -> void:
 	_sync_enemy_and_gate_state(true)
 
 	if hud:
-		hud.set_attempts(attempts_count)
 		hud.prepare_for_run()
 
 
@@ -197,32 +226,37 @@ func complete_stage() -> void:
 	if level_completed or not is_exit_unlocked:
 		return
 	level_completed = true
+	if GameManager:
+		GameManager.is_gameplay_active = false
 	if player:
 		player.disable_input()
 	if AudioManager:
 		AudioManager.play_sfx("complete")
 
-	var stars := 3
-	if attempts_count == 2:
-		stars = 2
-	elif attempts_count >= 3:
-		stars = 1
-	if has_died_this_run:
-		stars = mini(stars, 2)
+	var used_revive := (GameManager != null and GameManager.revives_used_this_run > 0) or (hud != null and hud.revives_used_in_run > 0)
+	var stars := 2 if (has_died_this_run or used_revive) else 3
 
 	if SaveManager:
 		SaveManager.complete_col_level(stage_id, stars)
 	if hud:
-		hud.show_victory_overlay(stars, attempts_count, enemies_defeated)
+		hud.show_victory_overlay(stars, enemies_defeated)
 
 
 func return_to_menu() -> void:
+	if GameManager:
+		GameManager.is_gameplay_active = false
+	if AdManager:
+		AdManager.cancel_current_transaction()
 	if get_tree():
 		get_tree().paused = false
 	get_tree().change_scene_to_file(MENU_SCENE)
 
 
 func return_to_arcade() -> void:
+	if GameManager:
+		GameManager.is_gameplay_active = false
+	if AdManager:
+		AdManager.cancel_current_transaction()
 	if get_tree():
 		get_tree().paused = false
 	get_tree().change_scene_to_file(ARCADE_SCENE)

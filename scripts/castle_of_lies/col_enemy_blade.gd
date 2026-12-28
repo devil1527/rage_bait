@@ -240,7 +240,7 @@ func _process_attack(delta: float) -> void:
 
 
 func _try_strike_player() -> void:
-	if _attack_dealt_this_swing or not is_instance_valid(_player_ref) or not _player_ref.is_alive:
+	if _attack_dealt_this_swing or not is_instance_valid(_player_ref) or not _player_ref.is_alive or _player_ref.is_revive_protected:
 		return
 	var delta_vec := _player_ref.global_position - global_position
 	var forward := delta_vec.x * float(facing_direction)
@@ -250,7 +250,7 @@ func _try_strike_player() -> void:
 
 
 func _check_player_contact() -> void:
-	if not is_targetable() or not is_instance_valid(_player_ref) or not _player_ref.is_alive:
+	if not is_targetable() or not is_instance_valid(_player_ref) or not _player_ref.is_alive or _player_ref.is_revive_protected:
 		return
 	var delta_vec := _player_ref.global_position - global_position
 	if absf(delta_vec.x) <= 17.0 and absf(delta_vec.y) <= 30.0:
@@ -260,8 +260,28 @@ func _check_player_contact() -> void:
 func _on_contact_body_entered(body: Node2D) -> void:
 	if not is_targetable() or not body or not body.is_in_group("col_player"):
 		return
-	if body is ColPlayer and (body as ColPlayer).is_alive:
+	if body is ColPlayer and (body as ColPlayer).is_alive and not (body as ColPlayer).is_revive_protected:
 		(body as ColPlayer).die("Touched Castle Blade Soldier")
+
+
+func reset_alive_after_revive(rescue_pos: Vector2 = Vector2.ZERO) -> void:
+	## Keep dead enemies permanently dead; push only close living guards back to patrol safely.
+	if not is_enemy_alive() or current_state == State.DORMANT:
+		return
+	_attack_dealt_this_swing = false
+	modulate = Color.WHITE
+	if sprite:
+		sprite.scale = Vector2.ONE
+	current_state = State.PATROL
+	_set_contact_enabled(true)
+	if rescue_pos == Vector2.ZERO or global_position.distance_to(rescue_pos) < 100.0:
+		var target_pos := _spawn_pos
+		if rescue_pos != Vector2.ZERO and target_pos.distance_to(rescue_pos) < 88.0:
+			target_pos.x = patrol_max_x if absf(patrol_max_x - rescue_pos.x) >= absf(patrol_min_x - rescue_pos.x) else patrol_min_x
+		position = target_pos
+	facing_direction = -1 if initial_facing < 0 else 1
+	_update_facing()
+	_set_sprite_texture(TEX_WALK_1)
 
 
 func _process_recover(delta: float) -> void:

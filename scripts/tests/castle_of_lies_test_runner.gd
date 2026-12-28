@@ -65,6 +65,7 @@ func run_all_tests() -> void:
 	test_save_manager_col_isolation_and_compat()
 	await test_camera_scale_devil_movement_and_double_jumps()
 	await test_sword_swing_hitbox_contact_death_and_4btn_hud()
+	await test_no_attempts_and_rewarded_revive_rules()
 	await test_blade_enemies_traps_gate_lock_and_victory()
 
 
@@ -465,6 +466,148 @@ func test_blade_enemies_traps_gate_lock_and_victory() -> void:
 		"Reaching unlocked Exit Gate alive completes Stage 1")
 	assert_true(SaveManager.is_col_level_completed(1), "SaveManager records Castle Stage 1 cleared")
 
+	SaveManager.col_highest_unlocked_level = orig_col_high
+	SaveManager.col_completed_levels.assign(orig_col_comp)
+	SaveManager.col_stage_stars = orig_col_stars
+	SaveManager.save_data()
+	get_tree().paused = false
+	lvl.queue_free()
+	await _settle_frames(2)
+
+
+func _tree_has_attempt_or_death_counter(node: Node) -> bool:
+	if node is Label:
+		var upper := (node as Label).text.to_upper()
+		if "ATTEMPT" in upper or "DEATH COUNT" in upper or "DEATHS:" in upper:
+			return true
+	for c in node.get_children():
+		if _tree_has_attempt_or_death_counter(c):
+			return true
+	return false
+
+
+func test_no_attempts_and_rewarded_revive_rules() -> void:
+	print("\n--- TEST: No Attempt Counting & Arcade Rewarded-Ad Revive Rules ---")
+	var orig_col_high := SaveManager.col_highest_unlocked_level
+	var orig_col_comp := SaveManager.col_completed_levels.duplicate()
+	var orig_col_stars := SaveManager.col_stage_stars.duplicate()
+
+	var lvl: ColLevel1 = (load("res://scenes/castle_of_lies/col_level_1.tscn") as PackedScene).instantiate()
+	add_child(lvl)
+	await _settle_frames(4)
+
+	var p: ColPlayer = lvl.player
+	var hud: ColHUD = lvl.hud
+	var e1: ColEnemyBlade = lvl.get_node("Enemies/BladeEnemy_1_HallWest")
+	var s1: ColSpikeTrap = lvl.trap_spike_corridor
+
+	# 1. Verify zero attempt/death counter anywhere in level, HUD, menus
+	assert_true(
+		hud.get_node_or_null("TopBar/Margin/HBox/AttemptsBox") == null
+		and hud.get("attempts_label") == null
+		and lvl.get("attempts_count") == null
+		and not _tree_has_attempt_or_death_counter(hud),
+		"Zero attempt or death counters exist anywhere in Castle of Lies HUD or stage"
+	)
+
+	# Establish safe anchor progress & defeat Enemy 1 BEFORE dying onto Spike Trap 1
+	p.reset_for_spawn(Vector2(620, 414))
+	await _settle_frames(8)  # record verified safe foothold at x=620
+	e1.take_blade_hit(1)
+	e1.take_blade_hit(1)
+	await _settle_frames(2)
+	assert_true(not e1.is_enemy_alive() and lvl.enemies_defeated == 1, "Pre-death progress: Enemy 1 defeated (1/7)")
+
+	# Die directly on Spike Trap 1 (active trap at x=885)
+	p.position = Vector2(s1.global_position.x, 414)
+	p.last_death_position = p.position
+	s1.trigger_spikes()
+	await _settle_frames(4)
+	for _w in range(28):
+		await get_tree().physics_frame
+		if hud.death_overlay.visible:
+			break
+	assert_true(not p.is_alive and hud.death_overlay.visible, "Death overlay displays after trap fatality")
+	assert_true(hud.death_revive_btn != null and hud.death_retry_btn != null and not _tree_has_attempt_or_death_counter(hud),
+		"Death screen shows rewarded continue + retry without attempt or death counts")
+
+	# 2. Unavailable / failed ad MUST NOT consume revive and keeps Retry enabled
+	AdManager.enable_mock_mode(false)
+	AdManager.simulate_mock_load_failure(AdManager.AdErrorType.NO_FILL, 3, "No fill")
+	await _settle_frames(2)
+	assert_true(hud.death_revive_btn.disabled and not hud.death_retry_btn.disabled,
+		"Unavailable/failed ad keeps Revive disabled and Retry enabled")
+	assert_true(hud.revives_used_in_run == 0 and GameManager.can_revive_this_run(),
+		"Unavailable/failed ad does NOT consume revive allowance")
+
+	# 3. Cancelled ad (dismissed without earning reward) MUST NOT consume revive allowance
+	AdManager.enable_mock_mode(true)
+	hud._update_death_ad_status()
+	await _settle_frames(1)
+	assert_true(not hud.death_revive_btn.disabled, "Ready rewarded ad enables Continue button")
+	hud.death_revive_btn.pressed.emit()
+	AdManager.simulate_mock_dismiss_without_reward()
+	await _settle_frames(2)
+	assert_true(not p.is_alive and hud.death_overlay.visible, "Cancelled ad does NOT revive player")
+	assert_true(hud.revives_used_in_run == 0 and GameManager.can_revive_this_run(),
+		"Cancelled ad preserves revive opportunity")
+	assert_true(not hud.death_retry_btn.disabled, "Normal Retry stays available after cancelled ad")
+
+	# 4. Successful rewarded ad revives safely & preserves stage progress
+	AdManager.set_mock_ad_available(true)
+	hud._update_death_ad_status()
+	hud.death_revive_btn.pressed.emit()
+	AdManager.simulate_mock_reward()
+	await _settle_frames(4)
+	assert_true(p.is_alive and not hud.death_overlay.visible and not get_tree().paused,
+		"Completed rewarded ad revives Devil Warrior cleanly and unpauses gameplay")
+	assert_true(hud.revives_used_in_run == 1 and GameManager.revives_used_this_run == 1,
+		"Rewarded revive consumes strictly 1/1 run allowance")
+	assert_true(not e1.is_enemy_alive() and lvl.enemies_defeated == 1,
+		"Rewarded revive preserves defeated enemies (Stage progress NOT reset)")
+	assert_true(
+		absf(p.global_position.x - s1.global_position.x) > 44.0
+		and p.is_position_safe_for_rescue(p.global_position),
+		"Revived player placed at verified safe stone foothold outside active spikes & enemies (%s)" % str(p.global_position)
+	)
+
+	# 5. Second death in the same run CANNOT revive again; normal retry required
+	for _pr in range(95):
+		await get_tree().physics_frame
+		if not p.is_revive_protected:
+			break
+	p.die("Second hit")
+	for _w2 in range(28):
+		await get_tree().physics_frame
+		if hud.death_overlay.visible:
+			break
+	assert_true(not GameManager.can_revive_this_run() and hud.death_revive_btn.disabled,
+		"Second death in same run locks out second rewarded revive")
+	assert_true(not hud.death_retry_btn.disabled, "Second death keeps normal Retry enabled")
+
+	# 6. Normal Retry resets entire stage & restores fresh 1-revive allowance
+	hud.death_retry_btn.pressed.emit()
+	await _settle_frames(4)
+	assert_true(
+		p.is_alive and lvl.enemies_defeated == 0 and e1.is_enemy_alive()
+		and not s1.is_active() and hud.revives_used_in_run == 0 and GameManager.can_revive_this_run(),
+		"Normal Retry restores enemies, traps, player spawn, and fresh 1-revive allowance"
+	)
+
+	# Verify Victory overlay contains zero attempt numbers
+	for e in get_tree().get_nodes_in_group("col_enemies"):
+		if lvl.is_ancestor_of(e):
+			var be := e as ColEnemyBlade
+			be.visible = true
+			be.current_state = ColEnemyBlade.State.PATROL
+			be.take_blade_hit(1)
+			be.take_blade_hit(1)
+	p.reset_for_spawn(Vector2(3250, 414))
+	await _settle_frames(4)
+	assert_true(lvl.level_completed and hud.victory_overlay.visible and not _tree_has_attempt_or_death_counter(hud),
+		"Victory overlay displays cleanly with zero attempt or death counters")
+
+	AdManager.disable_mock_mode()
 	SaveManager.col_highest_unlocked_level = orig_col_high
 	SaveManager.col_completed_levels.assign(orig_col_comp)
 	SaveManager.col_stage_stars = orig_col_stars

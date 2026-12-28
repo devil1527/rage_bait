@@ -36,6 +36,9 @@ const BLADE_REACH_FORWARD: float = 54.0
 const BLADE_REACH_BEHIND: float = 0.0
 const BLADE_REACH_VERTICAL: float = 34.0
 const DEATH_HIT_FLASH_DURATION: float = 0.11
+const REVIVE_PROTECTION_DURATION: float = 1.5
+const MIN_SAFE_ANCHOR_SPACING: float = 40.0
+const MAX_SAFE_ANCHORS: int = 16
 
 @export var move_speed: float = 248.0
 @export var acceleration: float = 1800.0
@@ -48,6 +51,10 @@ const DEATH_HIT_FLASH_DURATION: float = 0.11
 @export var jump_buffer_duration: float = 0.12
 @export var max_air_jumps: int = 1
 @export var void_kill_y: float = 552.0
+@export var revive_min_x: float = 48.0
+@export var revive_max_x: float = 3300.0
+@export var revive_min_y: float = 64.0
+@export var revive_max_y: float = 472.0
 
 var is_alive: bool = true
 var is_dead: bool:
@@ -56,6 +63,8 @@ var input_disabled: bool = false
 var facing_direction: int = 1
 var air_jumps_remaining: int = 1
 var last_death_cause: String = ""
+var last_death_position: Vector2 = Vector2.ZERO
+var is_revive_protected: bool = false
 
 # Touch input latches (TouchButton action_name="" so zero duplicate triggers)
 var touch_left: bool = false
@@ -73,6 +82,9 @@ var _slash_arc_spawned: bool = false
 var _hit_enemies_this_swing: Array[int] = []
 
 var _death_hit_timer: float = 0.0
+var _revive_protection_timer: float = 0.0
+var _grounded_safety_timer: float = 0.0
+var _safe_anchors: Array[Vector2] = []
 var _coyote_timer: float = 0.0
 var _jump_buffer_timer: float = 0.0
 var _double_jump_anim_timer: float = 0.0
@@ -104,11 +116,26 @@ func _ready() -> void:
 
 
 func reset_for_spawn(spawn_pos: Vector2) -> void:
-	global_position = spawn_pos
+	_safe_anchors.clear()
+	_restore_living_at_position(spawn_pos, 0.0, true)
+	if is_inside_tree() and is_position_safe_for_rescue(spawn_pos):
+		_push_safe_anchor(spawn_pos)
+
+
+func revive_near_death(safe_position: Vector2 = Vector2.ZERO, protection_seconds: float = REVIVE_PROTECTION_DURATION) -> void:
+	var target_pos: Vector2 = safe_position
+	if target_pos == Vector2.ZERO:
+		target_pos = get_safe_rescue_position_near(last_death_position)
+	_restore_living_at_position(target_pos, protection_seconds, false)
+
+
+func _restore_living_at_position(target_pos: Vector2, protection_seconds: float, reset_facing_flag: bool) -> void:
+	global_position = target_pos
 	velocity = Vector2.ZERO
 	is_alive = true
 	input_disabled = false
-	facing_direction = 1
+	if reset_facing_flag:
+		facing_direction = 1
 	air_jumps_remaining = max_air_jumps
 	last_death_cause = ""
 	is_attacking = false
@@ -117,6 +144,7 @@ func reset_for_spawn(spawn_pos: Vector2) -> void:
 	_slash_arc_spawned = false
 	_hit_enemies_this_swing.clear()
 	_death_hit_timer = 0.0
+	_grounded_safety_timer = 0.0
 	_coyote_timer = coyote_time_duration
 	_jump_buffer_timer = 0.0
 	_double_jump_anim_timer = 0.0
@@ -131,9 +159,15 @@ func reset_for_spawn(spawn_pos: Vector2) -> void:
 		collision_shape.set_deferred("disabled", false)
 	if sprite:
 		_set_sprite_texture(TEX_IDLE)
-		sprite.flip_h = false
+		sprite.flip_h = (facing_direction < 0)
 		sprite.scale = Vector2.ONE
 		sprite.modulate = Color.WHITE
+	if protection_seconds > 0.0:
+		is_revive_protected = true
+		_revive_protection_timer = protection_seconds
+	else:
+		is_revive_protected = false
+		_revive_protection_timer = 0.0
 	if camera:
 		camera.reset_smoothing()
 
@@ -212,6 +246,8 @@ func _physics_process(delta: float) -> void:
 		die("Fell into castle chasm")
 		return
 
+	_process_revive_protection(delta)
+	_check_and_record_safe_anchor(delta)
 	_check_floor_collapse_contacts()
 	_update_animation(delta)
 
@@ -387,8 +423,11 @@ func _process_active_sword_hitbox() -> int:
 func die(cause: String = "Struck in the Castle") -> void:
 	if not is_alive:
 		return
+	last_death_position = global_position
 	is_alive = false
 	input_disabled = true
+	is_revive_protected = false
+	_revive_protection_timer = 0.0
 	last_death_cause = cause
 	is_attacking = false
 	_attack_elapsed = 0.0
@@ -545,8 +584,170 @@ func _spawn_impact_sparks(impact_pos: Vector2) -> void:
 	tw.tween_callback(spark.queue_free)
 
 
+func _process_revive_protection(delta: float) -> void:
+	if _revive_protection_timer <= 0.0:
+		is_revive_protected = false
+		return
+	_revive_protection_timer = maxf(0.0, _revive_protection_timer - delta)
+	if _revive_protection_timer <= 0.0:
+		is_revive_protected = false
+		if sprite:
+			sprite.modulate = Color.WHITE
+		_check_post_protection_overlaps()
+	elif sprite:
+		sprite.modulate = Color(1.0, 1.0, 1.0, 0.42 if int(_revive_protection_timer * 16.0) % 2 == 0 else 0.95)
+
+
+func _check_post_protection_overlaps() -> void:
+	if not is_alive or is_revive_protected or not hurtbox:
+		return
+	for area in hurtbox.get_overlapping_areas():
+		_on_hurtbox_area_entered(area)
+		if not is_alive:
+			return
+	for body in hurtbox.get_overlapping_bodies():
+		_on_hurtbox_body_entered(body)
+		if not is_alive:
+			return
+
+
+func _check_and_record_safe_anchor(delta: float) -> void:
+	if not is_alive or not is_on_floor():
+		_grounded_safety_timer = 0.0
+		return
+	if get_floor_normal().y > -0.7:
+		_grounded_safety_timer = 0.0
+		return
+	for i in range(get_slide_collision_count()):
+		var col := get_slide_collision(i)
+		var collider := col.get_collider()
+		if collider is ColCollapsingFloor:
+			_grounded_safety_timer = 0.0
+			return
+		if collider is Node and ((collider as Node).is_in_group("col_hazard") or (collider as Node).is_in_group("hazard")):
+			_grounded_safety_timer = 0.0
+			return
+
+	_grounded_safety_timer += delta
+	if _grounded_safety_timer >= 0.08 and is_position_safe_for_rescue(global_position):
+		_push_safe_anchor(global_position)
+
+
+func _push_safe_anchor(pos: Vector2) -> void:
+	if not _safe_anchors.is_empty() and _safe_anchors.back().distance_to(pos) < MIN_SAFE_ANCHOR_SPACING:
+		return
+	_safe_anchors.append(pos)
+	if _safe_anchors.size() > MAX_SAFE_ANCHORS:
+		_safe_anchors.pop_front()
+
+
+func is_position_safe_for_rescue(pos: Vector2) -> bool:
+	if pos.y > revive_max_y or pos.y < revive_min_y:
+		return false
+	if pos.x < revive_min_x or pos.x > revive_max_x:
+		return false
+
+	var space := get_world_2d().direct_space_state if get_world_2d() else null
+	if space and collision_shape and collision_shape.shape:
+		# 1. Must have permanent non-collapsing stone floor directly below
+		var ray := PhysicsRayQueryParameters2D.create(pos, pos + Vector2(0.0, 42.0), 2)
+		var ground_hit := space.intersect_ray(ray)
+		if ground_hit.is_empty():
+			return false
+		var collider: Variant = ground_hit.get("collider")
+		if collider is ColCollapsingFloor:
+			return false
+		if collider is Node and ((collider as Node).is_in_group("col_hazard") or (collider as Node).is_in_group("hazard")):
+			return false
+		var ground_y: float = ground_hit.get("position", Vector2.ZERO).y
+		if ground_y - pos.y < 12.0 or ground_y - pos.y > 28.0:
+			return false
+
+		# 2. Must not intersect solid walls
+		var test_shape := RectangleShape2D.new()
+		var base_rect := collision_shape.shape as RectangleShape2D
+		test_shape.size = (base_rect.size - Vector2(2.0, 4.0)) if base_rect else Vector2(16.0, 32.0)
+
+		var shape_query := PhysicsShapeQueryParameters2D.new()
+		shape_query.shape = test_shape
+		shape_query.transform = Transform2D(0.0, pos + collision_shape.position - Vector2(0.0, 2.0))
+		shape_query.collision_mask = 2
+		shape_query.collide_with_areas = false
+		shape_query.collide_with_bodies = true
+		if not space.intersect_shape(shape_query, 1).is_empty():
+			return false
+
+		# 3. Must not intersect any emerged hazard / trap area
+		shape_query.collision_mask = 20
+		shape_query.collide_with_areas = true
+		shape_query.collide_with_bodies = true
+		if not space.intersect_shape(shape_query, 1).is_empty():
+			return false
+
+	# 4. Reject proximity to any floor spike trap (even hidden or active) or living targetable enemy
+	var tree := get_tree()
+	if tree:
+		for trap in tree.get_nodes_in_group("col_spike_traps"):
+			if is_instance_valid(trap) and trap is Node2D:
+				if absf(trap.global_position.x - pos.x) <= 44.0 and absf(trap.global_position.y - pos.y) <= 52.0:
+					return false
+		for ctrap in tree.get_nodes_in_group("col_collapsing_floors"):
+			if is_instance_valid(ctrap) and ctrap is Node2D:
+				if absf(ctrap.global_position.x - pos.x) <= 56.0 and absf(ctrap.global_position.y - pos.y) <= 56.0:
+					return false
+		for enemy in tree.get_nodes_in_group("col_enemies"):
+			if is_instance_valid(enemy) and enemy is Node2D:
+				var targetable := true
+				if enemy.has_method("is_targetable"):
+					targetable = bool(enemy.call("is_targetable"))
+				elif enemy.has_method("is_enemy_alive"):
+					targetable = bool(enemy.call("is_enemy_alive"))
+				if not targetable:
+					continue
+				if absf(enemy.global_position.x - pos.x) < 60.0 and absf(enemy.global_position.y - pos.y) < 56.0:
+					return false
+	return true
+
+
+func get_safe_rescue_position_near(death_pos: Vector2) -> Vector2:
+	# Priority 1: nearest previously visited verified safe foothold
+	var best_anchor := Vector2.ZERO
+	var best_dist := INF
+	for i in range(_safe_anchors.size() - 1, -1, -1):
+		var candidate := _safe_anchors[i]
+		if is_position_safe_for_rescue(candidate):
+			var d := candidate.distance_to(death_pos)
+			if d < best_dist:
+				best_dist = d
+				best_anchor = candidate
+	if best_anchor != Vector2.ZERO:
+		return best_anchor
+
+	# Priority 2: Probe nearby solid ledges snapped cleanly to stone floor surface
+	var space := get_world_2d().direct_space_state if get_world_2d() else null
+	for dx in [0.0, -48.0, 48.0, -96.0, 96.0, -144.0, 144.0]:
+		for base_y in [death_pos.y, 414.0, 278.0, 286.0]:
+			var probe := Vector2(clampf(death_pos.x + dx, revive_min_x, revive_max_x), base_y)
+			if space:
+				var ray := PhysicsRayQueryParameters2D.create(probe - Vector2(0.0, 20.0), probe + Vector2(0.0, 48.0), 2)
+				var hit := space.intersect_ray(ray)
+				if not hit.is_empty():
+					probe.y = hit.get("position", Vector2.ZERO).y - 18.0
+			if is_position_safe_for_rescue(probe):
+				return probe
+
+	# Priority 3: Level SpawnPoint fallback
+	if get_parent():
+		var spawn_node := get_parent().get_node_or_null("SpawnPoint") as Node2D
+		if spawn_node and is_position_safe_for_rescue(spawn_node.global_position):
+			return spawn_node.global_position
+		if spawn_node:
+			return spawn_node.global_position
+	return Vector2(148.0, 412.0)
+
+
 func _on_hurtbox_area_entered(area: Area2D) -> void:
-	if not is_alive or not area:
+	if not is_alive or is_revive_protected or not area:
 		return
 	if area.is_in_group("col_hazard") or area.is_in_group("hazard"):
 		die("Hidden castle hazard")
@@ -558,7 +759,7 @@ func _on_hurtbox_area_entered(area: Area2D) -> void:
 
 
 func _on_hurtbox_body_entered(body: Node2D) -> void:
-	if not is_alive or not body:
+	if not is_alive or is_revive_protected or not body:
 		return
 	if body.is_in_group("col_hazard") or body.is_in_group("hazard"):
 		die("Hidden castle hazard")

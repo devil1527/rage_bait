@@ -137,18 +137,6 @@ theme_override_colors/font_color = Color(1, 0.68, 0.44, 1)
 theme_override_font_sizes/font_size = 14
 text = "ENEMIES: 0/7"
 
-[node name="AttemptsBox" type="HBoxContainer" parent="TopBar/Margin/HBox"]
-custom_minimum_size = Vector2(114, 0)
-layout_mode = 2
-mouse_filter = 2
-
-[node name="AttemptsLabel" type="Label" parent="TopBar/Margin/HBox/AttemptsBox"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_colors/font_color = Color(0.95, 0.84, 0.44, 1)
-theme_override_font_sizes/font_size = 14
-text = "ATTEMPT #1"
-
 [node name="StageBox" type="HBoxContainer" parent="TopBar/Margin/HBox"]
 layout_mode = 2
 size_flags_horizontal = 3
@@ -381,24 +369,24 @@ grow_vertical = 2
 color = Color(0.08, 0, 0.02, 0.76)
 
 [node name="Panel" type="PanelContainer" parent="Overlays/DeathOverlay"]
-custom_minimum_size = Vector2(360, 260)
+custom_minimum_size = Vector2(390, 325)
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -180.0
-offset_top = -130.0
-offset_right = 180.0
-offset_bottom = 130.0
+offset_left = -195.0
+offset_top = -162.5
+offset_right = 195.0
+offset_bottom = 162.5
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_death_panel")
 
 [node name="VBox" type="VBoxContainer" parent="Overlays/DeathOverlay/Panel"]
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 10
 alignment = 1
 
 [node name="Title" type="Label" parent="Overlays/DeathOverlay/Panel/VBox"]
@@ -411,24 +399,44 @@ horizontal_alignment = 1
 [node name="ReasonLabel" type="Label" parent="Overlays/DeathOverlay/Panel/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.84, 0.88, 0.94)
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 13
 text = "Hidden floor spikes"
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="RetryBtn" type="Button" parent="Overlays/DeathOverlay/Panel/VBox"]
-custom_minimum_size = Vector2(220, 44)
+[node name="ReviveBtn" type="Button" parent="Overlays/DeathOverlay/Panel/VBox"]
+custom_minimum_size = Vector2(240, 42)
 layout_mode = 2
 size_flags_horizontal = 4
 focus_mode = 0
-theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.95, 1, 0.95, 1)
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_menu_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_menu_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_menu_btn_hover")
+text = "🎬 WATCH AD — CONTINUE"
+
+[node name="AdStatusLabel" type="Label" parent="Overlays/DeathOverlay/Panel/VBox"]
+layout_mode = 2
+mouse_filter = 0
+theme_override_colors/font_color = Color(0.7, 0.9, 0.7, 0.9)
+theme_override_font_sizes/font_size = 11
+text = "Watch a short ad to continue!"
+horizontal_alignment = 1
+
+[node name="RetryBtn" type="Button" parent="Overlays/DeathOverlay/Panel/VBox"]
+custom_minimum_size = Vector2(240, 42)
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+theme_override_font_sizes/font_size = 15
 theme_override_styles/normal = SubResource("StyleBoxFlat_menu_btn")
 theme_override_styles/hover = SubResource("StyleBoxFlat_menu_btn_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_menu_btn_hover")
 text = "RETRY"
 
 [node name="LevelSelectBtn" type="Button" parent="Overlays/DeathOverlay/Panel/VBox"]
-custom_minimum_size = Vector2(220, 40)
+custom_minimum_size = Vector2(240, 40)
 layout_mode = 2
 size_flags_horizontal = 4
 focus_mode = 0
@@ -495,7 +503,7 @@ horizontal_alignment = 1
 layout_mode = 2
 theme_override_colors/font_color = Color(0.86, 0.84, 0.98, 0.95)
 theme_override_font_sizes/font_size = 13
-text = "FORGOTTEN ENTRANCE SURVIVED\nATTEMPTS THIS SESSION: 1"
+text = "FORGOTTEN ENTRANCE SURVIVED"
 horizontal_alignment = 1
 
 [node name="NextStageBtn" type="Button" parent="Overlays/VictoryOverlay/Panel/VBox"]
