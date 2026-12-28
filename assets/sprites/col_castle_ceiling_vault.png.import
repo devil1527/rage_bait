@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bthdnsh5sbred"
-path="res://.godot/imported/col_shadow_ground_blob.png-3324a2829db64e78271c99407aca874f.ctex"
+uid="uid://b73sttt2r4kp5"
+path="res://.godot/imported/col_castle_ceiling_vault.png-21a2d8c649d1faefac2a50e4829b7d94.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/col_shadow_ground_blob.png"
-dest_files=["res://.godot/imported/col_shadow_ground_blob.png-3324a2829db64e78271c99407aca874f.ctex"]
+source_file="res://assets/sprites/col_castle_ceiling_vault.png"
+dest_files=["res://.godot/imported/col_castle_ceiling_vault.png-21a2d8c649d1faefac2a50e4829b7d94.ctex"]
 
 [params]
 

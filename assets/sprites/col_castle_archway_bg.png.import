@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dlvu77564ddwm"
-path="res://.godot/imported/col_dpad_base.png-6edda7db8c5746d352a7a5a888a50b7a.ctex"
+uid="uid://bvsjl7pnbv8uu"
+path="res://.godot/imported/col_castle_archway_bg.png-923a397c4bfc22e5031a12dd60807c51.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/col_dpad_base.png"
-dest_files=["res://.godot/imported/col_dpad_base.png-6edda7db8c5746d352a7a5a888a50b7a.ctex"]
+source_file="res://assets/sprites/col_castle_archway_bg.png"
+dest_files=["res://.godot/imported/col_castle_archway_bg.png-923a397c4bfc22e5031a12dd60807c51.ctex"]
 
 [params]
 

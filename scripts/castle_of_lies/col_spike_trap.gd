@@ -1,105 +1,123 @@
 class_name ColSpikeTrap
 extends Node2D
 
-## Deterministic hidden medieval floor spike trap.
-## Visually indistinguishable from ordinary stone before activation (no glow, no warning, no countdown).
-## When stepped on or entered at trap height, spikes emerge suddenly and kill the player.
-## Resets cleanly to HIDDEN on stage retry.
+## Concealed medieval castle floor spike trap.
+## Completely invisible in idle state so floor looks completely seamless.
+## Erupts suddenly when the player steps across its trigger band, with zero advance warnings,
+## and resets deterministically back to concealed state on retry.
 
-enum SpikeState {
-	HIDDEN = 0,
-	ACTIVE = 1,
-}
+signal trap_sprung(trap: ColSpikeTrap)
 
-const TEX_SPIKES_EMERGED: Texture2D = preload("res://assets/sprites/col_spikes_emerged.png")
+@export var trigger_width: float = 42.0
+@export var trigger_height: float = 20.0
 
-@export var grid_coord: Vector2i = Vector2i.ZERO
-@export var elevation_z: float = 0.0
+var _sprung: bool = false
+var _emerged_tween: Tween = null
 
-var state: SpikeState = SpikeState.HIDDEN
-
-var _base_screen_pos: Vector2 = Vector2.ZERO
-var _spike_sprite: Sprite2D = null
-var _emerge_progress: float = 0.0
+@onready var sprite: Sprite2D = get_node_or_null("SpikeSprite")
+@onready var trigger_area: Area2D = get_node_or_null("TriggerArea")
+@onready var trigger_shape: CollisionShape2D = get_node_or_null("TriggerArea/CollisionShape2D")
+@onready var hazard_area: Area2D = get_node_or_null("HazardArea")
+@onready var hazard_shape: CollisionShape2D = get_node_or_null("HazardArea/CollisionShape2D")
 
 
 func _ready() -> void:
-	_ensure_visual()
+	add_to_group("col_spike_traps")
+	if trigger_shape and trigger_shape.shape is RectangleShape2D:
+		(trigger_shape.shape as RectangleShape2D).size = Vector2(trigger_width, trigger_height)
+	if trigger_shape:
+		trigger_shape.position = Vector2(0.0, -trigger_height * 0.5)
+	if trigger_area and not trigger_area.body_entered.is_connected(_on_trigger_body_entered):
+		trigger_area.body_entered.connect(_on_trigger_body_entered)
+	if hazard_area:
+		hazard_area.add_to_group("col_hazard")
+		if not hazard_area.body_entered.is_connected(_on_hazard_body_entered):
+			hazard_area.body_entered.connect(_on_hazard_body_entered)
 	reset_trap()
-
-
-func _ensure_visual() -> void:
-	if _spike_sprite:
-		return
-	_spike_sprite = Sprite2D.new()
-	_spike_sprite.name = "SpikeSprite"
-	_spike_sprite.centered = false
-	_spike_sprite.texture = TEX_SPIKES_EMERGED
-	# Base diamond center is at (32, 34) in the 64x54 spike texture
-	_spike_sprite.offset = Vector2(-32.0, -34.0)
-	_spike_sprite.visible = false
-	add_child(_spike_sprite)
-
-
-func configure(coord: Vector2i, elev_z: float) -> void:
-	grid_coord = coord
-	elevation_z = elev_z
-	_ensure_visual()
-	reset_trap()
-
-
-func reset_trap() -> void:
-	state = SpikeState.HIDDEN
-	_emerge_progress = 0.0
-	var cx := float(grid_coord.x) + 0.5
-	var cy := float(grid_coord.y) + 0.5
-	_base_screen_pos = ColIsoUtils.iso_to_screen(cx, cy, elevation_z)
-	position = _base_screen_pos
-	z_index = ColIsoUtils.depth_sort_key(cx, cy, 4.0 + elevation_z * 0.02)
-	if _spike_sprite:
-		_spike_sprite.visible = false
-		_spike_sprite.scale = Vector2(1.0, 0.2)
 
 
 func is_active() -> bool:
-	return state == SpikeState.ACTIVE
+	return _sprung
 
 
-func is_player_in_trigger_zone(player_pos: Vector3) -> bool:
-	var cx := float(grid_coord.x) + 0.5
-	var cy := float(grid_coord.y) + 0.5
-	if absf(player_pos.x - cx) > 0.42 or absf(player_pos.y - cy) > 0.42:
+func _physics_process(_delta: float) -> void:
+	if not _sprung and trigger_area and trigger_area.monitoring:
+		for body in trigger_area.get_overlapping_bodies():
+			if _is_valid_living_player(body):
+				trigger_spikes()
+				break
+
+
+func _on_trigger_body_entered(body: Node2D) -> void:
+	if _is_valid_living_player(body):
+		trigger_spikes()
+
+
+func _on_hazard_body_entered(body: Node2D) -> void:
+	if _sprung and _is_valid_living_player(body):
+		(body as ColPlayer).die("Hidden floor spikes")
+
+
+func _is_valid_living_player(body: Node) -> bool:
+	if not is_instance_valid(body) or not (body is ColPlayer):
 		return false
-	return player_pos.z >= elevation_z - 8.0 and player_pos.z <= elevation_z + 20.0
-
-
-func check_and_trigger(player: ColPlayer) -> bool:
-	if not player or not player.is_alive:
+	var player := body as ColPlayer
+	if not player.is_alive:
 		return false
-	if not is_player_in_trigger_zone(player.world_pos):
-		return false
-
-	if state == SpikeState.HIDDEN:
-		# Sudden emergence with zero pre-warning or countdown!
-		state = SpikeState.ACTIVE
-		_emerge_progress = 0.55
-		z_index = ColIsoUtils.depth_sort_key(float(grid_coord.x) + 0.5, float(grid_coord.y) + 0.5, 14.0 + elevation_z * 0.02)
-		if _spike_sprite:
-			_spike_sprite.visible = true
-			_spike_sprite.scale = Vector2(1.0, 0.55)
-		if AudioManager:
-			AudioManager.play_sfx("col_spikes")
-
-	# Emerged spikes are immediately lethal at floor level (high jumps above +20px clear cleanly)
-	if state == SpikeState.ACTIVE:
-		player.die("spikes")
-		return true
-	return false
+	# Guard against stale broadphase overlaps on the exact frame a player teleports on retry.
+	return absf(player.global_position.x - global_position.x) <= trigger_width * 0.85 and absf(player.global_position.y - global_position.y) <= 48.0
 
 
-func _physics_process(delta: float) -> void:
-	if state == SpikeState.ACTIVE and _emerge_progress < 1.0:
-		# Snappy 0.05s emergence animation after instant trigger
-		_emerge_progress = minf(1.0, _emerge_progress + delta * 14.0)
-		if _spike_sprite:
-			_spike_sprite.scale = Vector2(1.0, _emerge_progress)
+func trigger_spikes() -> void:
+	if _sprung:
+		return
+	_sprung = true
+	if AudioManager:
+		AudioManager.play_sfx("col_spikes")
+
+	if _emerged_tween:
+		_emerged_tween.kill()
+		_emerged_tween = null
+
+	if sprite:
+		sprite.visible = true
+		sprite.position = Vector2(0.0, 6.0)
+		_emerged_tween = create_tween()
+		_emerged_tween.tween_property(sprite, "position:y", -12.0, 0.04)
+
+	if hazard_area:
+		hazard_area.collision_layer = 4
+		hazard_area.set_deferred("monitoring", true)
+		hazard_area.set_deferred("monitorable", true)
+	if hazard_shape:
+		hazard_shape.set_deferred("disabled", false)
+
+	trap_sprung.emit(self)
+
+	# Immediate lethal check against players already atop the trap
+	if trigger_area and trigger_area.monitoring:
+		for body in trigger_area.get_overlapping_bodies():
+			if _is_valid_living_player(body):
+				(body as ColPlayer).die("Hidden floor spikes")
+				break
+	if hazard_area and hazard_area.monitoring:
+		for body in hazard_area.get_overlapping_bodies():
+			if _is_valid_living_player(body):
+				(body as ColPlayer).die("Hidden floor spikes")
+				break
+
+
+func reset_trap() -> void:
+	_sprung = false
+	if _emerged_tween:
+		_emerged_tween.kill()
+		_emerged_tween = null
+	if sprite:
+		sprite.visible = false
+		sprite.position = Vector2(0.0, 12.0)
+	if hazard_area:
+		hazard_area.collision_layer = 0
+		hazard_area.set_deferred("monitoring", false)
+		hazard_area.set_deferred("monitorable", false)
+	if hazard_shape:
+		hazard_shape.set_deferred("disabled", true)

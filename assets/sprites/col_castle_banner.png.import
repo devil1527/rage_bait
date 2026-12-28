@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://86vr7fyli07i"
-path="res://.godot/imported/col_spikes_emerged.png-ba9beeb0800f3e48b35a914ffebfb47b.ctex"
+uid="uid://bvrfhokvw4gv1"
+path="res://.godot/imported/col_castle_banner.png-40613a3b9d2b8fe2390a6d8402bb4c3f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/col_spikes_emerged.png"
-dest_files=["res://.godot/imported/col_spikes_emerged.png-ba9beeb0800f3e48b35a914ffebfb47b.ctex"]
+source_file="res://assets/sprites/col_castle_banner.png"
+dest_files=["res://.godot/imported/col_castle_banner.png-40613a3b9d2b8fe2390a6d8402bb4c3f.ctex"]
 
 [params]
 

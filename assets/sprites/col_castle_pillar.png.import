@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cx51hhtomwhju"
-path="res://.godot/imported/col_tile_stone_0.png-594c8f8d85cb74abf1ccfb0369698895.ctex"
+uid="uid://cnpy3dbeanrdl"
+path="res://.godot/imported/col_castle_pillar.png-93056d8faf10d454e60ad7205e6b939d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/col_tile_stone_0.png"
-dest_files=["res://.godot/imported/col_tile_stone_0.png-594c8f8d85cb74abf1ccfb0369698895.ctex"]
+source_file="res://assets/sprites/col_castle_pillar.png"
+dest_files=["res://.godot/imported/col_castle_pillar.png-93056d8faf10d454e60ad7205e6b939d.ctex"]
 
 [params]
 

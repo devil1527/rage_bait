@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dmvl0mrerlfdx"
-path="res://.godot/imported/col_tile_rampart.png-daeb0373a240ea5a25bd675c77bd1d24.ctex"
+uid="uid://b27dj8lhqlfss"
+path="res://.godot/imported/col_castle_far.png-ef83f2b3a183de19023805cbbc7cc245.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/col_tile_rampart.png"
-dest_files=["res://.godot/imported/col_tile_rampart.png-daeb0373a240ea5a25bd675c77bd1d24.ctex"]
+source_file="res://assets/sprites/col_castle_far.png"
+dest_files=["res://.godot/imported/col_castle_far.png-ef83f2b3a183de19023805cbbc7cc245.ctex"]
 
 [params]
 

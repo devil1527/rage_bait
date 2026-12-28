@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ccektugdxda22"
-path="res://.godot/imported/col_pillar.png-6cf6adfd09f5837cb13b699d87915201.ctex"
+uid="uid://bvhkbnimjqst6"
+path="res://.godot/imported/col_castle_window_slit.png-7c4ba163e0f3d503278295016fe9bafd.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/col_pillar.png"
-dest_files=["res://.godot/imported/col_pillar.png-6cf6adfd09f5837cb13b699d87915201.ctex"]
+source_file="res://assets/sprites/col_castle_window_slit.png"
+dest_files=["res://.godot/imported/col_castle_window_slit.png-7c4ba163e0f3d503278295016fe9bafd.ctex"]
 
 [params]
 

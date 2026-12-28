@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dmsm3bv73vmoe"
-path="res://.godot/imported/col_tile_stone_1.png-37f94e370e22b457c1e4af465df2162a.ctex"
+uid="uid://d22rxk6dnrj14"
+path="res://.godot/imported/col_shadow_shield.png-66154974045403d35eb07142a5c1f26c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/col_tile_stone_1.png"
-dest_files=["res://.godot/imported/col_tile_stone_1.png-37f94e370e22b457c1e4af465df2162a.ctex"]
+source_file="res://assets/sprites/col_shadow_shield.png"
+dest_files=["res://.godot/imported/col_shadow_shield.png-66154974045403d35eb07142a5c1f26c.ctex"]
 
 [params]
 

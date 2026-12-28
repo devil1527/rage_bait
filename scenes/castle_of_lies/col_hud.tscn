@@ -1,91 +1,176 @@
-[gd_scene load_steps=11 format=3 uid="uid://colhud0001"]
+[gd_scene load_steps=20 format=3 uid="uid://col_hud_2d_v2"]
 
-[ext_resource type="Script" path="res://scripts/castle_of_lies/col_hud.gd" id="1_hud"]
-[ext_resource type="Script" path="res://scripts/coin_hell/touch_button.gd" id="2_tb"]
-[ext_resource type="Texture2D" path="res://assets/sprites/col_dpad_base.png" id="3_dpad"]
-[ext_resource type="Texture2D" path="res://assets/sprites/col_btn_shield.png" id="4_sh"]
-[ext_resource type="Texture2D" path="res://assets/sprites/col_btn_shield_pressed.png" id="5_shp"]
-[ext_resource type="Texture2D" path="res://assets/sprites/col_btn_jump.png" id="6_jmp"]
-[ext_resource type="Texture2D" path="res://assets/sprites/col_btn_jump_pressed.png" id="7_jmpp"]
+[ext_resource type="Script" path="res://scripts/castle_of_lies/col_hud.gd" id="1_scr"]
+[ext_resource type="Texture2D" path="res://assets/sprites/btn_left.png" id="2_bleft"]
+[ext_resource type="Texture2D" path="res://assets/sprites/btn_left_pressed.png" id="3_bleft_p"]
+[ext_resource type="Texture2D" path="res://assets/sprites/btn_right.png" id="4_bright"]
+[ext_resource type="Texture2D" path="res://assets/sprites/btn_right_pressed.png" id="5_bright_p"]
+[ext_resource type="Texture2D" path="res://assets/sprites/col_btn_shield.png" id="6_bshield"]
+[ext_resource type="Texture2D" path="res://assets/sprites/col_btn_shield_pressed.png" id="7_bshield_p"]
+[ext_resource type="Texture2D" path="res://assets/sprites/col_btn_jump.png" id="8_bjump"]
+[ext_resource type="Texture2D" path="res://assets/sprites/col_btn_jump_pressed.png" id="9_bjump_p"]
+[ext_resource type="Script" path="res://scripts/coin_hell/touch_button.gd" id="10_tbtn"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_topbar"]
-bg_color = Color(0.055, 0.058, 0.095, 0.88)
+bg_color = Color(0.045, 0.045, 0.09, 0.92)
 border_width_bottom = 2
-border_color = Color(0.56, 0.50, 0.86, 0.72)
+border_color = Color(0.56, 0.44, 0.92, 0.88)
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
-content_margin_left = 22.0
-content_margin_top = 18.0
-content_margin_right = 22.0
-content_margin_bottom = 18.0
-bg_color = Color(0.075, 0.078, 0.125, 0.97)
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pause_btn"]
+bg_color = Color(0.09, 0.085, 0.18, 0.95)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(0.66, 0.58, 0.96, 0.95)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn"]
-bg_color = Color(0.14, 0.14, 0.23, 0.96)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.66, 0.60, 0.96, 0.90)
+border_color = Color(0.58, 0.46, 0.95, 0.92)
 corner_radius_top_left = 6
 corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pause_panel"]
+bg_color = Color(0.06, 0.058, 0.125, 0.97)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.62, 0.48, 0.98, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_menu_btn"]
+bg_color = Color(0.10, 0.095, 0.21, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.62, 0.48, 0.98, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_menu_btn_hover"]
+bg_color = Color(0.16, 0.15, 0.34, 0.98)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.84, 0.72, 1, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_death_panel"]
+bg_color = Color(0.12, 0.048, 0.09, 0.97)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.96, 0.28, 0.40, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_victory_panel"]
+bg_color = Color(0.06, 0.095, 0.135, 0.97)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.92, 0.76, 0.36, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_modal"]
+bg_color = Color(0.06, 0.058, 0.125, 0.98)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.76, 0.62, 1, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
 [node name="ColHUD" type="CanvasLayer"]
 layer = 10
-script = ExtResource("1_hud")
+script = ExtResource("1_scr")
 
 [node name="TopBar" type="PanelContainer" parent="."]
 anchors_preset = 10
 anchor_right = 1.0
 offset_bottom = 44.0
 grow_horizontal = 2
+mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_topbar")
 
 [node name="Margin" type="MarginContainer" parent="TopBar"]
 layout_mode = 2
+mouse_filter = 2
 theme_override_constants/margin_left = 14
-theme_override_constants/margin_top = 4
+theme_override_constants/margin_top = 6
 theme_override_constants/margin_right = 14
-theme_override_constants/margin_bottom = 4
+theme_override_constants/margin_bottom = 6
 
 [node name="HBox" type="HBoxContainer" parent="TopBar/Margin"]
 layout_mode = 2
+mouse_filter = 2
 theme_override_constants/separation = 16
-alignment = 1
 
-[node name="StageLabel" type="Label" parent="TopBar/Margin/HBox"]
+[node name="ShieldBox" type="HBoxContainer" parent="TopBar/Margin/HBox"]
+custom_minimum_size = Vector2(142, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="ShieldLabel" type="Label" parent="TopBar/Margin/HBox/ShieldBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.46, 0.94, 0.78, 1)
+theme_override_font_sizes/font_size = 14
+text = "SHIELD: READY"
+
+[node name="AttemptsBox" type="HBoxContainer" parent="TopBar/Margin/HBox"]
+custom_minimum_size = Vector2(124, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="AttemptsLabel" type="Label" parent="TopBar/Margin/HBox/AttemptsBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.95, 0.84, 0.44, 1)
+theme_override_font_sizes/font_size = 14
+text = "ATTEMPT #1"
+
+[node name="StageBox" type="HBoxContainer" parent="TopBar/Margin/HBox"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.84, 0.80, 1, 1)
+mouse_filter = 2
+alignment = 1
+
+[node name="StageLabel" type="Label" parent="TopBar/Margin/HBox/StageBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.84, 0.78, 1, 0.96)
 theme_override_font_sizes/font_size = 14
 text = "W1-1: FORGOTTEN ENTRANCE"
 
-[node name="AttemptsLabel" type="Label" parent="TopBar/Margin/HBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.86, 0.78, 0.56, 0.95)
-theme_override_font_sizes/font_size = 13
-text = "ATTEMPT #1"
-
 [node name="PauseBtn" type="Button" parent="TopBar/Margin/HBox"]
-custom_minimum_size = Vector2(78, 30)
+custom_minimum_size = Vector2(84, 32)
 layout_mode = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
-theme_override_styles/hover = SubResource("StyleBoxFlat_btn")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_btn")
-theme_override_colors/font_color = Color(0.90, 0.88, 1, 1)
-theme_override_font_sizes/font_size = 12
-text = "II PAUSE"
+focus_mode = 0
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_pause_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_pause_btn")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_pause_btn")
+text = "⏸ PAUSE"
 
 [node name="TouchControls" type="Control" parent="."]
 layout_mode = 3
@@ -96,49 +181,87 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="DPadBase" type="TextureRect" parent="TouchControls"]
-offset_left = 24.0
-offset_top = 380.0
-offset_right = 160.0
-offset_bottom = 516.0
-mouse_filter = 2
-texture = ExtResource("3_dpad")
+[node name="LeftBtn" type="TextureButton" parent="TouchControls"]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 18.0
+offset_top = -110.0
+offset_right = 110.0
+offset_bottom = -18.0
+grow_vertical = 0
+texture_normal = ExtResource("2_bleft")
+texture_pressed = ExtResource("3_bleft_p")
+ignore_texture_size = true
 stretch_mode = 5
+script = ExtResource("10_tbtn")
+action_name = ""
+touch_margin = 7.0
+drag_margin = 36.0
+
+[node name="RightBtn" type="TextureButton" parent="TouchControls"]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 126.0
+offset_top = -110.0
+offset_right = 218.0
+offset_bottom = -18.0
+grow_vertical = 0
+texture_normal = ExtResource("4_bright")
+texture_pressed = ExtResource("5_bright_p")
+ignore_texture_size = true
+stretch_mode = 5
+script = ExtResource("10_tbtn")
+action_name = ""
+touch_margin = 7.0
+drag_margin = 36.0
 
 [node name="ShieldBtn" type="TextureButton" parent="TouchControls"]
-offset_left = 774.0
-offset_top = 444.0
-offset_right = 842.0
-offset_bottom = 512.0
-mouse_filter = 2
-texture_normal = ExtResource("4_sh")
-texture_pressed = ExtResource("5_shp")
-stretch_mode = 5
-script = ExtResource("2_tb")
-action_name = "col_shield"
-
-[node name="CooldownTint" type="ColorRect" parent="TouchControls/ShieldBtn"]
-visible = false
 layout_mode = 1
-anchors_preset = 15
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-color = Color(0.05, 0.04, 0.08, 0.45)
+offset_left = -218.0
+offset_top = -110.0
+offset_right = -126.0
+offset_bottom = -18.0
+grow_horizontal = 0
+grow_vertical = 0
+texture_normal = ExtResource("6_bshield")
+texture_pressed = ExtResource("7_bshield_p")
+ignore_texture_size = true
+stretch_mode = 5
+script = ExtResource("10_tbtn")
+action_name = ""
+touch_margin = 7.0
+drag_margin = 36.0
 
 [node name="JumpBtn" type="TextureButton" parent="TouchControls"]
-offset_left = 858.0
-offset_top = 434.0
-offset_right = 930.0
-offset_bottom = 506.0
-mouse_filter = 2
-texture_normal = ExtResource("6_jmp")
-texture_pressed = ExtResource("7_jmpp")
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -110.0
+offset_top = -110.0
+offset_right = -18.0
+offset_bottom = -18.0
+grow_horizontal = 0
+grow_vertical = 0
+texture_normal = ExtResource("8_bjump")
+texture_pressed = ExtResource("9_bjump_p")
+ignore_texture_size = true
 stretch_mode = 5
-script = ExtResource("2_tb")
-action_name = "col_jump"
+script = ExtResource("10_tbtn")
+action_name = ""
+touch_margin = 7.0
+drag_margin = 36.0
 
 [node name="Overlays" type="Control" parent="."]
 layout_mode = 3
@@ -149,7 +272,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="PauseOverlay" type="ColorRect" parent="Overlays"]
+[node name="PauseOverlay" type="Control" parent="Overlays"]
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -157,190 +280,8 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.02, 0.02, 0.04, 0.72)
 
-[node name="Panel" type="PanelContainer" parent="Overlays/PauseOverlay"]
-custom_minimum_size = Vector2(310, 0)
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -155.0
-offset_top = -125.0
-offset_right = 155.0
-offset_bottom = 125.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
-
-[node name="VBox" type="VBoxContainer" parent="Overlays/PauseOverlay/Panel"]
-layout_mode = 2
-theme_override_constants/separation = 10
-alignment = 1
-
-[node name="Title" type="Label" parent="Overlays/PauseOverlay/Panel/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.84, 0.80, 1, 1)
-theme_override_font_sizes/font_size = 20
-text = "CASTLE PAUSED"
-horizontal_alignment = 1
-
-[node name="ResumeBtn" type="Button" parent="Overlays/PauseOverlay/Panel/VBox"]
-custom_minimum_size = Vector2(0, 36)
-layout_mode = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
-text = "▶ RESUME"
-
-[node name="RestartBtn" type="Button" parent="Overlays/PauseOverlay/Panel/VBox"]
-custom_minimum_size = Vector2(0, 36)
-layout_mode = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
-text = "↺ RESTART STAGE"
-
-[node name="LevelSelectBtn" type="Button" parent="Overlays/PauseOverlay/Panel/VBox"]
-custom_minimum_size = Vector2(0, 36)
-layout_mode = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
-text = "☰ STAGE SELECT"
-
-[node name="SfxBtn" type="Button" parent="Overlays/PauseOverlay/Panel/VBox"]
-custom_minimum_size = Vector2(0, 36)
-layout_mode = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
-text = "SFX: ON"
-
-[node name="DeathOverlay" type="ColorRect" parent="Overlays"]
-visible = false
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0.03, 0.015, 0.04, 0.78)
-
-[node name="Panel" type="PanelContainer" parent="Overlays/DeathOverlay"]
-custom_minimum_size = Vector2(360, 0)
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -180.0
-offset_top = -110.0
-offset_right = 180.0
-offset_bottom = 110.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
-
-[node name="VBox" type="VBoxContainer" parent="Overlays/DeathOverlay/Panel"]
-layout_mode = 2
-theme_override_constants/separation = 12
-alignment = 1
-
-[node name="Title" type="Label" parent="Overlays/DeathOverlay/Panel/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.96, 0.42, 0.52, 1)
-theme_override_font_sizes/font_size = 22
-text = "DECEIVED BY THE CASTLE"
-horizontal_alignment = 1
-
-[node name="ReasonLabel" type="Label" parent="Overlays/DeathOverlay/Panel/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.84, 0.84, 0.94, 0.92)
-theme_override_font_sizes/font_size = 13
-text = "THE STONE GAVE WAY UNDERFOOT"
-horizontal_alignment = 1
-
-[node name="RetryBtn" type="Button" parent="Overlays/DeathOverlay/Panel/VBox"]
-custom_minimum_size = Vector2(0, 40)
-layout_mode = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
-theme_override_colors/font_color = Color(0.88, 0.92, 1, 1)
-text = "↺ RETRY STAGE"
-
-[node name="LevelSelectBtn" type="Button" parent="Overlays/DeathOverlay/Panel/VBox"]
-custom_minimum_size = Vector2(0, 38)
-layout_mode = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
-text = "☰ STAGE SELECT"
-
-[node name="VictoryOverlay" type="ColorRect" parent="Overlays"]
-visible = false
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0.02, 0.02, 0.04, 0.78)
-
-[node name="Panel" type="PanelContainer" parent="Overlays/VictoryOverlay"]
-custom_minimum_size = Vector2(360, 0)
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -180.0
-offset_top = -140.0
-offset_right = 180.0
-offset_bottom = 140.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
-
-[node name="VBox" type="VBoxContainer" parent="Overlays/VictoryOverlay/Panel"]
-layout_mode = 2
-theme_override_constants/separation = 10
-alignment = 1
-
-[node name="Title" type="Label" parent="Overlays/VictoryOverlay/Panel/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.96, 0.84, 0.42, 1)
-theme_override_font_sizes/font_size = 22
-text = "STAGE 1 CLEARED!"
-horizontal_alignment = 1
-
-[node name="StarsLabel" type="Label" parent="Overlays/VictoryOverlay/Panel/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.85, 0.2, 1)
-theme_override_font_sizes/font_size = 22
-text = "★ ★ ★"
-horizontal_alignment = 1
-
-[node name="StatsLabel" type="Label" parent="Overlays/VictoryOverlay/Panel/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.86, 0.88, 0.98, 0.94)
-theme_override_font_sizes/font_size = 13
-text = "FORGOTTEN ENTRANCE CONQUERED"
-horizontal_alignment = 1
-
-[node name="NextStageBtn" type="Button" parent="Overlays/VictoryOverlay/Panel/VBox"]
-custom_minimum_size = Vector2(0, 38)
-layout_mode = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
-text = "▶ NEXT STAGE"
-
-[node name="ReplayBtn" type="Button" parent="Overlays/VictoryOverlay/Panel/VBox"]
-custom_minimum_size = Vector2(0, 36)
-layout_mode = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
-text = "↺ REPLAY"
-
-[node name="LevelSelectBtn" type="Button" parent="Overlays/VictoryOverlay/Panel/VBox"]
-custom_minimum_size = Vector2(0, 36)
-layout_mode = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
-text = "☰ STAGE SELECT"
-
-[node name="MessageModal" type="ColorRect" parent="Overlays/VictoryOverlay"]
-visible = false
+[node name="DimBackground" type="ColorRect" parent="Overlays/PauseOverlay"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -349,8 +290,8 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0, 0, 0, 0.72)
 
-[node name="Panel" type="PanelContainer" parent="Overlays/VictoryOverlay/MessageModal"]
-custom_minimum_size = Vector2(360, 170)
+[node name="Panel" type="PanelContainer" parent="Overlays/PauseOverlay"]
+custom_minimum_size = Vector2(360, 310)
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
@@ -358,36 +299,299 @@ anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 offset_left = -180.0
-offset_top = -85.0
+offset_top = -155.0
 offset_right = 180.0
-offset_bottom = 85.0
+offset_bottom = 155.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+theme_override_styles/panel = SubResource("StyleBoxFlat_pause_panel")
 
-[node name="VBox" type="VBoxContainer" parent="Overlays/VictoryOverlay/MessageModal/Panel"]
+[node name="VBox" type="VBoxContainer" parent="Overlays/PauseOverlay/Panel"]
 layout_mode = 2
 theme_override_constants/separation = 12
 alignment = 1
 
+[node name="Title" type="Label" parent="Overlays/PauseOverlay/Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.74, 1, 1)
+theme_override_font_sizes/font_size = 22
+text = "CASTLE PAUSED"
+horizontal_alignment = 1
+
+[node name="ResumeBtn" type="Button" parent="Overlays/PauseOverlay/Panel/VBox"]
+custom_minimum_size = Vector2(220, 42)
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+theme_override_font_sizes/font_size = 15
+theme_override_styles/normal = SubResource("StyleBoxFlat_menu_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_menu_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_menu_btn_hover")
+text = "RESUME"
+
+[node name="RestartBtn" type="Button" parent="Overlays/PauseOverlay/Panel/VBox"]
+custom_minimum_size = Vector2(220, 42)
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+theme_override_font_sizes/font_size = 15
+theme_override_styles/normal = SubResource("StyleBoxFlat_menu_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_menu_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_menu_btn_hover")
+text = "RETRY CHAMBER"
+
+[node name="SfxBtn" type="Button" parent="Overlays/PauseOverlay/Panel/VBox"]
+custom_minimum_size = Vector2(220, 40)
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_menu_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_menu_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_menu_btn_hover")
+text = "SFX: ON"
+
+[node name="LevelSelectBtn" type="Button" parent="Overlays/PauseOverlay/Panel/VBox"]
+custom_minimum_size = Vector2(220, 40)
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_menu_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_menu_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_menu_btn_hover")
+text = "STAGE SELECT"
+
+[node name="DeathOverlay" type="Control" parent="Overlays"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="DimBackground" type="ColorRect" parent="Overlays/DeathOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.08, 0, 0.02, 0.76)
+
+[node name="Panel" type="PanelContainer" parent="Overlays/DeathOverlay"]
+custom_minimum_size = Vector2(360, 260)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -180.0
+offset_top = -130.0
+offset_right = 180.0
+offset_bottom = 130.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_death_panel")
+
+[node name="VBox" type="VBoxContainer" parent="Overlays/DeathOverlay/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="Title" type="Label" parent="Overlays/DeathOverlay/Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.36, 0.45, 1)
+theme_override_font_sizes/font_size = 24
+text = "FALLEN IN THE SHADOWS"
+horizontal_alignment = 1
+
+[node name="ReasonLabel" type="Label" parent="Overlays/DeathOverlay/Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.84, 0.88, 0.94)
+theme_override_font_sizes/font_size = 14
+text = "Hidden floor spikes"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="RetryBtn" type="Button" parent="Overlays/DeathOverlay/Panel/VBox"]
+custom_minimum_size = Vector2(220, 44)
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("StyleBoxFlat_menu_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_menu_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_menu_btn_hover")
+text = "RETRY"
+
+[node name="LevelSelectBtn" type="Button" parent="Overlays/DeathOverlay/Panel/VBox"]
+custom_minimum_size = Vector2(220, 40)
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_menu_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_menu_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_menu_btn_hover")
+text = "STAGE SELECT"
+
+[node name="VictoryOverlay" type="Control" parent="Overlays"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="DimBackground" type="ColorRect" parent="Overlays/VictoryOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0.02, 0.06, 0.78)
+
+[node name="Panel" type="PanelContainer" parent="Overlays/VictoryOverlay"]
+custom_minimum_size = Vector2(390, 320)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -195.0
+offset_top = -160.0
+offset_right = 195.0
+offset_bottom = 160.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_victory_panel")
+
+[node name="VBox" type="VBoxContainer" parent="Overlays/VictoryOverlay/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 11
+alignment = 1
+
+[node name="Title" type="Label" parent="Overlays/VictoryOverlay/Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.44, 1)
+theme_override_font_sizes/font_size = 24
+text = "STAGE 1 CLEARED!"
+horizontal_alignment = 1
+
+[node name="StarsLabel" type="Label" parent="Overlays/VictoryOverlay/Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.86, 0.34, 1)
+theme_override_font_sizes/font_size = 26
+text = "★ ★ ★"
+horizontal_alignment = 1
+
+[node name="StatsLabel" type="Label" parent="Overlays/VictoryOverlay/Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.86, 0.84, 0.98, 0.95)
+theme_override_font_sizes/font_size = 13
+text = "FORGOTTEN ENTRANCE SURVIVED\nATTEMPTS THIS SESSION: 1"
+horizontal_alignment = 1
+
+[node name="NextStageBtn" type="Button" parent="Overlays/VictoryOverlay/Panel/VBox"]
+custom_minimum_size = Vector2(220, 42)
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+theme_override_font_sizes/font_size = 15
+theme_override_styles/normal = SubResource("StyleBoxFlat_menu_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_menu_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_menu_btn_hover")
+text = "NEXT STAGE"
+
+[node name="ReplayBtn" type="Button" parent="Overlays/VictoryOverlay/Panel/VBox"]
+custom_minimum_size = Vector2(220, 40)
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_menu_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_menu_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_menu_btn_hover")
+text = "PLAY AGAIN"
+
+[node name="LevelSelectBtn" type="Button" parent="Overlays/VictoryOverlay/Panel/VBox"]
+custom_minimum_size = Vector2(220, 40)
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_menu_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_menu_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_menu_btn_hover")
+text = "STAGE SELECT"
+
+[node name="MessageModal" type="Control" parent="Overlays/VictoryOverlay"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Dim" type="ColorRect" parent="Overlays/VictoryOverlay/MessageModal"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.6)
+
+[node name="Panel" type="PanelContainer" parent="Overlays/VictoryOverlay/MessageModal"]
+custom_minimum_size = Vector2(360, 190)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -180.0
+offset_top = -95.0
+offset_right = 180.0
+offset_bottom = 95.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_modal")
+
+[node name="VBox" type="VBoxContainer" parent="Overlays/VictoryOverlay/MessageModal/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
 [node name="TitleLabel" type="Label" parent="Overlays/VictoryOverlay/MessageModal/Panel/VBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.96, 0.84, 0.42, 1)
-theme_override_font_sizes/font_size = 18
-text = "STAGE 2 IN DEVELOPMENT"
+theme_override_colors/font_color = Color(0.84, 0.74, 1, 1)
+theme_override_font_sizes/font_size = 19
+text = "STAGE 2 SEALED"
 horizontal_alignment = 1
 
 [node name="MessageLabel" type="Label" parent="Overlays/VictoryOverlay/MessageModal/Panel/VBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.9, 0.92, 1, 1)
+theme_override_colors/font_color = Color(0.92, 0.92, 0.98, 1)
 theme_override_font_sizes/font_size = 13
-text = "Stage 1 cleared!"
+text = "Stage 1 cleared! Stage 2 onward will unlock after playtest approval."
 horizontal_alignment = 1
-autowrap_mode = 2
+autowrap_mode = 3
 
 [node name="OkButton" type="Button" parent="Overlays/VictoryOverlay/MessageModal/Panel/VBox"]
-custom_minimum_size = Vector2(110, 36)
+custom_minimum_size = Vector2(140, 38)
 layout_mode = 2
 size_flags_horizontal = 4
-theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
-text = "GOT IT"
+focus_mode = 0
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_menu_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_menu_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_menu_btn_hover")
+text = "OK"

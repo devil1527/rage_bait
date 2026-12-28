@@ -109,12 +109,7 @@ func _setup_input_actions() -> void:
 	_ensure_action("pause", [KEY_ESCAPE])
 	_ensure_action("shoot", [KEY_J, KEY_F, KEY_K, KEY_C, KEY_ENTER])
 	_ensure_action("nn_shadow_burst", [KEY_L, KEY_E, KEY_SHIFT])
-	# Castle of Lies isometric actions (isolated so W/Up do not jump accidentally)
-	_ensure_action("col_move_up", [KEY_UP, KEY_W])
-	_ensure_action("col_move_down", [KEY_DOWN, KEY_S])
-	_ensure_action("col_move_left", [KEY_LEFT, KEY_A])
-	_ensure_action("col_move_right", [KEY_RIGHT, KEY_D])
-	_ensure_action("col_jump", [KEY_SPACE])
+	# Castle of Lies tactical defense action (movement & jump reuse standard arcade controls)
 	_ensure_action("col_shield", [KEY_F, KEY_J, KEY_K, KEY_SHIFT])
 
 func _ensure_action(action_name: String, key_codes: Array[Key]) -> void:

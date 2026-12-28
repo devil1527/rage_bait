@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dynl2of33df6y"
-path="res://.godot/imported/col_sanctum_exit_gate.png-bc36646bf52efb34588e53b4db356282.ctex"
+uid="uid://dveqhhkjs3tme"
+path="res://.godot/imported/col_castle_wall_masonry.png-d32e4e2af717db32fdba3014e2f68141.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/col_sanctum_exit_gate.png"
-dest_files=["res://.godot/imported/col_sanctum_exit_gate.png-bc36646bf52efb34588e53b4db356282.ctex"]
+source_file="res://assets/sprites/col_castle_wall_masonry.png"
+dest_files=["res://.godot/imported/col_castle_wall_masonry.png-d32e4e2af717db32fdba3014e2f68141.ctex"]
 
 [params]
 

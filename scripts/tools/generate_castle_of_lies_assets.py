@@ -1,460 +1,661 @@
-"""Generate bespoke pixel-art assets for Retro Rage Arcade — Castle of Lies (World 1: Castle of Shadows, Stage 1)."""
+#!/usr/bin/env python3
+"""
+Procedural crisp pixel-art generator for Castle of Lies (World 1: Castle of Shadows, Stage 1).
+Matches Retro Rage Arcade's 2D side-scrolling arcade character scale and full-height
+medieval castle architecture (stone corridors, masonry walls, arches, pillars,
+vaults, heavy doors, hidden floor spikes, The Shadow character, and 4-button HUD icons).
+"""
 
+import math
 import os
 from PIL import Image, ImageDraw
 
-OUT_DIR = "assets/sprites"
-os.makedirs(OUT_DIR, exist_ok=True)
+OUT_DIR = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+    "assets",
+    "sprites",
+)
 
 
 def save_img(name: str, img: Image.Image) -> None:
-    path = os.path.join(OUT_DIR, name)
-    img.save(path)
+    os.makedirs(OUT_DIR, exist_ok=True)
+    path = os.path.join(OUT_DIR, f"{name}.png")
+    img.save(path, "PNG")
 
 
-def draw_iso_stone_tile(
-    variant: int = 0,
-    top_base=(56, 61, 78, 255),
-    top_hi=(72, 79, 100, 255),
-    top_lo=(43, 47, 61, 255),
-    left_wall=(34, 37, 50, 255),
-    right_wall=(25, 27, 37, 255),
-    bevel_top=(86, 94, 118, 255),
-    rune_trim: bool = False,
-    rampart_trim: bool = False,
+def rect(draw: ImageDraw.ImageDraw, x: int, y: int, w: int, h: int, col) -> None:
+    if w <= 0 or h <= 0:
+        return
+    draw.rectangle([x, y, x + w - 1, y + h - 1], fill=col)
+
+
+# ==============================================================================
+# 1. THE SHADOW — Playable Character (36x44 bold arcade scale)
+# ==============================================================================
+def draw_shadow_frame(
+    pose: str = "idle", run_phase: int = 0
 ) -> Image.Image:
-    """Create a 64x60 isometric stone slab tile (diamond top center at (32, 16))."""
-    w, h = 64, 60
+    """
+    Original dark-fantasy cloaked Shadow survivor (~36x44 px).
+    Distinct from Ninja (no headband/kunai), Coin Hell hero, and Bullet Betrayal gunner:
+    heavy pointed gothic cowl, glowing amber-silver eyes in shadow, charcoal leather pauldrons,
+    sweeping split cloak, boots, and optional raised kite shield in defense pose.
+    """
+    w, h = 36, 44
     img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    px = img.load()
-
-    # Exact 2:1 isometric diamond top spanning x=[0..63], y=[0..31], extruded down by 24px
-    depth = 24
-    cx, cy = 32.0, 16.0
-    for y in range(h):
-        for x in range(w):
-            # Inside top diamond: |x - 31.5|/32 + |y - 15.5|/16 <= 1.0
-            nx = abs(x - 31.5) / 31.8
-            ny = abs(y - 15.5) / 15.8
-            if y < 32 and (nx + ny) <= 1.0:
-                # Subtle organic medieval flagstone ashlar variation (deterministic & shared across trap/safe tiles)
-                noise_hash = ((x * 73 + y * 139 + variant * 53) ^ (x * y + variant * 17)) & 31
-                if rampart_trim and (nx + ny) > 0.80:
-                    col = bevel_top
-                elif (x + y * 2 + variant * 7) % 19 == 0 or (abs((x - 32) - (y - 16) * 2) % 21 == 0 and noise_hash < 10):
-                    col = top_lo
-                elif ny < 0.25 and x < 34:
-                    col = top_hi
-                elif noise_hash > 24:
-                    col = top_hi
-                elif noise_hash < 5:
-                    col = top_lo
-                else:
-                    col = top_base
-
-                # Rim catchlights along north-west & north-east diamond bevel
-                if y < 16 and abs(nx + ny - 0.94) < 0.08:
-                    col = bevel_top
-
-                if rune_trim and 0.34 < (nx + ny) < 0.45:
-                    col = (128, 118, 168, 255)
-                px[x, y] = col
-
-    # Extruded Left & Right vertical stone faces beneath bottom diamond edges
-    for x in range(w):
-        if x < 32:
-            bottom_edge_y = int(round(16.0 + x * 0.5))
-            face_col = left_wall
-        else:
-            bottom_edge_y = int(round(16.0 + (63 - x) * 0.5))
-            face_col = right_wall
-
-        for dy in range(depth):
-            yy = bottom_edge_y + dy
-            if 0 <= yy < h:
-                # Horizontal stone course seams
-                if dy == 0:
-                    px[x, yy] = (bevel_top[0] - 18, bevel_top[1] - 18, bevel_top[2] - 16, 255)
-                elif dy == depth // 2 or ((x + (dy // 12) * 16) % 22 == 0 and dy > 1):
-                    px[x, yy] = (16, 17, 24, 255)
-                elif ((x * 37 + yy * 91 + variant * 11) & 15) == 0:
-                    px[x, yy] = (face_col[0] + 6, face_col[1] + 6, face_col[2] + 8, 255)
-                else:
-                    px[x, yy] = face_col
-
-    return img
-
-
-def generate_tiles_and_architecture() -> None:
-    # 1. Ordinary castle floor variants (shared invisibly between safe floor, collapsing slabs, and hidden spike pads!)
-    save_img("col_tile_stone_0.png", draw_iso_stone_tile(0))
-    save_img("col_tile_stone_1.png", draw_iso_stone_tile(1))
-
-    # 2. Raised castle rampart / terrace stone (noticeably carved rim + darker weathered top so elevation pops)
-    save_img(
-        "col_tile_rampart.png",
-        draw_iso_stone_tile(
-            2,
-            top_base=(66, 70, 92, 255),
-            top_hi=(86, 92, 118, 255),
-            top_lo=(49, 52, 70, 255),
-            left_wall=(40, 42, 58, 255),
-            right_wall=(28, 30, 42, 255),
-            bevel_top=(112, 120, 148, 255),
-            rampart_trim=True,
-        ),
-    )
-
-    # 3. Inner Sanctum exit floor slab (subtle silver-violet carved stone near exit threshold)
-    save_img(
-        "col_tile_sanctum.png",
-        draw_iso_stone_tile(
-            3,
-            top_base=(62, 60, 86, 255),
-            top_hi=(84, 82, 114, 255),
-            top_lo=(46, 44, 66, 255),
-            bevel_top=(132, 124, 174, 255),
-            rune_trim=True,
-        ),
-    )
-
-    # 4. Solid Castle Wall Block (64x104, diamond cap at top + tall masonry courses below)
-    wall = Image.new("RGBA", (64, 104), (0, 0, 0, 0))
-    wpx = wall.load()
-    cap_top = (68, 73, 94, 255)
-    cap_hi = (92, 99, 126, 255)
-    w_left = (42, 46, 62, 255)
-    w_right = (29, 32, 44, 255)
-    mortar = (18, 20, 28, 255)
-    for y in range(32):
-        for x in range(64):
-            nx = abs(x - 31.5) / 31.8
-            ny = abs(y - 15.5) / 15.8
-            if nx + ny <= 1.0:
-                if ny < 0.35 or abs(nx + ny - 0.94) < 0.08:
-                    wpx[x, y] = cap_hi
-                else:
-                    wpx[x, y] = cap_top
-    for x in range(64):
-        top_y = int(round(16.0 + x * 0.5)) if x < 32 else int(round(16.0 + (63 - x) * 0.5))
-        base_col = w_left if x < 32 else w_right
-        for dy in range(68):
-            yy = top_y + dy
-            if yy >= 104:
-                continue
-            row = dy // 14
-            if dy < 3:
-                wpx[x, yy] = (96, 103, 130, 255) if x < 32 else (72, 78, 100, 255)
-            elif dy % 14 == 0 or ((x + row * 11) % 18 == 0):
-                wpx[x, yy] = mortar
-            elif ((x * 29 + yy * 47) & 31) < 3:
-                wpx[x, yy] = (base_col[0] - 5, base_col[1] - 5, base_col[2] - 6, 255)
-            else:
-                wpx[x, yy] = base_col
-    save_img("col_wall_block.png", wall)
-
-    # 5. Gothic Fluted Stone Pillar (56x116, foot at (28, 98))
-    pillar = Image.new("RGBA", (56, 116), (0, 0, 0, 0))
-    pd = ImageDraw.Draw(pillar)
-    # Base plinth
-    pd.polygon([(12, 94), (28, 86), (44, 94), (28, 102)], fill=(78, 84, 108, 255))
-    pd.polygon([(12, 94), (28, 102), (28, 111), (12, 103)], fill=(44, 48, 64, 255))
-    pd.polygon([(28, 102), (44, 94), (44, 103), (28, 111)], fill=(28, 31, 44, 255))
-    # Fluted octagonal shaft
-    pd.rectangle([18, 24, 27, 94], fill=(64, 70, 90, 255))
-    pd.rectangle([28, 24, 37, 94], fill=(42, 46, 62, 255))
-    for fx in [21, 25, 31, 35]:
-        pd.line([(fx, 26), (fx, 92)], fill=(24, 26, 36, 255), width=1)
-    for ry in [42, 62, 82]:
-        pd.line([(18, ry), (37, ry)], fill=(24, 26, 36, 255), width=1)
-    # Capital crown
-    pd.polygon([(10, 18), (28, 10), (46, 18), (28, 26)], fill=(96, 104, 132, 255))
-    pd.polygon([(10, 18), (28, 26), (28, 32), (10, 24)], fill=(54, 59, 80, 255))
-    pd.polygon([(28, 26), (46, 18), (46, 24), (28, 32)], fill=(34, 37, 52, 255))
-    save_img("col_pillar.png", pillar)
-
-    # 6. Entrance Gatehouse Archway (144x154)
-    arch = Image.new("RGBA", (144, 154), (0, 0, 0, 0))
-    ad = ImageDraw.Draw(arch)
-    # Stone spandrel masonry framing pointed gothic arch (zero hollow gaps)
-    ad.rectangle([16, 18, 128, 144], fill=(40, 44, 60, 255))
-    ad.polygon([(44, 144), (44, 66), (72, 34), (100, 66), (100, 144)], fill=(0, 0, 0, 0))
-    # Stone facade brick details + left catchlight
-    ad.rectangle([16, 20, 42, 144], fill=(56, 61, 82, 255))
-    ad.rectangle([102, 20, 128, 144], fill=(32, 35, 50, 255))
-    ad.rectangle([12, 14, 132, 44], fill=(48, 52, 70, 255))
-    for sy in range(28, 144, 16):
-        ad.line([(16, sy), (42, sy)], fill=(20, 22, 32, 255), width=1)
-        ad.line([(102, sy), (128, sy)], fill=(20, 22, 32, 255), width=1)
-    for bx in [14, 38, 62, 86, 110]:
-        ad.rectangle([bx, 4, bx + 16, 16], fill=(64, 70, 94, 255))
-    # Pointed voussoir arch stones
-    ad.line([(44, 66), (72, 34), (100, 66)], fill=(92, 98, 126, 255), width=3)
-    # Raised rusted iron portcullis bars inside top opening
-    for gx in range(50, 96, 9):
-        ad.line([(gx, 52), (gx, 76)], fill=(34, 30, 38, 255), width=2)
-        ad.polygon([(gx - 2, 76), (gx + 2, 76), (gx, 82)], fill=(70, 66, 78, 255))
-    ad.line([(44, 60), (100, 60)], fill=(46, 42, 52, 255), width=2)
-    ad.line([(44, 70), (100, 70)], fill=(46, 42, 52, 255), width=2)
-    save_img("col_gatehouse_arch.png", arch)
-
-    # 7. Forgotten Sanctum Stage Exit Gate (136x152) - warm golden/violet beacon beyond heavy open gothic arch
-    exit_img = Image.new("RGBA", (136, 152), (0, 0, 0, 0))
-    ed = ImageDraw.Draw(exit_img)
-    # Solid gothic stone gatehouse surround (zero transparent cutouts between lintel and arch!)
-    ed.rectangle([16, 16, 120, 142], fill=(44, 48, 66, 255))
-    ed.rectangle([16, 20, 42, 142], fill=(64, 69, 94, 255))
-    ed.rectangle([94, 20, 120, 142], fill=(36, 39, 56, 255))
-    ed.rectangle([12, 14, 124, 36], fill=(58, 63, 86, 255))
-    for bx in [16, 40, 62, 84, 106]:
-        ed.rectangle([bx, 5, bx + 14, 15], fill=(78, 84, 112, 255))
-    for sy in range(36, 140, 16):
-        ed.line([(16, sy), (42, sy)], fill=(22, 24, 34, 255), width=1)
-        ad_x = 94
-        ed.line([(ad_x, sy), (120, sy)], fill=(22, 24, 34, 255), width=1)
-    # Carved pointed arch trim & warm golden-amber sanctum doorway glow inside arch
-    ed.polygon([(44, 140), (44, 56), (68, 34), (92, 56), (92, 140)], fill=(54, 36, 62, 245))
-    ed.polygon([(48, 140), (48, 59), (68, 40), (88, 59), (88, 140)], fill=(196, 142, 64, 225))
-    ed.polygon([(54, 140), (54, 66), (68, 48), (82, 66), (82, 140)], fill=(250, 214, 126, 240))
-    ed.line([(42, 56), (68, 32), (94, 56)], fill=(104, 112, 144, 255), width=3)
-    # Open heavy oak & iron-studded door leaves pinned back cleanly along arch jambs
-    ed.rectangle([37, 56, 45, 140], fill=(64, 42, 28, 255))
-    ed.rectangle([91, 56, 99, 140], fill=(52, 34, 22, 255))
-    for iy in [72, 98, 124]:
-        ed.rectangle([38, iy, 44, iy + 3], fill=(120, 126, 146, 255))
-        ed.rectangle([92, iy, 98, iy + 3], fill=(120, 126, 146, 255))
-    # Threshold isometric stone step
-    ed.polygon([(34, 140), (68, 127), (102, 140), (68, 151)], fill=(224, 178, 96, 240))
-    save_img("col_sanctum_exit_gate.png", exit_img)
-
-    # 8. Wrought-iron Torch Sconce (24x44)
-    torch = Image.new("RGBA", (24, 44), (0, 0, 0, 0))
-    td = ImageDraw.Draw(torch)
-    td.rectangle([10, 20, 14, 38], fill=(38, 34, 44, 255))
-    td.rectangle([7, 16, 17, 22], fill=(58, 52, 66, 255))
-    td.polygon([(12, 3), (7, 14), (17, 14)], fill=(238, 118, 38, 255))
-    td.polygon([(12, 6), (9, 15), (15, 15)], fill=(255, 204, 88, 255))
-    save_img("col_torch_sconce.png", torch)
-
-    # 9. Tattered Gothic Castle Banner (32x68)
-    banner = Image.new("RGBA", (32, 68), (0, 0, 0, 0))
-    bd = ImageDraw.Draw(banner)
-    bd.rectangle([3, 4, 29, 8], fill=(92, 80, 62, 255))
-    bd.polygon([(6, 8), (26, 8), (26, 58), (20, 48), (16, 64), (11, 50), (6, 60)], fill=(64, 24, 46, 255))
-    bd.line([(16, 14), (16, 46)], fill=(154, 134, 96, 220), width=2)
-    bd.line([(11, 22), (21, 22)], fill=(154, 134, 96, 220), width=2)
-    save_img("col_banner_tattered.png", banner)
-
-    # 10. Emerged Sudden Steel Spikes (64x54, diamond base aligned cleanly onto (32, 34))
-    spikes = Image.new("RGBA", (64, 54), (0, 0, 0, 0))
-    sd = ImageDraw.Draw(spikes)
-    # Dark fracture shadow right beneath emerging blades
-    sd.polygon([(14, 34), (32, 25), (50, 34), (32, 43)], fill=(12, 12, 18, 240))
-    spike_tips = [(22, 32, 10), (32, 28, 4), (42, 32, 10), (27, 38, 14), (37, 38, 14)]
-    for sx, base_y, top_y in spike_tips:
-        sd.polygon([(sx - 4, base_y), (sx, top_y), (sx + 1, base_y)], fill=(176, 188, 212, 255))
-        sd.polygon([(sx, top_y), (sx + 4, base_y), (sx + 1, base_y)], fill=(94, 102, 124, 255))
-        sd.point((sx, top_y), fill=(242, 248, 255, 255))
-        # Dark crimson glaze only on sharp tip once emerged
-        sd.point((sx, top_y + 1), fill=(184, 52, 68, 235))
-    save_img("col_spikes_emerged.png", spikes)
-
-
-def _draw_shadow_base(pose: str) -> Image.Image:
-    """Draw a distinct 48x64 hooded cloaked survivor silhouette ('The Shadow') — NO ninja motifs."""
-    img = Image.new("RGBA", (48, 64), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
 
-    cloak_dark = (22, 23, 36, 255)
-    cloak_mid = (36, 39, 58, 255)
-    rim_light = (138, 152, 198, 255)
-    violet_glow = (144, 124, 224, 245)
-    eye_col = (222, 234, 255, 255)
-    clasp_col = (192, 206, 236, 255)
-    boot_col = (44, 48, 68, 255)
+    cloak_dark = (22, 22, 34, 255)
+    cloak_mid = (42, 44, 68, 255)
+    cloak_hi = (74, 78, 114, 255)
+    cloak_trim = (118, 102, 166, 255)
+    armor_steel = (112, 122, 146, 255)
+    armor_hi = (164, 174, 202, 255)
+    boots_col = (34, 30, 44, 255)
+    void_face = (8, 8, 14, 255)
+    eye_glow = (255, 226, 130, 255)
+    buckle_gold = (222, 180, 76, 255)
 
-    bob_y = 0
-    stride_l = 0
-    stride_r = 0
-    cape_flare = 0
-    lean_x = 0
-
-    if pose == "idle":
-        bob_y = 0
-    elif pose == "run_1":
-        bob_y = -1
-        stride_l, stride_r = -4, 5
-        cape_flare = -4
-        lean_x = 2
-    elif pose == "run_2":
-        bob_y = 1
-        stride_l, stride_r = 2, -2
-        cape_flare = -3
-        lean_x = 2
-    elif pose == "run_3":
-        bob_y = -1
-        stride_l, stride_r = 5, -4
-        cape_flare = -5
-        lean_x = 2
-    elif pose == "run_4":
-        bob_y = 1
-        stride_l, stride_r = -2, 2
-        cape_flare = -3
-        lean_x = 2
-    elif pose == "jump":
-        bob_y = -4
-        stride_l, stride_r = -2, 3
-        cape_flare = -2
-        lean_x = 1
-    elif pose == "double_jump":
-        bob_y = -5
-        cape_flare = 6
-        lean_x = 0
+    cx = 18
+    bob = 0
+    if pose == "run":
+        bob = -1 if run_phase in (0, 2) else 1
+    elif pose in ("jump", "double_jump"):
+        bob = -2
     elif pose == "fall":
-        bob_y = -2
-        stride_l, stride_r = -3, 3
-        cape_flare = 8
-    elif pose == "death":
-        # Collapsing hollow shroud with rising smoke wisps
-        d.polygon([(12, 46), (22, 40), (35, 45), (38, 54), (10, 54)], fill=cloak_dark)
-        d.line([(13, 45), (22, 40), (35, 45)], fill=rim_light, width=1)
-        for wx, wy, r in [(18, 30, 3), (26, 22, 4), (31, 32, 3), (22, 13, 2)]:
-            d.ellipse([wx - r, wy - r, wx + r, wy + r], fill=(104, 96, 152, 170))
+        bob = 1
+
+    # Spectral swirl aura behind Double Jump pose
+    if pose == "double_jump":
+        for ang in range(0, 360, 24):
+            rad = math.radians(ang)
+            rx = int(round(cx + math.cos(rad) * 14.0))
+            ry = int(round(24 + math.sin(rad) * 7.0))
+            rect(d, rx - 1, ry - 1, 2, 2, (165, 136, 255, 200))
+        rect(d, 4, 31, 28, 3, (148, 120, 240, 150))
+
+    if pose == "death":
+        # Fallen shattered cloak & boots on ground
+        rect(d, 4, 30, 28, 9, cloak_dark)
+        rect(d, 6, 31, 22, 5, cloak_mid)
+        rect(d, 8, 28, 14, 5, cloak_hi)
+        rect(d, 10, 35, 18, 2, cloak_trim)
+        rect(d, 26, 34, 6, 4, boots_col)
+        rect(d, 6, 32, 3, 2, (180, 80, 100, 210))
         return img
 
-    # Feet / Boots / Greaves connected continuously up under cloak hem (zero detached leg gap)
-    if pose not in ("jump", "double_jump", "fall"):
-        d.rectangle([18 + stride_l, 38 + bob_y, 22 + stride_l, 54], fill=boot_col)
-        d.rectangle([25 + stride_r, 38 + bob_y, 29 + stride_r, 54], fill=boot_col)
-        d.line([(18 + stride_l, 54), (23 + stride_l, 54)], fill=rim_light, width=1)
-        d.line([(25 + stride_r, 54), (30 + stride_r, 54)], fill=rim_light, width=1)
-    elif pose == "jump":
-        d.polygon([(19, 38 + bob_y), (23, 38 + bob_y), (20, 51 + bob_y), (17, 50 + bob_y)], fill=boot_col)
-        d.polygon([(25, 38 + bob_y), (29, 38 + bob_y), (30, 49 + bob_y), (26, 49 + bob_y)], fill=boot_col)
+    # Flowing cape tails behind silhouette
+    trail = 0
+    if pose == "run":
+        trail = -4 + (run_phase % 2) * -1
+    elif pose in ("jump", "double_jump"):
+        trail = -3
     elif pose == "fall":
-        d.line([(20, 39), (18, 52)], fill=boot_col, width=3)
-        d.line([(27, 39), (30, 52)], fill=boot_col, width=3)
+        trail = -2
 
-    # Flowing tattered Shadow Cloak body
-    y_top = 18 + bob_y
-    if pose == "double_jump":
-        # Distinct Double Jump: spectral arcane cloak wings + glowing silver-violet vortex ring
-        d.arc([8, 40, 40, 54], 0, 360, fill=violet_glow, width=2)
-        d.arc([12, 43, 36, 51], 0, 360, fill=rim_light, width=1)
-        d.polygon(
-            [
-                (23, y_top),
-                (38, y_top + 6),
-                (42, y_top + 22),
-                (33, y_top + 19),
-                (26, y_top + 26),
-                (22, y_top + 20),
-                (14, y_top + 26),
-                (12, y_top + 18),
-                (6, y_top + 20),
-                (11, y_top + 6),
-            ],
-            fill=cloak_dark,
-        )
-        d.line([(6, y_top + 20), (11, y_top + 6), (23, y_top), (38, y_top + 6), (42, y_top + 22)], fill=violet_glow, width=1)
+    # Back cape flare
+    rect(d, 6 + trail, 17 + bob, 14, 17, cloak_dark)
+    rect(d, 5 + trail, 22 + bob, 10, 13, cloak_mid)
+    rect(d, 5 + trail, 33 + bob, 8, 2, cloak_trim)
+    if trail < 0:
+        rect(d, 3 + trail, 27 + bob, 4, 7, cloak_mid)
+
+    # Legs / boots
+    if pose == "run":
+        offsets = [(-4, 4), (-1, 1), (4, -4), (1, -1)]
+        lx, rx = offsets[run_phase % 4]
+        rect(d, cx - 5 + lx, 31 + bob, 4, 9, cloak_dark)
+        rect(d, cx - 5 + lx, 37 + bob, 5, 4, boots_col)
+        rect(d, cx + 1 + rx, 31 + bob, 4, 9, cloak_dark)
+        rect(d, cx + 1 + rx, 37 + bob, 5, 4, boots_col)
+    elif pose in ("jump", "double_jump"):
+        # Tucked agile knee poses
+        rect(d, cx - 6, 29 + bob, 5, 7, cloak_dark)
+        rect(d, cx - 7, 34 + bob, 5, 4, boots_col)
+        rect(d, cx + 2, 27 + bob, 5, 7, cloak_dark)
+        rect(d, cx + 3, 32 + bob, 5, 4, boots_col)
     elif pose == "fall":
-        d.polygon(
-            [(22, y_top), (34, y_top + 4), (40, y_top + 17), (32, y_top + 26), (24, y_top + 22), (16, y_top + 26), (8, y_top + 16), (13, y_top + 4)],
-            fill=cloak_dark,
-        )
-        d.line([(8, y_top + 16), (13, y_top + 4), (22, y_top), (34, y_top + 4), (40, y_top + 17)], fill=rim_light, width=1)
+        rect(d, cx - 6, 31 + bob, 4, 9, cloak_dark)
+        rect(d, cx - 7, 38 + bob, 5, 4, boots_col)
+        rect(d, cx + 2, 30 + bob, 4, 9, cloak_dark)
+        rect(d, cx + 2, 37 + bob, 5, 4, boots_col)
     else:
-        tail_dx = -4 if cape_flare < 0 else -1
-        d.polygon(
-            [
-                (22 + lean_x, y_top),
-                (30 + lean_x, y_top + 4),
-                (32 + lean_x, y_top + 23),
-                (27 + lean_x, y_top + 26),
-                (21, y_top + 23),
-                (14 + tail_dx, y_top + 27),
-                (11 + tail_dx, y_top + 18),
-                (16 + lean_x, y_top + 4),
-            ],
-            fill=cloak_dark,
-        )
-        d.polygon([(21 + lean_x, y_top + 2), (29 + lean_x, y_top + 5), (29 + lean_x, y_top + 18), (20, y_top + 17)], fill=cloak_mid)
-        # Rim highlights separating dark cloak from medieval stone background
-        d.line([(16 + lean_x, y_top + 4), (11 + tail_dx, y_top + 18)], fill=rim_light, width=1)
-        d.line([(29 + lean_x, y_top + 5), (32 + lean_x, y_top + 23)], fill=(96, 108, 148, 255), width=1)
+        rect(d, cx - 5, 31 + bob, 4, 9, cloak_dark)
+        rect(d, cx - 6, 38 + bob, 5, 4, boots_col)
+        rect(d, cx + 1, 31 + bob, 4, 9, cloak_dark)
+        rect(d, cx + 1, 38 + bob, 5, 4, boots_col)
 
-    # Silver cloak clasp near collar
-    d.rectangle([22 + lean_x, y_top + 3, 25 + lean_x, y_top + 6], fill=clasp_col)
+    # Torso tunic & belt
+    rect(d, cx - 6, 17 + bob, 12, 15, cloak_dark)
+    rect(d, cx - 5, 18 + bob, 10, 13, cloak_mid)
+    rect(d, cx - 6, 27 + bob, 12, 2, (48, 34, 28, 255))
+    rect(d, cx - 2, 27 + bob, 4, 2, buckle_gold)
 
-    # Tall pointed Medieval Cowl Hood (unmistakably NOT a ninja head)
-    hx = 23 + lean_x
-    hy = 8 + bob_y
-    hood_poly = [(hx - 7, hy + 11), (hx - 4, hy + 1), (hx + 2, hy - 3), (hx + 7, hy + 4), (hx + 6, hy + 11)]
-    d.polygon(hood_poly, fill=cloak_dark)
-    d.polygon([(hx - 3, hy + 2), (hx + 1, hy - 2), (hx + 5, hy + 4), (hx + 4, hy + 10), (hx - 2, hy + 10)], fill=cloak_mid)
-    # Spectral moonlight rim along hood silhouette + subtle glowing eyes under cowl
-    d.line([(hx - 7, hy + 11), (hx - 4, hy + 1), (hx + 2, hy - 3), (hx + 7, hy + 4)], fill=rim_light, width=1)
-    d.rectangle([hx - 2, hy + 5, hx + 4, hy + 9], fill=(8, 8, 14, 255))
-    d.point((hx, hy + 7), fill=eye_col)
-    d.point((hx + 3, hy + 7), fill=eye_col)
+    # Armored pauldrons & cloak mantle
+    rect(d, cx - 8, 16 + bob, 16, 6, cloak_mid)
+    rect(d, cx - 9, 17 + bob, 5, 5, armor_steel)
+    rect(d, cx - 8, 17 + bob, 3, 2, armor_hi)
+    rect(d, cx + 4, 17 + bob, 5, 5, armor_steel)
+    rect(d, cx + 5, 17 + bob, 3, 2, armor_hi)
+    rect(d, cx - 6, 21 + bob, 12, 2, cloak_trim)
+
+    # Distinct Gothic Pointed Hood & Glowing Eyes in Darkness
+    rect(d, cx - 6, 6 + bob, 12, 11, cloak_dark)
+    rect(d, cx - 5, 4 + bob, 9, 4, cloak_mid)
+    rect(d, cx - 7, 2 + bob, 6, 3, cloak_mid)  # Swept hood peak
+    rect(d, cx - 8, 1 + bob, 4, 2, cloak_hi)
+    rect(d, cx - 4, 7 + bob, 10, 9, cloak_mid)
+    rect(d, cx - 2, 8 + bob, 7, 7, cloak_hi)
+    # Shadowed cowl interior (facing right cleanly, Godot flip_h flips left)
+    rect(d, cx - 1, 9 + bob, 6, 6, void_face)
+    rect(d, cx + 1, 11 + bob, 2, 2, eye_glow)
+    rect(d, cx + 4, 11 + bob, 1, 2, eye_glow)
+
+    # Arms / Raised Kite Shield when shielding
+    if pose == "shield":
+        # Iron-rimmed castle heater shield held forward
+        sx, sy = cx + 2, 13 + bob
+        rect(d, sx, sy, 12, 17, armor_hi)
+        rect(d, sx + 1, sy + 1, 10, 15, (54, 48, 86, 255))
+        rect(d, sx + 2, sy + 2, 8, 12, (82, 72, 130, 255))
+        rect(d, sx + 5, sy + 3, 2, 10, buckle_gold)
+        rect(d, sx + 3, sy + 6, 6, 2, buckle_gold)
+        rect(d, sx + 3, sy + 17, 6, 2, armor_hi)
+        rect(d, sx + 5, sy + 19, 2, 2, armor_steel)
+    else:
+        # Forearm & gloved gauntlet
+        arm_x = cx + 4 if pose != "run" else cx + (3 if run_phase % 2 == 0 else 1)
+        rect(d, arm_x, 21 + bob, 4, 7, armor_steel)
+        rect(d, arm_x + 1, 22 + bob, 2, 3, armor_hi)
 
     return img
 
 
-def generate_shadow_and_hud_assets() -> None:
-    for p in ["idle", "run_1", "run_2", "run_3", "run_4", "jump", "double_jump", "fall", "death"]:
-        save_img(f"col_shadow_{p}.png", _draw_shadow_base(p))
+# ==============================================================================
+# 2. MEDIEVAL CASTLE ENVIRONMENT & ARCHITECTURE (2D Side-Scrolling)
+# ==============================================================================
+def make_castle_sky_bg() -> Image.Image:
+    """960x540 moody medieval night castle backdrop with misty moon & silhouette keep."""
+    w, h = 960, 540
+    img = Image.new("RGBA", (w, h), (10, 11, 20, 255))
+    d = ImageDraw.Draw(img)
 
-    # Crisp ground contact shadow ellipse for isometric height awareness
-    blob = Image.new("RGBA", (36, 18), (0, 0, 0, 0))
-    bd = ImageDraw.Draw(blob)
-    bd.ellipse([4, 3, 32, 15], fill=(8, 8, 14, 150))
-    bd.ellipse([8, 5, 28, 13], fill=(4, 4, 9, 195))
-    save_img("col_shadow_ground_blob.png", blob)
+    # Vertical atmospheric stone-twilight gradient
+    for y in range(h):
+        t = y / float(h)
+        r = int(10 + 18 * (t ** 1.2))
+        g = int(11 + 17 * (t ** 1.15))
+        b = int(20 + 28 * (t ** 1.1))
+        d.line([(0, y), (w, y)], fill=(r, g, b, 255))
 
-    # Touch UI: Shield button (normal & pressed)
-    for pressed in [False, True]:
-        btn = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
-        d = ImageDraw.Draw(btn)
-        ring = (176, 158, 255, 255) if pressed else (126, 114, 196, 235)
-        fill_bg = (58, 48, 96, 230) if pressed else (26, 24, 44, 200)
-        d.ellipse([4, 4, 60, 60], fill=fill_bg, outline=ring, width=3)
-        # Heater shield crest
-        s_col = (224, 232, 255, 255) if pressed else (188, 198, 236, 245)
-        d.polygon([(20, 18), (44, 18), (44, 34), (32, 49), (20, 34)], fill=(54, 52, 88, 255), outline=s_col, width=2)
-        d.line([(32, 21), (32, 45)], fill=s_col, width=2)
-        d.line([(23, 29), (41, 29)], fill=s_col, width=2)
-        save_img("col_btn_shield_pressed.png" if pressed else "col_btn_shield.png", btn)
+    # Misty upper gothic moon & halo
+    mx, my = 735, 115
+    for rad, col in [
+        (82, (46, 52, 82, 34)),
+        (56, (82, 92, 134, 62)),
+        (36, (194, 204, 228, 220)),
+        (30, (226, 232, 248, 255)),
+    ]:
+        d.ellipse([mx - rad, my - rad, mx + rad, my + rad], fill=col)
 
-    # Touch UI: Jump button (normal & pressed)
-    for pressed in [False, True]:
-        btn = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
-        d = ImageDraw.Draw(btn)
-        ring = (242, 212, 134, 255) if pressed else (186, 162, 108, 235)
-        fill_bg = (74, 58, 36, 230) if pressed else (32, 28, 34, 200)
-        d.ellipse([4, 4, 60, 60], fill=fill_bg, outline=ring, width=3)
-        chev = (255, 236, 172, 255) if pressed else (228, 204, 144, 245)
-        d.polygon([(32, 16), (46, 30), (40, 30), (40, 44), (24, 44), (24, 30), (18, 30)], fill=chev)
-        save_img("col_btn_jump_pressed.png" if pressed else "col_btn_jump.png", btn)
+    # Faint drifting mist bands across lower horizon
+    rect(d, 0, 310, w, 70, (28, 32, 54, 48))
+    rect(d, 0, 380, w, 160, (16, 18, 32, 95))
+    return img
 
-    # Gothic 8-way compass D-Pad base (136x136)
-    dpad = Image.new("RGBA", (136, 136), (0, 0, 0, 0))
-    dd = ImageDraw.Draw(dpad)
-    dd.ellipse([4, 4, 132, 132], fill=(18, 18, 30, 175), outline=(104, 108, 148, 215), width=2)
-    dd.ellipse([46, 46, 90, 90], fill=(32, 34, 52, 210), outline=(136, 140, 182, 190), width=1)
-    # Cardinal arrow triangles (N, S, W, E)
-    dd.polygon([(68, 12), (56, 30), (80, 30)], fill=(176, 184, 224, 225))
-    dd.polygon([(68, 124), (56, 106), (80, 106)], fill=(176, 184, 224, 225))
-    dd.polygon([(12, 68), (30, 56), (30, 80)], fill=(176, 184, 224, 225))
-    dd.polygon([(124, 68), (106, 56), (106, 80)], fill=(176, 184, 224, 225))
-    # Diagonal isometric direction pips
-    for dx, dy in [(-1, -1), (1, -1), (-1, 1), (1, 1)]:
-        cx, cy = 68 + int(dx * 34), 68 + int(dy * 34)
-        dd.ellipse([cx - 4, cy - 4, cx + 4, cy + 4], fill=(134, 138, 178, 180))
-    save_img("col_dpad_base.png", dpad)
+
+def make_castle_far() -> Image.Image:
+    """960x320 seamless parallax distant medieval fortress towers and battlements."""
+    w, h = 960, 320
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+
+    silhouette = (20, 22, 38, 245)
+    trim = (34, 38, 62, 245)
+    window_amber = (196, 132, 62, 180)
+    window_moon = (114, 130, 176, 120)
+
+    # Base curtain wall
+    rect(d, 0, 160, w, 160, silhouette)
+    for x in range(0, w, 32):
+        rect(d, x, 146, 18, 16, silhouette)
+        rect(d, x, 146, 18, 3, trim)
+
+    # Keep towers at varied heights
+    towers = [
+        (60, 52, 110),
+        (270, 88, 84),
+        (450, 32, 130),
+        (690, 74, 96),
+        (840, 58, 100),
+    ]
+    for tx, ty, tw in towers:
+        rect(d, tx, ty, tw, h - ty, silhouette)
+        rect(d, tx, ty, tw, 3, trim)
+        # Crenellations or spire cap
+        if tw >= 110:
+            for cx in range(tx + 4, tx + tw - 8, 22):
+                rect(d, cx, ty - 14, 12, 14, silhouette)
+                rect(d, cx, ty - 14, 12, 3, trim)
+            # Twin gothic slit windows
+            rect(d, tx + tw // 3 - 4, ty + 30, 8, 22, window_amber)
+            rect(d, tx + (2 * tw) // 3 - 4, ty + 30, 8, 22, window_moon)
+        else:
+            # Pointed medieval conical tower roof
+            mid = tx + tw // 2
+            roof_h = 44
+            for ry in range(roof_h):
+                rw = max(2, int((ry / float(roof_h)) * (tw + 10)))
+                rect(d, mid - rw // 2, ty - roof_h + ry, rw, 1, (26, 28, 48, 250))
+            rect(d, mid - 3, ty + 22, 6, 18, window_amber)
+    return img
+
+
+def make_castle_mid() -> Image.Image:
+    """480x320 seamless parallax mid-ground gothic arches, buttresses & interior arcade."""
+    w, h = 480, 320
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+
+    col_wall = (28, 30, 48, 235)
+    col_pier = (38, 41, 64, 245)
+    col_trim = (56, 60, 92, 245)
+
+    # Arcade upper gallery frieze
+    rect(d, 0, 26, w, 46, col_wall)
+    rect(d, 0, 26, w, 4, col_trim)
+    rect(d, 0, 68, w, 4, col_trim)
+
+    # Heavy buttress piers every 160 px
+    for px in (0, 160, 320):
+        rect(d, px + 14, 34, 32, h - 34, col_pier)
+        rect(d, px + 10, 64, 40, 10, col_trim)
+        # Spanning pointed stone arch between piers
+        span_x = px + 46
+        span_w = 114
+        rect(d, span_x, 72, span_w, 28, col_wall)
+        for ay in range(28):
+            notch = int(span_w * (0.28 + 0.56 * (ay / 28.0)))
+            nx = span_x + (span_w - notch) // 2
+            rect(d, nx, 72 + ay, notch, 1, (0, 0, 0, 0))
+            rect(d, nx - 3, 72 + ay, 3, 1, col_trim)
+            rect(d, nx + notch, 72 + ay, 3, 1, col_trim)
+
+    # Lower battlement walkway molding
+    rect(d, 0, 248, w, 72, col_wall)
+    rect(d, 0, 248, w, 4, col_trim)
+    return img
+
+
+def make_castle_wall_masonry() -> Image.Image:
+    """128x160 seamless weathered medieval stone masonry for interior halls & foundations."""
+    w, h = 128, 160
+    img = Image.new("RGBA", (w, h), (26, 28, 42, 255))
+    d = ImageDraw.Draw(img)
+
+    mortar = (16, 17, 28, 255)
+    tones = [
+        (34, 36, 54, 255),
+        (40, 42, 62, 255),
+        (30, 32, 48, 255),
+        (46, 49, 72, 255),
+    ]
+    row_h = 20
+    for row in range(h // row_h):
+        y = row * row_h
+        offset = 16 if row % 2 == 1 else 0
+        for col_idx in range(-1, 5):
+            bx = col_idx * 32 + offset
+            bw = 32
+            tone = tones[(row * 5 + col_idx * 3) % len(tones)]
+            rect(d, bx, y, bw, row_h, mortar)
+            rect(d, bx + 1, y + 1, bw - 2, row_h - 2, tone)
+            rect(d, bx + 2, y + 1, bw - 4, 2, (58, 62, 88, 180))
+            if (row + col_idx) % 3 == 0:
+                rect(d, bx + 6, y + 6, 8, 2, (24, 26, 40, 180))
+    return img
+
+
+def make_castle_floor_tile() -> Image.Image:
+    """64x32 seamless stone flagstone floor deck matching retro platformer legibility."""
+    w, h = 64, 32
+    img = Image.new("RGBA", (w, h), (28, 30, 46, 255))
+    d = ImageDraw.Draw(img)
+
+    # Top crisp bevelled flagstone trim
+    rect(d, 0, 0, w, 3, (124, 134, 168, 255))
+    rect(d, 0, 3, w, 7, (78, 84, 114, 255))
+    rect(d, 0, 10, w, 2, (38, 42, 62, 255))
+
+    # Flagstone block joints on deck cap
+    for sx in (0, 20, 44):
+        rect(d, sx, 2, 2, 9, (46, 50, 74, 255))
+        rect(d, sx + 2, 3, 14, 2, (108, 116, 150, 255))
+
+    # Lower coursed ashlar stone masonry
+    rect(d, 0, 12, w, 20, (24, 26, 40, 255))
+    for rx, ry, rw in [(2, 13, 28), (32, 13, 30), (0, 23, 16), (18, 23, 28), (48, 23, 16)]:
+        rect(d, rx, ry, rw, 8, (46, 50, 74, 255))
+        rect(d, rx + 1, ry + 1, rw - 2, 2, (64, 68, 98, 255))
+    return img
+
+
+def make_castle_ceiling_vault() -> Image.Image:
+    """160x56 medieval ribbed ceiling soffit + stone beams overhead for corridors."""
+    w, h = 160, 56
+    img = Image.new("RGBA", (w, h), (24, 26, 40, 255))
+    d = ImageDraw.Draw(img)
+
+    rect(d, 0, 0, w, 36, (34, 36, 54, 255))
+    rect(d, 0, 36, w, 8, (54, 58, 86, 255))
+    rect(d, 0, 44, w, 4, (78, 84, 120, 255))
+    # Carved stone corbels along ceiling edge
+    for cx in range(8, w, 40):
+        rect(d, cx, 36, 16, 18, (44, 48, 72, 255))
+        rect(d, cx + 2, 50, 12, 6, (68, 74, 106, 255))
+        rect(d, cx + 4, 38, 8, 12, (28, 30, 48, 255))
+    return img
+
+
+def make_castle_pillar() -> Image.Image:
+    """44x160 fluted gothic interior stone column with molded capital & plinth."""
+    w, h = 44, 160
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+
+    stone_d = (36, 38, 58, 255)
+    stone_m = (56, 60, 88, 255)
+    stone_l = (86, 92, 128, 255)
+
+    # Capital
+    rect(d, 2, 0, 40, 8, stone_l)
+    rect(d, 4, 8, 36, 7, stone_m)
+    rect(d, 7, 15, 30, 5, stone_d)
+    # Shaft
+    rect(d, 9, 20, 26, 120, stone_m)
+    rect(d, 10, 20, 5, 120, stone_l)
+    rect(d, 19, 20, 3, 120, stone_d)
+    rect(d, 27, 20, 3, 120, stone_d)
+    rect(d, 31, 20, 4, 120, (30, 32, 48, 255))
+    # Plinth base
+    rect(d, 6, 140, 32, 6, stone_l)
+    rect(d, 3, 146, 38, 14, stone_m)
+    rect(d, 3, 157, 38, 3, stone_d)
+    return img
+
+
+def make_castle_archway_bg() -> Image.Image:
+    """192x180 recessed interior gothic stone archway & dim chamber depth."""
+    w, h = 192, 180
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+
+    frame_outer = (56, 60, 90, 255)
+    frame_hi = (88, 94, 134, 255)
+    recess = (12, 13, 24, 245)
+
+    # Left & right arch jambs
+    rect(d, 12, 56, 28, h - 56, frame_outer)
+    rect(d, 34, 56, 6, h - 56, frame_hi)
+    rect(d, w - 40, 56, 28, h - 56, frame_outer)
+    rect(d, w - 40, 56, 6, h - 56, frame_hi)
+
+    # Inner dark recess
+    rect(d, 40, 56, w - 80, h - 56, recess)
+
+    # Pointed arch voussoir top
+    cx = w // 2
+    for dy in range(52):
+        half_in = max(4, int((dy / 52.0) * 56))
+        half_out = half_in + 26
+        rect(d, cx - half_out, 6 + dy, half_out * 2, 1, frame_outer)
+        rect(d, cx - half_in - 5, 6 + dy, half_in * 2 + 10, 1, frame_hi)
+        rect(d, cx - half_in, 6 + dy, half_in * 2, 1, recess)
+
+    # Iron sconce bracket hint in recess
+    rect(d, cx - 2, 74, 4, 80, (24, 26, 42, 180))
+    return img
+
+
+def make_castle_gate_entrance() -> Image.Image:
+    """112x136 massive iron-studded double wooden castle gate in stone frame (Forgotten Entrance)."""
+    w, h = 112, 136
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+
+    stone = (64, 68, 100, 255)
+    stone_hi = (98, 104, 144, 255)
+    wood_d = (48, 34, 26, 255)
+    wood_m = (68, 48, 36, 255)
+    iron = (32, 34, 44, 255)
+    iron_stud = (132, 142, 166, 255)
+
+    # Stone arch surround
+    rect(d, 0, 14, 18, h - 14, stone)
+    rect(d, w - 18, 14, 18, h - 14, stone)
+    rect(d, 6, 0, w - 12, 24, stone)
+    rect(d, 8, 2, w - 16, 4, stone_hi)
+    # Crenellations on gatehouse frame
+    for cx in range(10, w - 20, 24):
+        rect(d, cx, 0, 12, 10, stone_hi)
+
+    # Heavy oak doors
+    rect(d, 18, 24, w - 36, h - 24, wood_d)
+    for px in range(22, w - 24, 10):
+        rect(d, px, 26, 8, h - 28, wood_m)
+    # Central seam
+    rect(d, w // 2 - 1, 24, 2, h - 24, iron)
+    # Iron strap hinges & rivets
+    for hy in (44, 82, 114):
+        rect(d, 18, hy, w - 36, 6, iron)
+        for rx in range(24, w - 24, 14):
+            rect(d, rx, hy + 2, 2, 2, iron_stud)
+    return img
+
+
+def make_castle_sanctum_door() -> Image.Image:
+    """104x132 ornate torchlit Sanctuary Exit Gate (Stage Complete trigger)."""
+    w, h = 104, 132
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+
+    stone = (70, 74, 112, 255)
+    stone_hi = (112, 118, 168, 255)
+    gold_glow = (255, 224, 124, 255)
+    amber_glow = (232, 164, 58, 245)
+
+    # Carved gothic arch frame
+    rect(d, 2, 20, 18, h - 20, stone)
+    rect(d, w - 20, 20, 18, h - 20, stone)
+    rect(d, 10, 4, w - 20, 24, stone)
+    rect(d, 12, 4, w - 24, 5, stone_hi)
+    # Keystone
+    rect(d, w // 2 - 6, 0, 12, 22, stone_hi)
+
+    # Luminous golden inner threshold
+    rect(d, 20, 28, w - 40, h - 28, amber_glow)
+    rect(d, 26, 34, w - 52, h - 34, gold_glow)
+    rect(d, 34, 42, w - 68, h - 42, (255, 248, 206, 255))
+
+    # Open carved doors on either side
+    rect(d, 18, 28, 7, h - 28, (54, 40, 32, 255))
+    rect(d, w - 25, 28, 7, h - 28, (54, 40, 32, 255))
+    return img
+
+
+def make_castle_torch_wall() -> Image.Image:
+    """24x44 iron bracket wall sconce with warm glowing flame."""
+    w, h = 24, 44
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+
+    # Warm glow halo
+    d.ellipse([2, 2, 22, 22], fill=(255, 162, 52, 72))
+    # Iron bracket
+    rect(d, 10, 19, 4, 21, (54, 58, 72, 255))
+    rect(d, 7, 17, 10, 4, (86, 92, 114, 255))
+    rect(d, 8, 30, 8, 3, (74, 78, 96, 255))
+    # Flame layers
+    rect(d, 8, 9, 8, 8, (242, 108, 34, 255))
+    rect(d, 9, 6, 6, 8, (255, 176, 56, 255))
+    rect(d, 10, 8, 4, 5, (255, 244, 172, 255))
+    return img
+
+
+def make_castle_banner() -> Image.Image:
+    """28x76 weathered medieval crimson & dark-steel castle tapestry banner."""
+    w, h = 28, 76
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+
+    rect(d, 2, 2, 24, 4, (132, 120, 92, 255))
+    rect(d, 5, 6, 18, 52, (112, 24, 34, 255))
+    rect(d, 6, 6, 16, 48, (148, 34, 46, 255))
+    # Gold border & heraldic crest
+    rect(d, 7, 8, 14, 44, (98, 22, 32, 255))
+    rect(d, 13, 14, 2, 24, (206, 168, 78, 230))
+    rect(d, 9, 20, 10, 2, (206, 168, 78, 230))
+    # Swallowtail hem
+    rect(d, 5, 58, 7, 12, (112, 24, 34, 255))
+    rect(d, 16, 58, 7, 12, (112, 24, 34, 255))
+    rect(d, 6, 70, 5, 5, (90, 18, 28, 255))
+    rect(d, 17, 70, 5, 5, (90, 18, 28, 255))
+    return img
+
+
+def make_castle_window_slit() -> Image.Image:
+    """44x88 gothic tall castle lancet window glowing softly with moonlight."""
+    w, h = 44, 88
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+
+    frame = (58, 62, 92, 255)
+    glass = (102, 122, 176, 195)
+    glow = (164, 186, 236, 220)
+
+    rect(d, 6, 22, 32, 62, frame)
+    for dy in range(18):
+        hw = max(2, int((dy / 18.0) * 16))
+        rect(d, 22 - hw, 4 + dy, hw * 2, 1, frame)
+        if dy > 5:
+            gi = max(1, hw - 4)
+            rect(d, 22 - gi, 4 + dy, gi * 2, 1, glass)
+    rect(d, 10, 22, 24, 56, glass)
+    rect(d, 12, 24, 20, 50, glow)
+    # Stone mullion crossbars
+    rect(d, 21, 14, 2, 64, frame)
+    rect(d, 10, 44, 24, 3, frame)
+    return img
+
+
+def make_castle_spikes_emerged() -> Image.Image:
+    """48x28 gleaming forged steel floor spikes emerging from floor joints."""
+    w, h = 48, 28
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+
+    # Dark floor slit shadow
+    rect(d, 2, h - 4, w - 4, 4, (14, 14, 22, 255))
+
+    spikes_x = [6, 16, 26, 36]
+    heights = [24, 27, 26, 23]
+    for sx, sh in zip(spikes_x, heights):
+        for row in range(sh):
+            pw = max(1, int((row / float(sh)) * 8.0))
+            lx = sx + 4 - pw // 2
+            y = h - 3 - sh + row
+            rect(d, lx, y, pw, 1, (146, 156, 184, 255))
+            if pw >= 3:
+                rect(d, lx, y, max(1, pw // 2), 1, (226, 232, 248, 255))
+                rect(d, lx + pw - 1, y, 1, 1, (76, 82, 108, 255))
+        # Subtle crimson tip gleam once emerged
+        rect(d, sx + 3, h - 3 - sh, 2, 4, (228, 72, 88, 255))
+    return img
+
+
+# ==============================================================================
+# 3. 4-BUTTON ARCADE SHIELD & TOUCH ICONS (80x80 matching Bullet Betrayal / NN)
+# ==============================================================================
+def make_arcade_circle_btn(kind: str, pressed: bool) -> Image.Image:
+    size = 80
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    cx, cy = size // 2, size // 2
+
+    if kind == "shield":
+        ring = (196, 154, 255, 255) if pressed else (156, 118, 246, 240)
+        bg = (42, 26, 78, 232) if pressed else (16, 14, 34, 212)
+        icon = (242, 228, 255, 255) if pressed else (218, 194, 255, 245)
+        accent = (232, 188, 92, 255)
+    else:  # jump gold
+        ring = (255, 230, 120, 255) if pressed else (238, 194, 62, 240)
+        bg = (54, 42, 14, 232) if pressed else (22, 18, 10, 212)
+        icon = (255, 244, 178, 255) if pressed else (246, 208, 86, 245)
+        accent = icon
+
+    d.ellipse([3, 3, size - 4, size - 4], fill=bg, outline=ring, width=3)
+    d.ellipse([7, 7, size - 8, size - 8], outline=(ring[0], ring[1], ring[2], 95), width=1)
+
+    if kind == "shield":
+        # Medieval kite shield crest inside arcade circle
+        pts = [
+            (cx, cy - 19),
+            (cx + 15, cy - 13),
+            (cx + 13, cy + 5),
+            (cx, cy + 20),
+            (cx - 13, cy + 5),
+            (cx - 15, cy - 13),
+        ]
+        d.polygon(pts, fill=icon)
+        inner = [
+            (cx, cy - 14),
+            (cx + 10, cy - 10),
+            (cx + 9, cy + 3),
+            (cx, cy + 14),
+            (cx - 9, cy + 3),
+            (cx - 10, cy - 10),
+        ]
+        d.polygon(inner, fill=bg)
+        rect(d, cx - 2, cy - 10, 4, 19, accent)
+        rect(d, cx - 7, cy - 3, 14, 4, accent)
+    else:
+        # Up arrow matching Jump button aesthetic
+        d.polygon([(cx, cy - 20), (cx + 16, cy - 2), (cx - 16, cy - 2)], fill=icon)
+        rect(d, cx - 6, cy - 2, 12, 14, icon)
+    return img
+
+
+def main() -> None:
+    save_img("col_shadow_idle", draw_shadow_frame("idle"))
+    for i in range(4):
+        save_img(f"col_shadow_run_{i + 1}", draw_shadow_frame("run", i))
+    save_img("col_shadow_jump", draw_shadow_frame("jump"))
+    save_img("col_shadow_double_jump", draw_shadow_frame("double_jump"))
+    save_img("col_shadow_fall", draw_shadow_frame("fall"))
+    save_img("col_shadow_shield", draw_shadow_frame("shield"))
+    save_img("col_shadow_death", draw_shadow_frame("death"))
+
+    save_img("col_castle_sky_bg", make_castle_sky_bg())
+    save_img("col_castle_far", make_castle_far())
+    save_img("col_castle_mid", make_castle_mid())
+    save_img("col_castle_wall_masonry", make_castle_wall_masonry())
+    save_img("col_castle_floor_tile", make_castle_floor_tile())
+    save_img("col_castle_ceiling_vault", make_castle_ceiling_vault())
+    save_img("col_castle_pillar", make_castle_pillar())
+    save_img("col_castle_archway_bg", make_castle_archway_bg())
+    save_img("col_castle_gate_entrance", make_castle_gate_entrance())
+    save_img("col_castle_sanctum_door", make_castle_sanctum_door())
+    save_img("col_castle_torch_wall", make_castle_torch_wall())
+    save_img("col_castle_banner", make_castle_banner())
+    save_img("col_castle_window_slit", make_castle_window_slit())
+    save_img("col_castle_spikes_emerged", make_castle_spikes_emerged())
+
+    save_img("col_btn_shield", make_arcade_circle_btn("shield", False))
+    save_img("col_btn_shield_pressed", make_arcade_circle_btn("shield", True))
+    save_img("col_btn_jump", make_arcade_circle_btn("jump", False))
+    save_img("col_btn_jump_pressed", make_arcade_circle_btn("jump", True))
+    print(f"Generated 2D arcade Castle of Lies sprites in: {OUT_DIR}")
 
 
 if __name__ == "__main__":
-    generate_tiles_and_architecture()
-    generate_shadow_and_hud_assets()
-    print("Generated all Castle of Lies Stage 1 assets successfully.")
+    main()

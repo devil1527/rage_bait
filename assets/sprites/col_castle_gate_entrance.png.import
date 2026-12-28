@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bqrdg13tm0mq6"
-path="res://.godot/imported/col_tile_sanctum.png-c372d22d277ebce63d1df609f61353ef.ctex"
+uid="uid://csuirns0frdoc"
+path="res://.godot/imported/col_castle_gate_entrance.png-46cb2d287588c6b0d4450363ad71f6da.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/col_tile_sanctum.png"
-dest_files=["res://.godot/imported/col_tile_sanctum.png-c372d22d277ebce63d1df609f61353ef.ctex"]
+source_file="res://assets/sprites/col_castle_gate_entrance.png"
+dest_files=["res://.godot/imported/col_castle_gate_entrance.png-46cb2d287588c6b0d4450363ad71f6da.ctex"]
 
 [params]
 

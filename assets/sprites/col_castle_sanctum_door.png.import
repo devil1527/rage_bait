@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c2eq2vq1oij3y"
-path="res://.godot/imported/col_gatehouse_arch.png-a1465f75de3316378aee18ec04c91af3.ctex"
+uid="uid://wvlu3q4fqfjp"
+path="res://.godot/imported/col_castle_sanctum_door.png-a0322c436040415a0748f510c12fc6d4.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/col_gatehouse_arch.png"
-dest_files=["res://.godot/imported/col_gatehouse_arch.png-a1465f75de3316378aee18ec04c91af3.ctex"]
+source_file="res://assets/sprites/col_castle_sanctum_door.png"
+dest_files=["res://.godot/imported/col_castle_sanctum_door.png-a0322c436040415a0748f510c12fc6d4.ctex"]
 
 [params]
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ckcoxtgtug2th"
-path="res://.godot/imported/col_torch_sconce.png-1d84d3608d65e68064055616ad084411.ctex"
+uid="uid://d2067cdkm30c0"
+path="res://.godot/imported/col_castle_sky_bg.png-2c757cc453173dbd6d3c389d3362b3c0.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/col_torch_sconce.png"
-dest_files=["res://.godot/imported/col_torch_sconce.png-1d84d3608d65e68064055616ad084411.ctex"]
+source_file="res://assets/sprites/col_castle_sky_bg.png"
+dest_files=["res://.godot/imported/col_castle_sky_bg.png-2c757cc453173dbd6d3c389d3362b3c0.ctex"]
 
 [params]
 

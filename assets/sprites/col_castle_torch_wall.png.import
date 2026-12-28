@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ut6sssj0batr"
-path="res://.godot/imported/col_banner_tattered.png-cf3fb788418072e3e18a628bad93b1d4.ctex"
+uid="uid://cwfbj6ds7xh3"
+path="res://.godot/imported/col_castle_torch_wall.png-b6ccafa376370d731bc939013f41dbfc.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/col_banner_tattered.png"
-dest_files=["res://.godot/imported/col_banner_tattered.png-cf3fb788418072e3e18a628bad93b1d4.ctex"]
+source_file="res://assets/sprites/col_castle_torch_wall.png"
+dest_files=["res://.godot/imported/col_castle_torch_wall.png-b6ccafa376370d731bc939013f41dbfc.ctex"]
 
 [params]
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://lf3rehmexdd4"
-path="res://.godot/imported/col_wall_block.png-a56d15fc4a4c4756572a037ba54d7e4f.ctex"
+uid="uid://bhdlshmew8x1h"
+path="res://.godot/imported/col_castle_mid.png-68844e3bd157048f28be7901931b8854.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/col_wall_block.png"
-dest_files=["res://.godot/imported/col_wall_block.png-a56d15fc4a4c4756572a037ba54d7e4f.ctex"]
+source_file="res://assets/sprites/col_castle_mid.png"
+dest_files=["res://.godot/imported/col_castle_mid.png-68844e3bd157048f28be7901931b8854.ctex"]
 
 [params]
 
