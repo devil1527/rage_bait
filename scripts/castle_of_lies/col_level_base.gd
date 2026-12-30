@@ -12,6 +12,7 @@ const ARCADE_SCENE: String = "res://scenes/ui/main_menu.tscn"
 const STAGE_SFX_PALETTE: Array[String] = [
 	"click", "jump", "col_double_jump", "land",
 	"col_stone_collapse", "col_spikes", "col_blade_slash", "col_blade_hit",
+	"col_gargoyle_flap", "col_gargoyle_dive",
 	"enemy_hit", "enemy_kill", "death", "unlock", "complete", "warning",
 ]
 
@@ -85,6 +86,10 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if hud:
+		hud.reset_touch_controls()
+	if player:
+		player.clear_touch_inputs()
 	if GameManager:
 		GameManager.is_gameplay_active = false
 	if AdManager:
@@ -156,6 +161,8 @@ func _sync_enemy_and_gate_state(suppress_unlock_sfx: bool) -> void:
 func _on_player_died(cause: String) -> void:
 	if level_completed:
 		return
+	if hud:
+		hud.reset_touch_controls()
 	has_died_this_run = true
 	_death_seq_token += 1
 	var token := _death_seq_token
@@ -198,6 +205,7 @@ func full_retry_level() -> void:
 
 	if hud:
 		hud.prepare_for_run()
+		hud.reset_touch_controls()
 
 
 func _reset_all_traps() -> void:
@@ -243,6 +251,10 @@ func complete_stage() -> void:
 
 
 func return_to_menu() -> void:
+	if hud:
+		hud.reset_touch_controls()
+	if player:
+		player.clear_touch_inputs()
 	if GameManager:
 		GameManager.is_gameplay_active = false
 	if AdManager:
@@ -253,6 +265,10 @@ func return_to_menu() -> void:
 
 
 func return_to_arcade() -> void:
+	if hud:
+		hud.reset_touch_controls()
+	if player:
+		player.clear_touch_inputs()
 	if GameManager:
 		GameManager.is_gameplay_active = false
 	if AdManager:

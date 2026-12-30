@@ -4,11 +4,14 @@ extends Control
 ## Stage selection UI for Castle of Lies — the final section of Retro Rage Arcade.
 ## Registers all 4 worlds (Castle of Shadows, Castle of Inferno, Castle of Deception,
 ## Castle of Eternity) with 5 stages per world (20 planned stages), reading isolated
-## SaveManager col_* progression state. World 1 Stages 1–2 are active.
+## SaveManager col_* progression state. World 1 Stages 1–3 are active.
 
-const LEVEL_1_SCENE: String = "res://scenes/castle_of_lies/col_level_1.tscn"
-const LEVEL_2_SCENE: String = "res://scenes/castle_of_lies/col_level_2.tscn"
-const HIGHEST_IMPLEMENTED_STAGE: int = 2
+const LEVEL_SCENES: Dictionary = {
+	1: "res://scenes/castle_of_lies/col_level_1.tscn",
+	2: "res://scenes/castle_of_lies/col_level_2.tscn",
+	3: "res://scenes/castle_of_lies/col_level_3.tscn",
+}
+const HIGHEST_IMPLEMENTED_STAGE: int = 3
 const TOTAL_STAGES: int = 20
 const ARCADE_MAIN_MENU: String = "res://scenes/ui/main_menu.tscn"
 
@@ -22,6 +25,7 @@ const WORLD_DEFS: Array[Dictionary] = [
 const STAGE_NAMES: Dictionary = {
 	1: "Forgotten Entrance",
 	2: "Shadowed Vault",
+	3: "Gargoyle Battlement",
 }
 
 @onready var back_button: Button = $MarginContainer/VBox/HeaderBar/BackButton
@@ -397,10 +401,9 @@ func _on_level_pressed(level_id: int) -> void:
 	var tree := get_tree()
 	if tree and tree.current_scene and ("TestRunner" in tree.current_scene.name):
 		return
-	if level_id == 1:
-		tree.change_scene_to_file(LEVEL_1_SCENE)
-	elif level_id == 2:
-		tree.change_scene_to_file(LEVEL_2_SCENE)
+	var target_scene: String = str(LEVEL_SCENES.get(level_id, ""))
+	if not target_scene.is_empty():
+		tree.change_scene_to_file(target_scene)
 
 
 func _on_back_pressed() -> void:

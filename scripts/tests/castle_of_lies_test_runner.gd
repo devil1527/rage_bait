@@ -63,15 +63,18 @@ func _settle_frames(count: int = 3) -> void:
 func run_all_tests() -> void:
 	await test_main_menu_and_castle_menu_preserved()
 	test_save_manager_col_isolation_and_compat()
+	await test_stuck_controls_fix_stages_1_and_2()
+	await test_enemy_spike_safety_stages_1_2_3()
 	await test_camera_scale_devil_movement_and_double_jumps()
 	await test_sword_swing_hitbox_contact_death_and_4btn_hud()
 	await test_no_attempts_and_rewarded_revive_rules()
 	await test_blade_enemies_traps_gate_lock_and_victory()
 	await test_stage_2_shadowed_vault_and_shadow_assassin()
+	await test_stage_3_gargoyle_battlement_and_hunter()
 
 
 func test_main_menu_and_castle_menu_preserved() -> void:
-	print("\n--- TEST: Preserved Main Menu Card & 4-World Castle Menu (Stage 2 Registration) ---")
+	print("\n--- TEST: Preserved Main Menu Card & 4-World Castle Menu (Stage 3 Registration) ---")
 	var orig_col_high := SaveManager.col_highest_unlocked_level
 	var orig_col_comp := SaveManager.col_completed_levels.duplicate()
 	var orig_col_stars := SaveManager.col_stage_stars.duplicate()
@@ -95,18 +98,24 @@ func test_main_menu_and_castle_menu_preserved() -> void:
 
 	assert_eq(CastleOfLiesMenu.WORLD_DEFS.size(), 4, "Castle menu keeps 4 Worlds")
 	assert_eq(CastleOfLiesMenu.TOTAL_STAGES, 20, "Castle menu keeps 20 planned stages")
-	assert_eq(CastleOfLiesMenu.HIGHEST_IMPLEMENTED_STAGE, 2, "Castle menu registers Stage 2 as highest active stage")
+	assert_eq(CastleOfLiesMenu.HIGHEST_IMPLEMENTED_STAGE, 3, "Castle menu registers Stage 3 as highest active stage")
 	var b1 := col_menu.get_level_button(1)
 	var b2 := col_menu.get_level_button(2)
 	var b3 := col_menu.get_level_button(3)
+	var b4 := col_menu.get_level_button(4)
 	assert_eq((b1.get_child(0).get_child(1) as Label).text, "Forgotten Entrance", "Stage 1 preserves Forgotten Entrance")
-	assert_eq((b2.get_child(0).get_child(1) as Label).text, "Shadowed Vault", "Stage 2 named Shadowed Vault")
+	assert_eq((b2.get_child(0).get_child(1) as Label).text, "Shadowed Vault", "Stage 2 preserves Shadowed Vault")
+	assert_eq((b3.get_child(0).get_child(1) as Label).text, "Gargoyle Battlement", "Stage 3 named Gargoyle Battlement")
 	assert_eq((b2.get_child(0).get_child(2) as Label).text, "LOCKED", "Stage 2 stays locked before Stage 1 clear")
-	assert_eq((b3.get_child(0).get_child(2) as Label).text, "IN DEVELOPMENT", "Stage 3 stays in development")
+	assert_eq((b3.get_child(0).get_child(2) as Label).text, "LOCKED", "Stage 3 stays locked before Stage 2 clear")
+	assert_eq((b4.get_child(0).get_child(2) as Label).text, "IN DEVELOPMENT", "Stage 4 stays in development")
 
 	SaveManager.complete_col_level(1, 3)
 	await _settle_frames(2)
 	assert_eq((b2.get_child(0).get_child(2) as Label).text, "ENTER CASTLE", "Completing Stage 1 unlocks Stage 2 immediately")
+	SaveManager.complete_col_level(2, 3)
+	await _settle_frames(2)
+	assert_eq((b3.get_child(0).get_child(2) as Label).text, "ENTER CASTLE", "Completing Stage 2 unlocks Stage 3 immediately")
 
 	col_menu.queue_free()
 	await _settle_frames(2)
@@ -934,4 +943,430 @@ func test_stage_2_shadowed_vault_and_shadow_assassin() -> void:
 	SaveManager.save_data()
 	get_tree().paused = false
 	lvl2.queue_free()
+	await _settle_frames(2)
+
+
+func test_stuck_controls_fix_stages_1_and_2() -> void:
+	print("\n--- TEST: Part 1 Stuck Controls Fix Across Stages 1 & 2 (Hold on Death, Rapid Retry & Fresh Touch) ---")
+	for stage_path in [
+		"res://scenes/castle_of_lies/col_level_1.tscn",
+		"res://scenes/castle_of_lies/col_level_2.tscn",
+	]:
+		var lvl: ColLevelBase = (load(stage_path) as PackedScene).instantiate()
+		add_child(lvl)
+		await _settle_frames(4)
+		var p: ColPlayer = lvl.player
+		var hud: ColHUD = lvl.hud
+
+		# 1. Hold Right + Sword while dying -> controls must release IMMEDIATELY and stay clean across Retry
+		hud.right_btn.touch_index = 2
+		hud.right_btn._set_pressed(true)
+		hud.blade_btn.touch_index = 3
+		hud.blade_btn._set_pressed(true)
+		Input.action_press("move_right")
+		await _settle_frames(2)
+		assert_true(p.touch_right and hud.right_btn.is_active_pressed,
+			"Stage %d registers held touch_right before death" % lvl.stage_id)
+
+		p.die("Test held-input death")
+		await _settle_frames(2)
+		assert_true(
+			not p.touch_right and not p.touch_left and not p.touch_jump and not p.touch_attack_just_pressed
+			and hud.right_btn.touch_index == -1 and not hud.right_btn.is_active_pressed
+			and hud.blade_btn.touch_index == -1 and not hud.blade_btn.is_active_pressed
+			and not Input.is_action_pressed("move_right"),
+			"Stage %d clears held touch/action states immediately on player death" % lvl.stage_id
+		)
+
+		for _w in range(28):
+			await get_tree().physics_frame
+			if hud.death_overlay.visible:
+				break
+		# Simulated orphaned hold / attack during death screen before Retry
+		hud.left_btn.touch_index = 4
+		hud.left_btn.is_active_pressed = true
+		p.touch_left = true
+		hud.death_retry_btn.pressed.emit()
+		assert_true(
+			p.is_alive and not get_tree().paused and p.velocity == Vector2.ZERO
+			and not p.touch_left and not p.touch_right and not p.touch_jump and not p.touch_attack_just_pressed
+			and hud.left_btn.touch_index == -1 and not hud.left_btn.is_active_pressed
+			and hud.right_btn.touch_index == -1 and not hud.right_btn.is_active_pressed,
+			"Stage %d Retry clears all orphaned button presses and velocity" % lvl.stage_id
+		)
+		await _settle_frames(6)
+		assert_true(p.velocity == Vector2.ZERO and absf(p.velocity.x) == 0.0 and not p.is_attacking,
+			"Stage %d post-retry settle has zero unintended horizontal, jump or attack motion" % lvl.stage_id)
+
+		# 2. Rapid 3x retries while holding jump/right/attack -> zero stuck states & fresh touch works immediately!
+		for _rep in range(3):
+			hud.right_btn.touch_index = 1
+			hud.right_btn._set_pressed(true)
+			hud.jump_btn.touch_index = 2
+			hud.jump_btn._set_pressed(true)
+			hud.blade_btn.touch_index = 3
+			hud.blade_btn._set_pressed(true)
+			await get_tree().physics_frame
+			lvl.full_retry_level()
+		assert_true(
+			not p.touch_right and not p.touch_jump and not p.touch_attack_just_pressed
+			and p.velocity == Vector2.ZERO and not p.is_attacking
+			and hud.right_btn.touch_index == -1 and hud.jump_btn.touch_index == -1 and hud.blade_btn.touch_index == -1
+			and not hud.right_btn.is_active_pressed and not hud.jump_btn.is_active_pressed and not hud.blade_btn.is_active_pressed,
+			"Stage %d rapid retries reset all TouchButton & player input states" % lvl.stage_id
+		)
+		await _settle_frames(6)
+
+		# Fresh press works right after retry
+		var x_before := p.global_position.x
+		hud.right_btn.touch_index = 0
+		hud.right_btn._set_pressed(true)
+		await _settle_frames(10)
+		hud.right_btn.touch_index = -1
+		hud.right_btn._set_pressed(false)
+		assert_true(p.global_position.x > x_before + 15.0,
+			"Stage %d fresh movement press works immediately after retry" % lvl.stage_id)
+
+		lvl.queue_free()
+		await _settle_frames(2)
+
+
+func test_enemy_spike_safety_stages_1_2_3() -> void:
+	print("\n--- TEST: Part 2 Enemies Never Spawn Beside/On or Patrol Across Spikes (Stages 1, 2 & 3) ---")
+	for stage_path in [
+		"res://scenes/castle_of_lies/col_level_1.tscn",
+		"res://scenes/castle_of_lies/col_level_2.tscn",
+		"res://scenes/castle_of_lies/col_level_3.tscn",
+	]:
+		var lvl: ColLevelBase = (load(stage_path) as PackedScene).instantiate()
+		add_child(lvl)
+		await _settle_frames(4)
+
+		var spikes: Array[ColSpikeTrap] = []
+		for t in get_tree().get_nodes_in_group("col_spike_traps"):
+			if is_instance_valid(t) and lvl.is_ancestor_of(t):
+				spikes.append(t as ColSpikeTrap)
+
+		var all_safe := true
+		var bad_detail := ""
+		for e in get_tree().get_nodes_in_group("col_enemies"):
+			if not is_instance_valid(e) or not lvl.is_ancestor_of(e):
+				continue
+			var n2 := e as Node2D
+			var surf_y := n2.global_position.y + 18.0
+			var min_x := float(e.get("patrol_min_x"))
+			var max_x := float(e.get("patrol_max_x"))
+			if not ColEnemyHazardGuard.is_x_hazard_free(n2, n2.position.x, surf_y, 9.0):
+				all_safe = false
+				bad_detail = "%s spawn x=%.1f enters hazard!" % [n2.name, n2.position.x]
+				break
+			for sp in spikes:
+				if absf(sp.global_position.y - surf_y) > 28.0:
+					continue
+				# Check center distance over entire [min_x .. max_x] patrol segment against spike trigger band [sx-21..sx+21]
+				var closest_x := clampf(sp.global_position.x, min_x, max_x)
+				if absf(closest_x - sp.global_position.x) < 48.0:
+					all_safe = false
+					bad_detail = "%s patrol [%.0f..%.0f] approaches %s at x=%.0f (closest gap=%.1fpx < 48px)" % [
+						n2.name, min_x, max_x, sp.name, sp.global_position.x, absf(closest_x - sp.global_position.x)
+					]
+					break
+			if not all_safe:
+				break
+		assert_true(all_safe, "Stage %d ALL enemies spawn & patrol strictly outside spike hazards (%s)" % [lvl.stage_id, bad_detail])
+
+		# Runtime navigation verification: enemy pushed/chasing across a spike band is blocked by ColEnemyHazardGuard
+		var test_enemy := get_tree().get_nodes_in_group("col_enemies").filter(func(n): return lvl.is_ancestor_of(n))[0] as Node2D
+		if not spikes.is_empty():
+			var ref_spike := spikes[0]
+			var blocked_test := ColEnemyHazardGuard.clamp_safe_move_x(
+				test_enemy,
+				ref_spike.global_position.x - 80.0,
+				ref_spike.global_position.x,
+				ref_spike.global_position.x - 160.0,
+				ref_spike.global_position.x + 160.0,
+				ref_spike.global_position.y,
+				10.0
+			)
+			assert_true(absf(blocked_test - ref_spike.global_position.x) >= 48.0,
+				"Stage %d ColEnemyHazardGuard halts runtime navigation cleanly outside spikes" % lvl.stage_id)
+
+		lvl.queue_free()
+		await _settle_frames(2)
+
+
+func test_stage_3_gargoyle_battlement_and_hunter() -> void:
+	print("\n--- TEST: World 1 Stage 3 (Gargoyle Battlement), Gargoyle Hunter, Double Jumps, Traps & Completion ---")
+	var orig_col_high := SaveManager.col_highest_unlocked_level
+	var orig_col_comp := SaveManager.col_completed_levels.duplicate()
+	var orig_col_stars := SaveManager.col_stage_stars.duplicate()
+
+	var lvl3: ColLevel3 = (load("res://scenes/castle_of_lies/col_level_3.tscn") as PackedScene).instantiate()
+	add_child(lvl3)
+	await _settle_frames(4)
+
+	var p: ColPlayer = lvl3.player
+	var hud: ColHUD = lvl3.hud
+	var b1: ColEnemyBlade = lvl3.get_node("Enemies/BladeEnemy_1_GateWatch")
+	var g1: ColEnemyGargoyle = lvl3.get_node("Enemies/Gargoyle_1_OuterWall")
+	var s1_assn: ColEnemyAssassin = lvl3.get_node("Enemies/ShadowAssassin_1_SpireWest")
+
+	# 1. Identity, Devil Warrior + 4 classic large buttons + zero shield/attempts
+	assert_eq(lvl3.stage_id, 3, "Stage 3 reports stage_id = 3")
+	assert_eq(lvl3.stage_title, "W1-3: GARGOYLE BATTLEMENT", "Stage 3 displays Gargoyle Battlement title")
+	var metrics := hud.get_touch_layout_metrics()
+	assert_eq(metrics["button_count"], 4, "Stage 3 preserves 4 arcade touch buttons")
+	assert_true(
+		metrics["left_size"].x >= 100.0 and metrics["blade_size"].x >= 100.0 and metrics["jump_size"].x >= 100.0
+		and not _tree_has_attempt_or_death_counter(hud)
+		and p.sprite.texture == ColPlayer.TEX_IDLE,
+		"Stage 3 preserves Devil Warrior, Shadow Blade only & >= 100px controls without attempt counters"
+	)
+
+	# 2. Balanced roster mix: Blade + Assassin + Gargoyle Hunter across opposite directions
+	var blade_cnt := 0
+	var assn_cnt := 0
+	var garg_cnt := 0
+	var left_facing := 0
+	var right_facing := 0
+	for e in get_tree().get_nodes_in_group("col_enemies"):
+		if lvl3.is_ancestor_of(e):
+			if e is ColEnemyBlade:
+				blade_cnt += 1
+			elif e is ColEnemyAssassin:
+				assn_cnt += 1
+			elif e is ColEnemyGargoyle:
+				garg_cnt += 1
+			if int(e.get("initial_facing")) < 0:
+				left_facing += 1
+			else:
+				right_facing += 1
+	assert_eq(lvl3.total_enemies, 10, "Stage 3 has calibrated 10-enemy roster (not overcrowded)")
+	assert_true(blade_cnt >= 2 and assn_cnt >= 2 and garg_cnt >= 3 and left_facing > 0 and right_facing > 0,
+		"Stage 3 mixes Blade (%d), Shadow Assassin (%d), and Gargoyle Hunter (%d) from opposite directions" % [blade_cnt, assn_cnt, garg_cnt])
+
+	# 3. Gargoyle Hunter mechanics: distinct sprites, takeoff telegraph -> glide -> hover telegraph -> dive -> grounded recovery
+	assert_true(
+		ColEnemyGargoyle.TEX_IDLE != ColEnemyGargoyle.TEX_FLY
+		and ColEnemyGargoyle.TEX_DIVE_PREP != ColEnemyGargoyle.TEX_DIVE_ATTACK
+		and ColEnemyGargoyle.TEX_IDLE != ColEnemyAssassin.TEX_IDLE
+		and ColEnemyGargoyle.TEX_IDLE != ColEnemyBlade.TEX_IDLE,
+		"Gargoyle Hunter has distinct grounded/airborne/telegraph/dive sprites"
+	)
+
+	b1._set_physics_active(false)
+	b1._set_contact_enabled(false)
+	p.reset_for_spawn(Vector2(760, 414))
+	g1.reset_enemy()
+	await _settle_frames(2)
+	var saw_takeoff := false
+	var saw_glide := false
+	var saw_hover := false
+	var saw_dive := false
+	var saw_recover := false
+	var min_dive_player_gap := 999.0
+	for _gf in range(125):
+		await get_tree().physics_frame
+		if g1.current_state == ColEnemyGargoyle.State.TAKEOFF_PREP:
+			saw_takeoff = true
+		elif g1.current_state == ColEnemyGargoyle.State.AIR_GLIDE:
+			saw_glide = true
+		elif g1.current_state == ColEnemyGargoyle.State.HOVER_TELEGRAPH:
+			saw_hover = true
+		elif g1.current_state == ColEnemyGargoyle.State.DIVE_ATTACK:
+			saw_dive = true
+			min_dive_player_gap = minf(min_dive_player_gap, absf(g1.global_position.x - p.global_position.x))
+		elif g1.current_state == ColEnemyGargoyle.State.LAND_RECOVER:
+			saw_recover = true
+			break
+	assert_true(saw_takeoff and saw_glide and saw_hover and saw_dive and saw_recover,
+		"Gargoyle executes readable TAKEOFF -> AIR_GLIDE -> HOVER_TELEGRAPH -> DIVE_ATTACK -> LAND_RECOVER")
+	assert_true(absf(g1.position.y - g1._spawn_pos.y) <= 1.0 and min_dive_player_gap >= 24.0,
+		"Gargoyle lands safely on ground without teleporting onto stationary player (gap=%.1fpx)" % min_dive_player_gap)
+
+	# Gargoyle Hunter takes 2 close Shadow Blade strikes cleanly & inflicts 1-hit contact death
+	p.reset_for_spawn(Vector2(g1.global_position.x - 40.0, 414))
+	p.facing_direction = 1
+	p._update_facing()
+	g1._flight_cooldown_timer = 5.0
+	g1.current_state = ColEnemyGargoyle.State.LAND_RECOVER
+	g1._state_timer = 1.0
+	await _settle_frames(2)
+	p.touch_attack_just_pressed = true
+	await _settle_frames(12)
+	assert_eq(g1.current_health, 1, "Shadow Blade Hit 1 wounds Gargoyle Hunter cleanly")
+	for _gc in range(14):
+		await get_tree().physics_frame
+	g1.position = Vector2(p.global_position.x + 38.0, 414)
+	p.touch_attack_just_pressed = true
+	await _settle_frames(12)
+	assert_true(not g1.is_enemy_alive() and g1.current_state == ColEnemyGargoyle.State.DYING,
+		"Shadow Blade Hit 2 defeats Gargoyle Hunter cleanly")
+
+	# Contact death test on b1 / s1_assn (test Gargoyle contact lethality separately)
+	g1.reset_enemy()
+	g1._flight_cooldown_timer = 5.0
+	p.reset_for_spawn(Vector2(920, 414))
+	g1.position = Vector2(950, 414)
+	await _settle_frames(2)
+	p.touch_right = true
+	for _mc3 in range(20):
+		await get_tree().physics_frame
+		if not p.is_alive:
+			break
+	p.touch_right = false
+	assert_true(not p.is_alive and p.last_death_cause.contains("Gargoyle"),
+		"Touching living Gargoyle Hunter kills Devil Warrior on contact (%s)" % p.last_death_cause)
+
+	# 4. Stage 3 Two Mandatory Double-Jump Ascents
+	s1_assn._set_physics_active(false)
+	s1_assn._set_contact_enabled(false)
+	p.reset_for_spawn(Vector2(1078, 414))
+	await _settle_frames(2)
+	p.touch_right = true
+	p.touch_jump_just_pressed = true
+	await get_tree().physics_frame
+	for _s3_1 in range(46):
+		await get_tree().physics_frame
+	p.touch_right = false
+	assert_true(not (p.is_alive and p.is_on_floor() and p.global_position.x >= 1196.0 and p.global_position.y <= 294.0),
+		"Stage 3 West Spire (+128px across 96px chasm) CANNOT be cleared with single jump alone")
+
+	p.reset_for_spawn(Vector2(1078, 414))
+	await _settle_frames(2)
+	p.touch_right = true
+	p.touch_jump_just_pressed = true
+	await get_tree().physics_frame
+	for _j3_1 in range(17):
+		await get_tree().physics_frame
+	p.touch_jump_just_pressed = true
+	await get_tree().physics_frame
+	for _j3_2 in range(48):
+		await get_tree().physics_frame
+		if p.global_position.x >= 1235.0:
+			p.touch_right = false
+		if p.global_position.x >= 1205.0 and p.is_on_floor() and p.global_position.y <= 294.0:
+			break
+	p.touch_right = false
+	assert_true(p.is_alive and p.is_on_floor() and p.global_position.x >= 1196.0 and p.global_position.y <= 294.0,
+		"Stage 3 Double Jump clears chasm onto West Spire (%s)" % str(p.global_position))
+
+	var s2_assn: ColEnemyAssassin = lvl3.get_node("Enemies/ShadowAssassin_2_Rampart")
+	s2_assn._set_physics_active(false)
+	s2_assn._set_contact_enabled(false)
+	p.reset_for_spawn(Vector2(2318, 414))
+	await _settle_frames(2)
+	p.touch_right = true
+	p.touch_jump_just_pressed = true
+	await get_tree().physics_frame
+	for _s3_2 in range(46):
+		await get_tree().physics_frame
+	p.touch_right = false
+	assert_true(not (p.is_alive and p.is_on_floor() and p.global_position.x >= 2440.0 and p.global_position.y <= 306.0),
+		"Stage 3 Rampart Bridge (+116px across 100px chasm) CANNOT be cleared with single jump alone")
+
+	p.reset_for_spawn(Vector2(2318, 414))
+	await _settle_frames(2)
+	p.touch_right = true
+	p.touch_jump_just_pressed = true
+	await get_tree().physics_frame
+	for _k3_1 in range(17):
+		await get_tree().physics_frame
+	p.touch_jump_just_pressed = true
+	await get_tree().physics_frame
+	for _k3_2 in range(48):
+		await get_tree().physics_frame
+		if p.global_position.x >= 2480.0:
+			p.touch_right = false
+		if p.global_position.x >= 2450.0 and p.is_on_floor() and p.global_position.y <= 306.0:
+			break
+	p.touch_right = false
+	assert_true(p.is_alive and p.is_on_floor() and p.global_position.x >= 2440.0 and p.global_position.y <= 306.0,
+		"Stage 3 Double Jump reliably reaches Rampart Bridge (%s)" % str(p.global_position))
+
+	# 5. Stage 3 Traps, Rewarded Continue Progress Preservation, Retry & Completion
+	lvl3.full_retry_level()
+	await _settle_frames(4)
+	var tc3_1: ColCollapsingFloor = lvl3.trap_collapse_battlement
+	var ts3_1: ColSpikeTrap = lvl3.trap_spike_spire_west
+	assert_true(tc3_1.underneath_mask != null and tc3_1.underneath_mask.visible, "Stage 3 collapsing floor starts seamless")
+	assert_true(not ts3_1.sprite.visible and not ts3_1.is_active(), "Stage 3 floor spikes start concealed")
+
+	# Defeat 2 enemies cleanly BEFORE dying on Spire West spikes
+	p.reset_for_spawn(Vector2(1240, 286))
+	await _settle_frames(6)
+	g1.take_blade_hit(1)
+	g1.take_blade_hit(1)
+	b1.take_blade_hit(1)
+	b1.take_blade_hit(1)
+	await _settle_frames(2)
+	assert_eq(lvl3.enemies_defeated, 2, "Stage 3 tracks 2 defeated enemies before death")
+
+	p.position = Vector2(ts3_1.global_position.x, 286)
+	p.last_death_position = p.position
+	ts3_1.trigger_spikes()
+	await _settle_frames(28)
+	assert_true(not p.is_alive and hud.death_overlay.visible, "Stage 3 DeathOverlay appears cleanly")
+
+	AdManager.enable_mock_mode(true)
+	hud._update_death_ad_status()
+	hud.death_revive_btn.pressed.emit()
+	AdManager.simulate_mock_dismiss_without_reward()
+	await _settle_frames(2)
+	assert_true(hud.revives_used_in_run == 0 and GameManager.can_revive_this_run(),
+		"Stage 3 cancelled ad preserves 1/1 revive allowance")
+
+	AdManager.set_mock_ad_available(true)
+	hud._update_death_ad_status()
+	hud.death_revive_btn.pressed.emit()
+	AdManager.simulate_mock_reward()
+	await _settle_frames(4)
+	assert_true(
+		p.is_alive and hud.revives_used_in_run == 1 and lvl3.enemies_defeated == 2
+		and not g1.is_enemy_alive() and not b1.is_enemy_alive()
+		and p.is_position_safe_for_rescue(p.global_position)
+		and absf(p.global_position.x - ts3_1.global_position.x) > 44.0,
+		"Stage 3 rewarded continue safely restores player & preserves 2/10 defeated enemies"
+	)
+
+	lvl3.full_retry_level()
+	await _settle_frames(3)
+	assert_true(lvl3.enemies_defeated == 0 and g1.is_enemy_alive() and not ts3_1.is_active() and hud.revives_used_in_run == 0,
+		"Stage 3 Retry resets enemies, traps, and revive allowance")
+	assert_true(not lvl3.is_exit_unlocked and lvl3.exit_lock_bars.visible, "Stage 3 Exit Gate starts locked")
+
+	p.reset_for_spawn(Vector2(4185, 414))
+	await _settle_frames(4)
+	assert_true(not lvl3.level_completed, "Stage 3 Exit Gate blocks completion while enemies remain alive")
+
+	p.reset_for_spawn(Vector2(4100, 414))
+	await _settle_frames(2)
+	for e in get_tree().get_nodes_in_group("col_enemies"):
+		if lvl3.is_ancestor_of(e):
+			e.visible = true
+			e.set("current_state", 1) # PATROL
+			e.call("take_blade_hit", 1)
+			e.call("take_blade_hit", 1)
+	await _settle_frames(2)
+	assert_true(lvl3.is_exit_unlocked and not lvl3.exit_lock_bars.visible,
+		"Stage 3 Exit Gate unlocks once all %d enemies are defeated" % lvl3.total_enemies)
+	p.touch_right = true
+	for _walk_exit3 in range(32):
+		await get_tree().physics_frame
+		if lvl3.level_completed:
+			break
+	p.touch_right = false
+	await _settle_frames(4)
+	assert_true(lvl3.level_completed and hud.victory_overlay.visible and not _tree_has_attempt_or_death_counter(hud),
+		"Stage 3 completes cleanly on reaching unlocked Exit Gate")
+	assert_true(SaveManager.is_col_level_completed(3) and SaveManager.col_highest_unlocked_level >= 4,
+		"SaveManager records Castle Stage 3 completion cleanly")
+
+	AdManager.disable_mock_mode()
+	SaveManager.col_highest_unlocked_level = orig_col_high
+	SaveManager.col_completed_levels.assign(orig_col_comp)
+	SaveManager.col_stage_stars = orig_col_stars
+	SaveManager.save_data()
+	get_tree().paused = false
+	lvl3.queue_free()
 	await _settle_frames(2)

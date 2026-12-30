@@ -83,6 +83,8 @@ func _generate_retro_sounds() -> void:
 	_sounds["col_spikes"] = _synth_tone(0.09, 680.0, 190.0, 0.38, "saw")
 	_sounds["col_blade_slash"] = _synth_claw_slash()
 	_sounds["col_blade_hit"] = _synth_col_blade_hit()
+	_sounds["col_gargoyle_flap"] = _synth_col_gargoyle_flap()
+	_sounds["col_gargoyle_dive"] = _synth_col_gargoyle_dive()
 
 func set_stage_sfx_allowlist(allowed: PackedStringArray, owner_id: int = 0) -> void:
 	_stage_sfx_allowlist = allowed.duplicate()
@@ -532,6 +534,56 @@ func _synth_col_blade_hit() -> AudioStreamWAV:
 		var env: float = minf(1.0, t * 24.0) * pow(1.0 - t, 1.15) * 0.72
 		data[i] = int(clampf(((crunch + clang) * env * 120.0) + 128.0, 0.0, 255.0))
 
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_8_BITS
+	stream.mix_rate = sample_rate
+	stream.stereo = false
+	stream.loop_mode = AudioStreamWAV.LOOP_DISABLED
+	stream.data = data
+	return stream
+
+
+func _synth_col_gargoyle_flap() -> AudioStreamWAV:
+	var sample_rate: int = 22050
+	var total_samples: int = int(0.16 * float(sample_rate))
+	var data := PackedByteArray()
+	data.resize(total_samples)
+	var phase: float = 0.0
+	for i: int in range(total_samples):
+		var t: float = float(i) / float(total_samples)
+		var freq: float = lerpf(160.0, 290.0, sin(t * PI))
+		phase += (freq * TAU) / float(sample_rate)
+		if phase > TAU:
+			phase -= TAU
+		var whoosh: float = randf_range(-0.6, 0.6) * sin(t * PI)
+		var tone: float = sin(phase) * 0.45
+		var env: float = sin(t * PI) * 0.52
+		data[i] = int(clampf(((whoosh + tone) * env * 120.0) + 128.0, 0.0, 255.0))
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_8_BITS
+	stream.mix_rate = sample_rate
+	stream.stereo = false
+	stream.loop_mode = AudioStreamWAV.LOOP_DISABLED
+	stream.data = data
+	return stream
+
+
+func _synth_col_gargoyle_dive() -> AudioStreamWAV:
+	var sample_rate: int = 22050
+	var total_samples: int = int(0.22 * float(sample_rate))
+	var data := PackedByteArray()
+	data.resize(total_samples)
+	var phase: float = 0.0
+	for i: int in range(total_samples):
+		var t: float = float(i) / float(total_samples)
+		var freq: float = lerpf(820.0, 220.0, t)
+		phase += (freq * TAU) / float(sample_rate)
+		if phase > TAU:
+			phase -= TAU
+		var saw: float = (phase / PI) - 1.0
+		var noise: float = randf_range(-0.4, 0.4) * (1.0 - t)
+		var env: float = minf(1.0, t * 18.0) * (1.0 - t * 0.85) * 0.55
+		data[i] = int(clampf(((saw * 0.65 + noise * 0.35) * env * 120.0) + 128.0, 0.0, 255.0))
 	var stream := AudioStreamWAV.new()
 	stream.format = AudioStreamWAV.FORMAT_8_BITS
 	stream.mix_rate = sample_rate

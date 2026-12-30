@@ -547,6 +547,164 @@ def draw_shadow_assassin_frame(pose: str = "idle", walk_phase: int = 0) -> Image
     return img
 
 
+def draw_gargoyle_hunter_frame(pose: str, frame: int = 0) -> Image.Image:
+    """Grounded perched/prowling + winged airborne Castle Gargoyle Hunter sprites.
+    All frames use symmetric center alignment (cx = w // 2) so wing flips remain centered."""
+    wide_wing = pose in ("takeoff", "fly", "dive_prep", "dive_attack")
+    w = 64 if wide_wing else 52
+    h = 48 if wide_wing else 44
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    cx = w // 2
+
+    stone_dark = (34, 38, 52, 255)
+    stone_mid = (64, 70, 92, 255)
+    stone_hi = (108, 118, 146, 255)
+    wing_dark = (42, 22, 48, 255)
+    wing_mem = (78, 34, 88, 255)
+    wing_edge = (132, 68, 146, 255)
+    horn_col = (146, 152, 178, 255)
+    eye_col = (255, 108, 48, 255) if pose not in ("dive_prep", "dive_attack") else (255, 218, 86, 255)
+    claw_col = (212, 220, 240, 255)
+
+    if pose == "death":
+        rect(d, cx - 15, 30, 30, 11, stone_dark)
+        rect(d, cx - 12, 32, 24, 7, stone_mid)
+        rect(d, cx - 16, 27, 10, 6, wing_dark)
+        rect(d, cx + 6, 26, 9, 6, wing_mem)
+        rect(d, cx - 5, 28, 7, 3, stone_hi)
+        rect(d, cx + 4, 34, 5, 2, claw_col)
+        rect(d, cx - 10, 36, 4, 2, horn_col)
+        return img
+
+    bob = -1 if (pose == "walk" and frame == 1) else 0
+    crouch = 3 if pose == "takeoff" else (-2 if pose == "fly" else 0)
+    tilt = 3 if pose == "dive_attack" else 0
+
+    # Folded vs spread webbed castle-gargoyle wings
+    if wide_wing:
+        wing_y = 7 if pose in ("takeoff", "dive_prep") else 11
+        # Left & right wide bat-wings behind stone torso
+        d.polygon([(cx - 4, 20 + crouch), (cx - 28, wing_y), (cx - 30, wing_y + 12), (cx - 19, wing_y + 18), (cx - 11, wing_y + 14), (cx - 4, 26 + crouch)], fill=wing_mem, outline=wing_dark)
+        d.polygon([(cx + 4, 20 + crouch), (cx + 28, wing_y), (cx + 30, wing_y + 12), (cx + 19, wing_y + 18), (cx + 11, wing_y + 14), (cx + 4, 26 + crouch)], fill=wing_mem, outline=wing_dark)
+        d.line([(cx - 4, 20 + crouch), (cx - 28, wing_y), (cx - 30, wing_y + 12)], fill=wing_edge, width=2)
+        d.line([(cx + 4, 20 + crouch), (cx + 28, wing_y), (cx + 30, wing_y + 12)], fill=wing_edge, width=2)
+        # Wingtop spikes
+        rect(d, cx - 29, wing_y - 2, 3, 3, horn_col)
+        rect(d, cx + 26, wing_y - 2, 3, 3, horn_col)
+    else:
+        # Tightly folded angular wings on ground patrol / idle
+        d.polygon([(cx - 4, 16 + bob), (cx - 16, 8 + bob), (cx - 19, 25 + bob), (cx - 7, 29 + bob)], fill=wing_dark)
+        d.polygon([(cx - 5, 17 + bob), (cx - 15, 11 + bob), (cx - 17, 23 + bob)], fill=wing_mem)
+        rect(d, cx - 17, 7 + bob, 3, 3, stone_hi)
+
+    # Clawed gargoyle hind legs & talons
+    if wide_wing:
+        # Talons tucked or flared downward for swoop strike
+        lo_y = 32 if pose != "dive_attack" else 34
+        rect(d, cx - 7, 29, 4, 6, stone_dark)
+        rect(d, cx + 3, 29, 4, 6, stone_dark)
+        rect(d, cx - 9, lo_y, 6, 3, stone_mid)
+        rect(d, cx + 3, lo_y, 6, 3, stone_mid)
+        rect(d, cx - 9, lo_y + 3, 2, 3, claw_col)
+        rect(d, cx - 5, lo_y + 3, 2, 3, claw_col)
+        rect(d, cx + 4, lo_y + 3, 2, 3, claw_col)
+        rect(d, cx + 8, lo_y + 3, 2, 3, claw_col)
+    else:
+        step = 3 if (pose == "walk" and frame == 0) else (-3 if pose == "walk" else 0)
+        rect(d, cx - 6 + step, 30 + bob, 4, 9, stone_dark)
+        rect(d, cx - 7 + step, 38 + bob, 6, 3, stone_mid)
+        rect(d, cx + 2 - step, 30 + bob, 4, 9, stone_dark)
+        rect(d, cx + 2 - step, 38 + bob, 6, 3, stone_mid)
+        rect(d, cx - 1 + step, 39 + bob, 2, 2, claw_col)
+        rect(d, cx + 7 - step, 39 + bob, 2, 2, claw_col)
+
+    # Muscular hunched granite torso & chest plates
+    rect(d, cx - 7 + tilt, 17 + bob + crouch, 14, 14, stone_dark)
+    rect(d, cx - 5 + tilt, 18 + bob + crouch, 10, 11, stone_mid)
+    rect(d, cx - 4 + tilt, 19 + bob + crouch, 8, 3, stone_hi)
+
+    # Horned Beast Head, Snout & Glowing Amber-Crimson Eyes
+    rect(d, cx - 5 + tilt, 8 + bob + crouch, 11, 10, stone_dark)
+    rect(d, cx - 3 + tilt, 9 + bob + crouch, 9, 8, stone_mid)
+    # Forward projecting snout/jaw
+    rect(d, cx + 4 + tilt, 12 + bob + crouch, 5, 5, stone_mid)
+    rect(d, cx + 5 + tilt, 15 + bob + crouch, 2, 2, claw_col)  # fang
+    # Curved gargoyle horns sweeping back & up
+    rect(d, cx - 5 + tilt, 4 + bob + crouch, 3, 5, horn_col)
+    rect(d, cx - 8 + tilt, 3 + bob + crouch, 4, 3, stone_hi)
+    rect(d, cx + 1 + tilt, 4 + bob + crouch, 3, 5, horn_col)
+    rect(d, cx + 3 + tilt, 2 + bob + crouch, 3, 3, horn_col)
+    # Fierce glowing eyes
+    rect(d, cx + 1 + tilt, 11 + bob + crouch, 2, 2, eye_col)
+    rect(d, cx + 4 + tilt, 11 + bob + crouch, 2, 2, (255, 224, 140, 255))
+
+    # Forward Clawed Forearms
+    if pose == "dive_prep":
+        # Glowing red-gold attack telegraph arc & cocked claws
+        rect(d, cx + 5, 22, 7, 4, stone_hi)
+        rect(d, cx + 10, 23, 4, 3, claw_col)
+        d.arc([cx - 10, 18, cx + 22, 42], start=-25, end=140, fill=(255, 92, 68, 225), width=2)
+    elif pose == "dive_attack":
+        # Forward talon slash + fierce crimson dive streak
+        rect(d, cx + 6 + tilt, 22, 8, 4, stone_hi)
+        rect(d, cx + 13 + tilt, 21, 5, 2, claw_col)
+        rect(d, cx + 12 + tilt, 25, 5, 2, claw_col)
+        d.line([(cx - 18, 12), (cx - 4, 18)], fill=(255, 94, 72, 200), width=2)
+        d.line([(cx - 22, 20), (cx - 6, 26)], fill=(255, 198, 96, 220), width=2)
+        d.arc([cx + 4, 16, cx + 27, 40], start=-50, end=75, fill=(255, 98, 62, 240), width=3)
+    elif pose == "hit":
+        d.line([(cx - 7, 10), (cx + 8, 28)], fill=(255, 110, 128, 255), width=2)
+        d.line([(cx + 8, 11), (cx - 6, 26)], fill=(255, 232, 210, 255), width=1)
+    else:
+        rect(d, cx + 4, 21 + bob + crouch, 6, 4, stone_mid)
+        rect(d, cx + 9, 22 + bob + crouch, 3, 3, claw_col)
+
+    return img
+
+
+def make_castle_spire_bell() -> Image.Image:
+    """56x88 weathered bronze war-bell inside a dark stone spire frame for Stage 3 battlements."""
+    w, h = 56, 88
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    stone_d = (36, 38, 52, 255)
+    stone_m = (58, 62, 82, 255)
+    bronze_d = (78, 54, 34, 255)
+    bronze_m = (132, 94, 52, 255)
+    bronze_hi = (196, 152, 88, 255)
+    # Side masonry piers & top arch cap
+    rect(d, 4, 14, 8, 72, stone_d)
+    rect(d, 44, 14, 8, 72, stone_d)
+    rect(d, 2, 4, 52, 12, stone_m)
+    rect(d, 6, 6, 44, 6, stone_d)
+    # Timber yoke + hanging bronze bell
+    rect(d, 14, 16, 28, 5, (74, 46, 28, 255))
+    rect(d, 25, 21, 6, 6, bronze_d)
+    d.polygon([(21, 26), (35, 26), (40, 56), (16, 56)], fill=bronze_m, outline=bronze_d)
+    rect(d, 22, 29, 3, 24, bronze_hi)
+    rect(d, 14, 55, 28, 5, bronze_d)
+    rect(d, 26, 59, 4, 5, (212, 186, 120, 255))
+    return img
+
+
+def make_castle_battlement_crenel() -> Image.Image:
+    """64x28 crenellated castle battlement merlons for Stage 3 rooftop wall walks."""
+    w, h = 64, 28
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    stone_d = (38, 40, 56, 255)
+    stone_m = (64, 68, 92, 255)
+    stone_hi = (104, 112, 142, 255)
+    rect(d, 0, 18, 64, 10, stone_d)
+    rect(d, 0, 18, 64, 3, stone_m)
+    for mx in (2, 34):
+        rect(d, mx, 4, 26, 16, stone_d)
+        rect(d, mx + 2, 6, 22, 12, stone_m)
+        rect(d, mx + 2, 5, 22, 3, stone_hi)
+    return img
+
+
 def make_castle_brazier() -> Image.Image:
     """32x52 wrought-iron dungeon floor brazier with glowing mystic violet-amber coals."""
     w, h = 32, 52
@@ -1056,7 +1214,18 @@ def main() -> None:
     save_img("col_enemy_assassin_hit", draw_shadow_assassin_frame("hit"))
     save_img("col_enemy_assassin_death", draw_shadow_assassin_frame("death"))
 
-    # Approved Medieval Castle Environment + Gate Lock Bars + Stage 2 Vault Props
+    # Stage 3 Gargoyle Hunter Enemy
+    save_img("col_enemy_gargoyle_idle", draw_gargoyle_hunter_frame("idle"))
+    save_img("col_enemy_gargoyle_walk_1", draw_gargoyle_hunter_frame("walk", 0))
+    save_img("col_enemy_gargoyle_walk_2", draw_gargoyle_hunter_frame("walk", 1))
+    save_img("col_enemy_gargoyle_takeoff", draw_gargoyle_hunter_frame("takeoff"))
+    save_img("col_enemy_gargoyle_fly", draw_gargoyle_hunter_frame("fly"))
+    save_img("col_enemy_gargoyle_dive_prep", draw_gargoyle_hunter_frame("dive_prep"))
+    save_img("col_enemy_gargoyle_dive_attack", draw_gargoyle_hunter_frame("dive_attack"))
+    save_img("col_enemy_gargoyle_hit", draw_gargoyle_hunter_frame("hit"))
+    save_img("col_enemy_gargoyle_death", draw_gargoyle_hunter_frame("death"))
+
+    # Approved Medieval Castle Environment + Gate Lock Bars + Stage 2/3 Props
     save_img("col_castle_sky_bg", make_castle_sky_bg())
     save_img("col_castle_far", make_castle_far())
     save_img("col_castle_mid", make_castle_mid())
@@ -1072,6 +1241,8 @@ def main() -> None:
     save_img("col_castle_banner", make_castle_banner())
     save_img("col_castle_obsidian_banner", make_castle_obsidian_banner())
     save_img("col_castle_brazier", make_castle_brazier())
+    save_img("col_castle_spire_bell", make_castle_spire_bell())
+    save_img("col_castle_battlement_crenel", make_castle_battlement_crenel())
     save_img("col_castle_window_slit", make_castle_window_slit())
     save_img("col_castle_spikes_emerged", make_castle_spikes_emerged())
 

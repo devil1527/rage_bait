@@ -12,9 +12,13 @@ signal full_retry_requested
 signal menu_requested
 signal arcade_requested
 
-const HIGHEST_IMPLEMENTED_STAGE: int = 2
-const LEVEL_2_SCENE: String = "res://scenes/castle_of_lies/col_level_2.tscn"
-const STAGE_SEALED_MESSAGE: String = "Stage %d is sealed for now. Stage 3 onward will unlock after playtest approval."
+const HIGHEST_IMPLEMENTED_STAGE: int = 3
+const LEVEL_SCENES: Dictionary = {
+	1: "res://scenes/castle_of_lies/col_level_1.tscn",
+	2: "res://scenes/castle_of_lies/col_level_2.tscn",
+	3: "res://scenes/castle_of_lies/col_level_3.tscn",
+}
+const STAGE_SEALED_MESSAGE: String = "Stage %d is sealed for now. Stage 4 onward will unlock after playtest approval."
 
 @export var current_stage_id: int = 1
 
@@ -76,6 +80,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	reset_touch_controls()
 	if AdManager:
 		if AdManager.initialization_completed.is_connected(_on_ad_init_updated):
 			AdManager.initialization_completed.disconnect(_on_ad_init_updated)
@@ -154,7 +159,7 @@ func _wire_buttons() -> void:
 
 	if left_btn:
 		left_btn.button_down.connect(func():
-			if is_instance_valid(_player_ref):
+			if _can_accept_touch_input():
 				_player_ref.touch_left = true
 		)
 		left_btn.button_up.connect(func():
@@ -163,7 +168,7 @@ func _wire_buttons() -> void:
 		)
 	if right_btn:
 		right_btn.button_down.connect(func():
-			if is_instance_valid(_player_ref):
+			if _can_accept_touch_input():
 				_player_ref.touch_right = true
 		)
 		right_btn.button_up.connect(func():
@@ -172,12 +177,12 @@ func _wire_buttons() -> void:
 		)
 	if blade_btn:
 		blade_btn.button_down.connect(func():
-			if is_instance_valid(_player_ref):
+			if _can_accept_touch_input():
 				_player_ref.touch_attack_just_pressed = true
 		)
 	if jump_btn:
 		jump_btn.button_down.connect(func():
-			if is_instance_valid(_player_ref):
+			if _can_accept_touch_input():
 				_player_ref.touch_jump = true
 				_player_ref.touch_jump_just_pressed = true
 		)
@@ -186,6 +191,24 @@ func _wire_buttons() -> void:
 				_player_ref.touch_jump = false
 				_player_ref.touch_jump_just_released = true
 		)
+
+
+func _can_accept_touch_input() -> bool:
+	if not is_instance_valid(_player_ref) or not _player_ref.is_alive or _player_ref.input_disabled:
+		return false
+	if touch_controls and not touch_controls.visible:
+		return false
+	if get_tree() and get_tree().paused:
+		return false
+	return true
+
+
+func reset_touch_controls() -> void:
+	for btn in [left_btn, right_btn, blade_btn, jump_btn]:
+		if btn and is_instance_valid(btn):
+			btn.reset()
+	if is_instance_valid(_player_ref):
+		_player_ref.clear_touch_inputs()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -202,7 +225,15 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func connect_player(player: ColPlayer) -> void:
+	if is_instance_valid(_player_ref) and _player_ref.player_died.is_connected(_on_connected_player_died):
+		_player_ref.player_died.disconnect(_on_connected_player_died)
 	_player_ref = player
+	if is_instance_valid(_player_ref) and not _player_ref.player_died.is_connected(_on_connected_player_died):
+		_player_ref.player_died.connect(_on_connected_player_died)
+
+
+func _on_connected_player_died(_cause: String) -> void:
+	reset_touch_controls()
 
 
 func set_session_token(token: int) -> void:
@@ -233,6 +264,7 @@ func update_enemies(defeated: int, total: int) -> void:
 func prepare_for_run() -> void:
 	_stage_cleared = false
 	_hide_all_overlays()
+	reset_touch_controls()
 	if touch_controls:
 		touch_controls.visible = true
 
@@ -253,8 +285,7 @@ func open_pause_menu() -> void:
 		return
 	if AudioManager:
 		AudioManager.play_sfx("click")
-	if _player_ref and is_instance_valid(_player_ref):
-		_player_ref.clear_touch_inputs()
+	reset_touch_controls()
 	_update_sfx_button_text()
 	if pause_overlay:
 		pause_overlay.visible = true
@@ -267,6 +298,7 @@ func open_pause_menu() -> void:
 func close_pause_menu() -> void:
 	if AudioManager:
 		AudioManager.play_sfx("click")
+	reset_touch_controls()
 	if pause_overlay:
 		pause_overlay.visible = false
 	if touch_controls:
@@ -278,8 +310,7 @@ func close_pause_menu() -> void:
 func show_death_overlay(reason: String = "Slain in the Castle") -> void:
 	if _stage_cleared:
 		return
-	if _player_ref and is_instance_valid(_player_ref):
-		_player_ref.clear_touch_inputs()
+	reset_touch_controls()
 	if death_reason_label:
 		death_reason_label.text = reason if not reason.is_empty() else "Slain in the Castle"
 	if death_retry_btn:
@@ -415,6 +446,7 @@ func _on_revive_reward_granted(expected_run_id: int, expected_session_token: int
 
 	if death_overlay:
 		death_overlay.visible = false
+	reset_touch_controls()
 	if touch_controls:
 		touch_controls.visible = true
 	if death_revive_btn:
@@ -444,8 +476,7 @@ func show_victory_overlay(earned_stars: int, enemies_defeated: int = 0) -> void:
 	_hide_all_overlays()
 	if touch_controls:
 		touch_controls.visible = false
-	if _player_ref and is_instance_valid(_player_ref):
-		_player_ref.clear_touch_inputs()
+	reset_touch_controls()
 	if victory_title:
 		victory_title.text = "STAGE %d CLEARED!" % current_stage_id
 	if victory_stars_label:
@@ -467,6 +498,7 @@ func _on_retry_pressed() -> void:
 		AudioManager.play_sfx("click")
 	if AdManager:
 		AdManager.cancel_current_transaction()
+	reset_touch_controls()
 	_hide_all_overlays()
 	if get_tree():
 		get_tree().paused = false
@@ -478,6 +510,7 @@ func _on_menu_pressed() -> void:
 		AudioManager.play_sfx("click")
 	if AdManager:
 		AdManager.cancel_current_transaction()
+	reset_touch_controls()
 	if get_tree():
 		get_tree().paused = false
 	menu_requested.emit()
@@ -485,7 +518,7 @@ func _on_menu_pressed() -> void:
 
 func _on_next_stage_pressed() -> void:
 	var next_stage := current_stage_id + 1
-	if next_stage <= HIGHEST_IMPLEMENTED_STAGE and next_stage == 2:
+	if next_stage <= HIGHEST_IMPLEMENTED_STAGE and LEVEL_SCENES.has(next_stage):
 		if AudioManager:
 			AudioManager.play_sfx("click")
 		var tree := get_tree()
@@ -493,10 +526,11 @@ func _on_next_stage_pressed() -> void:
 			return
 		if AdManager:
 			AdManager.cancel_current_transaction()
+		reset_touch_controls()
 		_hide_all_overlays()
 		if tree:
 			tree.paused = false
-			tree.change_scene_to_file(LEVEL_2_SCENE)
+			tree.change_scene_to_file(str(LEVEL_SCENES[next_stage]))
 		return
 	if AudioManager:
 		AudioManager.play_sfx("warning")

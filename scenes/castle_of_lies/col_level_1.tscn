@@ -641,20 +641,20 @@ position = Vector2(3125, 432)
 [node name="BladeEnemy_1_HallWest" parent="Enemies" instance=ExtResource("6_blade_enemy")]
 position = Vector2(760, 414)
 patrol_min_x = 565.0
-patrol_max_x = 845.0
+patrol_max_x = 830.0
 initial_facing = -1
 
 [node name="BladeEnemy_2_ArchRearAmbush" parent="Enemies" instance=ExtResource("6_blade_enemy")]
 position = Vector2(695, 414)
 patrol_min_x = 620.0
-patrol_max_x = 1140.0
+patrol_max_x = 830.0
 initial_facing = 1
 start_dormant = true
 wake_trigger_x = 965.0
 
 [node name="BladeEnemy_3_UpperKeep" parent="Enemies" instance=ExtResource("6_blade_enemy")]
 position = Vector2(1715, 278)
-patrol_min_x = 1575.0
+patrol_min_x = 1590.0
 patrol_max_x = 1810.0
 initial_facing = -1
 
@@ -675,14 +675,14 @@ initial_facing = -1
 [node name="BladeEnemy_6_SanctumFlank" parent="Enemies" instance=ExtResource("6_blade_enemy")]
 position = Vector2(3015, 414)
 patrol_min_x = 3005.0
-patrol_max_x = 3270.0
+patrol_max_x = 3070.0
 initial_facing = 1
 start_dormant = true
 wake_trigger_x = 3155.0
 
 [node name="BladeEnemy_7_SanctumWarden" parent="Enemies" instance=ExtResource("6_blade_enemy")]
 position = Vector2(3210, 414)
-patrol_min_x = 3150.0
+patrol_min_x = 3180.0
 patrol_max_x = 3290.0
 initial_facing = -1
 

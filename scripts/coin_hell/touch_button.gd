@@ -35,6 +35,7 @@ func set_base_opacity(alpha: float) -> void:
 
 func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
+		reset()
 		return
 	if get_tree().paused:
 		reset()
@@ -144,11 +145,18 @@ func reset() -> void:
 	if touch_index != -1 or is_active_pressed:
 		touch_index = -1
 		_set_pressed(false)
+	if _base_normal_tex:
+		texture_normal = _base_normal_tex
 	scale = Vector2.ONE
 	modulate = _base_modulate
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_PAUSED:
+	if (
+		what == NOTIFICATION_APPLICATION_FOCUS_OUT
+		or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT
+		or what == NOTIFICATION_PAUSED
+		or (what == NOTIFICATION_VISIBILITY_CHANGED and not is_visible_in_tree())
+	):
 		reset()
 
 func _exit_tree() -> void:

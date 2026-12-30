@@ -657,7 +657,7 @@ position = Vector2(610, 432)
 position = Vector2(1560, 432)
 
 [node name="Trap_Spike_3" parent="Traps" instance=ExtResource("5_spikes")]
-position = Vector2(2395, 256)
+position = Vector2(2380, 256)
 
 [node name="Trap_Spike_4" parent="Traps" instance=ExtResource("5_spikes")]
 position = Vector2(3470, 432)
@@ -666,14 +666,14 @@ position = Vector2(3470, 432)
 
 [node name="ShadowAssassin_1_Threshold" parent="Enemies" instance=ExtResource("7_assassin")]
 position = Vector2(760, 414)
-patrol_min_x = 665.0
+patrol_min_x = 668.0
 patrol_max_x = 895.0
 initial_facing = -1
 
 [node name="ShadowAssassin_2_UpperVault" parent="Enemies" instance=ExtResource("7_assassin")]
 position = Vector2(1315, 286)
 patrol_min_x = 1255.0
-patrol_max_x = 1370.0
+patrol_max_x = 1362.0
 initial_facing = -1
 
 [node name="BladeEnemy_1_MezzanineWarden" parent="Enemies" instance=ExtResource("6_blade_enemy")]
@@ -704,7 +704,7 @@ initial_facing = -1
 
 [node name="ShadowAssassin_5_Tower2" parent="Enemies" instance=ExtResource("7_assassin")]
 position = Vector2(2475, 238)
-patrol_min_x = 2435.0
+patrol_min_x = 2442.0
 patrol_max_x = 2512.0
 initial_facing = -1
 
@@ -717,7 +717,7 @@ initial_facing = -1
 [node name="ShadowAssassin_7_SanctumFlank" parent="Enemies" instance=ExtResource("7_assassin")]
 position = Vector2(3125, 414)
 patrol_min_x = 3045.0
-patrol_max_x = 3420.0
+patrol_max_x = 3412.0
 initial_facing = 1
 start_dormant = true
 wake_trigger_x = 3415.0

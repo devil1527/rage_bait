@@ -192,12 +192,14 @@ func _process_dormant() -> void:
 
 
 func _process_patrol(delta: float) -> void:
-	position.x += float(facing_direction) * patrol_speed * delta
-	if position.x <= patrol_min_x:
-		position.x = patrol_min_x
+	var desired_x := position.x + float(facing_direction) * patrol_speed * delta
+	var safe_x := ColEnemyHazardGuard.clamp_safe_move_x(
+		self, position.x, desired_x, patrol_min_x, patrol_max_x, global_position.y + 18.0, 9.0
+	)
+	position.x = safe_x
+	if position.x <= patrol_min_x or (facing_direction < 0 and absf(safe_x - desired_x) > 0.01):
 		facing_direction = 1
-	elif position.x >= patrol_max_x:
-		position.x = patrol_max_x
+	elif position.x >= patrol_max_x or (facing_direction > 0 and absf(safe_x - desired_x) > 0.01):
 		facing_direction = -1
 	_update_facing()
 	_advance_walk_anim(delta, patrol_speed)
@@ -225,15 +227,21 @@ func _process_approach(delta: float) -> void:
 		_enter_windup()
 		return
 
-	# Controlled short-distance dash advance (readable crouch prep -> dash step, stops shy of body)
+	# Controlled short-distance dash advance (readable crouch prep -> dash step, stops shy of body & hazards)
 	if _dash_cooldown_timer <= 0.0 and abs_dx >= dash_trigger_min_x and abs_dx <= dash_trigger_max_x and dy <= 42.0:
 		var edge_headroom := (patrol_max_x - position.x) if facing_direction > 0 else (position.x - patrol_min_x)
-		if edge_headroom >= 32.0:
+		var dash_probe_x := ColEnemyHazardGuard.clamp_safe_move_x(
+			self, position.x, position.x + float(facing_direction) * 32.0, patrol_min_x, patrol_max_x, global_position.y + 18.0, 9.0
+		)
+		if edge_headroom >= 32.0 and absf(dash_probe_x - position.x) >= 24.0:
 			_enter_dash_prep()
 			return
 
 	var next_x := position.x + float(facing_direction) * chase_speed * delta
-	position.x = clampf(next_x, patrol_min_x, patrol_max_x)
+	var safe_x := ColEnemyHazardGuard.clamp_safe_move_x(
+		self, position.x, next_x, patrol_min_x, patrol_max_x, global_position.y + 18.0, 9.0
+	)
+	position.x = safe_x
 	if absf(next_x - position.x) > 0.01:
 		_set_sprite_texture(TEX_IDLE)
 	else:
@@ -270,7 +278,11 @@ func _process_dash(delta: float) -> void:
 	_update_facing()
 
 	var step_x := float(_dash_dir) * dash_speed * delta
-	var target_x := clampf(position.x + step_x, patrol_min_x, patrol_max_x)
+	var target_x := ColEnemyHazardGuard.clamp_safe_move_x(
+		self, position.x, position.x + step_x, patrol_min_x, patrol_max_x, global_position.y + 18.0, 9.0
+	)
+	if absf(target_x - (position.x + step_x)) > 0.05 and absf(target_x - position.x) <= 0.5:
+		_state_timer = 0.0
 
 	# Keep fair melee spacing: brake controlled dash outside overlapping center (never teleports onto player)
 	if is_instance_valid(_player_ref) and _player_ref.is_alive and absf(_player_ref.global_position.y - global_position.y) <= 44.0:
@@ -403,7 +415,9 @@ func take_blade_hit(knock_dir: int = 1) -> void:
 	if not is_enemy_alive():
 		return
 	current_health -= 1
-	position.x = clampf(position.x + float(knock_dir) * 16.0, patrol_min_x, patrol_max_x)
+	position.x = ColEnemyHazardGuard.clamp_safe_move_x(
+		self, position.x, position.x + float(knock_dir) * 16.0, patrol_min_x, patrol_max_x, global_position.y + 18.0, 9.0
+	)
 	if AudioManager and current_health <= 0:
 		AudioManager.play_sfx("enemy_kill")
 	if current_health <= 0:

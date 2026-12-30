@@ -179,6 +179,10 @@ func clear_touch_inputs() -> void:
 	touch_jump_just_pressed = false
 	touch_jump_just_released = false
 	touch_attack_just_pressed = false
+	_jump_buffer_timer = 0.0
+	for act in ["move_left", "move_right", "jump", "col_attack"]:
+		if InputMap.has_action(act) and Input.is_action_pressed(act):
+			Input.action_release(act)
 
 
 func _physics_process(delta: float) -> void:
@@ -755,7 +759,12 @@ func _on_hurtbox_area_entered(area: Area2D) -> void:
 	var parent := area.get_parent()
 	if parent and parent.is_in_group("col_enemies"):
 		if not parent.has_method("is_targetable") or parent.call("is_targetable"):
-			die("Touched Castle Blade Soldier")
+			var cause := "Touched Castle Blade Soldier"
+			if parent is ColEnemyGargoyle:
+				cause = "Touched Gargoyle Hunter"
+			elif parent is ColEnemyAssassin:
+				cause = "Touched Shadow Assassin"
+			die(cause)
 
 
 func _on_hurtbox_body_entered(body: Node2D) -> void:

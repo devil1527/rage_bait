@@ -169,12 +169,14 @@ func _process_dormant() -> void:
 
 
 func _process_patrol(delta: float) -> void:
-	position.x += float(facing_direction) * patrol_speed * delta
-	if position.x <= patrol_min_x:
-		position.x = patrol_min_x
+	var desired_x := position.x + float(facing_direction) * patrol_speed * delta
+	var safe_x := ColEnemyHazardGuard.clamp_safe_move_x(
+		self, position.x, desired_x, patrol_min_x, patrol_max_x, global_position.y + 18.0, 9.0
+	)
+	position.x = safe_x
+	if position.x <= patrol_min_x or (facing_direction < 0 and absf(safe_x - desired_x) > 0.01):
 		facing_direction = 1
-	elif position.x >= patrol_max_x:
-		position.x = patrol_max_x
+	elif position.x >= patrol_max_x or (facing_direction > 0 and absf(safe_x - desired_x) > 0.01):
 		facing_direction = -1
 	_update_facing()
 	_advance_walk_anim(delta, patrol_speed)
@@ -202,9 +204,12 @@ func _process_approach(delta: float) -> void:
 		return
 
 	var next_x := position.x + float(facing_direction) * chase_speed * delta
-	position.x = clampf(next_x, patrol_min_x, patrol_max_x)
+	var safe_x := ColEnemyHazardGuard.clamp_safe_move_x(
+		self, position.x, next_x, patrol_min_x, patrol_max_x, global_position.y + 18.0, 9.0
+	)
+	position.x = safe_x
 	if absf(next_x - position.x) > 0.01:
-		# Reached chamber edge — stand ready on guard instead of stepping off ledges
+		# Reached chamber or hazard edge — stand ready on safe stone instead of entering traps
 		_set_sprite_texture(TEX_IDLE)
 	else:
 		_advance_walk_anim(delta, chase_speed)
@@ -317,7 +322,9 @@ func take_blade_hit(knock_dir: int = 1) -> void:
 	if not is_enemy_alive():
 		return
 	current_health -= 1
-	position.x = clampf(position.x + float(knock_dir) * 16.0, patrol_min_x, patrol_max_x)
+	position.x = ColEnemyHazardGuard.clamp_safe_move_x(
+		self, position.x, position.x + float(knock_dir) * 16.0, patrol_min_x, patrol_max_x, global_position.y + 18.0, 9.0
+	)
 	if AudioManager and current_health <= 0:
 		AudioManager.play_sfx("enemy_kill")
 	if current_health <= 0:
