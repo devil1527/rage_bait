@@ -67,10 +67,15 @@ func run_all_tests() -> void:
 	await test_sword_swing_hitbox_contact_death_and_4btn_hud()
 	await test_no_attempts_and_rewarded_revive_rules()
 	await test_blade_enemies_traps_gate_lock_and_victory()
+	await test_stage_2_shadowed_vault_and_shadow_assassin()
 
 
 func test_main_menu_and_castle_menu_preserved() -> void:
-	print("\n--- TEST: Preserved Main Menu Card & 4-World Castle Menu ---")
+	print("\n--- TEST: Preserved Main Menu Card & 4-World Castle Menu (Stage 2 Registration) ---")
+	var orig_col_high := SaveManager.col_highest_unlocked_level
+	var orig_col_comp := SaveManager.col_completed_levels.duplicate()
+	var orig_col_stars := SaveManager.col_stage_stars.duplicate()
+
 	var main_menu: Control = (load("res://scenes/ui/main_menu.tscn") as PackedScene).instantiate()
 	add_child(main_menu)
 	await _settle_frames(2)
@@ -82,19 +87,33 @@ func test_main_menu_and_castle_menu_preserved() -> void:
 	main_menu.queue_free()
 	await _settle_frames(2)
 
+	SaveManager.col_highest_unlocked_level = 1
+	SaveManager.col_completed_levels = []
 	var col_menu: CastleOfLiesMenu = (load("res://scenes/castle_of_lies/col_menu.tscn") as PackedScene).instantiate()
 	add_child(col_menu)
 	await _settle_frames(2)
 
 	assert_eq(CastleOfLiesMenu.WORLD_DEFS.size(), 4, "Castle menu keeps 4 Worlds")
 	assert_eq(CastleOfLiesMenu.TOTAL_STAGES, 20, "Castle menu keeps 20 planned stages")
+	assert_eq(CastleOfLiesMenu.HIGHEST_IMPLEMENTED_STAGE, 2, "Castle menu registers Stage 2 as highest active stage")
 	var b1 := col_menu.get_level_button(1)
 	var b2 := col_menu.get_level_button(2)
+	var b3 := col_menu.get_level_button(3)
 	assert_eq((b1.get_child(0).get_child(1) as Label).text, "Forgotten Entrance", "Stage 1 preserves Forgotten Entrance")
-	assert_eq((b2.get_child(0).get_child(2) as Label).text, "IN DEVELOPMENT", "Stage 2 stays unbuilt until Stage 1 approval")
+	assert_eq((b2.get_child(0).get_child(1) as Label).text, "Shadowed Vault", "Stage 2 named Shadowed Vault")
+	assert_eq((b2.get_child(0).get_child(2) as Label).text, "LOCKED", "Stage 2 stays locked before Stage 1 clear")
+	assert_eq((b3.get_child(0).get_child(2) as Label).text, "IN DEVELOPMENT", "Stage 3 stays in development")
+
+	SaveManager.complete_col_level(1, 3)
+	await _settle_frames(2)
+	assert_eq((b2.get_child(0).get_child(2) as Label).text, "ENTER CASTLE", "Completing Stage 1 unlocks Stage 2 immediately")
 
 	col_menu.queue_free()
 	await _settle_frames(2)
+	SaveManager.col_highest_unlocked_level = orig_col_high
+	SaveManager.col_completed_levels.assign(orig_col_comp)
+	SaveManager.col_stage_stars = orig_col_stars
+	SaveManager.save_data()
 
 
 func test_save_manager_col_isolation_and_compat() -> void:
@@ -614,4 +633,305 @@ func test_no_attempts_and_rewarded_revive_rules() -> void:
 	SaveManager.save_data()
 	get_tree().paused = false
 	lvl.queue_free()
+	await _settle_frames(2)
+
+
+func test_stage_2_shadowed_vault_and_shadow_assassin() -> void:
+	print("\n--- TEST: World 1 Stage 2 (Shadowed Vault), Shadow Assassin, Traps, Revive & Completion ---")
+	var orig_col_high := SaveManager.col_highest_unlocked_level
+	var orig_col_comp := SaveManager.col_completed_levels.duplicate()
+	var orig_col_stars := SaveManager.col_stage_stars.duplicate()
+
+	var lvl2: ColLevel2 = (load("res://scenes/castle_of_lies/col_level_2.tscn") as PackedScene).instantiate()
+	add_child(lvl2)
+	await _settle_frames(4)
+
+	var p: ColPlayer = lvl2.player
+	var hud: ColHUD = lvl2.hud
+	var a1: ColEnemyAssassin = lvl2.get_node("Enemies/ShadowAssassin_1_Threshold")
+	var b1: ColEnemyBlade = lvl2.get_node("Enemies/BladeEnemy_1_MezzanineWarden")
+
+	# 1. Stage 2 identity, Devil Warrior + 4 large arcade buttons, zero shield/health bar/attempts
+	assert_eq(lvl2.stage_id, 2, "Stage 2 reports stage_id = 2")
+	assert_eq(lvl2.stage_title, "W1-2: SHADOWED VAULT", "Stage 2 displays Shadowed Vault title")
+	var metrics := hud.get_touch_layout_metrics()
+	assert_eq(metrics["button_count"], 4, "Stage 2 HUD keeps 4 classic arcade buttons")
+	assert_true(metrics["left_size"].x >= 100.0 and metrics["blade_size"].x >= 100.0 and metrics["jump_size"].x >= 100.0,
+		"Stage 2 preserves large >= 100px button sizing")
+	assert_true(
+		not _tree_has_attempt_or_death_counter(hud)
+		and hud.get_node_or_null("TouchControls/ShieldBtn") == null
+		and hud.get_node_or_null("TouchControls/DeflectBtn") == null
+		and p.sprite.texture == ColPlayer.TEX_IDLE,
+		"Stage 2 preserves Devil Warrior, Shadow Blade only, zero health bar/shield/attempts"
+	)
+
+	# 2. Roster composition: mix of Shadow Assassins + Blade Soldiers, both approach directions
+	var assassin_count := 0
+	var blade_count := 0
+	var left_facing := 0
+	var right_facing := 0
+	for e in get_tree().get_nodes_in_group("col_enemies"):
+		if lvl2.is_ancestor_of(e):
+			if e is ColEnemyAssassin:
+				assassin_count += 1
+				if (e as ColEnemyAssassin).initial_facing < 0:
+					left_facing += 1
+				else:
+					right_facing += 1
+			elif e is ColEnemyBlade:
+				blade_count += 1
+				if (e as ColEnemyBlade).initial_facing < 0:
+					left_facing += 1
+				else:
+					right_facing += 1
+	assert_eq(lvl2.total_enemies, assassin_count + blade_count, "All Stage 2 enemies registered accurately (%d)" % lvl2.total_enemies)
+	assert_true(assassin_count >= 5 and blade_count >= 2, "Stage 2 features Shadow Assassins (%d) alongside Blade Soldiers (%d)" % [assassin_count, blade_count])
+	assert_true(left_facing > 0 and right_facing > 0, "Stage 2 enemies attack from multiple directions")
+
+	# 3. Shadow Assassin distinct design, agile stats, controlled short-distance dash (never teleports onto player)
+	assert_true(a1 != null and ColEnemyAssassin.TEX_IDLE != ColEnemyBlade.TEX_IDLE,
+		"Shadow Assassin uses bespoke dark-fantasy sprites distinct from Blade Enemy")
+	assert_true(a1.patrol_speed > b1.patrol_speed and a1.chase_speed > b1.chase_speed,
+		"Shadow Assassin is noticeably more agile than basic Blade Enemy")
+	p.reset_for_spawn(Vector2(675, 414))
+	a1.reset_enemy()
+	a1.position = Vector2(825, 414)  # 150px gap inside dash_trigger [78..195]
+	await _settle_frames(2)
+	var saw_dash_prep := false
+	var saw_dash := false
+	var min_gap_during_dash := INF
+	for _df in range(38):
+		await get_tree().physics_frame
+		if a1.current_state == ColEnemyAssassin.State.DASH_PREP and a1.sprite.texture == ColEnemyAssassin.TEX_DASH_PREP:
+			saw_dash_prep = true
+		if a1.current_state == ColEnemyAssassin.State.DASH and a1.sprite.texture == ColEnemyAssassin.TEX_DASH:
+			saw_dash = true
+		min_gap_during_dash = minf(min_gap_during_dash, absf(a1.global_position.x - p.global_position.x))
+	assert_true(saw_dash_prep and saw_dash, "Shadow Assassin performs readable DASH_PREP crouch then controlled DASH advance")
+	assert_true(p.is_alive and min_gap_during_dash >= 28.0,
+		"Shadow Assassin dash NEVER teleports onto player or inflicts unavoidable dash overlap (min gap=%.1fpx)" % min_gap_during_dash)
+
+	# Shadow Assassin distinct attack windup -> attack + kills on close melee & 1-hit contact death
+	var saw_windup := false
+	var saw_attack := false
+	for _af in range(42):
+		await get_tree().physics_frame
+		if a1.current_state == ColEnemyAssassin.State.WINDUP and a1.sprite.texture == ColEnemyAssassin.TEX_WINDUP:
+			saw_windup = true
+		if a1.current_state == ColEnemyAssassin.State.ATTACK and a1.sprite.texture == ColEnemyAssassin.TEX_ATTACK:
+			saw_attack = true
+		if not p.is_alive:
+			break
+	assert_true(saw_windup and saw_attack and not p.is_alive, "Shadow Assassin executes readable WINDUP -> twin-dagger ATTACK")
+
+	# Defeating Shadow Assassin with Shadow Blade (2 close hits, facing & proximity required)
+	p.reset_for_spawn(Vector2(705, 414))
+	a1.reset_enemy()
+	a1.position = Vector2(745, 414)
+	p.facing_direction = -1
+	p._update_facing()
+	await _settle_frames(2)
+	p.try_attack_blade()
+	await _settle_frames(15)
+	assert_eq(a1.current_health, 2, "Facing away misses Shadow Assassin")
+
+	for _cd0 in range(10):
+		await get_tree().physics_frame
+	p.reset_for_spawn(Vector2(705, 414))
+	p.facing_direction = 1
+	p._update_facing()
+	a1.position = Vector2(745, 414)
+	await _settle_frames(2)
+	p.try_attack_blade()
+	await _settle_frames(14)
+	assert_eq(a1.current_health, 1, "Shadow Blade Hit 1 wounds Shadow Assassin cleanly")
+	for _cd1 in range(12):
+		await get_tree().physics_frame
+	p.position = Vector2(708, 414)
+	a1.position = Vector2(746, 414)
+	p.try_attack_blade()
+	await _settle_frames(8)
+	assert_true(not a1.is_enemy_alive(), "Shadow Blade Hit 2 defeats Shadow Assassin cleanly")
+
+	# Direct contact with living Shadow Assassin triggers immediate 1-hit contact death
+	for _cd2 in range(28):
+		await get_tree().physics_frame
+	p.reset_for_spawn(Vector2(692, 414))
+	a1.reset_enemy()
+	a1.position = Vector2(722, 414)
+	await _settle_frames(2)
+	p.touch_right = true
+	for _mc in range(20):
+		await get_tree().physics_frame
+		if not p.is_alive:
+			break
+	p.touch_right = false
+	assert_true(not p.is_alive and p.last_death_cause.contains("Shadow Assassin"),
+		"Touching living Shadow Assassin kills Devil Warrior on contact (%s)" % p.last_death_cause)
+
+	# 4. Stage 2 Two Mandatory Double Jumps (Crypt Mezzanine +128px & Watchtower 1->2 +104px across chasm)
+	p.reset_for_spawn(Vector2(1078, 414))
+	await _settle_frames(2)
+	p.touch_right = true
+	p.touch_jump_just_pressed = true
+	await get_tree().physics_frame
+	for _s1 in range(44):
+		await get_tree().physics_frame
+	p.touch_right = false
+	assert_true(not (p.is_alive and p.is_on_floor() and p.global_position.y <= 296.0),
+		"Stage 2 Upper Mezzanine (+128px) CANNOT be reached with single jump alone")
+
+	p.reset_for_spawn(Vector2(1078, 414))
+	await _settle_frames(2)
+	p.touch_right = true
+	p.touch_jump_just_pressed = true
+	await get_tree().physics_frame
+	for _j1 in range(16):
+		await get_tree().physics_frame
+	p.touch_jump_just_pressed = true
+	await get_tree().physics_frame
+	for _j2 in range(44):
+		await get_tree().physics_frame
+		if p.global_position.x >= 1175.0:
+			p.touch_right = false
+		if p.global_position.x >= 1150.0 and p.is_on_floor() and p.global_position.y <= 292.0:
+			break
+	p.touch_right = false
+	assert_true(p.is_alive and p.is_on_floor() and p.global_position.x >= 1140.0 and p.global_position.y <= 292.0,
+		"Stage 2 Double Jump clears Crypt Vault onto Upper Mezzanine (%s)" % str(p.global_position))
+
+	# Isolate Tower 1/2 guards for deterministic single- vs double-jump physics verification
+	var a4: ColEnemyAssassin = lvl2.get_node("Enemies/ShadowAssassin_4_Tower1")
+	var a5: ColEnemyAssassin = lvl2.get_node("Enemies/ShadowAssassin_5_Tower2")
+	a4._set_physics_active(false)
+	a4._set_contact_enabled(false)
+	a5._set_physics_active(false)
+	a5._set_contact_enabled(false)
+	await _settle_frames(2)
+
+	p.reset_for_spawn(Vector2(2148, 342))
+	await _settle_frames(2)
+	p.touch_right = true
+	p.touch_jump_just_pressed = true
+	await get_tree().physics_frame
+	for _s2 in range(46):
+		await get_tree().physics_frame
+	p.touch_right = false
+	assert_true(not (p.is_alive and p.is_on_floor() and p.global_position.x >= 2265.0 and p.global_position.y <= 246.0),
+		"Stage 2 Watchtower 2 (+104px across 95px chasm) CANNOT be cleared with single jump")
+
+	p.reset_for_spawn(Vector2(2148, 342))
+	await _settle_frames(2)
+	p.touch_right = true
+	p.touch_jump_just_pressed = true
+	await get_tree().physics_frame
+	for _k1 in range(17):
+		await get_tree().physics_frame
+	p.touch_jump_just_pressed = true
+	await get_tree().physics_frame
+	for _k2 in range(48):
+		await get_tree().physics_frame
+		if p.global_position.x >= 2305.0:
+			p.touch_right = false
+		if p.global_position.x >= 2275.0 and p.is_on_floor() and p.global_position.y <= 246.0:
+			break
+	p.touch_right = false
+	assert_true(p.is_alive and p.is_on_floor() and p.global_position.x >= 2265.0 and p.global_position.y <= 246.0,
+		"Stage 2 Double Jump reliably clears Watchtower 1->2 gap (%s)" % str(p.global_position))
+
+	# 5. Hidden traps & deterministic Retry + Stage 2 Rewarded Ad Continue + Progress Preservation
+	lvl2.full_retry_level()
+	await _settle_frames(4)
+	var tc1: ColCollapsingFloor = lvl2.trap_collapse_causeway
+	var ts3: ColSpikeTrap = lvl2.trap_spike_watchtower
+	assert_true(tc1.underneath_mask != null and tc1.underneath_mask.visible, "Stage 2 collapsing floor has zero visible gap")
+	assert_true(not ts3.sprite.visible and not ts3.is_active(), "Stage 2 floor spikes start concealed")
+
+	# Defeat 2 enemies cleanly BEFORE dying on Watchtower 2 spike trap
+	p.reset_for_spawn(Vector2(2320, 238))
+	await _settle_frames(6)
+	a1.take_blade_hit(1)
+	a1.take_blade_hit(1)
+	b1.take_blade_hit(1)
+	b1.take_blade_hit(1)
+	await _settle_frames(2)
+	assert_eq(lvl2.enemies_defeated, 2, "Stage 2 tracks 2 defeated enemies before death")
+
+	p.position = Vector2(ts3.global_position.x, 238)
+	p.last_death_position = p.position
+	ts3.trigger_spikes()
+	await _settle_frames(28)
+	assert_true(not p.is_alive and hud.death_overlay.visible, "Stage 2 DeathOverlay appears cleanly")
+
+	AdManager.enable_mock_mode(true)
+	hud._update_death_ad_status()
+	hud.death_revive_btn.pressed.emit()
+	AdManager.simulate_mock_dismiss_without_reward()
+	await _settle_frames(2)
+	assert_true(hud.revives_used_in_run == 0 and GameManager.can_revive_this_run(),
+		"Stage 2 ad cancellation preserves 1/1 revive allowance")
+
+	AdManager.set_mock_ad_available(true)
+	hud._update_death_ad_status()
+	hud.death_revive_btn.pressed.emit()
+	AdManager.simulate_mock_reward()
+	await _settle_frames(4)
+	assert_true(
+		p.is_alive and hud.revives_used_in_run == 1 and lvl2.enemies_defeated == 2
+		and not a1.is_enemy_alive() and not b1.is_enemy_alive()
+		and p.is_position_safe_for_rescue(p.global_position)
+		and absf(p.global_position.x - ts3.global_position.x) > 44.0,
+		"Stage 2 rewarded continue safely restores player & preserves 2/10 defeated enemies (%s)" % str(p.global_position)
+	)
+
+	# Stage 2 Retry resets all enemies & traps cleanly, then clearing all enemies unlocks ExitGate & completes Stage 2
+	lvl2.full_retry_level()
+	await _settle_frames(3)
+	assert_true(lvl2.enemies_defeated == 0 and a1.is_enemy_alive() and not ts3.is_active() and hud.revives_used_in_run == 0,
+		"Stage 2 normal Retry resets all enemies, traps, and revive allowance")
+	assert_true(not lvl2.is_exit_unlocked and lvl2.exit_lock_bars.visible, "Stage 2 Exit Gate starts locked")
+
+	p.reset_for_spawn(Vector2(3840, 414))
+	await _settle_frames(4)
+	assert_true(not lvl2.level_completed, "Stage 2 Exit Gate blocks completion while enemies remain alive")
+
+	p.reset_for_spawn(Vector2(3760, 414))
+	await _settle_frames(2)
+	for e in get_tree().get_nodes_in_group("col_enemies"):
+		if lvl2.is_ancestor_of(e):
+			if e is ColEnemyAssassin:
+				var ea := e as ColEnemyAssassin
+				ea.visible = true
+				ea.current_state = ColEnemyAssassin.State.PATROL
+				ea.take_blade_hit(1)
+				ea.take_blade_hit(1)
+			elif e is ColEnemyBlade:
+				var eb := e as ColEnemyBlade
+				eb.visible = true
+				eb.current_state = ColEnemyBlade.State.PATROL
+				eb.take_blade_hit(1)
+				eb.take_blade_hit(1)
+	await _settle_frames(2)
+	assert_true(lvl2.is_exit_unlocked and not lvl2.exit_lock_bars.visible,
+		"Stage 2 Exit Gate unlocks once all %d enemies are defeated" % lvl2.total_enemies)
+	p.touch_right = true
+	for _walk_exit in range(30):
+		await get_tree().physics_frame
+		if lvl2.level_completed:
+			break
+	p.touch_right = false
+	await _settle_frames(4)
+	assert_true(lvl2.level_completed and hud.victory_overlay.visible and not _tree_has_attempt_or_death_counter(hud),
+		"Stage 2 completes cleanly on reaching unlocked Exit Gate")
+	assert_true(SaveManager.is_col_level_completed(2) and SaveManager.col_highest_unlocked_level >= 3,
+		"SaveManager records Castle Stage 2 completion cleanly")
+
+	AdManager.disable_mock_mode()
+	SaveManager.col_highest_unlocked_level = orig_col_high
+	SaveManager.col_completed_levels.assign(orig_col_comp)
+	SaveManager.col_stage_stars = orig_col_stars
+	SaveManager.save_data()
+	get_tree().paused = false
+	lvl2.queue_free()
 	await _settle_frames(2)

@@ -400,6 +400,199 @@ def draw_blade_enemy_frame(pose: str = "idle", walk_phase: int = 0) -> Image.Ima
 
 
 # ==============================================================================
+# 2B. STAGE 2 NEW ENEMY — Shadow Assassin (Agile Agile Hooded Dual-Dagger Stalker)
+# ==============================================================================
+def draw_shadow_assassin_frame(pose: str = "idle", walk_phase: int = 0) -> Image.Image:
+    """
+    Dark-fantasy hooded Shadow Assassin with violet-trimmed obsidian cloak, shadowed cowl,
+    glowing magenta-violet slit eyes, and twin curved dark-steel assassin blades.
+    Poses: idle, walk_1, walk_2, dash_prep, dash, windup, attack, hit, death.
+    Standard: 46x44 (cx=23); Dash: 64x44 (cx=32 centered so trails never clip); Lunge/Attack: 56-60x44.
+    """
+    w = 64 if pose == "dash" else (60 if pose == "attack" else (56 if pose == "windup" else 46))
+    h = 44
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+
+    hood_dark = (18, 16, 30, 255)
+    hood_mid = (36, 32, 62, 255)
+    hood_hi = (66, 62, 108, 255)
+    scarf_dark = (94, 22, 58, 255)
+    scarf_hi = (164, 48, 104, 255)
+    leather_dark = (28, 26, 40, 255)
+    leather_mid = (52, 48, 76, 255)
+    boots_col = (18, 16, 24, 255)
+    eye_glow = (224, 102, 255, 255)
+    eye_hot = (255, 210, 255, 255)
+    blade_dark = (104, 114, 148, 255)
+    blade_hi = (224, 228, 255, 255)
+    shadow_wisp = (144, 64, 228, 185)
+
+    cx = 32 if pose == "dash" else 23
+    bob = -1 if (pose == "walk" and walk_phase == 0) else 0
+    crouch = 4 if pose == "dash_prep" else 0
+    lean = 2 if pose == "attack" else (-2 if pose == "hit" else 0)
+    cx += lean
+
+    if pose == "death":
+        rect(d, 5, 33, 30, 7, hood_dark)
+        rect(d, 7, 31, 20, 6, hood_mid)
+        rect(d, 10, 32, 10, 3, scarf_dark)
+        rect(d, 25, 30, 9, 7, hood_dark)
+        rect(d, 28, 31, 5, 4, hood_hi)
+        # Dropped curved shadow daggers
+        rect(d, 13, 39, 11, 2, blade_hi)
+        rect(d, 27, 38, 9, 2, blade_dark)
+        # Dissipating violet shadow wisps
+        rect(d, 10, 26, 3, 2, shadow_wisp)
+        rect(d, 20, 24, 2, 3, shadow_wisp)
+        rect(d, 30, 27, 2, 2, shadow_wisp)
+        return img
+
+    # Trailing shadow cloak & motion wisps
+    trail = -6 if pose == "dash" else (-4 if pose in ("walk", "attack") else -2)
+    rect(d, cx - 12 + trail, 17 + bob + crouch, 12, 16 - crouch // 2, hood_dark)
+    rect(d, cx - 13 + trail, 21 + bob + crouch, 8, 12 - crouch // 2, hood_mid)
+    rect(d, cx - 14 + trail, 29 + bob, 4, 3, shadow_wisp)
+    if pose == "dash":
+        # Sleek speed afterimage streaks behind dashing assassin
+        for sy, sw in [(14, 14), (20, 18), (27, 15), (34, 12)]:
+            rect(d, cx - 10 - sw, sy, sw, 2, (150, 76, 236, 175))
+            rect(d, cx - 8 - sw // 2, sy, sw // 2, 1, (226, 184, 255, 220))
+    elif pose == "dash_prep":
+        rect(d, cx - 14, 35, 26, 3, shadow_wisp)
+        rect(d, cx - 12, 20 + crouch, 3, 3, (196, 102, 255, 235))
+
+    # Lean legs & stealth boots
+    if pose == "walk":
+        lo, ro = (-4, 4) if walk_phase == 0 else (4, -4)
+        rect(d, cx - 5 + lo, 31 + bob, 3, 9, leather_dark)
+        rect(d, cx - 6 + lo, 38 + bob, 5, 4, boots_col)
+        rect(d, cx + 1 + ro, 31 + bob, 3, 9, leather_dark)
+        rect(d, cx + 1 + ro, 38 + bob, 5, 4, boots_col)
+    elif pose == "dash_prep":
+        rect(d, cx - 7, 33, 4, 7, leather_dark)
+        rect(d, cx - 8, 38, 6, 4, boots_col)
+        rect(d, cx + 2, 32, 4, 7, leather_dark)
+        rect(d, cx + 3, 38, 6, 4, boots_col)
+    elif pose in ("dash", "attack"):
+        rect(d, cx - 8, 31, 4, 8, leather_dark)
+        rect(d, cx - 9, 38, 6, 4, boots_col)
+        rect(d, cx + 3, 30, 5, 9, leather_dark)
+        rect(d, cx + 4, 38, 6, 4, boots_col)
+    else:
+        rect(d, cx - 5, 31 + bob, 4, 9, leather_dark)
+        rect(d, cx - 6, 38 + bob, 5, 4, boots_col)
+        rect(d, cx + 1, 31 + bob, 4, 9, leather_dark)
+        rect(d, cx + 1, 38 + bob, 5, 4, boots_col)
+
+    # Agile brigandine tunic & crimson-violet assassin scarf
+    rect(d, cx - 6, 17 + bob + crouch, 12, 15 - crouch // 2, leather_dark)
+    rect(d, cx - 5, 18 + bob + crouch, 10, 12 - crouch // 2, leather_mid)
+    rect(d, cx - 6, 16 + bob + crouch, 12, 4, scarf_dark)
+    rect(d, cx - 5, 16 + bob + crouch, 10, 2, scarf_hi)
+    rect(d, cx - 9, 17 + bob + crouch, 4, 4, hood_hi)
+    rect(d, cx + 4, 17 + bob + crouch, 5, 4, hood_hi)
+
+    # Pointed Shadow Hood, Masked Lower Face & Sharp Glowing Assassin Eyes
+    rect(d, cx - 6, 6 + bob + crouch, 12, 11, hood_dark)
+    rect(d, cx - 8, 8 + bob + crouch, 4, 6, hood_mid)
+    rect(d, cx - 5, 4 + bob + crouch, 9, 4, hood_mid)
+    rect(d, cx - 3, 5 + bob + crouch, 6, 2, hood_hi)
+    # Dark shadowed mask interior
+    rect(d, cx - 1, 9 + bob + crouch, 6, 7, (10, 8, 16, 255))
+    rect(d, cx - 1, 13 + bob + crouch, 6, 3, scarf_dark)
+    rect(d, cx + 1, 10 + bob + crouch, 2, 2, eye_glow)
+    rect(d, cx + 4, 10 + bob + crouch, 2, 2, eye_hot)
+
+    if pose == "hit":
+        d.line([(cx - 6, 12), (cx + 7, 26)], fill=(255, 110, 128, 255), width=2)
+        d.line([(cx + 7, 13), (cx - 5, 25)], fill=(255, 232, 210, 255), width=1)
+
+    # Twin Curved Assassin Blades
+    if pose == "windup":
+        # Both curved daggers raised crossed back high behind shoulder — sharp unmistakable warning
+        rect(d, cx - 2, 12 + bob, 6, 4, leather_mid)
+        for s in range(13):
+            rect(d, cx - 4 - s // 2, 11 + bob - min(s, 8), 3, 2, blade_dark)
+            rect(d, cx - 3 - s // 2, 11 + bob - min(s, 8), 1, 2, blade_hi)
+        rect(d, cx + 5, 10 + bob, 2, 4, (255, 86, 132, 255))
+        d.arc([cx - 12, 1, cx + 14, 22], start=-130, end=-20, fill=(238, 92, 158, 225), width=2)
+    elif pose == "attack":
+        # Explosive twin-blade cross slash reaching ahead
+        rect(d, cx + 6, 19, 7, 4, leather_mid)
+        rect(d, cx + 13, 18, 18, 3, blade_dark)
+        rect(d, cx + 14, 18, 18, 1, blade_hi)
+        rect(d, cx + 11, 23, 16, 3, blade_dark)
+        rect(d, cx + 12, 23, 16, 1, blade_hi)
+        d.arc([cx + 7, 6, cx + 35, 36], start=-68, end=66, fill=(214, 72, 255, 225), width=3)
+        d.arc([cx + 11, 9, cx + 34, 33], start=-52, end=52, fill=(255, 224, 255, 245), width=2)
+    elif pose == "dash":
+        # Blades swept sleekly low back during high-speed shadow step
+        for s in range(12):
+            rect(d, cx - 8 - s // 2, 24 + s // 3, 3, 2, blade_dark)
+            rect(d, cx - 7 - s // 2, 24 + s // 3, 1, 1, blade_hi)
+        for s in range(10):
+            rect(d, cx + 5 + s // 2, 23 + s // 3, 3, 2, blade_dark)
+            rect(d, cx + 6 + s // 2, 23 + s // 3, 1, 1, blade_hi)
+    else:
+        # Ready twin daggers (forward + off-hand back)
+        rect(d, cx + 4, 21 + bob + crouch, 4, 5, leather_mid)
+        for s in range(10):
+            rect(d, cx + 7 + s // 2, 22 + bob + crouch - s // 2, 2, 2, blade_dark)
+            rect(d, cx + 8 + s // 2, 22 + bob + crouch - s // 2, 1, 1, blade_hi)
+        for s in range(9):
+            rect(d, cx - 8 - s // 2, 25 + bob + crouch + s // 3, 2, 2, blade_dark)
+
+    return img
+
+
+def make_castle_brazier() -> Image.Image:
+    """32x52 wrought-iron dungeon floor brazier with glowing mystic violet-amber coals."""
+    w, h = 32, 52
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.ellipse([2, 2, 30, 26], fill=(214, 98, 255, 48))
+    d.ellipse([6, 4, 26, 22], fill=(255, 162, 68, 78))
+    iron_d = (34, 36, 48, 255)
+    iron_hi = (88, 92, 118, 255)
+    # Stand legs & pedestal base
+    rect(d, 7, 46, 18, 4, iron_d)
+    rect(d, 9, 44, 14, 3, iron_hi)
+    rect(d, 14, 28, 4, 17, iron_d)
+    rect(d, 15, 28, 2, 17, iron_hi)
+    # Iron bowl
+    rect(d, 5, 20, 22, 8, iron_d)
+    rect(d, 6, 19, 20, 3, iron_hi)
+    rect(d, 8, 28, 16, 4, iron_d)
+    # Flame core
+    rect(d, 8, 11, 16, 8, (186, 56, 224, 240))
+    rect(d, 10, 8, 12, 10, (255, 134, 72, 250))
+    rect(d, 12, 10, 8, 7, (255, 232, 164, 255))
+    return img
+
+
+def make_castle_obsidian_banner() -> Image.Image:
+    """28x76 deep midnight-violet royal castle crest banner for Stage 2's inner vault."""
+    w, h = 28, 76
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    rect(d, 2, 2, 24, 4, (132, 128, 152, 255))
+    rect(d, 5, 6, 18, 52, (48, 24, 78, 255))
+    rect(d, 6, 6, 16, 48, (72, 34, 114, 255))
+    rect(d, 7, 8, 14, 44, (40, 20, 66, 255))
+    # Twin-horn/diamond silver sigil
+    rect(d, 13, 14, 2, 22, (194, 198, 228, 230))
+    rect(d, 10, 18, 8, 2, (194, 198, 228, 230))
+    rect(d, 11, 24, 6, 4, (224, 102, 255, 220))
+    rect(d, 5, 58, 7, 12, (48, 24, 78, 255))
+    rect(d, 16, 58, 7, 12, (48, 24, 78, 255))
+    rect(d, 6, 70, 5, 5, (34, 16, 54, 255))
+    rect(d, 17, 70, 5, 5, (34, 16, 54, 255))
+    return img
+
+
+# ==============================================================================
 # 3. MEDIEVAL CASTLE ENVIRONMENT & DOOR BARRIERS
 # ==============================================================================
 def make_castle_sky_bg() -> Image.Image:
@@ -852,7 +1045,18 @@ def main() -> None:
     save_img("col_enemy_blade_hit", draw_blade_enemy_frame("hit"))
     save_img("col_enemy_blade_death", draw_blade_enemy_frame("death"))
 
-    # Approved Medieval Castle Environment + Gate Lock Bars
+    # Stage 2 Shadow Assassin Enemy
+    save_img("col_enemy_assassin_idle", draw_shadow_assassin_frame("idle"))
+    save_img("col_enemy_assassin_walk_1", draw_shadow_assassin_frame("walk", 0))
+    save_img("col_enemy_assassin_walk_2", draw_shadow_assassin_frame("walk", 1))
+    save_img("col_enemy_assassin_dash_prep", draw_shadow_assassin_frame("dash_prep"))
+    save_img("col_enemy_assassin_dash", draw_shadow_assassin_frame("dash"))
+    save_img("col_enemy_assassin_windup", draw_shadow_assassin_frame("windup"))
+    save_img("col_enemy_assassin_attack", draw_shadow_assassin_frame("attack"))
+    save_img("col_enemy_assassin_hit", draw_shadow_assassin_frame("hit"))
+    save_img("col_enemy_assassin_death", draw_shadow_assassin_frame("death"))
+
+    # Approved Medieval Castle Environment + Gate Lock Bars + Stage 2 Vault Props
     save_img("col_castle_sky_bg", make_castle_sky_bg())
     save_img("col_castle_far", make_castle_far())
     save_img("col_castle_mid", make_castle_mid())
@@ -866,6 +1070,8 @@ def main() -> None:
     save_img("col_exit_gate_bars", make_exit_gate_bars())
     save_img("col_castle_torch_wall", make_castle_torch_wall())
     save_img("col_castle_banner", make_castle_banner())
+    save_img("col_castle_obsidian_banner", make_castle_obsidian_banner())
+    save_img("col_castle_brazier", make_castle_brazier())
     save_img("col_castle_window_slit", make_castle_window_slit())
     save_img("col_castle_spikes_emerged", make_castle_spikes_emerged())
 

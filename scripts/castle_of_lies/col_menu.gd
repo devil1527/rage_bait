@@ -4,10 +4,11 @@ extends Control
 ## Stage selection UI for Castle of Lies — the final section of Retro Rage Arcade.
 ## Registers all 4 worlds (Castle of Shadows, Castle of Inferno, Castle of Deception,
 ## Castle of Eternity) with 5 stages per world (20 planned stages), reading isolated
-## SaveManager col_* progression state. Currently Stage 1: Forgotten Entrance is active.
+## SaveManager col_* progression state. World 1 Stages 1–2 are active.
 
 const LEVEL_1_SCENE: String = "res://scenes/castle_of_lies/col_level_1.tscn"
-const HIGHEST_IMPLEMENTED_STAGE: int = 1
+const LEVEL_2_SCENE: String = "res://scenes/castle_of_lies/col_level_2.tscn"
+const HIGHEST_IMPLEMENTED_STAGE: int = 2
 const TOTAL_STAGES: int = 20
 const ARCADE_MAIN_MENU: String = "res://scenes/ui/main_menu.tscn"
 
@@ -20,6 +21,7 @@ const WORLD_DEFS: Array[Dictionary] = [
 
 const STAGE_NAMES: Dictionary = {
 	1: "Forgotten Entrance",
+	2: "Shadowed Vault",
 }
 
 @onready var back_button: Button = $MarginContainer/VBox/HeaderBar/BackButton
@@ -333,6 +335,16 @@ func _refresh_tile_states() -> void:
 			state_lbl.text = "IN DEVELOPMENT"
 			state_lbl.add_theme_color_override("font_color", Color(0.46, 0.48, 0.60))
 			stars_lbl.text = ""
+		elif SaveManager and not SaveManager.is_col_level_unlocked(lvl_id):
+			_apply_btn_style(btn, _style_planned_normal, _style_planned_hover)
+			status_icon.texture = lock_icon
+			status_icon.visible = true
+			num_lbl.add_theme_color_override("font_color", Color(0.62, 0.60, 0.72))
+			name_lbl.add_theme_color_override("font_color", Color(0.56, 0.56, 0.68))
+			state_lbl.text = "LOCKED"
+			state_lbl.add_theme_color_override("font_color", Color(0.64, 0.52, 0.62))
+			stars_lbl.text = "☆ ☆ ☆"
+			stars_lbl.add_theme_color_override("font_color", Color(0.40, 0.40, 0.52))
 		elif SaveManager and SaveManager.is_col_level_completed(lvl_id):
 			_apply_btn_style(btn, _style_comp_normal, _style_comp_hover)
 			status_icon.texture = completed_icon
@@ -369,7 +381,15 @@ func _on_level_pressed(level_id: int) -> void:
 		if AudioManager:
 			AudioManager.play_sfx("warning")
 		modal_title.text = "CHAMBER LOCKED"
-		modal_label.text = "This chamber is not open yet. Only World 1 Stage 1: Forgotten Entrance is live for survival testing."
+		modal_label.text = "This chamber is not open yet. Only World 1 Stages 1–%d are live for survival testing." % HIGHEST_IMPLEMENTED_STAGE
+		message_modal.visible = true
+		return
+	if SaveManager and not SaveManager.is_col_level_unlocked(level_id):
+		if AudioManager:
+			AudioManager.play_sfx("warning")
+		var sname: String = str(STAGE_NAMES.get(level_id, "Stage %d" % level_id))
+		modal_title.text = "STAGE %d LOCKED" % level_id
+		modal_label.text = "Complete earlier chambers first to unlock Stage %d: %s." % [level_id, sname]
 		message_modal.visible = true
 		return
 	if AudioManager:
@@ -379,6 +399,8 @@ func _on_level_pressed(level_id: int) -> void:
 		return
 	if level_id == 1:
 		tree.change_scene_to_file(LEVEL_1_SCENE)
+	elif level_id == 2:
+		tree.change_scene_to_file(LEVEL_2_SCENE)
 
 
 func _on_back_pressed() -> void:

@@ -12,7 +12,9 @@ signal full_retry_requested
 signal menu_requested
 signal arcade_requested
 
-const STAGE_2_MESSAGE: String = "Stage 1 cleared! Stage 2 onward will unlock after playtest approval."
+const HIGHEST_IMPLEMENTED_STAGE: int = 2
+const LEVEL_2_SCENE: String = "res://scenes/castle_of_lies/col_level_2.tscn"
+const STAGE_SEALED_MESSAGE: String = "Stage %d is sealed for now. Stage 3 onward will unlock after playtest approval."
 
 @export var current_stage_id: int = 1
 
@@ -57,6 +59,7 @@ const STAGE_2_MESSAGE: String = "Stage 1 cleared! Stage 2 onward will unlock aft
 
 var _player_ref: ColPlayer = null
 var _stage_cleared: bool = false
+var _stage_clear_prefix: String = "FORGOTTEN ENTRANCE"
 var current_session_token: int = 1
 var revives_used_in_run: int = 0
 
@@ -209,6 +212,11 @@ func set_session_token(token: int) -> void:
 func set_stage_title(title: String) -> void:
 	if stage_label:
 		stage_label.text = title
+	var parts := title.split(":")
+	if parts.size() >= 2:
+		_stage_clear_prefix = parts[1].strip_edges()
+	elif not title.strip_edges().is_empty():
+		_stage_clear_prefix = title.strip_edges()
 
 
 func update_enemies(defeated: int, total: int) -> void:
@@ -447,7 +455,7 @@ func show_victory_overlay(earned_stars: int, enemies_defeated: int = 0) -> void:
 			star_parts.append("★" if idx < filled else "☆")
 		victory_stars_label.text = " ".join(star_parts)
 	if victory_stats_label:
-		victory_stats_label.text = "FORGOTTEN ENTRANCE CLEARED (%d FOES SLAIN)" % enemies_defeated
+		victory_stats_label.text = "%s CLEARED (%d FOES SLAIN)" % [_stage_clear_prefix, enemies_defeated]
 	if victory_overlay:
 		victory_overlay.visible = true
 	if get_tree():
@@ -476,12 +484,26 @@ func _on_menu_pressed() -> void:
 
 
 func _on_next_stage_pressed() -> void:
+	var next_stage := current_stage_id + 1
+	if next_stage <= HIGHEST_IMPLEMENTED_STAGE and next_stage == 2:
+		if AudioManager:
+			AudioManager.play_sfx("click")
+		var tree := get_tree()
+		if tree and tree.current_scene and ("TestRunner" in tree.current_scene.name):
+			return
+		if AdManager:
+			AdManager.cancel_current_transaction()
+		_hide_all_overlays()
+		if tree:
+			tree.paused = false
+			tree.change_scene_to_file(LEVEL_2_SCENE)
+		return
 	if AudioManager:
 		AudioManager.play_sfx("warning")
 	if victory_modal_title:
-		victory_modal_title.text = "STAGE 2 SEALED"
+		victory_modal_title.text = "STAGE %d SEALED" % next_stage
 	if victory_modal_label:
-		victory_modal_label.text = STAGE_2_MESSAGE
+		victory_modal_label.text = STAGE_SEALED_MESSAGE % next_stage
 	if victory_modal:
 		victory_modal.visible = true
 
