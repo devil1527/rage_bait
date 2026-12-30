@@ -12,7 +12,7 @@ const ARCADE_SCENE: String = "res://scenes/ui/main_menu.tscn"
 const STAGE_SFX_PALETTE: Array[String] = [
 	"click", "jump", "col_double_jump", "land",
 	"col_stone_collapse", "col_spikes", "col_blade_slash", "col_blade_hit",
-	"col_gargoyle_flap", "col_gargoyle_dive",
+	"col_gargoyle_flap", "col_gargoyle_dive", "col_stone_clang",
 	"enemy_hit", "enemy_kill", "death", "unlock", "complete", "warning",
 ]
 

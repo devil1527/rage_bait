@@ -85,6 +85,7 @@ func _generate_retro_sounds() -> void:
 	_sounds["col_blade_hit"] = _synth_col_blade_hit()
 	_sounds["col_gargoyle_flap"] = _synth_col_gargoyle_flap()
 	_sounds["col_gargoyle_dive"] = _synth_col_gargoyle_dive()
+	_sounds["col_stone_clang"] = _synth_col_stone_clang()
 
 func set_stage_sfx_allowlist(allowed: PackedStringArray, owner_id: int = 0) -> void:
 	_stage_sfx_allowlist = allowed.duplicate()
@@ -584,6 +585,34 @@ func _synth_col_gargoyle_dive() -> AudioStreamWAV:
 		var noise: float = randf_range(-0.4, 0.4) * (1.0 - t)
 		var env: float = minf(1.0, t * 18.0) * (1.0 - t * 0.85) * 0.55
 		data[i] = int(clampf(((saw * 0.65 + noise * 0.35) * env * 120.0) + 128.0, 0.0, 255.0))
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_8_BITS
+	stream.mix_rate = sample_rate
+	stream.stereo = false
+	stream.loop_mode = AudioStreamWAV.LOOP_DISABLED
+	stream.data = data
+	return stream
+
+
+func _synth_col_stone_clang() -> AudioStreamWAV:
+	var sample_rate: int = 22050
+	var total_samples: int = int(0.14 * float(sample_rate))
+	var data := PackedByteArray()
+	data.resize(total_samples)
+	var p1: float = 0.0
+	var p2: float = 0.0
+	for i: int in range(total_samples):
+		var t: float = float(i) / float(total_samples)
+		p1 += (940.0 * TAU) / float(sample_rate)
+		p2 += (1490.0 * TAU) / float(sample_rate)
+		if p1 > TAU:
+			p1 -= TAU
+		if p2 > TAU:
+			p2 -= TAU
+		var clang: float = sin(p1) * 0.55 + sin(p2) * 0.45
+		var spark: float = randf_range(-0.35, 0.35) * maxf(0.0, 1.0 - t * 4.5)
+		var env: float = pow(1.0 - t, 1.8) * 0.65
+		data[i] = int(clampf(((clang + spark) * env * 120.0) + 128.0, 0.0, 255.0))
 	var stream := AudioStreamWAV.new()
 	stream.format = AudioStreamWAV.FORMAT_8_BITS
 	stream.mix_rate = sample_rate

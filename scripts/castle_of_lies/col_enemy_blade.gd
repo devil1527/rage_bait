@@ -20,6 +20,7 @@ enum State {
 	HIT_STUN,
 	DYING,
 	DEAD,
+	ALERT_GUARD,
 }
 
 const TEX_IDLE: Texture2D = preload("res://assets/sprites/col_enemy_blade_idle.png")
@@ -56,7 +57,10 @@ var _state_timer: float = 0.0
 var _walk_anim_timer: float = 0.0
 var _walk_frame: int = 0
 var _attack_dealt_this_swing: bool = false
+var _guard_retreat_phase: bool = false
+var _guard_phase_timer: float = 0.0
 var _player_ref: ColPlayer = null
+@export var route_waypoints: PackedVector2Array = PackedVector2Array()
 
 @onready var sprite: Sprite2D = get_node_or_null("Sprite2D")
 @onready var contact_area: Area2D = get_node_or_null("ContactArea")
@@ -147,6 +151,8 @@ func _physics_process(delta: float) -> void:
 			_process_hit_stun(delta)
 		State.DYING:
 			_process_dying(delta)
+		State.ALERT_GUARD:
+			_process_alert_guard(delta)
 
 	if is_targetable():
 		_check_player_contact()
@@ -192,27 +198,101 @@ func _process_approach(delta: float) -> void:
 
 	var dx := _player_ref.global_position.x - global_position.x
 	var dy := absf(_player_ref.global_position.y - global_position.y)
-	if absf(dx) > detect_range * 1.45 or dy > 84.0:
+	if absf(dx) > detect_range * 1.45 or dy > 168.0:
 		current_state = State.PATROL
 		return
 
 	facing_direction = 1 if dx >= 0.0 else -1
 	_update_facing()
 
-	if absf(dx) <= attack_range and dy <= 34.0:
+	var surface_y := global_position.y + 18.0
+	if absf(dx) <= attack_range and ColEnemyHazardGuard.has_clear_melee_path(
+		self, _player_ref.global_position, surface_y, attack_reach_x, 34.0, 9.0
+	):
 		_enter_windup()
 		return
 
-	var next_x := position.x + float(facing_direction) * chase_speed * delta
-	var safe_x := ColEnemyHazardGuard.clamp_safe_move_x(
-		self, position.x, next_x, patrol_min_x, patrol_max_x, global_position.y + 18.0, 9.0
+	var nav := ColEnemyHazardGuard.resolve_ground_navigation(
+		self, patrol_min_x, patrol_max_x, surface_y, _player_ref.global_position, route_waypoints, 9.0
 	)
-	position.x = safe_x
-	if absf(next_x - position.x) > 0.01:
-		# Reached chamber or hazard edge — stand ready on safe stone instead of entering traps
-		_set_sprite_texture(TEX_IDLE)
-	else:
+	var target_x := float(nav["target_x"])
+	var blocked := bool(nav["blocked_by_hazard"])
+	var dir_to_target := 1 if target_x >= position.x else -1
+
+	if absf(target_x - position.x) > 3.5:
+		var step := float(dir_to_target) * chase_speed * delta
+		var next_x := target_x if absf(step) >= absf(target_x - position.x) else position.x + step
+		position.x = ColEnemyHazardGuard.clamp_safe_move_x(
+			self, position.x, next_x, patrol_min_x, patrol_max_x, surface_y, 9.0
+		)
 		_advance_walk_anim(delta, chase_speed)
+	elif blocked:
+		_enter_alert_guard()
+	else:
+		_advance_walk_anim(delta, patrol_speed * 0.65)
+
+
+func _enter_alert_guard() -> void:
+	current_state = State.ALERT_GUARD
+	_guard_retreat_phase = true
+	_guard_phase_timer = 0.0
+
+
+func _process_alert_guard(delta: float) -> void:
+	if not is_instance_valid(_player_ref) or not _player_ref.is_alive:
+		current_state = State.PATROL
+		return
+
+	var dx := _player_ref.global_position.x - global_position.x
+	var dy := absf(_player_ref.global_position.y - global_position.y)
+	if absf(dx) > detect_range * 1.45 or dy > 168.0:
+		current_state = State.PATROL
+		return
+
+	facing_direction = 1 if dx >= 0.0 else -1
+	_update_facing()
+
+	var surface_y := global_position.y + 18.0
+	if absf(dx) <= attack_range and ColEnemyHazardGuard.has_clear_melee_path(
+		self, _player_ref.global_position, surface_y, attack_reach_x, 34.0, 9.0
+	):
+		_enter_windup()
+		return
+
+	var nav := ColEnemyHazardGuard.resolve_ground_navigation(
+		self, patrol_min_x, patrol_max_x, surface_y, _player_ref.global_position, route_waypoints, 9.0
+	)
+	if not bool(nav["blocked_by_hazard"]):
+		current_state = State.APPROACH
+		return
+
+	var seg_min := float(nav["seg_min"])
+	var seg_max := float(nav["seg_max"])
+	var edge_x := float(nav["target_x"])
+	# If player jumped across behind/other side of enemy on different segment, march to the new closest safe edge
+	if absf(edge_x - position.x) > 36.0:
+		current_state = State.APPROACH
+		return
+
+	# Active tactical guard stride along [edge_x - 24 .. edge_x] facing the player — never frozen idle!
+	var inset_x := clampf(edge_x - float(facing_direction) * 24.0, seg_min, seg_max)
+	if absf(inset_x - edge_x) < 4.0:
+		_guard_phase_timer += delta
+		_set_sprite_texture(TEX_WINDUP if int(_guard_phase_timer * 2.5) % 2 == 0 else TEX_WALK_1)
+		return
+
+	var goal_x := inset_x if _guard_retreat_phase else edge_x
+	var step := signf(goal_x - position.x) * (patrol_speed * 0.62) * delta
+	if absf(goal_x - position.x) <= absf(step) + 0.5:
+		position.x = ColEnemyHazardGuard.clamp_safe_move_x(
+			self, position.x, goal_x, patrol_min_x, patrol_max_x, surface_y, 9.0
+		)
+		_guard_retreat_phase = not _guard_retreat_phase
+	else:
+		position.x = ColEnemyHazardGuard.clamp_safe_move_x(
+			self, position.x, position.x + step, patrol_min_x, patrol_max_x, surface_y, 9.0
+		)
+	_advance_walk_anim(delta, patrol_speed * 0.72)
 
 
 func _enter_windup() -> void:
@@ -249,7 +329,9 @@ func _try_strike_player() -> void:
 		return
 	var delta_vec := _player_ref.global_position - global_position
 	var forward := delta_vec.x * float(facing_direction)
-	if forward >= -8.0 and forward <= attack_reach_x and absf(delta_vec.y) <= 34.0:
+	if forward >= -8.0 and forward <= attack_reach_x and ColEnemyHazardGuard.has_clear_melee_path(
+		self, _player_ref.global_position, global_position.y + 18.0, attack_reach_x, 34.0, 9.0
+	):
 		_attack_dealt_this_swing = true
 		_player_ref.die("Slain by Castle Blade Soldier")
 
@@ -350,7 +432,7 @@ func _can_engage_player() -> bool:
 		return false
 	var dx := absf(_player_ref.global_position.x - global_position.x)
 	var dy := absf(_player_ref.global_position.y - global_position.y)
-	return dx <= detect_range and dy <= 64.0
+	return dx <= detect_range and dy <= 160.0
 
 
 func _update_facing() -> void:

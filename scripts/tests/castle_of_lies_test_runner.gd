@@ -65,6 +65,7 @@ func run_all_tests() -> void:
 	test_save_manager_col_isolation_and_compat()
 	await test_stuck_controls_fix_stages_1_and_2()
 	await test_enemy_spike_safety_stages_1_2_3()
+	await test_enemy_ai_navigation_scenarios()
 	await test_camera_scale_devil_movement_and_double_jumps()
 	await test_sword_swing_hitbox_contact_death_and_4btn_hud()
 	await test_no_attempts_and_rewarded_revive_rules()
@@ -1095,6 +1096,129 @@ func test_enemy_spike_safety_stages_1_2_3() -> void:
 		await _settle_frames(2)
 
 
+func test_enemy_ai_navigation_scenarios() -> void:
+	print("\n--- TEST: Part 1 Enemy AI Navigation Across Spikes, Gaps, Platforms & Alternate Routes ---")
+
+	# A. Stage 1 Blade Enemy: player crosses Trap_Spike_1 behind enemy -> tracks, faces East, approaches safe point, stays active!
+	var lvl1: ColLevel1 = (load("res://scenes/castle_of_lies/col_level_1.tscn") as PackedScene).instantiate()
+	add_child(lvl1)
+	await _settle_frames(4)
+	var p1: ColPlayer = lvl1.player
+	var b1: ColEnemyBlade = lvl1.get_node("Enemies/BladeEnemy_1_HallWest")
+	var b2: ColEnemyBlade = lvl1.get_node("Enemies/BladeEnemy_2_ArchRearAmbush")
+	b2._set_physics_active(false)
+	b2._set_contact_enabled(false)
+
+	# Player stands just past Trap_Spike_1 (x=885) at x=945 within detect_range (250px)
+	b1.position = Vector2(720, 414)
+	b1.current_state = ColEnemyBlade.State.PATROL
+	p1.reset_for_spawn(Vector2(945, 414))
+	await _settle_frames(4)
+	var saw_alert_guard_1 := false
+	var saw_active_anim_1 := false
+	for _s1f in range(95):
+		await get_tree().physics_frame
+		if b1.current_state == ColEnemyBlade.State.ALERT_GUARD:
+			saw_alert_guard_1 = true
+			if b1.sprite.texture != ColEnemyBlade.TEX_IDLE:
+				saw_active_anim_1 = true
+	assert_true(
+		b1.current_state in [ColEnemyBlade.State.APPROACH, ColEnemyBlade.State.ALERT_GUARD]
+		and b1.facing_direction == 1
+		and b1.position.x <= 835.0 and b1.position.x >= 780.0
+		and saw_alert_guard_1 and saw_active_anim_1
+		and p1.is_alive,
+		"Stage 1 Blade Enemy tracks player across Trap_Spike_1, reaches safe edge (%.1f), stays active (non-idle) & does not die/attack across spikes" % b1.position.x
+	)
+
+	# Player exits aggro range -> returns to PATROL -> re-enters aggro -> re-engages!
+	p1.reset_for_spawn(Vector2(1420, 278))
+	await _settle_frames(8)
+	assert_eq(b1.current_state, ColEnemyBlade.State.PATROL, "Blade Enemy resumes PATROL when player leaves aggro range")
+	p1.reset_for_spawn(Vector2(945, 414))
+	await _settle_frames(4)
+	assert_true(b1.current_state in [ColEnemyBlade.State.APPROACH, ColEnemyBlade.State.ALERT_GUARD] and b1.facing_direction == 1,
+		"Blade Enemy re-engages cleanly when player re-enters aggro range")
+	lvl1.queue_free()
+	await _settle_frames(2)
+
+	# B. Stage 2 Shadow Assassin & Blade Enemy: spike separation, gap separation, alternate platform dy=128px, and detour route
+	var lvl2: ColLevel2 = (load("res://scenes/castle_of_lies/col_level_2.tscn") as PackedScene).instantiate()
+	add_child(lvl2)
+	await _settle_frames(4)
+	var p2: ColPlayer = lvl2.player
+	var a1: ColEnemyAssassin = lvl2.get_node("Enemies/ShadowAssassin_1_Threshold")
+	var b2_crypt: ColEnemyBlade = lvl2.get_node("Enemies/BladeEnemy_2_CryptWatch")
+
+	# Chasm gap scenario: player across Vault chasm at x=1065 -> Assassin_1 stops cleanly on Hall_CausewayEast (<= 895), tracks East (+1), never freezes!
+	a1.position = Vector2(845, 414)
+	a1.current_state = ColEnemyAssassin.State.PATROL
+	p2.reset_for_spawn(Vector2(1065, 414))
+	await _settle_frames(4)
+	var saw_assn_active := false
+	for _a2f in range(45):
+		await get_tree().physics_frame
+		if a1.current_state == ColEnemyAssassin.State.ALERT_GUARD and a1.sprite.texture != ColEnemyAssassin.TEX_IDLE:
+			saw_assn_active = true
+	assert_true(
+		a1.current_state in [ColEnemyAssassin.State.APPROACH, ColEnemyAssassin.State.ALERT_GUARD]
+		and a1.facing_direction == 1
+		and a1.position.x <= 895.0 and a1.position.x >= 850.0
+		and saw_assn_active,
+		"Stage 2 Shadow Assassin tracks player across Vault chasm, stays active on safe ledge (%.1f)" % a1.position.x
+	)
+
+	# Multi-platform scenario (dy = 128px: player on Upper Mezzanine above Crypt Watch): retains awareness & tracks!
+	b2_crypt.position = Vector2(1380, 414)
+	b2_crypt.current_state = ColEnemyBlade.State.PATROL
+	p2.reset_for_spawn(Vector2(1240, 286))
+	await _settle_frames(8)
+	assert_true(
+		b2_crypt.current_state in [ColEnemyBlade.State.APPROACH, ColEnemyBlade.State.ALERT_GUARD]
+		and b2_crypt.facing_direction == -1 and p2.is_alive,
+		"Lower Crypt enemy remains aware of player on Upper Mezzanine (+128px) without impossible strike"
+	)
+
+	# Alternate safe route vs no-route resolution test on Vault_LowCrypt around Trap_Spike_2 (1560)
+	b2_crypt.position = Vector2(1460, 414)
+	var alt_waypoints := PackedVector2Array([Vector2(1470, 414), Vector2(1650, 414)])
+	var nav_blocked := ColEnemyHazardGuard.resolve_ground_navigation(
+		b2_crypt, 1230.0, 1495.0, 432.0, Vector2(1660, 414), PackedVector2Array(), 9.0
+	)
+	var nav_with_detour := ColEnemyHazardGuard.resolve_ground_navigation(
+		b2_crypt, 1230.0, 1495.0, 432.0, Vector2(1660, 414), alt_waypoints, 9.0
+	)
+	assert_true(bool(nav_blocked["blocked_by_hazard"]) and float(nav_blocked["target_x"]) >= 1490.0,
+		"No-route check directs enemy to nearest safe navigation point (%.1f)" % float(nav_blocked["target_x"]))
+	assert_true(bool(nav_with_detour["using_alternate_route"]) and absf(float(nav_with_detour["target_x"]) - 1470.0) <= 2.0,
+		"Safe alternate route check advances cleanly along hazard-free waypoint (%.1f)" % float(nav_with_detour["target_x"]))
+	lvl2.queue_free()
+	await _settle_frames(2)
+
+	# C. Stage 3 Gargoyle Hunter: tracks across chasm/ledge & launches flight toward player instead of idle walk-away
+	var lvl3: ColLevel3 = (load("res://scenes/castle_of_lies/col_level_3.tscn") as PackedScene).instantiate()
+	add_child(lvl3)
+	await _settle_frames(4)
+	var p3: ColPlayer = lvl3.player
+	var g1: ColEnemyGargoyle = lvl3.get_node("Enemies/Gargoyle_1_OuterWall")
+	var b3_w: ColEnemyBlade = lvl3.get_node("Enemies/BladeEnemy_1_GateWatch")
+	b3_w._set_physics_active(false)
+	b3_w._set_contact_enabled(false)
+
+	g1.position = Vector2(980, 414)
+	g1._flight_cooldown_timer = 5.0
+	g1.current_state = ColEnemyGargoyle.State.PATROL
+	p3.reset_for_spawn(Vector2(1215, 286)) # on Spire_WestBridge (+128px across chasm)
+	await _settle_frames(12)
+	assert_true(
+		g1.current_state in [ColEnemyGargoyle.State.APPROACH, ColEnemyGargoyle.State.ALERT_GUARD]
+		and g1.facing_direction == 1 and g1.position.x <= 1060.0 and g1.position.x >= 990.0,
+		"Stage 3 Gargoyle Hunter tracks player across Battlement->Spire chasm safely without stalling"
+	)
+	lvl3.queue_free()
+	await _settle_frames(2)
+
+
 func test_stage_3_gargoyle_battlement_and_hunter() -> void:
 	print("\n--- TEST: World 1 Stage 3 (Gargoyle Battlement), Gargoyle Hunter, Double Jumps, Traps & Completion ---")
 	var orig_col_high := SaveManager.col_highest_unlocked_level
@@ -1145,19 +1269,70 @@ func test_stage_3_gargoyle_battlement_and_hunter() -> void:
 	assert_true(blade_cnt >= 2 and assn_cnt >= 2 and garg_cnt >= 3 and left_facing > 0 and right_facing > 0,
 		"Stage 3 mixes Blade (%d), Shadow Assassin (%d), and Gargoyle Hunter (%d) from opposite directions" % [blade_cnt, assn_cnt, garg_cnt])
 
-	# 3. Gargoyle Hunter mechanics: distinct sprites, takeoff telegraph -> glide -> hover telegraph -> dive -> grounded recovery
+	# 3. Gargoyle Hunter Part 2 Rule: Strictly Immune While Grounded / Takeoff / Landing; Vulnerable ONLY While Flying!
 	assert_true(
 		ColEnemyGargoyle.TEX_IDLE != ColEnemyGargoyle.TEX_FLY
 		and ColEnemyGargoyle.TEX_DIVE_PREP != ColEnemyGargoyle.TEX_DIVE_ATTACK
+		and ColEnemyGargoyle.TEX_WINDUP != ColEnemyGargoyle.TEX_ATTACK
 		and ColEnemyGargoyle.TEX_IDLE != ColEnemyAssassin.TEX_IDLE
 		and ColEnemyGargoyle.TEX_IDLE != ColEnemyBlade.TEX_IDLE,
-		"Gargoyle Hunter has distinct grounded/airborne/telegraph/dive sprites"
+		"Gargoyle Hunter has distinct grounded/claw/airborne/telegraph/dive sprites"
 	)
 
 	b1._set_physics_active(false)
 	b1._set_contact_enabled(false)
-	p.reset_for_spawn(Vector2(760, 414))
 	g1.reset_enemy()
+	g1._flight_cooldown_timer = 10.0
+	p.reset_for_spawn(Vector2(g1.global_position.x - 36.0, 414))
+	p.facing_direction = 1
+	p._update_facing()
+	await _settle_frames(3)
+	assert_true(not g1.is_vulnerable_to_blade(), "Grounded Gargoyle reports is_vulnerable_to_blade = false")
+
+	# Repeated ground Shadow Blade slashes deal ZERO damage (clang immunity)
+	for _g_swing in range(2):
+		g1.position.x = p.global_position.x + 36.0
+		g1.current_state = ColEnemyGargoyle.State.PATROL
+		p.touch_attack_just_pressed = true
+		await _settle_frames(18)
+	assert_eq(g1.current_health, 2, "Grounded Gargoyle Hunter is completely immune to ground Shadow Blade attacks (HP stays 2)")
+
+	# Takeoff & Landing transition states stay invulnerable too
+	g1.current_state = ColEnemyGargoyle.State.TAKEOFF_PREP
+	g1.position.y = g1._spawn_pos.y
+	assert_true(not g1.is_vulnerable_to_blade(), "Gargoyle remains invulnerable during TAKEOFF_PREP transition")
+	g1.current_state = ColEnemyGargoyle.State.LAND_TRANSITION
+	g1.position.y = g1._spawn_pos.y
+	assert_true(not g1.is_vulnerable_to_blade(), "Gargoyle remains invulnerable during LAND_TRANSITION")
+	g1.current_state = ColEnemyGargoyle.State.LAND_RECOVER
+	g1.position.y = g1._spawn_pos.y
+	p.touch_attack_just_pressed = true
+	await _settle_frames(16)
+	assert_eq(g1.current_health, 2, "Gargoyle remains invulnerable during LAND_RECOVER transition")
+
+	# Grounded Gargoyle STILL performs grounded claw attacks normally
+	g1.reset_enemy()
+	g1._flight_cooldown_timer = 10.0
+	p.reset_for_spawn(Vector2(915, 414))
+	g1.position = Vector2(950, 414)
+	g1.facing_direction = -1
+	var saw_ground_windup := false
+	var saw_ground_attack := false
+	for _ga in range(50):
+		await get_tree().physics_frame
+		if g1.current_state == ColEnemyGargoyle.State.GROUND_WINDUP:
+			saw_ground_windup = true
+		elif g1.current_state == ColEnemyGargoyle.State.GROUND_ATTACK:
+			saw_ground_attack = true
+		if not p.is_alive:
+			break
+	assert_true(saw_ground_windup and (saw_ground_attack or not p.is_alive),
+		"Grounded Gargoyle Hunter can still attack player with grounded claw strikes")
+
+	# Flight pattern + Real Timed Jump + SwordHitbox Strike Hit 1 -> Hit 2 Airborne Kill!
+	p.reset_for_spawn(Vector2(780, 414))
+	g1.reset_enemy()
+	g1._flight_cooldown_timer = 0.0
 	await _settle_frames(2)
 	var saw_takeoff := false
 	var saw_glide := false
@@ -1165,7 +1340,7 @@ func test_stage_3_gargoyle_battlement_and_hunter() -> void:
 	var saw_dive := false
 	var saw_recover := false
 	var min_dive_player_gap := 999.0
-	for _gf in range(125):
+	for _gf in range(155):
 		await get_tree().physics_frame
 		if g1.current_state == ColEnemyGargoyle.State.TAKEOFF_PREP:
 			saw_takeoff = true
@@ -1184,24 +1359,51 @@ func test_stage_3_gargoyle_battlement_and_hunter() -> void:
 	assert_true(absf(g1.position.y - g1._spawn_pos.y) <= 1.0 and min_dive_player_gap >= 24.0,
 		"Gargoyle lands safely on ground without teleporting onto stationary player (gap=%.1fpx)" % min_dive_player_gap)
 
-	# Gargoyle Hunter takes 2 close Shadow Blade strikes cleanly & inflicts 1-hit contact death
-	p.reset_for_spawn(Vector2(g1.global_position.x - 40.0, 414))
-	p.facing_direction = 1
-	p._update_facing()
-	g1._flight_cooldown_timer = 5.0
-	g1.current_state = ColEnemyGargoyle.State.LAND_RECOVER
-	g1._state_timer = 1.0
+	# Genuine timed Jump + Shadow Blade Hitbox slash during airborne flight (Hit 1 -> HIT_STUN)
+	g1.reset_enemy()
+	g1._flight_cooldown_timer = 0.0
+	p.reset_for_spawn(Vector2(860, 414))
 	await _settle_frames(2)
-	p.touch_attack_just_pressed = true
-	await _settle_frames(12)
-	assert_eq(g1.current_health, 1, "Shadow Blade Hit 1 wounds Gargoyle Hunter cleanly")
-	for _gc in range(14):
+	for _wh in range(80):
 		await get_tree().physics_frame
-	g1.position = Vector2(p.global_position.x + 38.0, 414)
+		if g1.current_state == ColEnemyGargoyle.State.HOVER_TELEGRAPH and g1.is_vulnerable_to_blade():
+			break
+	assert_true(g1.is_vulnerable_to_blade() and g1.is_airborne(), "Airborne hovering Gargoyle is vulnerable to Shadow Blade")
+	# Position player cleanly within horizontal sword reach alongside hovering Gargoyle, jump, and swing mid-air!
+	var attack_dir := -1 if g1.global_position.x >= 875.0 else 1
+	p.reset_for_spawn(Vector2(g1.global_position.x + float(attack_dir) * 34.0, 414))
+	p.facing_direction = -attack_dir
+	p._update_facing()
+	p.touch_jump_just_pressed = true
+	for _jf in range(11):
+		await get_tree().physics_frame
 	p.touch_attack_just_pressed = true
-	await _settle_frames(12)
-	assert_true(not g1.is_enemy_alive() and g1.current_state == ColEnemyGargoyle.State.DYING,
-		"Shadow Blade Hit 2 defeats Gargoyle Hunter cleanly")
+	await _settle_frames(10)
+	assert_eq(g1.current_health, 1, "Timed Jump + Shadow Blade Hit 1 wounds airborne Gargoyle Hunter cleanly")
+	assert_true(g1.current_state == ColEnemyGargoyle.State.HIT_STUN or g1.current_state == ColEnemyGargoyle.State.APPROACH or g1.current_state == ColEnemyGargoyle.State.PATROL,
+		"Airborne Hit 1 triggers valid hit stun reaction")
+
+	# Wait for next bounded flight -> Second Timed Jump + Shadow Blade Hitbox slash -> Airborne Death!
+	p.reset_for_spawn(Vector2(780, 414))
+	await _settle_frames(2)
+	var saw_re_flight := false
+	for _re in range(160):
+		await get_tree().physics_frame
+		if g1.current_state == ColEnemyGargoyle.State.HOVER_TELEGRAPH and g1.is_vulnerable_to_blade():
+			saw_re_flight = true
+			break
+	assert_true(saw_re_flight and g1.is_vulnerable_to_blade(), "Wounded Gargoyle takes off for second aerial pass")
+	attack_dir = -1 if g1.global_position.x >= 875.0 else 1
+	p.reset_for_spawn(Vector2(g1.global_position.x + float(attack_dir) * 34.0, 414))
+	p.facing_direction = -attack_dir
+	p._update_facing()
+	p.touch_jump_just_pressed = true
+	for _jf2 in range(11):
+		await get_tree().physics_frame
+	p.touch_attack_just_pressed = true
+	await _settle_frames(10)
+	assert_true(not g1.is_enemy_alive() and g1.current_state in [ColEnemyGargoyle.State.DYING, ColEnemyGargoyle.State.DEAD],
+		"Timed Jump + Shadow Blade Hit 2 defeats airborne Gargoyle Hunter via real SwordHitbox <-> Hurtbox overlap")
 
 	# Contact death test on b1 / s1_assn (test Gargoyle contact lethality separately)
 	g1.reset_enemy()
@@ -1292,10 +1494,14 @@ func test_stage_3_gargoyle_battlement_and_hunter() -> void:
 	assert_true(tc3_1.underneath_mask != null and tc3_1.underneath_mask.visible, "Stage 3 collapsing floor starts seamless")
 	assert_true(not ts3_1.sprite.visible and not ts3_1.is_active(), "Stage 3 floor spikes start concealed")
 
-	# Defeat 2 enemies cleanly BEFORE dying on Spire West spikes
+	# Defeat 2 enemies cleanly BEFORE dying on Spire West spikes (Gargoyle defeated airborne!)
 	p.reset_for_spawn(Vector2(1240, 286))
 	await _settle_frames(6)
+	g1.current_state = ColEnemyGargoyle.State.AIR_GLIDE
+	g1.position.y = g1._spawn_pos.y - 72.0
 	g1.take_blade_hit(1)
+	g1.current_state = ColEnemyGargoyle.State.AIR_GLIDE
+	g1.position.y = g1._spawn_pos.y - 72.0
 	g1.take_blade_hit(1)
 	b1.take_blade_hit(1)
 	b1.take_blade_hit(1)
@@ -1344,9 +1550,18 @@ func test_stage_3_gargoyle_battlement_and_hunter() -> void:
 	for e in get_tree().get_nodes_in_group("col_enemies"):
 		if lvl3.is_ancestor_of(e):
 			e.visible = true
-			e.set("current_state", 1) # PATROL
-			e.call("take_blade_hit", 1)
-			e.call("take_blade_hit", 1)
+			if e is ColEnemyGargoyle:
+				var ge := e as ColEnemyGargoyle
+				ge.current_state = ColEnemyGargoyle.State.AIR_GLIDE
+				ge.position.y = ge._spawn_pos.y - 72.0
+				ge.take_blade_hit(1)
+				ge.current_state = ColEnemyGargoyle.State.AIR_GLIDE
+				ge.position.y = ge._spawn_pos.y - 72.0
+				ge.take_blade_hit(1)
+			else:
+				e.set("current_state", 1) # PATROL
+				e.call("take_blade_hit", 1)
+				e.call("take_blade_hit", 1)
 	await _settle_frames(2)
 	assert_true(lvl3.is_exit_unlocked and not lvl3.exit_lock_bars.visible,
 		"Stage 3 Exit Gate unlocks once all %d enemies are defeated" % lvl3.total_enemies)

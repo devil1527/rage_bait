@@ -1,13 +1,14 @@
 class_name ColEnemyGargoyle
 extends Node2D
 
-## Stage 3 New Enemy — Castle Gargoyle Hunter.
-## Agile horned stone predator that prowls castle battlements within safe stone boundaries,
-## unfurls winged flight (TAKEOFF_PREP -> AIR_GLIDE), pauses at apex with a readable attack hover
-## (HOVER_TELEGRAPH), performs a diagonal talon swoop to a safe hazard-free stone landing spot
-## (DIVE_ATTACK), and opens a clear grounded recovery window (LAND_RECOVER).
-## Cannot fly endlessly, never teleports onto the player, never lands on spikes or collapsing slabs,
-## and is defeated cleanly in 2 close-range Shadow Blade strikes.
+## Stage 3 Enemy — Castle Gargoyle Hunter.
+## Armored stone beast immune to Shadow Blade strikes while grounded (clangs off stone hide),
+## yet still capable of grounded claw attacks and lethal contact.
+## Periodically unfurls wings for a readable aerial swoop cycle:
+##   TAKEOFF_PREP (invulnerable) -> AIR_GLIDE (vulnerable) -> HOVER_TELEGRAPH (vulnerable)
+##   -> DIVE_ATTACK (vulnerable) -> LAND_TRANSITION (invulnerable) -> LAND_RECOVER (invulnerable).
+## Tracks players continuously across spikes and chasms via ColEnemyHazardGuard and lands
+## strictly on hazard-free stone surfaces.
 
 signal enemy_defeated(enemy: ColEnemyGargoyle)
 
@@ -22,11 +23,18 @@ enum State {
 	HIT_STUN,
 	DYING,
 	DEAD,
+	APPROACH,
+	ALERT_GUARD,
+	GROUND_WINDUP,
+	GROUND_ATTACK,
+	LAND_TRANSITION,
 }
 
 const TEX_IDLE: Texture2D = preload("res://assets/sprites/col_enemy_gargoyle_idle.png")
 const TEX_WALK_1: Texture2D = preload("res://assets/sprites/col_enemy_gargoyle_walk_1.png")
 const TEX_WALK_2: Texture2D = preload("res://assets/sprites/col_enemy_gargoyle_walk_2.png")
+const TEX_WINDUP: Texture2D = preload("res://assets/sprites/col_enemy_gargoyle_windup.png")
+const TEX_ATTACK: Texture2D = preload("res://assets/sprites/col_enemy_gargoyle_attack.png")
 const TEX_TAKEOFF: Texture2D = preload("res://assets/sprites/col_enemy_gargoyle_takeoff.png")
 const TEX_FLY: Texture2D = preload("res://assets/sprites/col_enemy_gargoyle_fly.png")
 const TEX_DIVE_PREP: Texture2D = preload("res://assets/sprites/col_enemy_gargoyle_dive_prep.png")
@@ -36,22 +44,29 @@ const TEX_DEATH: Texture2D = preload("res://assets/sprites/col_enemy_gargoyle_de
 
 @export var max_health: int = 2
 @export var patrol_speed: float = 82.0
+@export var chase_speed: float = 112.0
 @export var patrol_min_x: float = 600.0
 @export var patrol_max_x: float = 950.0
 @export var initial_facing: int = -1
 @export var detect_range: float = 310.0
-@export var flight_trigger_min_x: float = 70.0
-@export var flight_trigger_max_x: float = 250.0
-@export var flight_apex_height: float = 76.0
+@export var flight_trigger_min_x: float = 42.0
+@export var flight_trigger_max_x: float = 285.0
+@export var flight_apex_height: float = 72.0
 @export var takeoff_duration: float = 0.30
 @export var glide_duration: float = 0.46
-@export var hover_telegraph_duration: float = 0.34
-@export var dive_duration: float = 0.28
-@export var land_recover_duration: float = 0.72
-@export var flight_cooldown: float = 1.90
+@export var hover_telegraph_duration: float = 0.64
+@export var dive_duration: float = 0.32
+@export var land_transition_duration: float = 0.12
+@export var land_recover_duration: float = 0.58
+@export var flight_cooldown: float = 1.45
+@export var ground_attack_range: float = 42.0
+@export var ground_attack_reach_x: float = 44.0
+@export var ground_windup_duration: float = 0.36
+@export var ground_attack_duration: float = 0.16
 @export var start_dormant: bool = false
 @export var wake_trigger_x: float = 0.0
 @export var wake_when_player_past_x: bool = true
+@export var route_waypoints: PackedVector2Array = PackedVector2Array()
 
 var current_state: int = State.PATROL
 var current_health: int = 2
@@ -61,16 +76,21 @@ var _state_timer: float = 0.0
 var _flight_cooldown_timer: float = 0.0
 var _walk_anim_timer: float = 0.0
 var _walk_frame: int = 0
+var _guard_retreat_phase: bool = false
+var _guard_phase_timer: float = 0.0
 var _glide_start_pos: Vector2 = Vector2.ZERO
 var _glide_target_pos: Vector2 = Vector2.ZERO
 var _dive_start_pos: Vector2 = Vector2.ZERO
 var _dive_target_pos: Vector2 = Vector2.ZERO
 var _attack_dealt_this_dive: bool = false
+var _attack_dealt_this_ground_swing: bool = false
 var _player_ref: ColPlayer = null
 
 @onready var sprite: Sprite2D = get_node_or_null("Sprite2D")
 @onready var contact_area: Area2D = get_node_or_null("ContactArea")
 @onready var contact_shape: CollisionShape2D = get_node_or_null("ContactArea/CollisionShape2D")
+@onready var hurtbox_area: Area2D = get_node_or_null("Hurtbox")
+@onready var hurtbox_shape: CollisionShape2D = get_node_or_null("Hurtbox/CollisionShape2D")
 
 
 func _ready() -> void:
@@ -87,8 +107,11 @@ func reset_enemy() -> void:
 	facing_direction = -1 if initial_facing < 0 else 1
 	_walk_anim_timer = 0.0
 	_walk_frame = 0
+	_guard_retreat_phase = false
+	_guard_phase_timer = 0.0
 	_flight_cooldown_timer = 0.0
 	_attack_dealt_this_dive = false
+	_attack_dealt_this_ground_swing = false
 	visible = true
 	modulate = Color.WHITE
 	if sprite:
@@ -123,12 +146,27 @@ func is_airborne() -> bool:
 	return current_state in [State.AIR_GLIDE, State.HOVER_TELEGRAPH, State.DIVE_ATTACK]
 
 
+func is_vulnerable_to_blade() -> bool:
+	## Special Gargoyle Hunter rule: strictly immune while grounded, taking off, or landing;
+	## ONLY vulnerable during genuine airborne flight / dive states above ground!
+	if not is_targetable():
+		return false
+	if current_state in [State.AIR_GLIDE, State.HOVER_TELEGRAPH, State.DIVE_ATTACK]:
+		return position.y <= _spawn_pos.y - 6.0
+	return false
+
+
 func _set_contact_enabled(enabled: bool) -> void:
 	if contact_area:
 		contact_area.set_deferred("monitoring", enabled)
 		contact_area.set_deferred("monitorable", enabled)
 	if contact_shape:
 		contact_shape.set_deferred("disabled", not enabled)
+	if hurtbox_area:
+		hurtbox_area.set_deferred("monitoring", enabled)
+		hurtbox_area.set_deferred("monitorable", enabled)
+	if hurtbox_shape:
+		hurtbox_shape.set_deferred("disabled", not enabled)
 
 
 func _set_physics_active(active: bool) -> void:
@@ -151,6 +189,7 @@ func _physics_process(delta: float) -> void:
 	if _flight_cooldown_timer > 0.0:
 		_flight_cooldown_timer = maxf(0.0, _flight_cooldown_timer - delta)
 
+	modulate = modulate.lerp(Color.WHITE, minf(1.0, delta * 12.0))
 	if sprite:
 		sprite.scale = sprite.scale.lerp(Vector2.ONE, minf(1.0, delta * 14.0))
 
@@ -159,6 +198,14 @@ func _physics_process(delta: float) -> void:
 			_process_dormant()
 		State.PATROL:
 			_process_patrol(delta)
+		State.APPROACH:
+			_process_approach(delta)
+		State.ALERT_GUARD:
+			_process_alert_guard(delta)
+		State.GROUND_WINDUP:
+			_process_ground_windup(delta)
+		State.GROUND_ATTACK:
+			_process_ground_attack(delta)
 		State.TAKEOFF_PREP:
 			_process_takeoff_prep(delta)
 		State.AIR_GLIDE:
@@ -167,6 +214,8 @@ func _physics_process(delta: float) -> void:
 			_process_hover_telegraph(delta)
 		State.DIVE_ATTACK:
 			_process_dive_attack(delta)
+		State.LAND_TRANSITION:
+			_process_land_transition(delta)
 		State.LAND_RECOVER:
 			_process_land_recover(delta)
 		State.HIT_STUN:
@@ -187,11 +236,17 @@ func _process_dormant() -> void:
 		visible = true
 		_set_contact_enabled(true)
 		modulate = Color(0.88, 0.84, 1.0, 0.25)
-		var tw := create_tween()
-		tw.tween_property(self, "modulate", Color.WHITE, 0.18)
 		facing_direction = 1 if _player_ref.global_position.x >= global_position.x else -1
 		_update_facing()
 		_enter_takeoff_prep()
+
+
+func _can_engage_player() -> bool:
+	if not is_instance_valid(_player_ref) or not _player_ref.is_alive:
+		return false
+	var dx := absf(_player_ref.global_position.x - global_position.x)
+	var dy := absf(_player_ref.global_position.y - global_position.y)
+	return dx <= detect_range and dy <= 160.0
 
 
 func _process_patrol(delta: float) -> void:
@@ -207,8 +262,165 @@ func _process_patrol(delta: float) -> void:
 	_update_facing()
 	_advance_walk_anim(delta, patrol_speed)
 
+	if _can_engage_player():
+		if _should_launch_flight():
+			_enter_takeoff_prep()
+		else:
+			current_state = State.APPROACH
+
+
+func _process_approach(delta: float) -> void:
+	if not is_instance_valid(_player_ref) or not _player_ref.is_alive:
+		current_state = State.PATROL
+		return
+
+	var dx := _player_ref.global_position.x - global_position.x
+	var abs_dx := absf(dx)
+	var dy := absf(_player_ref.global_position.y - global_position.y)
+	if abs_dx > detect_range * 1.45 or dy > 168.0:
+		current_state = State.PATROL
+		return
+
+	facing_direction = 1 if dx >= 0.0 else -1
+	_update_facing()
+
+	if abs_dx <= ground_attack_range and ColEnemyHazardGuard.has_clear_melee_path(
+		self, _player_ref.global_position, _surface_y(), ground_attack_reach_x, 34.0, 10.0
+	):
+		_enter_ground_windup()
+		return
+
 	if _should_launch_flight():
 		_enter_takeoff_prep()
+		return
+
+	var nav := ColEnemyHazardGuard.resolve_ground_navigation(
+		self, patrol_min_x, patrol_max_x, _surface_y(), _player_ref.global_position, route_waypoints, 10.0
+	)
+	var target_x := float(nav["target_x"])
+	var blocked := bool(nav["blocked_by_hazard"])
+	var dir_to_target := 1 if target_x >= position.x else -1
+
+	if absf(target_x - position.x) > 3.5:
+		var step := float(dir_to_target) * chase_speed * delta
+		var next_x := target_x if absf(step) >= absf(target_x - position.x) else position.x + step
+		position.x = ColEnemyHazardGuard.clamp_safe_move_x(
+			self, position.x, next_x, patrol_min_x, patrol_max_x, _surface_y(), 10.0
+		)
+		_advance_walk_anim(delta, chase_speed)
+	elif blocked:
+		_enter_alert_guard()
+	else:
+		_advance_walk_anim(delta, patrol_speed * 0.68)
+
+
+func _enter_alert_guard() -> void:
+	current_state = State.ALERT_GUARD
+	_guard_retreat_phase = true
+	_guard_phase_timer = 0.0
+
+
+func _process_alert_guard(delta: float) -> void:
+	if not is_instance_valid(_player_ref) or not _player_ref.is_alive:
+		current_state = State.PATROL
+		return
+
+	var dx := _player_ref.global_position.x - global_position.x
+	var dy := absf(_player_ref.global_position.y - global_position.y)
+	if absf(dx) > detect_range * 1.45 or dy > 168.0:
+		current_state = State.PATROL
+		return
+
+	facing_direction = 1 if dx >= 0.0 else -1
+	_update_facing()
+
+	if absf(dx) <= ground_attack_range and ColEnemyHazardGuard.has_clear_melee_path(
+		self, _player_ref.global_position, _surface_y(), ground_attack_reach_x, 34.0, 10.0
+	):
+		_enter_ground_windup()
+		return
+
+	if _should_launch_flight():
+		_enter_takeoff_prep()
+		return
+
+	var nav := ColEnemyHazardGuard.resolve_ground_navigation(
+		self, patrol_min_x, patrol_max_x, _surface_y(), _player_ref.global_position, route_waypoints, 10.0
+	)
+	if not bool(nav["blocked_by_hazard"]):
+		current_state = State.APPROACH
+		return
+
+	var seg_min := float(nav["seg_min"])
+	var seg_max := float(nav["seg_max"])
+	var edge_x := float(nav["target_x"])
+	if absf(edge_x - position.x) > 36.0:
+		current_state = State.APPROACH
+		return
+
+	var inset_x := clampf(edge_x - float(facing_direction) * 26.0, seg_min, seg_max)
+	if absf(inset_x - edge_x) < 4.0:
+		_guard_phase_timer += delta
+		_set_sprite_texture(TEX_WINDUP if int(_guard_phase_timer * 2.5) % 2 == 0 else TEX_WALK_1)
+		return
+
+	var goal_x := inset_x if _guard_retreat_phase else edge_x
+	var step := signf(goal_x - position.x) * (patrol_speed * 0.65) * delta
+	if absf(goal_x - position.x) <= absf(step) + 0.5:
+		position.x = ColEnemyHazardGuard.clamp_safe_move_x(
+			self, position.x, goal_x, patrol_min_x, patrol_max_x, _surface_y(), 10.0
+		)
+		_guard_retreat_phase = not _guard_retreat_phase
+	else:
+		position.x = ColEnemyHazardGuard.clamp_safe_move_x(
+			self, position.x, position.x + step, patrol_min_x, patrol_max_x, _surface_y(), 10.0
+		)
+	_advance_walk_anim(delta, patrol_speed * 0.75)
+
+
+func _enter_ground_windup() -> void:
+	current_state = State.GROUND_WINDUP
+	_state_timer = ground_windup_duration
+	_attack_dealt_this_ground_swing = false
+	_set_sprite_texture(TEX_WINDUP)
+
+
+func _process_ground_windup(delta: float) -> void:
+	_state_timer -= delta
+	if is_instance_valid(_player_ref):
+		facing_direction = 1 if _player_ref.global_position.x >= global_position.x else -1
+		_update_facing()
+	_set_sprite_texture(TEX_WINDUP)
+	if _state_timer <= 0.0:
+		current_state = State.GROUND_ATTACK
+		_state_timer = ground_attack_duration
+		_attack_dealt_this_ground_swing = false
+		if AudioManager:
+			AudioManager.play_sfx("col_blade_slash")
+		_set_sprite_texture(TEX_ATTACK)
+
+
+func _process_ground_attack(delta: float) -> void:
+	_state_timer -= delta
+	_set_sprite_texture(TEX_ATTACK)
+	if not _attack_dealt_this_ground_swing and _state_timer <= ground_attack_duration * 0.70:
+		_try_ground_strike_player()
+	if _state_timer <= 0.0:
+		current_state = State.LAND_RECOVER
+		_state_timer = 0.42
+		_set_sprite_texture(TEX_IDLE)
+
+
+func _try_ground_strike_player() -> void:
+	if _attack_dealt_this_ground_swing or not is_instance_valid(_player_ref) or not _player_ref.is_alive or _player_ref.is_revive_protected:
+		return
+	var delta_vec := _player_ref.global_position - global_position
+	var forward := delta_vec.x * float(facing_direction)
+	if forward >= -8.0 and forward <= ground_attack_reach_x and ColEnemyHazardGuard.has_clear_melee_path(
+		self, _player_ref.global_position, _surface_y(), ground_attack_reach_x, 34.0, 10.0
+	):
+		_attack_dealt_this_ground_swing = true
+		_player_ref.die("Slain by Gargoyle Hunter")
 
 
 func _should_launch_flight() -> bool:
@@ -216,7 +428,8 @@ func _should_launch_flight() -> bool:
 		return false
 	var dx := absf(_player_ref.global_position.x - global_position.x)
 	var dy := absf(_player_ref.global_position.y - global_position.y)
-	return dx <= detect_range and dx >= flight_trigger_min_x and dx <= flight_trigger_max_x and dy <= 110.0
+	var min_dx := 20.0 if current_health < max_health else flight_trigger_min_x
+	return dx <= detect_range and dx >= min_dx and dx <= flight_trigger_max_x and dy <= 160.0
 
 
 func _enter_takeoff_prep() -> void:
@@ -260,7 +473,7 @@ func _process_air_glide(delta: float) -> void:
 	var progress := clampf(1.0 - (_state_timer / maxf(0.01, glide_duration)), 0.0, 1.0)
 	var eased := sin(progress * PI * 0.5)
 	position = _glide_start_pos.lerp(_glide_target_pos, eased)
-	position.y -= sin(progress * PI) * 10.0
+	position.y -= sin(progress * PI) * 8.0
 	_set_sprite_texture(TEX_FLY)
 	if _state_timer <= 0.0:
 		position = _glide_target_pos
@@ -274,7 +487,7 @@ func _enter_hover_telegraph() -> void:
 	var target_x := position.x
 	if is_instance_valid(_player_ref):
 		facing_direction = 1 if _player_ref.global_position.x >= global_position.x else -1
-		# Aim offset shy of player center so player always has clean time to evade or counter-slash
+		# Aim offset shy of player center so player always has clean time to evade or counter-slash mid-air
 		var raw_x := _player_ref.global_position.x - float(facing_direction) * 38.0
 		if absf(raw_x - position.x) > 135.0:
 			raw_x = position.x + float(facing_direction) * 135.0
@@ -295,7 +508,7 @@ func _enter_hover_telegraph() -> void:
 
 func _process_hover_telegraph(delta: float) -> void:
 	_state_timer -= delta
-	position.y = _glide_target_pos.y + sin(_state_timer * 24.0) * 3.0
+	position.y = _glide_target_pos.y + sin(_state_timer * 20.0) * 3.0
 	_set_sprite_texture(TEX_DIVE_PREP)
 	if _state_timer <= 0.0:
 		modulate = Color.WHITE
@@ -324,14 +537,23 @@ func _process_dive_attack(delta: float) -> void:
 			),
 			_spawn_pos.y
 		)
-		current_state = State.LAND_RECOVER
-		_state_timer = land_recover_duration
-		_flight_cooldown_timer = flight_cooldown
+		current_state = State.LAND_TRANSITION
+		_state_timer = land_transition_duration
 		if sprite:
-			sprite.scale = Vector2(1.16, 0.84)
+			sprite.scale = Vector2(1.18, 0.82)
 		_set_sprite_texture(TEX_IDLE)
 		if AudioManager:
 			AudioManager.play_sfx("land")
+
+
+func _process_land_transition(delta: float) -> void:
+	_state_timer -= delta
+	position.y = _spawn_pos.y
+	_set_sprite_texture(TEX_IDLE)
+	if _state_timer <= 0.0:
+		current_state = State.LAND_RECOVER
+		_state_timer = land_recover_duration
+		_flight_cooldown_timer = flight_cooldown
 
 
 func _try_dive_strike_player() -> void:
@@ -349,7 +571,7 @@ func _process_land_recover(delta: float) -> void:
 	position.y = _spawn_pos.y
 	_set_sprite_texture(TEX_IDLE)
 	if _state_timer <= 0.0:
-		current_state = State.PATROL
+		current_state = State.APPROACH if _can_engage_player() else State.PATROL
 
 
 func _process_hit_stun(delta: float) -> void:
@@ -360,7 +582,7 @@ func _process_hit_stun(delta: float) -> void:
 	if _state_timer <= 0.0:
 		position.y = _spawn_pos.y
 		modulate = Color.WHITE
-		current_state = State.PATROL
+		current_state = State.APPROACH if _can_engage_player() else State.PATROL
 
 
 func _process_dying(delta: float) -> void:
@@ -395,6 +617,7 @@ func reset_alive_after_revive(rescue_pos: Vector2 = Vector2.ZERO) -> void:
 	if not is_enemy_alive() or current_state == State.DORMANT:
 		return
 	_attack_dealt_this_dive = false
+	_attack_dealt_this_ground_swing = false
 	_flight_cooldown_timer = 1.05
 	modulate = Color.WHITE
 	if sprite:
@@ -416,8 +639,22 @@ func reset_alive_after_revive(rescue_pos: Vector2 = Vector2.ZERO) -> void:
 	_set_sprite_texture(TEX_WALK_1)
 
 
+func on_blocked_blade_hit(_knock_dir: int = 1) -> void:
+	## Tactile stone-armor clang when struck while grounded / taking off / landing.
+	if not is_targetable():
+		return
+	modulate = Color(0.76, 0.88, 1.12, 1.0)
+	if sprite:
+		sprite.scale = Vector2(1.06, 0.94)
+	if AudioManager:
+		AudioManager.play_sfx("col_stone_clang")
+
+
 func take_blade_hit(knock_dir: int = 1) -> void:
 	if not is_enemy_alive():
+		return
+	if not is_vulnerable_to_blade():
+		on_blocked_blade_hit(knock_dir)
 		return
 	current_health -= 1
 	position.x = ColEnemyHazardGuard.clamp_safe_move_x(
@@ -437,7 +674,7 @@ func take_blade_hit(knock_dir: int = 1) -> void:
 	else:
 		current_state = State.HIT_STUN
 		_state_timer = 0.28
-		_flight_cooldown_timer = 0.95
+		_flight_cooldown_timer = 0.65
 		modulate = Color(1.0, 0.72, 0.70, 1.0)
 		if sprite:
 			sprite.scale = Vector2(0.86, 1.14)

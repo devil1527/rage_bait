@@ -653,6 +653,18 @@ def draw_gargoyle_hunter_frame(pose: str, frame: int = 0) -> Image.Image:
         d.line([(cx - 18, 12), (cx - 4, 18)], fill=(255, 94, 72, 200), width=2)
         d.line([(cx - 22, 20), (cx - 6, 26)], fill=(255, 198, 96, 220), width=2)
         d.arc([cx + 4, 16, cx + 27, 40], start=-50, end=75, fill=(255, 98, 62, 240), width=3)
+    elif pose == "windup":
+        # Grounded stone-armor windup: folded wings, clawed arm raised back with amber glint
+        rect(d, cx - 2, 16 + bob, 6, 4, stone_mid)
+        rect(d, cx - 7, 13 + bob, 6, 4, stone_hi)
+        rect(d, cx - 9, 12 + bob, 4, 3, claw_col)
+        d.arc([cx - 12, 8, cx + 8, 28], start=-160, end=-20, fill=(255, 168, 72, 225), width=2)
+    elif pose == "attack":
+        # Grounded twin-claw swipe forward
+        rect(d, cx + 6, 20, 9, 4, stone_hi)
+        rect(d, cx + 14, 18, 6, 2, claw_col)
+        rect(d, cx + 13, 23, 6, 2, claw_col)
+        d.arc([cx + 4, 11, cx + 25, 34], start=-65, end=65, fill=(255, 122, 68, 235), width=3)
     elif pose == "hit":
         d.line([(cx - 7, 10), (cx + 8, 28)], fill=(255, 110, 128, 255), width=2)
         d.line([(cx + 8, 11), (cx - 6, 26)], fill=(255, 232, 210, 255), width=1)
@@ -1218,6 +1230,8 @@ def main() -> None:
     save_img("col_enemy_gargoyle_idle", draw_gargoyle_hunter_frame("idle"))
     save_img("col_enemy_gargoyle_walk_1", draw_gargoyle_hunter_frame("walk", 0))
     save_img("col_enemy_gargoyle_walk_2", draw_gargoyle_hunter_frame("walk", 1))
+    save_img("col_enemy_gargoyle_windup", draw_gargoyle_hunter_frame("windup"))
+    save_img("col_enemy_gargoyle_attack", draw_gargoyle_hunter_frame("attack"))
     save_img("col_enemy_gargoyle_takeoff", draw_gargoyle_hunter_frame("takeoff"))
     save_img("col_enemy_gargoyle_fly", draw_gargoyle_hunter_frame("fly"))
     save_img("col_enemy_gargoyle_dive_prep", draw_gargoyle_hunter_frame("dive_prep"))

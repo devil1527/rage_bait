@@ -374,7 +374,7 @@ func _set_sword_hitbox_enabled(enabled: bool) -> void:
 		sword_hitbox.set_deferred("monitorable", enabled)
 	if sword_shape:
 		sword_shape.set_deferred("disabled", not enabled)
-		sword_shape.set_deferred("position", Vector2(30.0 * float(facing_direction), 0.0))
+		sword_shape.set_deferred("position", Vector2(31.0 * float(facing_direction), 0.0))
 
 
 func _process_active_sword_hitbox() -> int:
@@ -404,16 +404,41 @@ func _process_active_sword_hitbox() -> int:
 					overlaps_area = true
 					break
 
+		if not overlaps_area and sword_shape and sword_shape.shape:
+			var space := get_world_2d().direct_space_state if get_world_2d() else null
+			if space:
+				var q := PhysicsShapeQueryParameters2D.new()
+				q.shape = sword_shape.shape
+				q.transform = Transform2D(0.0, sword_hitbox.global_position + sword_shape.position)
+				q.collision_mask = sword_hitbox.collision_mask
+				q.collide_with_areas = true
+				q.collide_with_bodies = false
+				for hit_item in space.intersect_shape(q, 12):
+					var area: Variant = hit_item.get("collider")
+					if area is Area2D and (area == enemy or area.get_parent() == enemy):
+						overlaps_area = true
+						break
+
 		var delta_vec := (enemy as Node2D).global_position - global_position
 		var forward_dist := delta_vec.x * float(facing_direction)
-		var in_melee_box := (
-			forward_dist >= -BLADE_REACH_BEHIND
-			and forward_dist <= BLADE_REACH_FORWARD
-			and absf(delta_vec.y) <= BLADE_REACH_VERTICAL
-		)
-		# Require both proper facing + close melee range (even if overlap signal checks true)
-		if (overlaps_area and forward_dist >= -4.0 and absf(delta_vec.y) <= BLADE_REACH_VERTICAL) or in_melee_box:
+		var in_melee_box := false
+		if not (enemy is ColEnemyGargoyle):
+			in_melee_box = (
+				forward_dist >= -BLADE_REACH_BEHIND
+				and forward_dist <= BLADE_REACH_FORWARD
+				and absf(delta_vec.y) <= BLADE_REACH_VERTICAL
+			)
+		# Require real facing + close melee range; Gargoyle Hunter uses genuine Area2D SwordHitbox <-> Hurtbox overlap
+		if (overlaps_area and forward_dist >= -4.0 and absf(delta_vec.y) <= BLADE_REACH_VERTICAL + 4.0) or in_melee_box:
 			_hit_enemies_this_swing.append(eid)
+			if enemy.has_method("is_vulnerable_to_blade") and not bool(enemy.call("is_vulnerable_to_blade")):
+				if enemy.has_method("on_blocked_blade_hit"):
+					enemy.call("on_blocked_blade_hit", facing_direction)
+				else:
+					if AudioManager:
+						AudioManager.play_sfx("col_stone_clang")
+				_spawn_stone_clang_sparks((enemy as Node2D).global_position)
+				continue
 			if enemy.has_method("take_blade_hit"):
 				enemy.call("take_blade_hit", facing_direction)
 			if AudioManager:
@@ -464,7 +489,7 @@ func _update_facing() -> void:
 		if sprite.texture:
 			_set_sprite_texture(sprite.texture)
 	if sword_shape:
-		sword_shape.position = Vector2(30.0 * float(facing_direction), 0.0)
+		sword_shape.position = Vector2(31.0 * float(facing_direction), 0.0)
 
 
 func _set_sprite_texture(tex: Texture2D) -> void:
@@ -585,6 +610,25 @@ func _spawn_impact_sparks(impact_pos: Vector2) -> void:
 	var tw := spark.create_tween()
 	tw.tween_property(spark, "scale", Vector2(1.45, 1.45), 0.16)
 	tw.parallel().tween_property(spark, "modulate:a", 0.0, 0.16)
+	tw.tween_callback(spark.queue_free)
+
+
+func _spawn_stone_clang_sparks(impact_pos: Vector2) -> void:
+	var parent_node := get_parent()
+	if not parent_node:
+		return
+	var spark := Polygon2D.new()
+	spark.polygon = PackedVector2Array([
+		Vector2(-10, -2), Vector2(-2, -10), Vector2(3, -3), Vector2(10, -8),
+		Vector2(4, 0), Vector2(10, 8), Vector2(2, 3), Vector2(-5, 10),
+	])
+	spark.color = Color(0.68, 0.84, 1.0, 0.94)
+	spark.global_position = impact_pos + Vector2(-float(facing_direction) * 6.0, -4.0)
+	spark.z_index = 7
+	parent_node.add_child(spark)
+	var tw := spark.create_tween()
+	tw.tween_property(spark, "scale", Vector2(1.25, 1.25), 0.14)
+	tw.parallel().tween_property(spark, "modulate:a", 0.0, 0.14)
 	tw.tween_callback(spark.queue_free)
 
 
@@ -752,6 +796,8 @@ func get_safe_rescue_position_near(death_pos: Vector2) -> Vector2:
 
 func _on_hurtbox_area_entered(area: Area2D) -> void:
 	if not is_alive or is_revive_protected or not area:
+		return
+	if area.name == "Hurtbox":
 		return
 	if area.is_in_group("col_hazard") or area.is_in_group("hazard"):
 		die("Hidden castle hazard")
