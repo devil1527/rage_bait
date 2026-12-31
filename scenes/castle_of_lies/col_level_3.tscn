@@ -633,7 +633,7 @@ initial_facing = -1
 
 [node name="ShadowAssassin_1_SpireWest" parent="Enemies" instance=ExtResource("7_assassin")]
 position = Vector2(1490, 286)
-patrol_min_x = 1395.0
+patrol_min_x = 1230.0
 patrol_max_x = 1615.0
 initial_facing = -1
 
@@ -646,31 +646,31 @@ initial_facing = -1
 [node name="BladeEnemy_2_Courtyard" parent="Enemies" instance=ExtResource("6_blade_enemy")]
 position = Vector2(2105, 414)
 patrol_min_x = 2005.0
-patrol_max_x = 2190.0
+patrol_max_x = 2310.0
 initial_facing = -1
 
 [node name="ShadowAssassin_2_Rampart" parent="Enemies" instance=ExtResource("7_assassin")]
 position = Vector2(2640, 298)
-patrol_min_x = 2565.0
-patrol_max_x = 2740.0
+patrol_min_x = 2475.0
+patrol_max_x = 3050.0
 initial_facing = -1
 
 [node name="Gargoyle_3_RampartSwoop" parent="Enemies" instance=ExtResource("8_gargoyle")]
 position = Vector2(2950, 298)
-patrol_min_x = 2870.0
+patrol_min_x = 2475.0
 patrol_max_x = 3055.0
 initial_facing = -1
 
 [node name="BladeEnemy_3_BelfryCaptain" parent="Enemies" instance=ExtResource("6_blade_enemy")]
 position = Vector2(3655, 414)
-patrol_min_x = 3515.0
-patrol_max_x = 3705.0
+patrol_min_x = 3495.0
+patrol_max_x = 4080.0
 initial_facing = -1
 
 [node name="ShadowAssassin_3_BelfryRear" parent="Enemies" instance=ExtResource("7_assassin")]
 position = Vector2(3520, 414)
 patrol_min_x = 3480.0
-patrol_max_x = 3705.0
+patrol_max_x = 4080.0
 initial_facing = 1
 start_dormant = true
 wake_trigger_x = 3960.0

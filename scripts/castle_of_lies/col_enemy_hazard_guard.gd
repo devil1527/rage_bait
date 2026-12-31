@@ -1,23 +1,24 @@
 class_name ColEnemyHazardGuard
 extends RefCounted
 
-## Shared hazard-avoidance and obstacle-aware navigation helper for Castle of Lies enemies.
-## Prevents any grounded patrol, pursuit, dash, knockback, or aerial dive landing
-## from entering floor spikes, collapsing slabs, or unguarded chasm drop-offs,
-## validates unobstructed melee attack paths, and resolves either safe alternate routes
-## or the nearest safe navigation point + alert guard span when blocked by hazards.
+## Shared solid-ground and wall/chasm navigation helper for Castle of Lies enemies.
+## IMPORTANT GAMEPLAY RULE: Spikes kill the player ONLY; enemies are completely immune to spikes
+## and walk, patrol, pursue, and land across spike-bearing stone floors identically to ordinary floor.
+## This guard constrains enemies strictly by genuine architecture: solid stone continuity,
+## impassable walls, platform chasm edges, and collapsing pit openings.
 
 const DEFAULT_ENEMY_HALF_W: float = 10.0
-const SPIKE_EXTRA_CLEARANCE: float = 19.0
 const COLLAPSE_EXTRA_CLEARANCE: float = 8.0
 const SURFACE_Y_TOLERANCE: float = 28.0
 
 
-static func get_hazard_intervals(
+static func get_structural_pit_intervals(
 	enemy: Node2D,
 	surface_y: float,
 	enemy_half_w: float = DEFAULT_ENEMY_HALF_W
 ) -> Array[Vector2]:
+	## Returns ONLY structural pit / collapsing-slab intervals that cannot be walked across.
+	## Intentionally ignores ColSpikeTrap so spikes have zero influence on enemy movement or AI.
 	var intervals: Array[Vector2] = []
 	if not is_instance_valid(enemy) or not enemy.is_inside_tree():
 		return intervals
@@ -25,20 +26,6 @@ static func get_hazard_intervals(
 	if not tree:
 		return intervals
 	var level_root := _find_level_root(enemy)
-
-	for trap in tree.get_nodes_in_group("col_spike_traps"):
-		if not is_instance_valid(trap) or not (trap is Node2D):
-			continue
-		if level_root and not level_root.is_ancestor_of(trap):
-			continue
-		var t_pos := (trap as Node2D).global_position
-		if absf(t_pos.y - surface_y) > SURFACE_Y_TOLERANCE:
-			continue
-		var trig_w: float = 42.0
-		if "trigger_width" in trap:
-			trig_w = float(trap.trigger_width)
-		var blocked_half: float = trig_w * 0.5 + enemy_half_w + SPIKE_EXTRA_CLEARANCE
-		intervals.append(Vector2(t_pos.x - blocked_half, t_pos.x + blocked_half))
 
 	for slab in tree.get_nodes_in_group("col_collapsing_floors"):
 		if not is_instance_valid(slab) or not (slab is Node2D):
@@ -84,18 +71,16 @@ static func has_solid_ground_at(enemy: Node2D, world_x: float, surface_y: float)
 	var collider: Variant = hit.get("collider")
 	if collider is ColCollapsingFloor:
 		return false
-	if collider is Node and ((collider as Node).is_in_group("col_hazard") or (collider as Node).is_in_group("hazard")):
-		return false
 	return true
 
 
-static func is_x_hazard_free(
+static func is_x_walkable(
 	enemy: Node2D,
 	test_x: float,
 	surface_y: float,
 	enemy_half_w: float = DEFAULT_ENEMY_HALF_W
 ) -> bool:
-	for iv in get_hazard_intervals(enemy, surface_y, enemy_half_w):
+	for iv in get_structural_pit_intervals(enemy, surface_y, enemy_half_w):
 		if test_x > iv.x + 0.5 and test_x < iv.y - 0.5:
 			return false
 	return has_solid_ground_at(enemy, test_x, surface_y)
@@ -111,7 +96,7 @@ static func get_safe_segment_bounds(
 ) -> Vector2:
 	var seg_min := patrol_min_x
 	var seg_max := patrol_max_x
-	for iv in get_hazard_intervals(enemy, surface_y, enemy_half_w):
+	for iv in get_structural_pit_intervals(enemy, surface_y, enemy_half_w):
 		if current_x <= iv.x + 0.5 and iv.x < seg_max:
 			seg_max = maxf(seg_min, iv.x)
 		elif current_x >= iv.y - 0.5 and iv.y > seg_min:
@@ -124,18 +109,19 @@ static func get_safe_segment_bounds(
 			elif iv.y <= patrol_max_x:
 				seg_min = iv.y
 
-	# Also ensure segment ends cleanly on solid ground (prevent walking over pits even if bounds overlap)
 	if is_instance_valid(enemy) and enemy.is_inside_tree() and enemy.get_world_2d():
-		if not has_solid_ground_at(enemy, seg_min, surface_y):
-			var probe := current_x
+		var start_x := clampf(current_x, seg_min, seg_max)
+		if has_solid_ground_at(enemy, start_x, surface_y):
+			var probe := start_x
 			while probe - 8.0 >= seg_min and has_solid_ground_at(enemy, probe - 8.0, surface_y):
 				probe -= 8.0
-			seg_min = probe
-		if not has_solid_ground_at(enemy, seg_max, surface_y):
-			var probe_r := current_x
+			if probe - 8.0 >= seg_min or not has_solid_ground_at(enemy, seg_min, surface_y):
+				seg_min = probe
+			var probe_r := start_x
 			while probe_r + 8.0 <= seg_max and has_solid_ground_at(enemy, probe_r + 8.0, surface_y):
 				probe_r += 8.0
-			seg_max = probe_r
+			if probe_r + 8.0 <= seg_max or not has_solid_ground_at(enemy, seg_max, surface_y):
+				seg_max = probe_r
 
 	if seg_min > seg_max:
 		var mid := clampf(current_x, patrol_min_x, patrol_max_x)
@@ -153,7 +139,7 @@ static func clamp_safe_move_x(
 	enemy_half_w: float = DEFAULT_ENEMY_HALF_W
 ) -> float:
 	var result := clampf(desired_x, patrol_min_x, patrol_max_x)
-	var intervals := get_hazard_intervals(enemy, surface_y, enemy_half_w)
+	var intervals := get_structural_pit_intervals(enemy, surface_y, enemy_half_w)
 	for iv in intervals:
 		var lo := iv.x
 		var hi := iv.y
@@ -172,9 +158,19 @@ static func clamp_safe_move_x(
 				result = hi
 
 	result = clampf(result, patrol_min_x, patrol_max_x)
-	# Stop before unguarded void drop if step would leave solid ground
+	# Stop at real walls & unguarded chasm ledges, never over solid spike-covered stone
 	if absf(result - current_x) > 0.05 and not has_solid_ground_at(enemy, result, surface_y):
 		return clampf(current_x, patrol_min_x, patrol_max_x)
+	if is_instance_valid(enemy) and enemy.is_inside_tree() and enemy.get_world_2d():
+		var space := enemy.get_world_2d().direct_space_state
+		if space and absf(result - current_x) > 0.5:
+			var wall_ray := PhysicsRayQueryParameters2D.create(
+				enemy.global_position + Vector2(0.0, -4.0),
+				Vector2(result + signf(result - current_x) * enemy_half_w, enemy.global_position.y - 4.0),
+				2
+			)
+			if not space.intersect_ray(wall_ray).is_empty():
+				return clampf(current_x, patrol_min_x, patrol_max_x)
 	return result
 
 
@@ -193,14 +189,13 @@ static func has_clear_melee_path(
 	if absf(dx) > max_reach_x or dy > max_dy:
 		return false
 
-	# Reject strikes across same-elevation spike/collapsing hazards separating enemy and player
+	# Reject strikes across real structural pits or walls; spikes on solid floor do NOT block combat
 	var min_x := minf(enemy.global_position.x, player_pos.x)
 	var max_x := maxf(enemy.global_position.x, player_pos.x)
-	for iv in get_hazard_intervals(enemy, surface_y, enemy_half_w):
+	for iv in get_structural_pit_intervals(enemy, surface_y, enemy_half_w):
 		if iv.y > min_x + 4.0 and iv.x < max_x - 4.0:
 			return false
 
-	# Reject strikes through solid stone walls/blocks
 	var w2d := enemy.get_world_2d()
 	if w2d and w2d.direct_space_state:
 		var ray := PhysicsRayQueryParameters2D.create(
@@ -247,14 +242,13 @@ static func resolve_ground_navigation(
 	var target_x := clampf(player_pos.x, seg_min, seg_max)
 	var using_alt := false
 
-	# Check if an alternate safe detour chain reaches meaningfully closer to player without entering hazards
 	if blocked and not route_waypoints.is_empty():
 		var direct_best_dist := Vector2(target_x, enemy.global_position.y).distance_to(player_pos)
 		var route_end := route_waypoints[route_waypoints.size() - 1]
 		if route_end.distance_to(player_pos) + 8.0 < direct_best_dist:
 			for wp in route_waypoints:
 				if absf(wp.y - enemy.global_position.y) <= 48.0 and wp.x >= seg_min and wp.x <= seg_max:
-					if is_x_hazard_free(enemy, wp.x, surface_y, enemy_half_w):
+					if is_x_walkable(enemy, wp.x, surface_y, enemy_half_w):
 						target_x = wp.x
 						using_alt = true
 						break
@@ -263,7 +257,7 @@ static func resolve_ground_navigation(
 		"seg_min": seg_min,
 		"seg_max": seg_max,
 		"target_x": target_x,
-		"blocked_by_hazard": blocked,
+		"blocked_by_barrier": blocked,
 		"using_alternate_route": using_alt,
 	}
 
@@ -277,7 +271,7 @@ static func pick_safe_landing_x(
 	enemy_half_w: float = DEFAULT_ENEMY_HALF_W
 ) -> float:
 	var base := clampf(preferred_x, patrol_min_x, patrol_max_x)
-	if is_x_hazard_free(enemy, base, surface_y, enemy_half_w):
+	if is_x_walkable(enemy, base, surface_y, enemy_half_w):
 		return base
 	var best_x := base
 	var best_dist := INF
@@ -285,7 +279,7 @@ static func pick_safe_landing_x(
 		var offset := float(step) * 8.0
 		for dir in [-1.0, 1.0]:
 			var cand := clampf(base + dir * offset, patrol_min_x, patrol_max_x)
-			if is_x_hazard_free(enemy, cand, surface_y, enemy_half_w):
+			if is_x_walkable(enemy, cand, surface_y, enemy_half_w):
 				var d := absf(cand - base)
 				if d < best_dist:
 					best_dist = d

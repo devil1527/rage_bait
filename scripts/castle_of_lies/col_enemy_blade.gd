@@ -57,7 +57,6 @@ var _state_timer: float = 0.0
 var _walk_anim_timer: float = 0.0
 var _walk_frame: int = 0
 var _attack_dealt_this_swing: bool = false
-var _guard_retreat_phase: bool = false
 var _guard_phase_timer: float = 0.0
 var _player_ref: ColPlayer = null
 @export var route_waypoints: PackedVector2Array = PackedVector2Array()
@@ -216,7 +215,7 @@ func _process_approach(delta: float) -> void:
 		self, patrol_min_x, patrol_max_x, surface_y, _player_ref.global_position, route_waypoints, 9.0
 	)
 	var target_x := float(nav["target_x"])
-	var blocked := bool(nav["blocked_by_hazard"])
+	var blocked := bool(nav["blocked_by_barrier"])
 	var dir_to_target := 1 if target_x >= position.x else -1
 
 	if absf(target_x - position.x) > 3.5:
@@ -234,7 +233,6 @@ func _process_approach(delta: float) -> void:
 
 func _enter_alert_guard() -> void:
 	current_state = State.ALERT_GUARD
-	_guard_retreat_phase = true
 	_guard_phase_timer = 0.0
 
 
@@ -262,37 +260,27 @@ func _process_alert_guard(delta: float) -> void:
 	var nav := ColEnemyHazardGuard.resolve_ground_navigation(
 		self, patrol_min_x, patrol_max_x, surface_y, _player_ref.global_position, route_waypoints, 9.0
 	)
-	if not bool(nav["blocked_by_hazard"]):
+	if not bool(nav["blocked_by_barrier"]):
 		current_state = State.APPROACH
 		return
 
-	var seg_min := float(nav["seg_min"])
-	var seg_max := float(nav["seg_max"])
 	var edge_x := float(nav["target_x"])
-	# If player jumped across behind/other side of enemy on different segment, march to the new closest safe edge
-	if absf(edge_x - position.x) > 36.0:
+	if absf(edge_x - position.x) > 12.0:
 		current_state = State.APPROACH
 		return
 
-	# Active tactical guard stride along [edge_x - 24 .. edge_x] facing the player — never frozen idle!
-	var inset_x := clampf(edge_x - float(facing_direction) * 24.0, seg_min, seg_max)
-	if absf(inset_x - edge_x) < 4.0:
-		_guard_phase_timer += delta
-		_set_sprite_texture(TEX_WINDUP if int(_guard_phase_timer * 2.5) % 2 == 0 else TEX_WALK_1)
+	if absf(edge_x - position.x) > 2.5:
+		var step := signf(edge_x - position.x) * (patrol_speed * 0.72) * delta
+		var next_x := edge_x if absf(step) >= absf(edge_x - position.x) else position.x + step
+		position.x = ColEnemyHazardGuard.clamp_safe_move_x(
+			self, position.x, next_x, patrol_min_x, patrol_max_x, surface_y, 9.0
+		)
+		_advance_walk_anim(delta, patrol_speed * 0.72)
 		return
 
-	var goal_x := inset_x if _guard_retreat_phase else edge_x
-	var step := signf(goal_x - position.x) * (patrol_speed * 0.62) * delta
-	if absf(goal_x - position.x) <= absf(step) + 0.5:
-		position.x = ColEnemyHazardGuard.clamp_safe_move_x(
-			self, position.x, goal_x, patrol_min_x, patrol_max_x, surface_y, 9.0
-		)
-		_guard_retreat_phase = not _guard_retreat_phase
-	else:
-		position.x = ColEnemyHazardGuard.clamp_safe_move_x(
-			self, position.x, position.x + step, patrol_min_x, patrol_max_x, surface_y, 9.0
-		)
-	_advance_walk_anim(delta, patrol_speed * 0.72)
+	# Hold alert combat-ready poise at the barrier/ledge facing the player (no repetitive pacing)
+	_guard_phase_timer += delta
+	_set_sprite_texture(TEX_WINDUP if int(_guard_phase_timer * 2.4) % 2 == 0 else TEX_IDLE)
 
 
 func _enter_windup() -> void:

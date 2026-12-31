@@ -64,7 +64,7 @@ func run_all_tests() -> void:
 	await test_main_menu_and_castle_menu_preserved()
 	test_save_manager_col_isolation_and_compat()
 	await test_stuck_controls_fix_stages_1_and_2()
-	await test_enemy_spike_safety_stages_1_2_3()
+	await test_enemy_spike_immunity_stages_1_2_3()
 	await test_enemy_ai_navigation_scenarios()
 	await test_camera_scale_devil_movement_and_double_jumps()
 	await test_sword_swing_hitbox_contact_death_and_4btn_hud()
@@ -1032,8 +1032,8 @@ func test_stuck_controls_fix_stages_1_and_2() -> void:
 		await _settle_frames(2)
 
 
-func test_enemy_spike_safety_stages_1_2_3() -> void:
-	print("\n--- TEST: Part 2 Enemies Never Spawn Beside/On or Patrol Across Spikes (Stages 1, 2 & 3) ---")
+func test_enemy_spike_immunity_stages_1_2_3() -> void:
+	print("\n--- TEST: Part 1 Complete Spike Immunity Across All Enemies & Stages (Stages 1, 2 & 3) ---")
 	for stage_path in [
 		"res://scenes/castle_of_lies/col_level_1.tscn",
 		"res://scenes/castle_of_lies/col_level_2.tscn",
@@ -1048,127 +1048,203 @@ func test_enemy_spike_safety_stages_1_2_3() -> void:
 			if is_instance_valid(t) and lvl.is_ancestor_of(t):
 				spikes.append(t as ColSpikeTrap)
 
-		var all_safe := true
+		var all_ignore_spikes := true
 		var bad_detail := ""
-		for e in get_tree().get_nodes_in_group("col_enemies"):
-			if not is_instance_valid(e) or not lvl.is_ancestor_of(e):
-				continue
-			var n2 := e as Node2D
-			var surf_y := n2.global_position.y + 18.0
-			var min_x := float(e.get("patrol_min_x"))
-			var max_x := float(e.get("patrol_max_x"))
-			if not ColEnemyHazardGuard.is_x_hazard_free(n2, n2.position.x, surf_y, 9.0):
-				all_safe = false
-				bad_detail = "%s spawn x=%.1f enters hazard!" % [n2.name, n2.position.x]
-				break
-			for sp in spikes:
+		var verified_crossable_spike := false
+		for sp in spikes:
+			for e in get_tree().get_nodes_in_group("col_enemies"):
+				if not is_instance_valid(e) or not lvl.is_ancestor_of(e):
+					continue
+				var n2 := e as Node2D
+				var surf_y := n2.global_position.y + 18.0
 				if absf(sp.global_position.y - surf_y) > 28.0:
 					continue
-				# Check center distance over entire [min_x .. max_x] patrol segment against spike trigger band [sx-21..sx+21]
-				var closest_x := clampf(sp.global_position.x, min_x, max_x)
-				if absf(closest_x - sp.global_position.x) < 48.0:
-					all_safe = false
-					bad_detail = "%s patrol [%.0f..%.0f] approaches %s at x=%.0f (closest gap=%.1fpx < 48px)" % [
-						n2.name, min_x, max_x, sp.name, sp.global_position.x, absf(closest_x - sp.global_position.x)
-					]
-					break
-			if not all_safe:
+				var min_x := float(e.get("patrol_min_x"))
+				var max_x := float(e.get("patrol_max_x"))
+				if sp.global_position.x >= min_x + 24.0 and sp.global_position.x <= max_x - 24.0:
+					verified_crossable_spike = true
+					# ColEnemyHazardGuard treats spike X as ordinary walkable floor & never clamps movement around it
+					if not ColEnemyHazardGuard.is_x_walkable(n2, sp.global_position.x, surf_y, 9.0):
+						all_ignore_spikes = false
+						bad_detail = "%s spike x=%.0f reported non-walkable!" % [sp.name, sp.global_position.x]
+						break
+					var moved := ColEnemyHazardGuard.clamp_safe_move_x(
+						n2,
+						sp.global_position.x - 45.0,
+						sp.global_position.x + 15.0,
+						min_x,
+						max_x,
+						surf_y,
+						9.0
+					)
+					if absf(moved - (sp.global_position.x + 15.0)) > 0.5:
+						all_ignore_spikes = false
+						bad_detail = "%s clamp_safe_move_x stopped at %.1f instead of crossing %s (%.0f)" % [
+							n2.name, moved, sp.name, sp.global_position.x
+						]
+						break
+			if not all_ignore_spikes:
 				break
-		assert_true(all_safe, "Stage %d ALL enemies spawn & patrol strictly outside spike hazards (%s)" % [lvl.stage_id, bad_detail])
+		assert_true(all_ignore_spikes and verified_crossable_spike,
+			"Stage %d ColEnemyHazardGuard & patrol spans treat floor spikes identically to ordinary floor (%s)" % [lvl.stage_id, bad_detail])
 
-		# Runtime navigation verification: enemy pushed/chasing across a spike band is blocked by ColEnemyHazardGuard
-		var test_enemy := get_tree().get_nodes_in_group("col_enemies").filter(func(n): return lvl.is_ancestor_of(n))[0] as Node2D
+		# Triggered active spikes kill ColPlayer cleanly while causing ZERO damage/interruption to enemies walking across them
 		if not spikes.is_empty():
 			var ref_spike := spikes[0]
-			var blocked_test := ColEnemyHazardGuard.clamp_safe_move_x(
-				test_enemy,
-				ref_spike.global_position.x - 80.0,
-				ref_spike.global_position.x,
-				ref_spike.global_position.x - 160.0,
-				ref_spike.global_position.x + 160.0,
-				ref_spike.global_position.y,
-				10.0
-			)
-			assert_true(absf(blocked_test - ref_spike.global_position.x) >= 48.0,
-				"Stage %d ColEnemyHazardGuard halts runtime navigation cleanly outside spikes" % lvl.stage_id)
+			var walker: Node2D = null
+			for e in get_tree().get_nodes_in_group("col_enemies"):
+				if is_instance_valid(e) and lvl.is_ancestor_of(e) and not bool(e.get("start_dormant")):
+					walker = e as Node2D
+					break
+			assert_true(walker != null, "Stage %d has active surface enemy for spike immunity check" % lvl.stage_id)
+			if walker != null:
+				ref_spike.trigger_spikes()
+				walker.set("current_state", 1) # PATROL
+				walker.set("facing_direction", 1)
+				var hp_before := int(walker.get("current_health"))
+				walker.position = Vector2(ref_spike.global_position.x, walker.position.y)
+				await _settle_frames(12)
+				assert_true(
+					ref_spike.is_active() and bool(walker.call("is_enemy_alive")) and int(walker.get("current_health")) == hp_before,
+					"Stage %d active floor spikes do NOT damage or affect enemies (%s)" % [lvl.stage_id, walker.name]
+				)
 
 		lvl.queue_free()
 		await _settle_frames(2)
 
 
 func test_enemy_ai_navigation_scenarios() -> void:
-	print("\n--- TEST: Part 1 Enemy AI Navigation Across Spikes, Gaps, Platforms & Alternate Routes ---")
+	print("\n--- TEST: Part 1 Enemy AI Direct Spike Crossing, Aggro Tracking & Real Barrier Navigation ---")
 
-	# A. Stage 1 Blade Enemy: player crosses Trap_Spike_1 behind enemy -> tracks, faces East, approaches safe point, stays active!
+	# A1. Stage 1 Blade Enemy: player crosses Trap_Spike_1 (x=885) -> enemy chases DIRECTLY across active spikes, zero reversal!
 	var lvl1: ColLevel1 = (load("res://scenes/castle_of_lies/col_level_1.tscn") as PackedScene).instantiate()
 	add_child(lvl1)
 	await _settle_frames(4)
 	var p1: ColPlayer = lvl1.player
 	var b1: ColEnemyBlade = lvl1.get_node("Enemies/BladeEnemy_1_HallWest")
 	var b2: ColEnemyBlade = lvl1.get_node("Enemies/BladeEnemy_2_ArchRearAmbush")
+	var sp1: ColSpikeTrap = lvl1.get_node("Traps/Trap_Spike_1")
 	b2._set_physics_active(false)
 	b2._set_contact_enabled(false)
 
-	# Player stands just past Trap_Spike_1 (x=885) at x=945 within detect_range (250px)
-	b1.position = Vector2(720, 414)
+	sp1.trigger_spikes()
+	b1.position = Vector2(820, 414)
+	b1.facing_direction = 1
 	b1.current_state = ColEnemyBlade.State.PATROL
-	p1.reset_for_spawn(Vector2(945, 414))
-	await _settle_frames(4)
-	var saw_alert_guard_1 := false
-	var saw_active_anim_1 := false
+	p1.reset_for_spawn(Vector2(955, 414)) # East side of Trap_Spike_1 within detect_range (250px)
+	await _settle_frames(2)
+	var reversals_over_spike_1 := 0
+	var prev_dir_1 := b1.facing_direction
+	var crossed_spike_1 := false
 	for _s1f in range(95):
 		await get_tree().physics_frame
-		if b1.current_state == ColEnemyBlade.State.ALERT_GUARD:
-			saw_alert_guard_1 = true
-			if b1.sprite.texture != ColEnemyBlade.TEX_IDLE:
-				saw_active_anim_1 = true
+		if b1.facing_direction != prev_dir_1:
+			reversals_over_spike_1 += 1
+			prev_dir_1 = b1.facing_direction
+		if b1.position.x >= sp1.global_position.x + 20.0:
+			crossed_spike_1 = true
+		if not p1.is_alive:
+			break
 	assert_true(
-		b1.current_state in [ColEnemyBlade.State.APPROACH, ColEnemyBlade.State.ALERT_GUARD]
-		and b1.facing_direction == 1
-		and b1.position.x <= 835.0 and b1.position.x >= 780.0
-		and saw_alert_guard_1 and saw_active_anim_1
-		and p1.is_alive,
-		"Stage 1 Blade Enemy tracks player across Trap_Spike_1, reaches safe edge (%.1f), stays active (non-idle) & does not die/attack across spikes" % b1.position.x
+		crossed_spike_1 and reversals_over_spike_1 == 0 and b1.facing_direction == 1 and b1.is_enemy_alive(),
+		"Stage 1 Blade Enemy pursues DIRECTLY across active Trap_Spike_1 (x=%.1f) with zero reversals" % b1.position.x
 	)
 
-	# Player exits aggro range -> returns to PATROL -> re-enters aggro -> re-engages!
+	# A2. Player exits aggro range -> finishes attack recovery & resumes PATROL -> patrols freely across spikes -> re-engages
 	p1.reset_for_spawn(Vector2(1420, 278))
-	await _settle_frames(8)
+	await _settle_frames(36)
 	assert_eq(b1.current_state, ColEnemyBlade.State.PATROL, "Blade Enemy resumes PATROL when player leaves aggro range")
-	p1.reset_for_spawn(Vector2(945, 414))
+	b1.position = Vector2(835, 414)
+	b1.facing_direction = 1
+	var patrol_crossed_spike := false
+	var patrol_flipped_near_spike := false
+	for _pf in range(78):
+		await get_tree().physics_frame
+		if b1.facing_direction != 1:
+			patrol_flipped_near_spike = true
+		if b1.position.x >= 910.0:
+			patrol_crossed_spike = true
+			break
+	assert_true(patrol_crossed_spike and not patrol_flipped_near_spike,
+		"Stage 1 Blade Enemy patrols seamlessly straight through spike corridor (ended x=%.1f)" % b1.position.x)
+
+	p1.reset_for_spawn(Vector2(1010, 414))
 	await _settle_frames(4)
-	assert_true(b1.current_state in [ColEnemyBlade.State.APPROACH, ColEnemyBlade.State.ALERT_GUARD] and b1.facing_direction == 1,
+	assert_true(b1.current_state in [ColEnemyBlade.State.APPROACH, ColEnemyBlade.State.WINDUP, ColEnemyBlade.State.ATTACK] and b1.facing_direction == 1,
 		"Blade Enemy re-engages cleanly when player re-enters aggro range")
 	lvl1.queue_free()
 	await _settle_frames(2)
 
-	# B. Stage 2 Shadow Assassin & Blade Enemy: spike separation, gap separation, alternate platform dy=128px, and detour route
+	# B. Stage 2 Shadow Assassin & Blade Enemy:
+	#    1) Shadow Assassin chases & Shadow-Steps straight over Trap_Spike_2 (x=1560)
+	#    2) Real Vault chasm (x=910..1030) still stops ShadowAssassin_1 cleanly at edge (~895) WITHOUT nervous back-and-forth pacing!
 	var lvl2: ColLevel2 = (load("res://scenes/castle_of_lies/col_level_2.tscn") as PackedScene).instantiate()
 	add_child(lvl2)
 	await _settle_frames(4)
 	var p2: ColPlayer = lvl2.player
 	var a1: ColEnemyAssassin = lvl2.get_node("Enemies/ShadowAssassin_1_Threshold")
 	var b2_crypt: ColEnemyBlade = lvl2.get_node("Enemies/BladeEnemy_2_CryptWatch")
+	var a3_crypt: ColEnemyAssassin = lvl2.get_node("Enemies/ShadowAssassin_3_CryptAmbush")
+	var sp2_crypt: ColSpikeTrap = lvl2.get_node("Traps/Trap_Spike_2")
 
-	# Chasm gap scenario: player across Vault chasm at x=1065 -> Assassin_1 stops cleanly on Hall_CausewayEast (<= 895), tracks East (+1), never freezes!
-	a1.position = Vector2(845, 414)
-	a1.current_state = ColEnemyAssassin.State.PATROL
-	p2.reset_for_spawn(Vector2(1065, 414))
-	await _settle_frames(4)
-	var saw_assn_active := false
-	for _a2f in range(45):
+	# Direct spike chase & dash across Trap_Spike_2
+	b2_crypt._set_physics_active(false)
+	b2_crypt._set_contact_enabled(false)
+	sp2_crypt.trigger_spikes()
+	a3_crypt.start_dormant = false
+	a3_crypt.reset_enemy()
+	a3_crypt.position = Vector2(1470, 414)
+	a3_crypt.facing_direction = 1
+	p2.reset_for_spawn(Vector2(1635, 414))
+	await _settle_frames(2)
+	var assn_reversals := 0
+	var assn_crossed := false
+	for _ac in range(85):
 		await get_tree().physics_frame
-		if a1.current_state == ColEnemyAssassin.State.ALERT_GUARD and a1.sprite.texture != ColEnemyAssassin.TEX_IDLE:
-			saw_assn_active = true
+		if a3_crypt.facing_direction != 1:
+			assn_reversals += 1
+		if a3_crypt.position.x >= sp2_crypt.global_position.x + 25.0:
+			assn_crossed = true
+		if not p2.is_alive:
+			break
 	assert_true(
-		a1.current_state in [ColEnemyAssassin.State.APPROACH, ColEnemyAssassin.State.ALERT_GUARD]
-		and a1.facing_direction == 1
-		and a1.position.x <= 895.0 and a1.position.x >= 850.0
-		and saw_assn_active,
-		"Stage 2 Shadow Assassin tracks player across Vault chasm, stays active on safe ledge (%.1f)" % a1.position.x
+		assn_crossed and assn_reversals == 0 and a3_crypt.is_enemy_alive(),
+		"Stage 2 Shadow Assassin crosses active Trap_Spike_2 (x=%.1f) straight toward player with zero hesitation" % a3_crypt.position.x
 	)
 
-	# Multi-platform scenario (dy = 128px: player on Upper Mezzanine above Crypt Watch): retains awareness & tracks!
+	# Genuine chasm barrier: stops at edge ~895, holds firm alert stance (ZERO repetitive pacing back and forth!)
+	a3_crypt._set_physics_active(false)
+	a1.position = Vector2(855, 414)
+	a1.facing_direction = 1
+	a1.current_state = ColEnemyAssassin.State.PATROL
+	p2.reset_for_spawn(Vector2(1065, 414))
+	await _settle_frames(10)
+	var saw_assn_guard := false
+	var saw_assn_active := false
+	var min_edge_x := 9999.0
+	var max_edge_x := -9999.0
+	for _a2f in range(55):
+		await get_tree().physics_frame
+		if a1.current_state == ColEnemyAssassin.State.ALERT_GUARD:
+			saw_assn_guard = true
+			min_edge_x = minf(min_edge_x, a1.position.x)
+			max_edge_x = maxf(max_edge_x, a1.position.x)
+			if a1.sprite.texture != ColEnemyAssassin.TEX_IDLE:
+				saw_assn_active = true
+	assert_true(
+		saw_assn_guard and a1.facing_direction == 1
+		and a1.position.x <= 895.5 and a1.position.x >= 880.0
+		and (max_edge_x - min_edge_x) <= 4.0 and saw_assn_active,
+		"Stage 2 Shadow Assassin stops cleanly at genuine Vault chasm (x=%.1f, drift=%.1fpx) without pacing back & forth" % [
+			a1.position.x, max_edge_x - min_edge_x
+		]
+	)
+
+	# Multi-platform awareness (dy = 128px: player on Upper Mezzanine above Crypt Watch)
+	var a2_upper: ColEnemyAssassin = lvl2.get_node("Enemies/ShadowAssassin_2_UpperVault")
+	a2_upper._set_physics_active(false)
+	a2_upper._set_contact_enabled(false)
+	b2_crypt._set_physics_active(true)
 	b2_crypt.position = Vector2(1380, 414)
 	b2_crypt.current_state = ColEnemyBlade.State.PATROL
 	p2.reset_for_spawn(Vector2(1240, 286))
@@ -1179,40 +1255,79 @@ func test_enemy_ai_navigation_scenarios() -> void:
 		"Lower Crypt enemy remains aware of player on Upper Mezzanine (+128px) without impossible strike"
 	)
 
-	# Alternate safe route vs no-route resolution test on Vault_LowCrypt around Trap_Spike_2 (1560)
-	b2_crypt.position = Vector2(1460, 414)
-	var alt_waypoints := PackedVector2Array([Vector2(1470, 414), Vector2(1650, 414)])
-	var nav_blocked := ColEnemyHazardGuard.resolve_ground_navigation(
-		b2_crypt, 1230.0, 1495.0, 432.0, Vector2(1660, 414), PackedVector2Array(), 9.0
+	# Genuine structural barrier (Vault chasm x=910..1030) navigation test vs open spike navigation
+	var alt_waypoints := PackedVector2Array([Vector2(870, 414), Vector2(1160, 414)])
+	var nav_spike_open := ColEnemyHazardGuard.resolve_ground_navigation(
+		b2_crypt, 1075.0, 1790.0, 432.0, Vector2(1660, 414), PackedVector2Array(), 9.0
+	)
+	assert_true(
+		not bool(nav_spike_open["blocked_by_barrier"]) and absf(float(nav_spike_open["target_x"]) - 1660.0) <= 1.0,
+		"Spikes between x=1380 and x=1660 do NOT block or redirect ground navigation (blocked=%s, target=%.1f)" % [
+			str(nav_spike_open["blocked_by_barrier"]), float(nav_spike_open["target_x"])
+		]
+	)
+	a1.position = Vector2(855, 414)
+	var nav_pit_blocked := ColEnemyHazardGuard.resolve_ground_navigation(
+		a1, 760.0, 1150.0, 432.0, Vector2(1150, 414), PackedVector2Array(), 9.0
 	)
 	var nav_with_detour := ColEnemyHazardGuard.resolve_ground_navigation(
-		b2_crypt, 1230.0, 1495.0, 432.0, Vector2(1660, 414), alt_waypoints, 9.0
+		a1, 760.0, 1150.0, 432.0, Vector2(1150, 414), alt_waypoints, 9.0
 	)
-	assert_true(bool(nav_blocked["blocked_by_hazard"]) and float(nav_blocked["target_x"]) >= 1490.0,
-		"No-route check directs enemy to nearest safe navigation point (%.1f)" % float(nav_blocked["target_x"]))
-	assert_true(bool(nav_with_detour["using_alternate_route"]) and absf(float(nav_with_detour["target_x"]) - 1470.0) <= 2.0,
-		"Safe alternate route check advances cleanly along hazard-free waypoint (%.1f)" % float(nav_with_detour["target_x"]))
+	assert_true(bool(nav_pit_blocked["blocked_by_barrier"]) and float(nav_pit_blocked["target_x"]) <= 940.0,
+		"Genuine chasm barrier directs enemy to nearest walkable edge (%.1f)" % float(nav_pit_blocked["target_x"]))
+	assert_true(bool(nav_with_detour["using_alternate_route"]) and absf(float(nav_with_detour["target_x"]) - 870.0) <= 2.0,
+		"Safe alternate route check advances cleanly along detour waypoint (%.1f)" % float(nav_with_detour["target_x"]))
 	lvl2.queue_free()
 	await _settle_frames(2)
 
-	# C. Stage 3 Gargoyle Hunter: tracks across chasm/ledge & launches flight toward player instead of idle walk-away
+	# C. Stage 3 Gargoyle Hunter: patrols & pursues straight over Trap_Spike_3 (x=2835) + stops at real chasm
 	var lvl3: ColLevel3 = (load("res://scenes/castle_of_lies/col_level_3.tscn") as PackedScene).instantiate()
 	add_child(lvl3)
 	await _settle_frames(4)
 	var p3: ColPlayer = lvl3.player
 	var g1: ColEnemyGargoyle = lvl3.get_node("Enemies/Gargoyle_1_OuterWall")
+	var g3_rampart: ColEnemyGargoyle = lvl3.get_node("Enemies/Gargoyle_3_RampartSwoop")
+	var sp3_rampart: ColSpikeTrap = lvl3.get_node("Traps/Trap_Spike_3")
 	var b3_w: ColEnemyBlade = lvl3.get_node("Enemies/BladeEnemy_1_GateWatch")
+	var a2_rampart: ColEnemyAssassin = lvl3.get_node("Enemies/ShadowAssassin_2_Rampart")
 	b3_w._set_physics_active(false)
 	b3_w._set_contact_enabled(false)
+	a2_rampart._set_physics_active(false)
+	a2_rampart._set_contact_enabled(false)
 
-	g1.position = Vector2(980, 414)
+	# Gargoyle 3 chases & walks directly across active Trap_Spike_3 (x=2805, y=316 on Rampart)
+	sp3_rampart.trigger_spikes()
+	g3_rampart.reset_enemy()
+	g3_rampart._flight_cooldown_timer = 8.0
+	g3_rampart.position = Vector2(2735, 298)
+	g3_rampart.facing_direction = 1
+	p3.reset_for_spawn(Vector2(2875, 298))
+	await _settle_frames(2)
+	var garg_crossed_spike := false
+	var garg_flipped := false
+	for _gc in range(85):
+		await get_tree().physics_frame
+		if g3_rampart.facing_direction != 1:
+			garg_flipped = true
+		if g3_rampart.position.x >= sp3_rampart.global_position.x + 15.0:
+			garg_crossed_spike = true
+		if not p3.is_alive:
+			break
+	assert_true(
+		garg_crossed_spike and not garg_flipped and g3_rampart.is_enemy_alive(),
+		"Stage 3 Gargoyle Hunter pursues straight over active Trap_Spike_3 (x=%.1f) with zero spike avoidance" % g3_rampart.position.x
+	)
+
+	# Gargoyle 1 tracks player across genuine Battlement -> Spire chasm safely without oscillation
+	g1.reset_enemy()
+	g1.position = Vector2(1010, 414)
 	g1._flight_cooldown_timer = 5.0
 	g1.current_state = ColEnemyGargoyle.State.PATROL
-	p3.reset_for_spawn(Vector2(1215, 286)) # on Spire_WestBridge (+128px across chasm)
-	await _settle_frames(12)
+	p3.reset_for_spawn(Vector2(1215, 286))
+	await _settle_frames(18)
 	assert_true(
 		g1.current_state in [ColEnemyGargoyle.State.APPROACH, ColEnemyGargoyle.State.ALERT_GUARD]
-		and g1.facing_direction == 1 and g1.position.x <= 1060.0 and g1.position.x >= 990.0,
+		and g1.facing_direction == 1 and g1.position.x <= 1060.0 and g1.position.x >= 995.0,
 		"Stage 3 Gargoyle Hunter tracks player across Battlement->Spire chasm safely without stalling"
 	)
 	lvl3.queue_free()
