@@ -627,8 +627,8 @@ initial_facing = -1
 
 [node name="Gargoyle_1_OuterWall" parent="Enemies" instance=ExtResource("8_gargoyle")]
 position = Vector2(955, 414)
-patrol_min_x = 820.0
-patrol_max_x = 1060.0
+patrol_min_x = 575.0
+patrol_max_x = 1055.0
 initial_facing = -1
 
 [node name="ShadowAssassin_1_SpireWest" parent="Enemies" instance=ExtResource("7_assassin")]

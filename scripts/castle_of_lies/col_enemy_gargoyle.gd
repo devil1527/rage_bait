@@ -44,24 +44,25 @@ const TEX_DEATH: Texture2D = preload("res://assets/sprites/col_enemy_gargoyle_de
 
 @export var max_health: int = 2
 @export var patrol_speed: float = 82.0
-@export var chase_speed: float = 112.0
+@export var chase_speed: float = 132.0
 @export var patrol_min_x: float = 600.0
 @export var patrol_max_x: float = 950.0
 @export var initial_facing: int = -1
-@export var detect_range: float = 310.0
-@export var flight_trigger_min_x: float = 42.0
-@export var flight_trigger_max_x: float = 285.0
+@export var detect_range: float = 325.0
+@export var flight_trigger_min_x: float = 48.0
+@export var flight_trigger_max_x: float = 300.0
 @export var flight_apex_height: float = 72.0
-@export var takeoff_duration: float = 0.30
-@export var glide_duration: float = 0.46
-@export var hover_telegraph_duration: float = 0.64
-@export var dive_duration: float = 0.32
-@export var land_transition_duration: float = 0.12
-@export var land_recover_duration: float = 0.58
-@export var flight_cooldown: float = 1.45
-@export var ground_attack_range: float = 42.0
-@export var ground_attack_reach_x: float = 44.0
-@export var ground_windup_duration: float = 0.36
+@export var takeoff_duration: float = 0.28
+@export var glide_duration: float = 0.42
+@export var hover_telegraph_duration: float = 0.56
+@export var hover_lock_duration: float = 0.26
+@export var dive_duration: float = 0.28
+@export var land_transition_duration: float = 0.10
+@export var land_recover_duration: float = 0.42
+@export var flight_cooldown: float = 1.15
+@export var ground_attack_range: float = 46.0
+@export var ground_attack_reach_x: float = 48.0
+@export var ground_windup_duration: float = 0.34
 @export var ground_attack_duration: float = 0.16
 @export var start_dormant: bool = false
 @export var wake_trigger_x: float = 0.0
@@ -83,6 +84,7 @@ var _dive_start_pos: Vector2 = Vector2.ZERO
 var _dive_target_pos: Vector2 = Vector2.ZERO
 var _attack_dealt_this_dive: bool = false
 var _attack_dealt_this_ground_swing: bool = false
+var _hover_locked: bool = false
 var _player_ref: ColPlayer = null
 
 @onready var sprite: Sprite2D = get_node_or_null("Sprite2D")
@@ -110,6 +112,7 @@ func reset_enemy() -> void:
 	_flight_cooldown_timer = 0.0
 	_attack_dealt_this_dive = false
 	_attack_dealt_this_ground_swing = false
+	_hover_locked = false
 	visible = true
 	modulate = Color.WHITE
 	if sprite:
@@ -236,7 +239,10 @@ func _process_dormant() -> void:
 		modulate = Color(0.88, 0.84, 1.0, 0.25)
 		facing_direction = 1 if _player_ref.global_position.x >= global_position.x else -1
 		_update_facing()
-		_enter_takeoff_prep()
+		if _should_launch_flight():
+			_enter_takeoff_prep()
+		else:
+			current_state = State.APPROACH
 
 
 func _can_engage_player() -> bool:
@@ -412,13 +418,57 @@ func _try_ground_strike_player() -> void:
 		_player_ref.die("Slain by Gargoyle Hunter")
 
 
+func _walkable_segment() -> Vector2:
+	return ColEnemyHazardGuard.get_safe_segment_bounds(
+		self, position.x, patrol_min_x, patrol_max_x, _surface_y(), 10.0
+	)
+
+
 func _should_launch_flight() -> bool:
 	if _flight_cooldown_timer > 0.0 or not is_instance_valid(_player_ref) or not _player_ref.is_alive:
 		return false
 	var dx := absf(_player_ref.global_position.x - global_position.x)
-	var dy := absf(_player_ref.global_position.y - global_position.y)
-	var min_dx := 20.0 if current_health < max_health else flight_trigger_min_x
-	return dx <= detect_range and dx >= min_dx and dx <= flight_trigger_max_x and dy <= 160.0
+	var dy := absf(_player_ref.global_position.y - _spawn_pos.y)
+	if dx < flight_trigger_min_x or dx > flight_trigger_max_x or dy > 78.0:
+		return false
+	var seg := _walkable_segment()
+	var px := _player_ref.global_position.x
+	return px >= seg.x - 36.0 and px <= seg.y + 36.0
+
+
+func _compute_apex_vantage_x(seg: Vector2) -> float:
+	if not is_instance_valid(_player_ref):
+		return ColEnemyHazardGuard.pick_safe_landing_x(
+			self, position.x + float(facing_direction) * 64.0, seg.x, seg.y, _surface_y(), 10.0
+		)
+	var px := _player_ref.global_position.x
+	# Prefer sweeping in from our current approach side so we maintain an angled dive path (~84px);
+	# if backed into a ledge/corner with < 48px room, arc overhead to the open side instead.
+	var side := 1.0 if position.x >= px else -1.0
+	var cur_room := (seg.y - px) if side > 0.0 else (px - seg.x)
+	var opp_room := (px - seg.x) if side > 0.0 else (seg.y - px)
+	if cur_room < 48.0 and opp_room > cur_room + 18.0:
+		side = -side
+	var min_bound := minf(seg.x + 8.0, seg.y)
+	var max_bound := maxf(seg.y - 8.0, seg.x)
+	var ideal_x := clampf(px + side * 84.0, min_bound, max_bound)
+	var desired_apex_x := move_toward(position.x, ideal_x, 165.0)
+	return ColEnemyHazardGuard.pick_safe_landing_x(
+		self, desired_apex_x, seg.x, seg.y, _surface_y(), 10.0
+	)
+
+
+func _compute_dive_target_x() -> float:
+	var seg := _walkable_segment()
+	var raw_x := position.x + float(facing_direction) * 68.0
+	if is_instance_valid(_player_ref):
+		facing_direction = 1 if _player_ref.global_position.x >= global_position.x else -1
+		raw_x = _player_ref.global_position.x
+		if absf(raw_x - _dive_start_pos.x) > 195.0:
+			raw_x = _dive_start_pos.x + signf(raw_x - _dive_start_pos.x) * 195.0
+	return ColEnemyHazardGuard.pick_safe_landing_x(
+		self, raw_x, seg.x, seg.y, _surface_y(), 11.0
+	)
 
 
 func _enter_takeoff_prep() -> void:
@@ -445,14 +495,11 @@ func _enter_air_glide() -> void:
 	current_state = State.AIR_GLIDE
 	_state_timer = glide_duration
 	_glide_start_pos = position
-	var desired_apex_x := position.x + float(facing_direction) * 48.0
+	var seg := _walkable_segment()
+	var apex_x := _compute_apex_vantage_x(seg)
+	_glide_target_pos = Vector2(apex_x, _spawn_pos.y - flight_apex_height)
 	if is_instance_valid(_player_ref):
-		var toward_player := _player_ref.global_position.x - float(facing_direction) * 28.0
-		desired_apex_x = clampf(lerpf(position.x, toward_player, 0.45), patrol_min_x, patrol_max_x)
-	desired_apex_x = ColEnemyHazardGuard.pick_safe_landing_x(
-		self, desired_apex_x, patrol_min_x, patrol_max_x, _surface_y(), 10.0
-	)
-	_glide_target_pos = Vector2(desired_apex_x, _spawn_pos.y - flight_apex_height)
+		facing_direction = 1 if _player_ref.global_position.x >= apex_x else -1
 	_set_sprite_texture(TEX_FLY)
 	_update_facing()
 
@@ -463,6 +510,9 @@ func _process_air_glide(delta: float) -> void:
 	var eased := sin(progress * PI * 0.5)
 	position = _glide_start_pos.lerp(_glide_target_pos, eased)
 	position.y -= sin(progress * PI) * 8.0
+	if is_instance_valid(_player_ref):
+		facing_direction = 1 if _player_ref.global_position.x >= position.x else -1
+		_update_facing()
 	_set_sprite_texture(TEX_FLY)
 	if _state_timer <= 0.0:
 		position = _glide_target_pos
@@ -472,22 +522,9 @@ func _process_air_glide(delta: float) -> void:
 func _enter_hover_telegraph() -> void:
 	current_state = State.HOVER_TELEGRAPH
 	_state_timer = hover_telegraph_duration
+	_hover_locked = false
 	_dive_start_pos = position
-	var target_x := position.x
-	if is_instance_valid(_player_ref):
-		facing_direction = 1 if _player_ref.global_position.x >= global_position.x else -1
-		# Aim offset shy of player center so player always has clean time to evade or counter-slash mid-air
-		var raw_x := _player_ref.global_position.x - float(facing_direction) * 38.0
-		if absf(raw_x - position.x) > 135.0:
-			raw_x = position.x + float(facing_direction) * 135.0
-		target_x = ColEnemyHazardGuard.pick_safe_landing_x(
-			self, raw_x, patrol_min_x, patrol_max_x, _surface_y(), 11.0
-		)
-	else:
-		target_x = ColEnemyHazardGuard.pick_safe_landing_x(
-			self, position.x + float(facing_direction) * 60.0, patrol_min_x, patrol_max_x, _surface_y(), 11.0
-		)
-	_dive_target_pos = Vector2(target_x, _spawn_pos.y)
+	_dive_target_pos = Vector2(_compute_dive_target_x(), _spawn_pos.y)
 	modulate = Color(1.14, 0.88, 0.88, 1.0)
 	_set_sprite_texture(TEX_DIVE_PREP)
 	_update_facing()
@@ -498,6 +535,17 @@ func _enter_hover_telegraph() -> void:
 func _process_hover_telegraph(delta: float) -> void:
 	_state_timer -= delta
 	position.y = _glide_target_pos.y + sin(_state_timer * 20.0) * 3.0
+	if _state_timer > hover_lock_duration:
+		if is_instance_valid(_player_ref) and _player_ref.is_alive:
+			_dive_target_pos = Vector2(_compute_dive_target_x(), _spawn_pos.y)
+			_update_facing()
+		modulate = Color(1.14, 0.88, 0.88, 1.0)
+	elif not _hover_locked:
+		_hover_locked = true
+		if is_instance_valid(_player_ref) and _player_ref.is_alive:
+			_dive_target_pos = Vector2(_compute_dive_target_x(), _spawn_pos.y)
+			_update_facing()
+		modulate = Color(1.28, 0.72, 0.72, 1.0)
 	_set_sprite_texture(TEX_DIVE_PREP)
 	if _state_timer <= 0.0:
 		modulate = Color.WHITE
@@ -505,7 +553,10 @@ func _process_hover_telegraph(delta: float) -> void:
 		_state_timer = dive_duration
 		_dive_start_pos = position
 		_attack_dealt_this_dive = false
-		facing_direction = 1 if _dive_target_pos.x >= position.x else -1
+		if absf(_dive_target_pos.x - position.x) > 4.0:
+			facing_direction = 1 if _dive_target_pos.x >= position.x else -1
+		elif is_instance_valid(_player_ref):
+			facing_direction = 1 if _player_ref.global_position.x >= position.x else -1
 		_set_sprite_texture(TEX_DIVE_ATTACK)
 		_update_facing()
 		if AudioManager:
@@ -515,17 +566,20 @@ func _process_hover_telegraph(delta: float) -> void:
 func _process_dive_attack(delta: float) -> void:
 	_state_timer -= delta
 	var progress := clampf(1.0 - (_state_timer / maxf(0.01, dive_duration)), 0.0, 1.0)
-	position = _dive_start_pos.lerp(_dive_target_pos, progress * progress * 0.35 + progress * 0.65)
+	position = _dive_start_pos.lerp(_dive_target_pos, progress * progress * 0.38 + progress * 0.62)
 	_set_sprite_texture(TEX_DIVE_ATTACK)
-	if not _attack_dealt_this_dive and progress >= 0.45:
+	if not _attack_dealt_this_dive and progress >= 0.42:
 		_try_dive_strike_player()
 	if _state_timer <= 0.0:
+		var seg := _walkable_segment()
 		position = Vector2(
 			ColEnemyHazardGuard.pick_safe_landing_x(
-				self, _dive_target_pos.x, patrol_min_x, patrol_max_x, _surface_y(), 11.0
+				self, _dive_target_pos.x, seg.x, seg.y, _surface_y(), 11.0
 			),
 			_spawn_pos.y
 		)
+		if not _attack_dealt_this_dive:
+			_try_dive_strike_player()
 		current_state = State.LAND_TRANSITION
 		_state_timer = land_transition_duration
 		if sprite:
@@ -550,7 +604,7 @@ func _try_dive_strike_player() -> void:
 		return
 	var delta_vec := _player_ref.global_position - global_position
 	var forward := delta_vec.x * float(facing_direction)
-	if forward >= -10.0 and forward <= 40.0 and absf(delta_vec.y) <= 30.0:
+	if (absf(delta_vec.x) <= 28.0 or (forward >= -14.0 and forward <= 42.0)) and absf(delta_vec.y) <= 34.0:
 		_attack_dealt_this_dive = true
 		_player_ref.die("Slain by Gargoyle Hunter")
 

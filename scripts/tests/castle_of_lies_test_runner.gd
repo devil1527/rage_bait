@@ -72,6 +72,7 @@ func run_all_tests() -> void:
 	await test_blade_enemies_traps_gate_lock_and_victory()
 	await test_stage_2_shadowed_vault_and_shadow_assassin()
 	await test_stage_3_gargoyle_battlement_and_hunter()
+	await test_all_stage3_gargoyles_independent_combat()
 
 
 func test_main_menu_and_castle_menu_preserved() -> void:
@@ -1444,7 +1445,7 @@ func test_stage_3_gargoyle_battlement_and_hunter() -> void:
 	assert_true(saw_ground_windup and (saw_ground_attack or not p.is_alive),
 		"Grounded Gargoyle Hunter can still attack player with grounded claw strikes")
 
-	# Flight pattern + Real Timed Jump + SwordHitbox Strike Hit 1 -> Hit 2 Airborne Kill!
+	# Flight pattern + Fair Evasion on Lock + Recover + Repeat Combat Cycle
 	p.reset_for_spawn(Vector2(780, 414))
 	g1.reset_enemy()
 	g1._flight_cooldown_timer = 0.0
@@ -1454,8 +1455,10 @@ func test_stage_3_gargoyle_battlement_and_hunter() -> void:
 	var saw_hover := false
 	var saw_dive := false
 	var saw_recover := false
+	var dodged_once := false
+	var dodge_frames := 0
 	var min_dive_player_gap := 999.0
-	for _gf in range(155):
+	for _gf in range(180):
 		await get_tree().physics_frame
 		if g1.current_state == ColEnemyGargoyle.State.TAKEOFF_PREP:
 			saw_takeoff = true
@@ -1463,16 +1466,26 @@ func test_stage_3_gargoyle_battlement_and_hunter() -> void:
 			saw_glide = true
 		elif g1.current_state == ColEnemyGargoyle.State.HOVER_TELEGRAPH:
 			saw_hover = true
+			if g1._hover_locked and not dodged_once:
+				dodged_once = true
+				dodge_frames = 18
 		elif g1.current_state == ColEnemyGargoyle.State.DIVE_ATTACK:
 			saw_dive = true
 			min_dive_player_gap = minf(min_dive_player_gap, absf(g1.global_position.x - p.global_position.x))
 		elif g1.current_state == ColEnemyGargoyle.State.LAND_RECOVER:
 			saw_recover = true
+			p.touch_left = false
 			break
+		if dodge_frames > 0:
+			p.touch_left = true
+			dodge_frames -= 1
+		else:
+			p.touch_left = false
+	p.touch_left = false
 	assert_true(saw_takeoff and saw_glide and saw_hover and saw_dive and saw_recover,
 		"Gargoyle executes readable TAKEOFF -> AIR_GLIDE -> HOVER_TELEGRAPH -> DIVE_ATTACK -> LAND_RECOVER")
-	assert_true(absf(g1.position.y - g1._spawn_pos.y) <= 1.0 and min_dive_player_gap >= 24.0,
-		"Gargoyle lands safely on ground without teleporting onto stationary player (gap=%.1fpx)" % min_dive_player_gap)
+	assert_true(p.is_alive and absf(g1.position.y - g1._spawn_pos.y) <= 1.0 and min_dive_player_gap >= 24.0,
+		"Evading during locked hover/dive avoids strike without teleport-homing (gap=%.1fpx)" % min_dive_player_gap)
 
 	# Genuine timed Jump + Shadow Blade Hitbox slash during airborne flight (Hit 1 -> HIT_STUN)
 	g1.reset_enemy()
@@ -1697,6 +1710,141 @@ func test_stage_3_gargoyle_battlement_and_hunter() -> void:
 	SaveManager.col_completed_levels.assign(orig_col_comp)
 	SaveManager.col_stage_stars = orig_col_stars
 	SaveManager.save_data()
+	get_tree().paused = false
+	lvl3.queue_free()
+	await _settle_frames(2)
+
+
+func test_all_stage3_gargoyles_independent_combat() -> void:
+	print("\n--- TEST: Stage 3 ALL Gargoyle Hunters Independently Track, Dive-Attack & Repeat Cycle ---")
+	var lvl3: ColLevel3 = (load("res://scenes/castle_of_lies/col_level_3.tscn") as PackedScene).instantiate()
+	add_child(lvl3)
+	await _settle_frames(4)
+	var p: ColPlayer = lvl3.player
+
+	var gargoyle_cases := [
+		{"node": "Enemies/Gargoyle_1_OuterWall", "player_pos": Vector2(775, 414), "label": "Gargoyle_1_OuterWall (Encounter 1)"},
+		{"node": "Enemies/Gargoyle_2_BellSpire", "player_pos": Vector2(1815, 246), "label": "Gargoyle_2_BellSpire (Encounter 2)"},
+		{"node": "Enemies/Gargoyle_3_RampartSwoop", "player_pos": Vector2(2745, 298), "label": "Gargoyle_3_RampartSwoop (Encounter 3)"},
+		{"node": "Enemies/Gargoyle_4_ApexGuardian", "player_pos": Vector2(3845, 286), "label": "Gargoyle_4_ApexGuardian (Encounter 4)"},
+	]
+
+	for case in gargoyle_cases:
+		# Disable all non-tested Stage 3 enemies during each isolated Gargoyle encounter verification
+		for e in get_tree().get_nodes_in_group("col_enemies"):
+			if lvl3.is_ancestor_of(e):
+				e.call("_set_physics_active", false)
+				e.call("_set_contact_enabled", false)
+
+		var g: ColEnemyGargoyle = lvl3.get_node(String(case["node"]))
+		g.reset_enemy()
+		g._flight_cooldown_timer = 0.0
+		var p_pos: Vector2 = case["player_pos"]
+		p.reset_for_spawn(p_pos)
+		await _settle_frames(2)
+
+		var saw_dive := false
+		for _f in range(180):
+			await get_tree().physics_frame
+			if g.current_state == ColEnemyGargoyle.State.DIVE_ATTACK:
+				saw_dive = true
+			if not p.is_alive:
+				break
+		assert_true(
+			saw_dive and not p.is_alive and p.last_death_cause.contains("Gargoyle"),
+			"%s independently tracks & executes lethal aerial dive onto stationary player (final_x=%.1f vs p_x=%.1f)" % [
+				String(case["label"]), g.global_position.x, p_pos.x
+			]
+		)
+
+	# Verify Gargoyle_4 holds alert stance rather than diving empty perch air when player is 128px below on Sanctum_BelfryFloor
+	for e in get_tree().get_nodes_in_group("col_enemies"):
+		if lvl3.is_ancestor_of(e):
+			e.call("_set_physics_active", false)
+			e.call("_set_contact_enabled", false)
+	var g4: ColEnemyGargoyle = lvl3.get_node("Enemies/Gargoyle_4_ApexGuardian")
+	g4.reset_enemy()
+	g4._flight_cooldown_timer = 0.0
+	p.reset_for_spawn(Vector2(3920, 414))
+	var g4_dived_empty_air := false
+	for _df4 in range(50):
+		await get_tree().physics_frame
+		if g4.current_state == ColEnemyGargoyle.State.DIVE_ATTACK:
+			g4_dived_empty_air = true
+	assert_true(not g4_dived_empty_air and p.is_alive and g4.current_state in [ColEnemyGargoyle.State.APPROACH, ColEnemyGargoyle.State.ALERT_GUARD],
+		"Gargoyle_4 does NOT waste dives on empty perch air while player walks 128px below")
+
+	# Verify Spawn-Position & Direction Independence: Left-to-Right (+1) dive AND Corner overhead arc swoop
+	var g1: ColEnemyGargoyle = lvl3.get_node("Enemies/Gargoyle_1_OuterWall")
+	g4._set_physics_active(false)
+	g4._set_contact_enabled(false)
+	g1.reset_enemy()
+	g1.position = Vector2(640, 414)
+	g1.facing_direction = 1
+	g1._flight_cooldown_timer = 0.0
+	p.reset_for_spawn(Vector2(815, 414))
+	await _settle_frames(2)
+	var east_dive := false
+	for _ef in range(180):
+		await get_tree().physics_frame
+		if g1.current_state == ColEnemyGargoyle.State.DIVE_ATTACK:
+			east_dive = true
+		if not p.is_alive:
+			break
+	assert_true(east_dive and g1.facing_direction == 1 and not p.is_alive,
+		"Gargoyle spawned left of player independently tracks East & executes lethal dive attack")
+
+	# Cornered right-edge encounter on BellSpire (Gargoyle_2 at 2015, player at 1945) -> arcs cleanly & kills
+	g1._set_physics_active(false)
+	g1._set_contact_enabled(false)
+	var g2: ColEnemyGargoyle = lvl3.get_node("Enemies/Gargoyle_2_BellSpire")
+	g2.reset_enemy()
+	g2.position = Vector2(2015, 246)
+	g2._flight_cooldown_timer = 0.0
+	p.reset_for_spawn(Vector2(1945, 246))
+	await _settle_frames(2)
+	var corner_dive := false
+	for _cf in range(180):
+		await get_tree().physics_frame
+		if g2.current_state == ColEnemyGargoyle.State.DIVE_ATTACK:
+			corner_dive = true
+		if not p.is_alive:
+			break
+	assert_true(corner_dive and not p.is_alive,
+		"Cornered Gargoyle_2 avoids wall-lock, sweeps overhead/diagonal & lands lethal dive")
+
+	# Full Repeat Cycle: Dodge well clear of Attack #1 -> Recover & Reposition -> Attack #2 (Dive #2) strikes stationary player!
+	g2._set_physics_active(false)
+	g2._set_contact_enabled(false)
+	g1.reset_enemy()
+	g1._flight_cooldown_timer = 0.0
+	p.reset_for_spawn(Vector2(780, 414))
+	await _settle_frames(2)
+	var dive_count := 0
+	var was_diving := false
+	var dodge_timer := 0
+	var did_dodge_first := false
+	for _rf in range(360):
+		await get_tree().physics_frame
+		if g1.current_state == ColEnemyGargoyle.State.HOVER_TELEGRAPH and g1._hover_locked and not did_dodge_first:
+			did_dodge_first = true
+			dodge_timer = 48
+		if dodge_timer > 0 and p.position.x > 610.0:
+			p.touch_left = true
+			dodge_timer -= 1
+		else:
+			p.touch_left = false
+			dodge_timer = 0
+		var is_diving_now := g1.current_state == ColEnemyGargoyle.State.DIVE_ATTACK
+		if is_diving_now and not was_diving:
+			dive_count += 1
+		was_diving = is_diving_now
+		if dive_count >= 2 and not p.is_alive:
+			break
+	p.touch_left = false
+	assert_true(dive_count >= 2 and not p.is_alive,
+		"Gargoyle recovers, repositions & repeats dangerous aerial attack cycle cleanly (dives=%d)" % dive_count)
+
 	get_tree().paused = false
 	lvl3.queue_free()
 	await _settle_frames(2)
