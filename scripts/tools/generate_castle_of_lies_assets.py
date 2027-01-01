@@ -1085,6 +1085,244 @@ def make_castle_spikes_emerged() -> Image.Image:
     return img
 
 
+def draw_cursed_sentinel_frame(pose: str = "idle", frame: int = 0) -> Image.Image:
+    """
+    Stage 4 Elite Castle Guardian — The Cursed Sentinel.
+    Imposing dark-fantasy armored knight (54x58 normal, 80x58 windup/attack) wielding a
+    massive two-handed cursed greataxe-halberd, horned iron greathelm, spiked pauldrons,
+    dark crimson cloak, and supernatural glowing eyes/rune core.
+    Left-edge alignment uses cx=27 so extra front width shifts forward via Sprite2D offset.x.
+    """
+    wide = pose in ("windup", "attack")
+    w = 90 if wide else 54
+    h = 58
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    cx = 27
+
+    iron_dark = (22, 24, 34, 255)
+    iron_mid = (52, 56, 76, 255)
+    iron_hi = (128, 138, 174, 255)
+    iron_rim = (192, 204, 232, 255)
+    cape_dark = (48, 12, 22, 255)
+    cape_mid = (112, 24, 40, 255)
+    cape_hi = (156, 38, 56, 255)
+    rune_crimson = (232, 46, 84, 255)
+    rune_glow = (255, 132, 168, 255)
+    eye_col = (255, 72, 108, 255)
+    eye_core = (255, 228, 238, 255)
+    axe_shaft = (64, 52, 48, 255)
+    axe_steel = (148, 158, 186, 255)
+    axe_edge = (226, 234, 250, 255)
+
+    if pose == "death":
+        # Heavy shattered plate armor crumpled across stone floor + fallen greataxe
+        rect(d, 5, 42, 38, 11, iron_dark)
+        rect(d, 8, 40, 28, 8, iron_mid)
+        rect(d, 6, 44, 18, 6, cape_dark)
+        rect(d, 10, 44, 12, 4, cape_mid)
+        rect(d, 31, 39, 13, 12, iron_dark)
+        rect(d, 33, 40, 9, 8, iron_mid)
+        rect(d, 35, 36, 3, 5, iron_hi)
+        # Fallen halberd beside body
+        rect(d, 8, 51, 34, 3, axe_shaft)
+        rect(d, 37, 45, 9, 10, axe_steel)
+        rect(d, 44, 46, 3, 8, rune_crimson)
+        # Fading cursed wisps
+        rect(d, 16, 31, 2, 4, rune_crimson)
+        rect(d, 26, 27, 2, 3, rune_glow)
+        rect(d, 37, 30, 2, 3, rune_crimson)
+        return img
+
+    bob = -1 if (pose == "walk" and frame == 1) else (2 if pose == "recover" else 0)
+    lean = -3 if pose == "hit" else (5 if pose == "attack" else (3 if pose == "recover" else 0))
+
+    if pose == "hit":
+        iron_dark = (88, 52, 62, 255)
+        iron_mid = (182, 114, 126, 255)
+        iron_hi = (255, 208, 214, 255)
+
+    # Flowing dark crimson war cloak behind armored shoulders
+    cloak_sway = -3 if pose == "attack" else (-1 if pose == "walk" and frame == 0 else 0)
+    d.polygon(
+        [
+            (cx - 5 + lean, 20 + bob),
+            (cx - 17 + lean + cloak_sway, 47 + bob),
+            (cx - 6 + lean + cloak_sway, 51 + bob),
+            (cx + 2 + lean, 38 + bob),
+        ],
+        fill=cape_dark,
+    )
+    d.polygon(
+        [
+            (cx - 6 + lean, 22 + bob),
+            (cx - 14 + lean + cloak_sway, 44 + bob),
+            (cx - 7 + lean + cloak_sway, 47 + bob),
+        ],
+        fill=cape_mid,
+    )
+
+    # Heavy Armored Greaves & Iron Sabatons (bottom around y=54..55)
+    step = 4 if (pose == "walk" and frame == 0) else (-4 if pose == "walk" else 0)
+    l_off = -4 + lean - step if pose != "attack" else -7 + lean
+    r_off = 3 + lean + step if pose != "attack" else 5 + lean
+    rect(d, cx + l_off, 38 + bob, 7, 13, iron_dark)
+    rect(d, cx + l_off + 1, 39 + bob, 4, 10, iron_mid)
+    rect(d, cx + l_off - 1, 50 + bob, 9, 5, iron_dark)
+    rect(d, cx + l_off, 50 + bob, 7, 2, iron_hi)
+
+    rect(d, cx + r_off, 38 + bob, 7, 13, iron_dark)
+    rect(d, cx + r_off + 2, 39 + bob, 4, 10, iron_mid)
+    rect(d, cx + r_off, 50 + bob, 9, 5, iron_dark)
+    rect(d, cx + r_off + 1, 50 + bob, 7, 2, iron_hi)
+
+    # Armored Tassets & Massive Breastplate with Glowing Cursed Rune Core
+    rect(d, cx - 10 + lean, 20 + bob, 20, 20, iron_dark)
+    rect(d, cx - 8 + lean, 21 + bob, 16, 17, iron_mid)
+    rect(d, cx - 7 + lean, 22 + bob, 14, 5, iron_hi)
+    # Waist belt & crimson tabard front strip
+    rect(d, cx - 10 + lean, 35 + bob, 20, 4, iron_dark)
+    rect(d, cx - 3 + lean, 38 + bob, 7, 10, cape_mid)
+    rect(d, cx - 1 + lean, 39 + bob, 3, 7, cape_hi)
+    # Chestplate supernatural rune core (pulses brighter on detect & windup)
+    rune_bright = pose in ("detect", "windup", "attack")
+    rect(d, cx - 1 + lean, 26 + bob, 4, 6, rune_glow if rune_bright else rune_crimson)
+    rect(d, cx + lean, 27 + bob, 2, 4, eye_core if rune_bright else rune_glow)
+
+    # Heavy Spiked Shoulder Pauldrons
+    rect(d, cx - 15 + lean, 18 + bob, 9, 9, iron_dark)
+    rect(d, cx - 14 + lean, 19 + bob, 7, 6, iron_mid)
+    rect(d, cx - 14 + lean, 19 + bob, 6, 2, iron_hi)
+    rect(d, cx - 16 + lean, 16 + bob, 3, 3, iron_rim)
+
+    rect(d, cx + 6 + lean, 18 + bob, 9, 9, iron_dark)
+    rect(d, cx + 7 + lean, 19 + bob, 7, 6, iron_mid)
+    rect(d, cx + 8 + lean, 19 + bob, 6, 2, iron_hi)
+    rect(d, cx + 13 + lean, 16 + bob, 3, 3, iron_rim)
+
+    # Distinctive Fluted Barbute Greathelm, Spiked Crest & Supernatural Glowing Eyes
+    helm_y = 6 + bob + (2 if pose == "recover" else 0)
+    rect(d, cx - 7 + lean, helm_y, 15, 14, iron_dark)
+    rect(d, cx - 5 + lean, helm_y + 1, 12, 11, iron_mid)
+    rect(d, cx - 4 + lean, helm_y + 1, 9, 3, iron_hi)
+    # Curved helm horns / crest
+    rect(d, cx - 8 + lean, helm_y - 3, 3, 5, iron_hi)
+    rect(d, cx - 10 + lean, helm_y - 5, 3, 3, iron_rim)
+    rect(d, cx + 4 + lean, helm_y - 4, 3, 6, iron_hi)
+    rect(d, cx + 6 + lean, helm_y - 6, 3, 3, iron_rim)
+    # Visor slit + glowing crimson supernatural eyes
+    rect(d, cx - 1 + lean, helm_y + 6, 8, 4, (10, 6, 14, 255))
+    eye_w = 3 if pose in ("detect", "windup") else 2
+    rect(d, cx + lean, helm_y + 7, eye_w, 2, eye_col)
+    rect(d, cx + 4 + lean, helm_y + 7, eye_w, 2, eye_col)
+    rect(d, cx + 1 + lean, helm_y + 7, 1, 1, eye_core)
+    rect(d, cx + 5 + lean, helm_y + 7, 1, 1, eye_core)
+    if pose == "detect":
+        # Distinct alert supernatural eye-flare glint
+        d.line([(cx + 6 + lean, helm_y + 4), (cx + 12 + lean, helm_y + 10)], fill=rune_glow, width=1)
+        d.line([(cx + 12 + lean, helm_y + 4), (cx + 6 + lean, helm_y + 10)], fill=rune_glow, width=1)
+
+    # Massive Two-Handed Cursed Halberd / Greataxe
+    if pose == "windup":
+        # Heavy overhead back-swing telegraph with crimson curse aura
+        rect(d, cx - 4 + lean, 16 + bob, 6, 6, iron_hi)
+        d.line([(cx - 12, 26), (cx + 14, 5)], fill=axe_shaft, width=3)
+        d.polygon([(cx - 16, 4), (cx - 2, 2), (cx - 4, 20), (cx - 19, 17)], fill=axe_steel, outline=iron_dark)
+        d.line([(cx - 17, 5), (cx - 18, 16)], fill=axe_edge, width=2)
+        rect(d, cx - 12, 9, 5, 3, rune_crimson)
+        d.arc([cx - 24, 0, cx + 18, 28], start=-165, end=-15, fill=(246, 62, 96, 225), width=3)
+    elif pose == "attack":
+        # Short controlled forward heavy cleave reaching far ahead inside w=80
+        rect(d, cx + 7 + lean, 23, 8, 6, iron_hi)
+        rect(d, cx + 10 + lean, 24, 34, 4, axe_shaft)
+        # Massive crescent greataxe head & glowing crimson curse crescent
+        d.polygon([(cx + 34 + lean, 12), (cx + 48 + lean, 15), (cx + 49 + lean, 38), (cx + 33 + lean, 36)], fill=axe_steel, outline=iron_dark)
+        d.line([(cx + 47 + lean, 16), (cx + 48 + lean, 37)], fill=axe_edge, width=2)
+        rect(d, cx + 38 + lean, 22, 6, 5, rune_crimson)
+        d.arc([cx + 14 + lean, 4, cx + 52 + lean, 48], start=-68, end=66, fill=(238, 44, 86, 220), width=4)
+        d.arc([cx + 19 + lean, 8, cx + 50 + lean, 44], start=-52, end=52, fill=(255, 198, 214, 245), width=2)
+    elif pose == "recover":
+        # Halberd slammed downward resting into stone (vulnerable recovery punish opening!)
+        rect(d, cx + 8 + lean, 31 + bob, 6, 5, iron_mid)
+        d.line([(cx + 4 + lean, 26 + bob), (cx + 19 + lean, 53)], fill=axe_shaft, width=3)
+        d.polygon([(cx + 12 + lean, 40), (cx + 24 + lean, 43), (cx + 23 + lean, 56), (cx + 11 + lean, 53)], fill=axe_steel, outline=iron_dark)
+        rect(d, cx + 15 + lean, 46, 4, 3, rune_crimson)
+    elif pose == "detect":
+        # Weapon snapped across chest in battle-ready diagonal guard
+        rect(d, cx + 7 + lean, 25 + bob, 6, 5, iron_hi)
+        d.line([(cx - 4 + lean, 42 + bob), (cx + 21 + lean, 11 + bob)], fill=axe_shaft, width=3)
+        d.polygon([(cx + 14 + lean, 6 + bob), (cx + 25 + lean, 10 + bob), (cx + 24 + lean, 26 + bob), (cx + 12 + lean, 22 + bob)], fill=axe_steel, outline=iron_dark)
+        d.line([(cx + 24 + lean, 11 + bob), (cx + 23 + lean, 25 + bob)], fill=axe_edge, width=2)
+        rect(d, cx + 17 + lean, 14 + bob, 4, 3, rune_glow)
+    elif pose == "hit":
+        d.line([(cx - 8, 12), (cx + 10, 32)], fill=(255, 108, 128, 245), width=2)
+        d.line([(cx + 10, 13), (cx - 7, 30)], fill=(255, 232, 214, 245), width=1)
+        d.line([(cx + 4 + lean, 44), (cx + 15 + lean, 15)], fill=axe_shaft, width=3)
+        rect(d, cx + 11 + lean, 12, 8, 12, axe_steel)
+    else:
+        # Upright heavy sentry posture holding towering halberd forward
+        arm_x = cx + 8 + lean
+        rect(d, arm_x, 25 + bob, 6, 5, iron_mid)
+        rect(d, arm_x + 3, 7 + bob, 3, 46, axe_shaft)
+        d.polygon([(arm_x + 4, 7 + bob), (arm_x + 15, 11 + bob), (arm_x + 14, 27 + bob), (arm_x + 4, 22 + bob)], fill=axe_steel, outline=iron_dark)
+        d.line([(arm_x + 14, 12 + bob), (arm_x + 13, 26 + bob)], fill=axe_edge, width=2)
+        rect(d, arm_x + 7, 15 + bob, 4, 3, rune_crimson)
+
+    return img
+
+
+def make_castle_broken_arch() -> Image.Image:
+    """144x156 weathered crumbling Gothic stone arch prop for Stage 4 ruined towers."""
+    w, h = 144, 156
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    stone_d = (34, 34, 52, 255)
+    stone_m = (56, 58, 86, 255)
+    stone_hi = (90, 96, 132, 255)
+    # Left intact pier & half-arch crown
+    rect(d, 10, 48, 22, h - 48, stone_d)
+    rect(d, 14, 50, 14, h - 52, stone_m)
+    rect(d, 26, 48, 4, h - 48, stone_hi)
+    # Jagged broken right pier
+    rect(d, w - 32, 82, 22, h - 82, stone_d)
+    rect(d, w - 28, 84, 14, h - 86, stone_m)
+    rect(d, w - 30, 74, 12, 10, stone_m)
+    rect(d, w - 26, 68, 6, 8, stone_hi)
+    # Broken upper Gothic rib curving from left pier toward jagged break
+    for i in range(44):
+        t = i / 43.0
+        ax = int(18 + t * 62)
+        ay = int(50 - math.sin(t * math.pi * 0.78) * 38)
+        rect(d, ax, ay, 14, 12, stone_d)
+        rect(d, ax + 2, ay + 2, 10, 7, stone_m)
+        rect(d, ax + 2, ay + 1, 8, 2, stone_hi)
+    return img
+
+
+def make_castle_cursed_obelisk() -> Image.Image:
+    """40x104 dark-basalt rune obelisk with subtle crimson curse sigils for Stage 4 halls."""
+    w, h = 40, 104
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    basalt_d = (24, 24, 36, 255)
+    basalt_m = (42, 44, 64, 255)
+    basalt_hi = (78, 82, 114, 255)
+    rune = (212, 42, 78, 220)
+    rune_hi = (255, 134, 164, 235)
+    # Pedestal & tapered monolith shaft
+    rect(d, 4, 88, 32, 16, basalt_d)
+    rect(d, 6, 89, 28, 5, basalt_m)
+    d.polygon([(20, 6), (29, 22), (31, 88), (9, 88), (11, 22)], fill=basalt_d)
+    d.polygon([(20, 10), (27, 23), (28, 86), (12, 86), (13, 23)], fill=basalt_m)
+    d.line([(20, 10), (13, 24), (12, 86)], fill=basalt_hi, width=2)
+    # Subtle glowing crimson runic glyphs along monolith face
+    for ry in (30, 46, 62, 74):
+        rect(d, 18, ry, 4, 7, rune)
+        rect(d, 19, ry + 1, 2, 4, rune_hi)
+        rect(d, 16, ry + 3, 8, 2, rune)
+    return img
+
+
 # ==============================================================================
 # 4. ARCADE TOUCH BUTTON ICONS (128x128: Crisp Metallic Sword + Jump)
 # ==============================================================================
@@ -1239,7 +1477,18 @@ def main() -> None:
     save_img("col_enemy_gargoyle_hit", draw_gargoyle_hunter_frame("hit"))
     save_img("col_enemy_gargoyle_death", draw_gargoyle_hunter_frame("death"))
 
-    # Approved Medieval Castle Environment + Gate Lock Bars + Stage 2/3 Props
+    # Stage 4 Cursed Sentinel Enemy (9 animation frames)
+    save_img("col_enemy_sentinel_idle", draw_cursed_sentinel_frame("idle"))
+    save_img("col_enemy_sentinel_walk_1", draw_cursed_sentinel_frame("walk", 0))
+    save_img("col_enemy_sentinel_walk_2", draw_cursed_sentinel_frame("walk", 1))
+    save_img("col_enemy_sentinel_detect", draw_cursed_sentinel_frame("detect"))
+    save_img("col_enemy_sentinel_windup", draw_cursed_sentinel_frame("windup"))
+    save_img("col_enemy_sentinel_attack", draw_cursed_sentinel_frame("attack"))
+    save_img("col_enemy_sentinel_recover", draw_cursed_sentinel_frame("recover"))
+    save_img("col_enemy_sentinel_hit", draw_cursed_sentinel_frame("hit"))
+    save_img("col_enemy_sentinel_death", draw_cursed_sentinel_frame("death"))
+
+    # Approved Medieval Castle Environment + Gate Lock Bars + Stage 2/3/4 Props
     save_img("col_castle_sky_bg", make_castle_sky_bg())
     save_img("col_castle_far", make_castle_far())
     save_img("col_castle_mid", make_castle_mid())
@@ -1248,6 +1497,8 @@ def main() -> None:
     save_img("col_castle_ceiling_vault", make_castle_ceiling_vault())
     save_img("col_castle_pillar", make_castle_pillar())
     save_img("col_castle_archway_bg", make_castle_archway_bg())
+    save_img("col_castle_broken_arch", make_castle_broken_arch())
+    save_img("col_castle_cursed_obelisk", make_castle_cursed_obelisk())
     save_img("col_castle_gate_entrance", make_castle_gate_entrance())
     save_img("col_castle_sanctum_door", make_castle_sanctum_door())
     save_img("col_exit_gate_bars", make_exit_gate_bars())

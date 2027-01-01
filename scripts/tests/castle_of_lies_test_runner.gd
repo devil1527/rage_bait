@@ -73,10 +73,11 @@ func run_all_tests() -> void:
 	await test_stage_2_shadowed_vault_and_shadow_assassin()
 	await test_stage_3_gargoyle_battlement_and_hunter()
 	await test_all_stage3_gargoyles_independent_combat()
+	await test_stage_4_cursed_sentinel()
 
 
 func test_main_menu_and_castle_menu_preserved() -> void:
-	print("\n--- TEST: Preserved Main Menu Card & 4-World Castle Menu (Stage 3 Registration) ---")
+	print("\n--- TEST: Preserved Main Menu Card & 4-World Castle Menu (Stage 4 Registration) ---")
 	var orig_col_high := SaveManager.col_highest_unlocked_level
 	var orig_col_comp := SaveManager.col_completed_levels.duplicate()
 	var orig_col_stars := SaveManager.col_stage_stars.duplicate()
@@ -100,17 +101,20 @@ func test_main_menu_and_castle_menu_preserved() -> void:
 
 	assert_eq(CastleOfLiesMenu.WORLD_DEFS.size(), 4, "Castle menu keeps 4 Worlds")
 	assert_eq(CastleOfLiesMenu.TOTAL_STAGES, 20, "Castle menu keeps 20 planned stages")
-	assert_eq(CastleOfLiesMenu.HIGHEST_IMPLEMENTED_STAGE, 3, "Castle menu registers Stage 3 as highest active stage")
+	assert_eq(CastleOfLiesMenu.HIGHEST_IMPLEMENTED_STAGE, 4, "Castle menu registers Stage 4 as highest active stage")
 	var b1 := col_menu.get_level_button(1)
 	var b2 := col_menu.get_level_button(2)
 	var b3 := col_menu.get_level_button(3)
 	var b4 := col_menu.get_level_button(4)
+	var b5 := col_menu.get_level_button(5)
 	assert_eq((b1.get_child(0).get_child(1) as Label).text, "Forgotten Entrance", "Stage 1 preserves Forgotten Entrance")
 	assert_eq((b2.get_child(0).get_child(1) as Label).text, "Shadowed Vault", "Stage 2 preserves Shadowed Vault")
-	assert_eq((b3.get_child(0).get_child(1) as Label).text, "Gargoyle Battlement", "Stage 3 named Gargoyle Battlement")
+	assert_eq((b3.get_child(0).get_child(1) as Label).text, "Gargoyle Battlement", "Stage 3 preserves Gargoyle Battlement")
+	assert_eq((b4.get_child(0).get_child(1) as Label).text, "The Cursed Sentinel", "Stage 4 named The Cursed Sentinel")
 	assert_eq((b2.get_child(0).get_child(2) as Label).text, "LOCKED", "Stage 2 stays locked before Stage 1 clear")
 	assert_eq((b3.get_child(0).get_child(2) as Label).text, "LOCKED", "Stage 3 stays locked before Stage 2 clear")
-	assert_eq((b4.get_child(0).get_child(2) as Label).text, "IN DEVELOPMENT", "Stage 4 stays in development")
+	assert_eq((b4.get_child(0).get_child(2) as Label).text, "LOCKED", "Stage 4 stays locked before Stage 3 clear")
+	assert_eq((b5.get_child(0).get_child(2) as Label).text, "IN DEVELOPMENT", "Stage 5 stays in development")
 
 	SaveManager.complete_col_level(1, 3)
 	await _settle_frames(2)
@@ -118,6 +122,9 @@ func test_main_menu_and_castle_menu_preserved() -> void:
 	SaveManager.complete_col_level(2, 3)
 	await _settle_frames(2)
 	assert_eq((b3.get_child(0).get_child(2) as Label).text, "ENTER CASTLE", "Completing Stage 2 unlocks Stage 3 immediately")
+	SaveManager.complete_col_level(3, 3)
+	await _settle_frames(2)
+	assert_eq((b4.get_child(0).get_child(2) as Label).text, "ENTER CASTLE", "Completing Stage 3 unlocks Stage 4 immediately")
 
 	col_menu.queue_free()
 	await _settle_frames(2)
@@ -1039,6 +1046,7 @@ func test_enemy_spike_immunity_stages_1_2_3() -> void:
 		"res://scenes/castle_of_lies/col_level_1.tscn",
 		"res://scenes/castle_of_lies/col_level_2.tscn",
 		"res://scenes/castle_of_lies/col_level_3.tscn",
+		"res://scenes/castle_of_lies/col_level_4.tscn",
 	]:
 		var lvl: ColLevelBase = (load(stage_path) as PackedScene).instantiate()
 		add_child(lvl)
@@ -1847,4 +1855,409 @@ func test_all_stage3_gargoyles_independent_combat() -> void:
 
 	get_tree().paused = false
 	lvl3.queue_free()
+	await _settle_frames(2)
+
+
+func test_stage_4_cursed_sentinel() -> void:
+	print("\n--- TEST: World 1 Stage 4 (The Cursed Sentinel), Mechanics, Spikes, Controls, Revive & Completion ---")
+	var orig_col_high := SaveManager.col_highest_unlocked_level
+	var orig_col_comp := SaveManager.col_completed_levels.duplicate()
+	var orig_col_stars := SaveManager.col_stage_stars.duplicate()
+
+	var lvl4: ColLevel4 = (load("res://scenes/castle_of_lies/col_level_4.tscn") as PackedScene).instantiate()
+	add_child(lvl4)
+	await _settle_frames(4)
+
+	var p: ColPlayer = lvl4.player
+	var hud: ColHUD = lvl4.hud
+	var s1: ColEnemySentinel = lvl4.get_node("Enemies/CursedSentinel_1_Vanguard")
+	var b1: ColEnemyBlade = lvl4.get_node("Enemies/BladeEnemy_1_EntryGuard")
+	var g1: ColEnemyGargoyle = lvl4.get_node("Enemies/Gargoyle_1_TowerScout")
+	var a1: ColEnemyAssassin = lvl4.get_node("Enemies/ShadowAssassin_1_Gallery")
+	var sp1: ColSpikeTrap = lvl4.trap_spike_first_seal
+
+	# 1. Stage 4 identity, preserved Devil Warrior, 4 classic large controls, zero shields/attempts/ammo
+	assert_eq(lvl4.stage_id, 4, "Stage 4 reports stage_id = 4")
+	assert_eq(lvl4.stage_title, "W1-4: THE CURSED SENTINEL", "Stage 4 displays The Cursed Sentinel title")
+	var metrics := hud.get_touch_layout_metrics()
+	assert_eq(metrics["button_count"], 4, "Stage 4 preserves 4 classic arcade touch buttons")
+	assert_true(
+		metrics["left_size"].x >= 100.0 and metrics["blade_size"].x >= 100.0 and metrics["jump_size"].x >= 100.0
+		and not _tree_has_attempt_or_death_counter(hud)
+		and hud.get_node_or_null("TouchControls/ShieldBtn") == null
+		and p.sprite.texture == ColPlayer.TEX_IDLE,
+		"Stage 4 preserves Devil Warrior, Shadow Blade only & >= 100px touch controls without attempt counters"
+	)
+
+	# 2. Balanced multi-enemy roster & distinct Stage 4 dark-fantasy props
+	var sent_cnt := 0
+	var assn_cnt := 0
+	var garg_cnt := 0
+	var blade_cnt := 0
+	var left_facing := 0
+	var right_facing := 0
+	for e in get_tree().get_nodes_in_group("col_enemies"):
+		if lvl4.is_ancestor_of(e):
+			if e is ColEnemySentinel:
+				sent_cnt += 1
+			elif e is ColEnemyAssassin:
+				assn_cnt += 1
+			elif e is ColEnemyGargoyle:
+				garg_cnt += 1
+			elif e is ColEnemyBlade:
+				blade_cnt += 1
+			if int(e.get("initial_facing")) < 0:
+				left_facing += 1
+			else:
+				right_facing += 1
+	assert_eq(lvl4.total_enemies, 10, "Stage 4 has balanced 10-enemy roster (not overcrowded)")
+	assert_true(
+		sent_cnt == 3 and assn_cnt >= 2 and garg_cnt == 2 and blade_cnt >= 2
+		and left_facing > 0 and right_facing > 0,
+		"Stage 4 combines Sentinels (%d), Assassins (%d), Gargoyles (%d), Blade (%d) from multiple directions" % [
+			sent_cnt, assn_cnt, garg_cnt, blade_cnt
+		]
+	)
+	assert_true(
+		lvl4.get_node_or_null("CastleInteriorBackdrop/Gallery_BrokenArch1") != null
+		and lvl4.get_node_or_null("Props/Obelisk_FirstSeal") != null,
+		"Stage 4 features distinct Gothic broken-arch and cursed obelisk architecture"
+	)
+
+	# 3. Cursed Sentinel visual identity & slower deliberate movement speed
+	assert_true(
+		ColEnemySentinel.TEX_IDLE != ColEnemySentinel.TEX_DETECT
+		and ColEnemySentinel.TEX_DETECT != ColEnemySentinel.TEX_WINDUP
+		and ColEnemySentinel.TEX_WINDUP != ColEnemySentinel.TEX_ATTACK
+		and ColEnemySentinel.TEX_ATTACK != ColEnemySentinel.TEX_RECOVER
+		and ColEnemySentinel.TEX_HIT != ColEnemySentinel.TEX_DEATH
+		and ColEnemySentinel.TEX_IDLE != ColEnemyBlade.TEX_IDLE
+		and ColEnemySentinel.TEX_IDLE != ColEnemyAssassin.TEX_IDLE
+		and ColEnemySentinel.TEX_IDLE != ColEnemyGargoyle.TEX_IDLE
+		and s1.patrol_speed < b1.patrol_speed and s1.chase_speed < b1.chase_speed,
+		"Cursed Sentinel has distinct 9-pose visuals and slower heavy movement than Blade Soldier"
+	)
+
+	# 4. Cursed Sentinel DETECT -> APPROACH -> WINDUP -> controlled forward ATTACK -> RECOVER -> lethal strike + spike immunity!
+	for e in get_tree().get_nodes_in_group("col_enemies"):
+		if lvl4.is_ancestor_of(e):
+			e.call("_set_physics_active", false)
+			e.call("_set_contact_enabled", false)
+	s1._set_physics_active(true)
+	s1.reset_enemy()
+	sp1.trigger_spikes()
+	s1.position = Vector2(960, 414)
+	s1.facing_direction = -1
+	p.reset_for_spawn(Vector2(825, 414)) # West across triggered Trap_Spike_1 (x=890)
+	await _settle_frames(2)
+	var saw_detect := false
+	var saw_approach := false
+	var saw_windup := false
+	var saw_attack := false
+	var crossed_active_spikes := false
+	var sentinel_reversed := false
+	var start_attack_x := 0.0
+	var max_lunge_dx := 0.0
+	for _sf in range(180):
+		await get_tree().physics_frame
+		if s1.facing_direction != -1:
+			sentinel_reversed = true
+		if s1.position.x <= sp1.global_position.x + 8.0:
+			crossed_active_spikes = true
+		match s1.current_state:
+			ColEnemySentinel.State.DETECT:
+				saw_detect = true
+			ColEnemySentinel.State.APPROACH:
+				saw_approach = true
+			ColEnemySentinel.State.WINDUP:
+				saw_windup = true
+				start_attack_x = s1.position.x
+			ColEnemySentinel.State.ATTACK:
+				saw_attack = true
+				if start_attack_x > 0.0:
+					max_lunge_dx = maxf(max_lunge_dx, absf(s1.position.x - start_attack_x))
+		if not p.is_alive:
+			break
+	assert_true(
+		saw_detect and saw_approach and saw_windup and saw_attack
+		and crossed_active_spikes and not sentinel_reversed
+		and max_lunge_dx <= 34.0 and not p.is_alive and p.last_death_cause.contains("Sentinel"),
+		"Cursed Sentinel marches straight across spikes, detects -> winds up -> lunges <=34px (%.1fpx) & kills stationary player" % max_lunge_dx
+	)
+
+	# 5. Fair avoidance + RECOVER opening window (cannot continuously chain attacks) + 3-hit Shadow Blade defeat!
+	lvl4.full_retry_level()
+	await _settle_frames(3)
+	for e in get_tree().get_nodes_in_group("col_enemies"):
+		if lvl4.is_ancestor_of(e) and e != s1:
+			e.call("_set_physics_active", false)
+			e.call("_set_contact_enabled", false)
+	sp1.reset_trap()
+	s1._set_physics_active(true)
+	s1.reset_enemy()
+	s1.position = Vector2(1140, 414)
+	p.reset_for_spawn(Vector2(1088, 414))
+	await _settle_frames(2)
+	var entered_windup := false
+	var entered_recover := false
+	var chained_during_recover := false
+	for _rf in range(120):
+		await get_tree().physics_frame
+		if s1.current_state == ColEnemySentinel.State.WINDUP and not entered_windup:
+			entered_windup = true
+			p.touch_left = true # step back safely out of heavy cleave reach during telegraph
+		if s1.current_state == ColEnemySentinel.State.ATTACK:
+			p.touch_left = false
+		if s1.current_state == ColEnemySentinel.State.RECOVER:
+			entered_recover = true
+			if s1.sprite.texture != ColEnemySentinel.TEX_RECOVER:
+				chained_during_recover = true
+			break
+	p.touch_left = false
+	assert_true(entered_windup and entered_recover and p.is_alive and not chained_during_recover,
+		"Player cleanly avoids heavy Sentinel swing into readable RECOVER opening (zero continuous attack chain) [windup=%s recover=%s alive=%s chained=%s state=%d px=%.1f sx=%.1f]" % [
+			str(entered_windup), str(entered_recover), str(p.is_alive), str(chained_during_recover), s1.current_state, p.position.x, s1.position.x
+		])
+
+	# Shadow Blade facing & proximity check + 3-hit defeat cleanly
+	p.reset_for_spawn(Vector2(915, 414))
+	p.facing_direction = -1 # facing away!
+	p._update_facing()
+	s1.position = Vector2(955, 414)
+	s1.current_state = ColEnemySentinel.State.RECOVER
+	s1._state_timer = 1.5
+	await _settle_frames(2)
+	p.try_attack_blade()
+	await _settle_frames(15)
+	assert_eq(s1.current_health, 3, "Facing away from Cursed Sentinel deals 0 damage")
+
+	for _cdw in range(10):
+		await get_tree().physics_frame
+	for expected_hp in [2, 1, 0]:
+		p.reset_for_spawn(Vector2(915, 414))
+		p.facing_direction = 1
+		p._update_facing()
+		s1.position = Vector2(955, 414)
+		s1.current_state = ColEnemySentinel.State.RECOVER
+		s1._state_timer = 1.2
+		await _settle_frames(2)
+		assert_true(p.try_attack_blade(), "Shadow Blade swing toward Sentinel initiates cleanly")
+		await _settle_frames(14)
+		assert_eq(s1.current_health, expected_hp, "Cursed Sentinel drops cleanly to HP %d on valid Shadow Blade hit" % expected_hp)
+		for _cdc in range(12):
+			await get_tree().physics_frame
+	assert_true(not s1.is_enemy_alive() and s1.current_state in [ColEnemySentinel.State.DYING, ColEnemySentinel.State.DEAD],
+		"Cursed Sentinel defeated permanently after 3 valid Shadow Blade hits")
+
+	# Touching a living Cursed Sentinel kills player immediately on contact
+	s1.reset_enemy()
+	s1.position = Vector2(960, 414)
+	p.reset_for_spawn(Vector2(928, 414))
+	await _settle_frames(2)
+	p.touch_right = true
+	for _cs in range(18):
+		await get_tree().physics_frame
+		if not p.is_alive:
+			break
+	p.touch_right = false
+	assert_true(not p.is_alive and p.last_death_cause.contains("Sentinel"),
+		"Contact with living Cursed Sentinel kills Devil Warrior immediately (%s)" % p.last_death_cause)
+
+	# 6. Preserved Gargoyle Hunter airborne-only vulnerability + lethal dive inside Stage 4
+	lvl4.full_retry_level()
+	await _settle_frames(3)
+	for e in get_tree().get_nodes_in_group("col_enemies"):
+		if lvl4.is_ancestor_of(e) and e != g1:
+			e.call("_set_physics_active", false)
+			e.call("_set_contact_enabled", false)
+	g1._set_physics_active(true)
+	g1.reset_enemy()
+	g1._flight_cooldown_timer = 10.0
+	p.reset_for_spawn(Vector2(g1.global_position.x - 36.0, 298))
+	p.facing_direction = 1
+	p._update_facing()
+	await _settle_frames(2)
+	p.touch_attack_just_pressed = true
+	await _settle_frames(16)
+	assert_eq(g1.current_health, 2, "Stage 4 grounded Gargoyle remains immune to Shadow Blade strikes")
+
+	# 7. Stage 4 Mandatory Double-Jump Challenges (Gallery Chasm +128px & Broken Spire +128px)
+	for e in get_tree().get_nodes_in_group("col_enemies"):
+		if lvl4.is_ancestor_of(e):
+			e.call("_set_physics_active", false)
+			e.call("_set_contact_enabled", false)
+	p.reset_for_spawn(Vector2(1210, 414))
+	await _settle_frames(2)
+	p.touch_right = true
+	p.touch_jump_just_pressed = true
+	await get_tree().physics_frame
+	for _s4_1 in range(46):
+		await get_tree().physics_frame
+	p.touch_right = false
+	assert_true(not (p.is_alive and p.is_on_floor() and p.global_position.x >= 1352.0 and p.global_position.y <= 296.0),
+		"Stage 4 Upper Ruined Gallery (+128px across 96px chasm) CANNOT be cleared with single jump")
+
+	p.reset_for_spawn(Vector2(1210, 414))
+	await _settle_frames(2)
+	p.touch_right = true
+	p.touch_jump_just_pressed = true
+	await get_tree().physics_frame
+	for _j4_1 in range(17):
+		await get_tree().physics_frame
+	p.touch_jump_just_pressed = true
+	await get_tree().physics_frame
+	for _j4_2 in range(48):
+		await get_tree().physics_frame
+		if p.global_position.x >= 1390.0:
+			p.touch_right = false
+		if p.global_position.x >= 1365.0 and p.is_on_floor() and p.global_position.y <= 294.0:
+			break
+	p.touch_right = false
+	assert_true(p.is_alive and p.is_on_floor() and p.global_position.x >= 1352.0 and p.global_position.y <= 294.0,
+		"Stage 4 Double Jump clears Gallery chasm safely (%s)" % str(p.global_position))
+
+	p.reset_for_spawn(Vector2(2765, 414))
+	await _settle_frames(2)
+	p.touch_right = true
+	p.touch_jump_just_pressed = true
+	await get_tree().physics_frame
+	for _s4_2 in range(46):
+		await get_tree().physics_frame
+	p.touch_right = false
+	assert_true(not (p.is_alive and p.is_on_floor() and p.global_position.x >= 2916.0 and p.global_position.y <= 296.0),
+		"Stage 4 Broken Spire (+128px across 104px chasm) CANNOT be cleared with single jump")
+
+	p.reset_for_spawn(Vector2(2765, 414))
+	await _settle_frames(2)
+	p.touch_right = true
+	p.touch_jump_just_pressed = true
+	await get_tree().physics_frame
+	for _k4_1 in range(17):
+		await get_tree().physics_frame
+	p.touch_jump_just_pressed = true
+	await get_tree().physics_frame
+	for _k4_2 in range(50):
+		await get_tree().physics_frame
+		if p.global_position.x >= 2960.0:
+			p.touch_right = false
+		if p.global_position.x >= 2926.0 and p.is_on_floor() and p.global_position.y <= 294.0:
+			break
+	p.touch_right = false
+	assert_true(p.is_alive and p.is_on_floor() and p.global_position.x >= 2916.0 and p.global_position.y <= 294.0,
+		"Stage 4 Double Jump reaches Broken Spire reliably (%s)" % str(p.global_position))
+
+	# 8. Traps, Stuck Controls Check, Rewarded Continue Progress Preservation, Retry & Full Stage 4 Completion!
+	lvl4.full_retry_level()
+	await _settle_frames(4)
+	assert_true(lvl4.trap_collapse_bastion.underneath_mask != null and lvl4.trap_collapse_bastion.underneath_mask.visible,
+		"Stage 4 collapsing bridge hides chasm seamlessly before stepping")
+	assert_true(not sp1.sprite.visible and not sp1.is_active(), "Stage 4 spikes start concealed")
+
+	# Defeat Sentinel 1 & Blade 1 BEFORE dying while holding right input -> verify stuck controls cleared + ad preserve!
+	p.reset_for_spawn(Vector2(760, 414))
+	await _settle_frames(4)
+	s1.take_blade_hit(1)
+	s1.take_blade_hit(1)
+	s1.take_blade_hit(1)
+	b1.take_blade_hit(1)
+	b1.take_blade_hit(1)
+	await _settle_frames(2)
+	assert_eq(lvl4.enemies_defeated, 2, "Stage 4 tracks 2/10 defeated enemies before fatality")
+
+	hud.right_btn.touch_index = 0
+	hud.right_btn._set_pressed(true)
+	p.position = Vector2(sp1.global_position.x, 414)
+	p.last_death_position = p.position
+	sp1.trigger_spikes()
+	await _settle_frames(28)
+	assert_true(
+		not p.is_alive and hud.death_overlay.visible
+		and not p.touch_right and hud.right_btn.touch_index == -1 and not hud.right_btn.is_active_pressed,
+		"Stage 4 DeathOverlay opens & clears held movement input cleanly on death"
+	)
+
+	AdManager.enable_mock_mode(true)
+	hud._update_death_ad_status()
+	hud.death_revive_btn.pressed.emit()
+	AdManager.simulate_mock_dismiss_without_reward()
+	await _settle_frames(2)
+	assert_true(hud.revives_used_in_run == 0 and GameManager.can_revive_this_run(),
+		"Stage 4 cancelled rewarded ad does NOT consume revive allowance")
+
+	AdManager.set_mock_ad_available(true)
+	hud._update_death_ad_status()
+	hud.death_revive_btn.pressed.emit()
+	AdManager.simulate_mock_reward()
+	await _settle_frames(4)
+	assert_true(
+		p.is_alive and hud.revives_used_in_run == 1 and lvl4.enemies_defeated == 2
+		and not s1.is_enemy_alive() and not b1.is_enemy_alive()
+		and p.is_position_safe_for_rescue(p.global_position)
+		and absf(p.global_position.x - sp1.global_position.x) > 44.0,
+		"Stage 4 rewarded continue safely restores Devil Warrior & preserves 2/10 defeated progress"
+	)
+
+	# Retry resets everything cleanly + zero stuck controls
+	hud.right_btn.touch_index = 1
+	hud.right_btn._set_pressed(true)
+	lvl4.full_retry_level()
+	await _settle_frames(4)
+	assert_true(
+		lvl4.enemies_defeated == 0 and s1.is_enemy_alive() and s1.current_health == 3
+		and not sp1.is_active() and hud.revives_used_in_run == 0
+		and not p.touch_right and p.velocity == Vector2.ZERO and not hud.right_btn.is_active_pressed,
+		"Stage 4 Retry resets all 10 enemies (Sentinel HP=3), traps, revive allowance & held buttons"
+	)
+
+	# Exit Gate lock while foes live -> Unlock at 10/10 -> Victory + SaveManager Stage 4 record
+	assert_true(not lvl4.is_exit_unlocked and lvl4.exit_lock_bars.visible, "Stage 4 Exit Gate starts locked")
+	p.reset_for_spawn(Vector2(4595, 414))
+	await _settle_frames(4)
+	assert_true(not lvl4.level_completed, "Stage 4 Exit Gate blocks completion while enemies remain alive")
+
+	p.reset_for_spawn(Vector2(4510, 414))
+	await _settle_frames(2)
+	for e in get_tree().get_nodes_in_group("col_enemies"):
+		if lvl4.is_ancestor_of(e):
+			e.visible = true
+			if e is ColEnemyGargoyle:
+				var ge := e as ColEnemyGargoyle
+				ge.current_state = ColEnemyGargoyle.State.AIR_GLIDE
+				ge.position.y = ge._spawn_pos.y - 72.0
+				ge.take_blade_hit(1)
+				ge.current_state = ColEnemyGargoyle.State.AIR_GLIDE
+				ge.position.y = ge._spawn_pos.y - 72.0
+				ge.take_blade_hit(1)
+			elif e is ColEnemySentinel:
+				var se := e as ColEnemySentinel
+				se.current_state = ColEnemySentinel.State.RECOVER
+				se.take_blade_hit(1)
+				se.take_blade_hit(1)
+				se.take_blade_hit(1)
+			else:
+				e.set("current_state", 1)
+				e.call("take_blade_hit", 1)
+				e.call("take_blade_hit", 1)
+	await _settle_frames(2)
+	assert_true(lvl4.is_exit_unlocked and not lvl4.exit_lock_bars.visible,
+		"Stage 4 Exit Gate unlocks immediately once all %d foes are slain" % lvl4.total_enemies)
+	p.touch_right = true
+	for _walk_exit4 in range(34):
+		await get_tree().physics_frame
+		if lvl4.level_completed:
+			break
+	p.touch_right = false
+	await _settle_frames(4)
+	assert_true(lvl4.level_completed and hud.victory_overlay.visible and not _tree_has_attempt_or_death_counter(hud),
+		"Stage 4 completes cleanly upon reaching unlocked Exit Gate")
+	assert_true(SaveManager.is_col_level_completed(4) and SaveManager.col_highest_unlocked_level >= 5,
+		"SaveManager records Castle Stage 4 completion & unlocks Stage 5 slot cleanly")
+
+	AdManager.disable_mock_mode()
+	SaveManager.col_highest_unlocked_level = orig_col_high
+	SaveManager.col_completed_levels.assign(orig_col_comp)
+	SaveManager.col_stage_stars = orig_col_stars
+	SaveManager.save_data()
+	get_tree().paused = false
+	lvl4.queue_free()
 	await _settle_frames(2)
