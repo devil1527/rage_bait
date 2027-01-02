@@ -74,10 +74,11 @@ func run_all_tests() -> void:
 	await test_stage_3_gargoyle_battlement_and_hunter()
 	await test_all_stage3_gargoyles_independent_combat()
 	await test_stage_4_cursed_sentinel()
+	await test_stage_5_iron_gauntlet()
 
 
 func test_main_menu_and_castle_menu_preserved() -> void:
-	print("\n--- TEST: Preserved Main Menu Card & 4-World Castle Menu (Stage 4 Registration) ---")
+	print("\n--- TEST: Preserved Main Menu Card & 4-World Castle Menu (Stage 5 Registration) ---")
 	var orig_col_high := SaveManager.col_highest_unlocked_level
 	var orig_col_comp := SaveManager.col_completed_levels.duplicate()
 	var orig_col_stars := SaveManager.col_stage_stars.duplicate()
@@ -101,20 +102,23 @@ func test_main_menu_and_castle_menu_preserved() -> void:
 
 	assert_eq(CastleOfLiesMenu.WORLD_DEFS.size(), 4, "Castle menu keeps 4 Worlds")
 	assert_eq(CastleOfLiesMenu.TOTAL_STAGES, 20, "Castle menu keeps 20 planned stages")
-	assert_eq(CastleOfLiesMenu.HIGHEST_IMPLEMENTED_STAGE, 4, "Castle menu registers Stage 4 as highest active stage")
+	assert_eq(CastleOfLiesMenu.HIGHEST_IMPLEMENTED_STAGE, 5, "Castle menu registers Stage 5 as highest active stage")
 	var b1 := col_menu.get_level_button(1)
 	var b2 := col_menu.get_level_button(2)
 	var b3 := col_menu.get_level_button(3)
 	var b4 := col_menu.get_level_button(4)
 	var b5 := col_menu.get_level_button(5)
+	var b6 := col_menu.get_level_button(6)
 	assert_eq((b1.get_child(0).get_child(1) as Label).text, "Forgotten Entrance", "Stage 1 preserves Forgotten Entrance")
 	assert_eq((b2.get_child(0).get_child(1) as Label).text, "Shadowed Vault", "Stage 2 preserves Shadowed Vault")
 	assert_eq((b3.get_child(0).get_child(1) as Label).text, "Gargoyle Battlement", "Stage 3 preserves Gargoyle Battlement")
-	assert_eq((b4.get_child(0).get_child(1) as Label).text, "The Cursed Sentinel", "Stage 4 named The Cursed Sentinel")
+	assert_eq((b4.get_child(0).get_child(1) as Label).text, "The Cursed Sentinel", "Stage 4 preserves The Cursed Sentinel")
+	assert_eq((b5.get_child(0).get_child(1) as Label).text, "The Iron Gauntlet", "Stage 5 named The Iron Gauntlet")
 	assert_eq((b2.get_child(0).get_child(2) as Label).text, "LOCKED", "Stage 2 stays locked before Stage 1 clear")
 	assert_eq((b3.get_child(0).get_child(2) as Label).text, "LOCKED", "Stage 3 stays locked before Stage 2 clear")
 	assert_eq((b4.get_child(0).get_child(2) as Label).text, "LOCKED", "Stage 4 stays locked before Stage 3 clear")
-	assert_eq((b5.get_child(0).get_child(2) as Label).text, "IN DEVELOPMENT", "Stage 5 stays in development")
+	assert_eq((b5.get_child(0).get_child(2) as Label).text, "LOCKED", "Stage 5 stays locked before Stage 4 clear")
+	assert_eq((b6.get_child(0).get_child(2) as Label).text, "IN DEVELOPMENT", "Stage 6 (World 2) stays in development")
 
 	SaveManager.complete_col_level(1, 3)
 	await _settle_frames(2)
@@ -125,6 +129,9 @@ func test_main_menu_and_castle_menu_preserved() -> void:
 	SaveManager.complete_col_level(3, 3)
 	await _settle_frames(2)
 	assert_eq((b4.get_child(0).get_child(2) as Label).text, "ENTER CASTLE", "Completing Stage 3 unlocks Stage 4 immediately")
+	SaveManager.complete_col_level(4, 3)
+	await _settle_frames(2)
+	assert_eq((b5.get_child(0).get_child(2) as Label).text, "ENTER CASTLE", "Completing Stage 4 unlocks Stage 5 immediately")
 
 	col_menu.queue_free()
 	await _settle_frames(2)
@@ -1041,12 +1048,13 @@ func test_stuck_controls_fix_stages_1_and_2() -> void:
 
 
 func test_enemy_spike_immunity_stages_1_2_3() -> void:
-	print("\n--- TEST: Part 1 Complete Spike Immunity Across All Enemies & Stages (Stages 1, 2 & 3) ---")
+	print("\n--- TEST: Part 1 Complete Spike Immunity Across All Enemies & Stages (Stages 1 to 5) ---")
 	for stage_path in [
 		"res://scenes/castle_of_lies/col_level_1.tscn",
 		"res://scenes/castle_of_lies/col_level_2.tscn",
 		"res://scenes/castle_of_lies/col_level_3.tscn",
 		"res://scenes/castle_of_lies/col_level_4.tscn",
+		"res://scenes/castle_of_lies/col_level_5.tscn",
 	]:
 		var lvl: ColLevelBase = (load(stage_path) as PackedScene).instantiate()
 		add_child(lvl)
@@ -2260,4 +2268,491 @@ func test_stage_4_cursed_sentinel() -> void:
 	SaveManager.save_data()
 	get_tree().paused = false
 	lvl4.queue_free()
+	await _settle_frames(2)
+
+
+func _disable_all_stage_enemies_except(lvl: Node, keep: Node) -> void:
+	for e in get_tree().get_nodes_in_group("col_enemies"):
+		if lvl.is_ancestor_of(e) and e != keep:
+			e.call("_set_physics_active", false)
+			e.call("_set_contact_enabled", false)
+
+
+func test_stage_5_iron_gauntlet() -> void:
+	print("\n--- TEST: World 1 Stage 5 (The Iron Gauntlet), Iron Warden, 5 Enemy Types, Spikes, Controls, Revive & Completion ---")
+	var orig_col_high := SaveManager.col_highest_unlocked_level
+	var orig_col_comp := SaveManager.col_completed_levels.duplicate()
+	var orig_col_stars := SaveManager.col_stage_stars.duplicate()
+
+	var lvl5: ColLevel5 = (load("res://scenes/castle_of_lies/col_level_5.tscn") as PackedScene).instantiate()
+	add_child(lvl5)
+	await _settle_frames(4)
+
+	var p: ColPlayer = lvl5.player
+	var hud: ColHUD = lvl5.hud
+	var a1: ColEnemyAssassin = lvl5.get_node("Enemies/ShadowAssassin_1_Gatehouse")
+	var b1: ColEnemyBlade = lvl5.get_node("Enemies/BladeEnemy_1_Vanguard")
+	var s1: ColEnemySentinel = lvl5.get_node("Enemies/CursedSentinel_1_Bastion")
+	var g1: ColEnemyGargoyle = lvl5.get_node("Enemies/Gargoyle_1_ChasmSwoop")
+	var w1: ColEnemyWarden = lvl5.get_node("Enemies/IronWarden_1_Executioner")
+	var sp1: ColSpikeTrap = lvl5.trap_spike_gatehouse
+	var sp4: ColSpikeTrap = lvl5.trap_spike_execution
+
+	# 1. Stage 5 Regular Identity, Zero Boss Bars, Preserved Devil Warrior & 4 Large Touch Controls
+	assert_eq(lvl5.stage_id, 5, "Stage 5 reports stage_id = 5")
+	assert_eq(lvl5.stage_title, "W1-5: THE IRON GAUNTLET", "Stage 5 displays The Iron Gauntlet title")
+	var has_boss_bar := (lvl5.find_child("*Boss*", true, false) != null) or (hud.find_child("*Boss*", true, false) != null)
+	var metrics := hud.get_touch_layout_metrics()
+	assert_eq(metrics["button_count"], 4, "Stage 5 preserves 4 classic arcade touch buttons")
+	assert_true(
+		not has_boss_bar
+		and metrics["left_size"].x >= 100.0 and metrics["blade_size"].x >= 100.0 and metrics["jump_size"].x >= 100.0
+		and not _tree_has_attempt_or_death_counter(hud)
+		and hud.get_node_or_null("TouchControls/ShieldBtn") == null
+		and p.sprite.texture == ColPlayer.TEX_IDLE,
+		"Stage 5 is a regular stage (no boss bar) with Devil Warrior, Shadow Blade & >=100px touch controls"
+	)
+
+	# 2. All 5 Enemy Types Combined Escalation & Distinct Stage 5 Architecture Props
+	var warden_cnt := 0
+	var sent_cnt := 0
+	var assn_cnt := 0
+	var garg_cnt := 0
+	var blade_cnt := 0
+	var left_facing := 0
+	var right_facing := 0
+	for e in get_tree().get_nodes_in_group("col_enemies"):
+		if lvl5.is_ancestor_of(e):
+			if e is ColEnemyWarden:
+				warden_cnt += 1
+			elif e is ColEnemySentinel:
+				sent_cnt += 1
+			elif e is ColEnemyAssassin:
+				assn_cnt += 1
+			elif e is ColEnemyGargoyle:
+				garg_cnt += 1
+			elif e is ColEnemyBlade:
+				blade_cnt += 1
+			if int(e.get("initial_facing")) < 0:
+				left_facing += 1
+			else:
+				right_facing += 1
+	assert_eq(lvl5.total_enemies, 14, "Stage 5 has demanding yet clean 14-enemy encounter roster")
+	assert_true(
+		warden_cnt == 2 and sent_cnt == 3 and assn_cnt == 3 and garg_cnt == 3 and blade_cnt == 3
+		and left_facing > 0 and right_facing > 0,
+		"Stage 5 combines all 5 enemy types (Warden=%d, Sentinel=%d, Assassin=%d, Gargoyle=%d, Blade=%d) from varied directions" % [
+			warden_cnt, sent_cnt, assn_cnt, garg_cnt, blade_cnt
+		]
+	)
+	assert_true(
+		lvl5.get_node_or_null("Props/GiantIronDoor_Entry") != null
+		and lvl5.get_node_or_null("Props/ExecFrame_ChamberWest") != null
+		and lvl5.get_node_or_null("Props/Chains_Exec1") != null
+		and lvl5.get_node_or_null("Props/BrokenPillar_Gallows") != null,
+		"Stage 5 features giant iron gates, execution frames, heavy chains & broken pillars"
+	)
+
+	# 3. Iron Warden Distinct Giant Visuals (12 poses, larger silhouette, different timing/speed from Sentinel)
+	assert_true(
+		ColEnemyWarden.TEX_IDLE != ColEnemyWarden.TEX_TURN
+		and ColEnemyWarden.TEX_TURN != ColEnemyWarden.TEX_DETECT
+		and ColEnemyWarden.TEX_WINDUP_EXEC != ColEnemyWarden.TEX_ATTACK_EXEC
+		and ColEnemyWarden.TEX_WINDUP_EXEC != ColEnemyWarden.TEX_WINDUP_CRUSH
+		and ColEnemyWarden.TEX_ATTACK_EXEC != ColEnemyWarden.TEX_ATTACK_CRUSH
+		and ColEnemyWarden.TEX_RECOVER != ColEnemyWarden.TEX_HIT
+		and ColEnemyWarden.TEX_HIT != ColEnemyWarden.TEX_DEATH
+		and ColEnemyWarden.TEX_IDLE != ColEnemySentinel.TEX_IDLE
+		and ColEnemyWarden.TEX_IDLE.get_height() > ColEnemySentinel.TEX_IDLE.get_height()
+		and ColEnemyWarden.TEX_IDLE.get_width() > ColEnemySentinel.TEX_IDLE.get_width()
+		and w1.patrol_speed < s1.patrol_speed and w1.chase_speed < s1.chase_speed
+		and w1.exec_windup_duration > s1.windup_duration,
+		"Iron Warden has bespoke 12-pose larger executioner visuals and distinct slower rhythm vs Cursed Sentinel"
+	)
+
+	# 4. Iron Warden TURN -> DETECT -> APPROACH across active spikes -> Heavy Execution Strike!
+	_disable_all_stage_enemies_except(lvl5, w1)
+	w1._set_physics_active(true)
+	w1.reset_enemy()
+	sp4.trigger_spikes()
+	w1.position = Vector2(2660, 414)
+	w1.facing_direction = 1 # facing away East initially!
+	w1._update_facing()
+	p.reset_for_spawn(Vector2(2515, 414)) # West across triggered Trap_Spike_4 (x=2580)
+	await _settle_frames(2)
+	var saw_turn := false
+	var saw_detect := false
+	var saw_approach := false
+	var saw_windup_exec := false
+	var saw_attack_exec := false
+	var exec_hitbox_valid := false
+	var warden_crossed_spikes := false
+	var warden_reversed_at_spike := false
+	var turned_west := false
+	for _wf in range(240):
+		await get_tree().physics_frame
+		if turned_west and w1.facing_direction != -1:
+			warden_reversed_at_spike = true
+		if w1.facing_direction == -1:
+			turned_west = true
+		if w1.position.x <= sp4.global_position.x + 12.0:
+			warden_crossed_spikes = true
+		match w1.current_state:
+			ColEnemyWarden.State.TURN:
+				saw_turn = true
+			ColEnemyWarden.State.DETECT:
+				saw_detect = true
+			ColEnemyWarden.State.APPROACH:
+				saw_approach = true
+			ColEnemyWarden.State.WINDUP_EXEC:
+				saw_windup_exec = true
+			ColEnemyWarden.State.ATTACK_EXEC:
+				saw_attack_exec = true
+				if w1.get_active_weapon_hitbox_rect().has_area():
+					exec_hitbox_valid = true
+		if not p.is_alive:
+			break
+	assert_true(
+		saw_turn and saw_detect and saw_approach and saw_windup_exec and saw_attack_exec
+		and exec_hitbox_valid and warden_crossed_spikes and not warden_reversed_at_spike
+		and not p.is_alive and p.last_death_cause.contains("Iron Warden"),
+		"Iron Warden turns -> detects -> marches straight across active spikes -> Heavy Execution Strike kills stationary player (%s)" % p.last_death_cause
+	)
+
+	# 5. Double-Jump overhead avoidance over Heavy Execution Strike + RECOVER punish window
+	lvl5.full_retry_level()
+	await _settle_frames(3)
+	_disable_all_stage_enemies_except(lvl5, w1)
+	w1._set_physics_active(true)
+	w1.reset_enemy()
+	w1._prefer_exec_next = true
+	w1.position = Vector2(2760, 414)
+	p.reset_for_spawn(Vector2(2705, 414))
+	await _settle_frames(2)
+	var exec_windup_seen := false
+	var double_jumped := false
+	var exec_recover_seen := false
+	for _ef in range(150):
+		await get_tree().physics_frame
+		if w1.current_state == ColEnemyWarden.State.WINDUP_EXEC and not exec_windup_seen:
+			exec_windup_seen = true
+			p.touch_jump_just_pressed = true
+		elif exec_windup_seen and not double_jumped and w1._state_timer <= 0.36:
+			double_jumped = true
+			p.touch_jump_just_pressed = true
+		if w1.current_state == ColEnemyWarden.State.RECOVER:
+			exec_recover_seen = true
+			break
+	assert_true(exec_windup_seen and double_jumped and exec_recover_seen and p.is_alive,
+		"Player cleanly avoids Iron Warden Heavy Execution Strike using double jump into RECOVER window")
+
+	# 6. Iron Warden Forward Crush (tracks player position, controlled lunge, hitbox, lethal)
+	lvl5.full_retry_level()
+	await _settle_frames(3)
+	_disable_all_stage_enemies_except(lvl5, w1)
+	w1._set_physics_active(true)
+	w1.reset_enemy()
+	w1._prefer_exec_next = false
+	w1.position = Vector2(2790, 414)
+	p.reset_for_spawn(Vector2(2680, 414)) # ~110px away -> triggers Forward Crush cleanly
+	await _settle_frames(2)
+	var saw_windup_crush := false
+	var saw_attack_crush := false
+	var crush_hitbox_valid := false
+	var crush_start_x := 0.0
+	var crush_max_dx := 0.0
+	for _cf in range(160):
+		await get_tree().physics_frame
+		if w1.current_state == ColEnemyWarden.State.WINDUP_CRUSH:
+			saw_windup_crush = true
+			crush_start_x = w1.position.x
+		elif w1.current_state == ColEnemyWarden.State.ATTACK_CRUSH:
+			saw_attack_crush = true
+			crush_max_dx = maxf(crush_max_dx, absf(w1.position.x - crush_start_x))
+			if w1.get_active_weapon_hitbox_rect().has_area():
+				crush_hitbox_valid = true
+		if not p.is_alive:
+			break
+	assert_true(
+		saw_windup_crush and saw_attack_crush and crush_hitbox_valid
+		and crush_max_dx >= 18.0 and crush_max_dx <= 62.0
+		and not p.is_alive and p.last_death_cause.contains("Iron Warden"),
+		"Iron Warden Forward Crush winds up, performs controlled lunge (%.1fpx <= 62px) & strikes cleanly (%s)" % [
+			crush_max_dx, p.last_death_cause
+		]
+	)
+
+	# 7. Iron Warden Shadow Blade facing check + 4-hit defeat + Contact fatality + No arbitrary return to spawn!
+	lvl5.full_retry_level()
+	await _settle_frames(3)
+	_disable_all_stage_enemies_except(lvl5, w1)
+	w1._set_physics_active(true)
+	w1.reset_enemy()
+	p.reset_for_spawn(Vector2(2460, 414))
+	p.facing_direction = -1 # facing away!
+	p._update_facing()
+	w1.position = Vector2(2502, 414)
+	w1.current_state = ColEnemyWarden.State.RECOVER
+	w1._state_timer = 1.5
+	await _settle_frames(2)
+	p.try_attack_blade()
+	await _settle_frames(15)
+	assert_eq(w1.current_health, 4, "Facing away from Iron Warden deals 0 Shadow Blade damage")
+
+	for _wcw in range(10):
+		await get_tree().physics_frame
+	for expected_hp in [3, 2, 1, 0]:
+		p.reset_for_spawn(Vector2(2460, 414))
+		p.facing_direction = 1
+		p._update_facing()
+		w1.position = Vector2(2502, 414)
+		w1.current_state = ColEnemyWarden.State.RECOVER
+		w1._state_timer = 1.2
+		await _settle_frames(2)
+		assert_true(p.try_attack_blade(), "Shadow Blade swing toward Iron Warden initiates cleanly")
+		await _settle_frames(14)
+		assert_eq(w1.current_health, expected_hp, "Iron Warden drops cleanly to HP %d on valid Shadow Blade hit" % expected_hp)
+		for _wcc in range(12):
+			await get_tree().physics_frame
+	assert_true(not w1.is_enemy_alive() and w1.current_state in [ColEnemyWarden.State.DYING, ColEnemyWarden.State.DEAD],
+		"Iron Warden permanently defeated after 4 valid Shadow Blade strikes")
+
+	# Touching living Iron Warden kills player immediately
+	w1.reset_enemy()
+	w1.position = Vector2(2760, 414)
+	p.reset_for_spawn(Vector2(2722, 414))
+	await _settle_frames(2)
+	p.touch_right = true
+	for _cw in range(18):
+		await get_tree().physics_frame
+		if not p.is_alive:
+			break
+	p.touch_right = false
+	assert_true(not p.is_alive and p.last_death_cause.contains("Iron Warden"),
+		"Contact with living Iron Warden kills Devil Warrior immediately (%s)" % p.last_death_cause)
+
+	# 8. Preserved Stage 3 Gargoyle Hunter AI (grounded immunity + independent flight/dive) inside Stage 5
+	lvl5.full_retry_level()
+	await _settle_frames(3)
+	_disable_all_stage_enemies_except(lvl5, g1)
+	g1._set_physics_active(true)
+	g1.reset_enemy()
+	g1._flight_cooldown_timer = 10.0
+	p.reset_for_spawn(Vector2(g1.global_position.x - 36.0, 266))
+	p.facing_direction = 1
+	p._update_facing()
+	await _settle_frames(2)
+	p.touch_attack_just_pressed = true
+	await _settle_frames(16)
+	assert_eq(g1.current_health, 2, "Stage 5 grounded Gargoyle remains immune to Shadow Blade strikes")
+
+	g1._flight_cooldown_timer = 0.0
+	p.reset_for_spawn(Vector2(1950, 266)) # on solid Pier_EastLanding west edge facing g1 at x=2010
+	await _settle_frames(2)
+	var g1_took_off := false
+	var g1_dove := false
+	for _gf5 in range(180):
+		await get_tree().physics_frame
+		if g1.current_state in [ColEnemyGargoyle.State.TAKEOFF_PREP, ColEnemyGargoyle.State.AIR_GLIDE, ColEnemyGargoyle.State.HOVER_TELEGRAPH]:
+			g1_took_off = true
+		elif g1.current_state == ColEnemyGargoyle.State.DIVE_ATTACK:
+			g1_dove = true
+		if not p.is_alive or (g1_dove and g1.current_state != ColEnemyGargoyle.State.DIVE_ATTACK):
+			break
+	assert_true(g1_took_off and g1_dove and (not p.is_alive or absf(g1.position.x - p.global_position.x) <= 36.0),
+		"Stage 5 Gargoyle independently takes off, tracks & executes lethal aerial dive (x=%.1f vs p=%.1f, alive=%s)" % [
+			g1.position.x, p.global_position.x, str(p.is_alive)
+		])
+
+	# 9. Stage 5 Precision Double-Jump Challenges (Pier_WestIron +132px & Sanctum_HighBridge +128px)
+	lvl5.full_retry_level()
+	await _settle_frames(3)
+	_disable_all_stage_enemies_except(lvl5, null)
+	p.reset_for_spawn(Vector2(1140, 414))
+	await _settle_frames(2)
+	p.touch_right = true
+	p.touch_jump_just_pressed = true
+	await get_tree().physics_frame
+	for _s5_1 in range(46):
+		await get_tree().physics_frame
+	p.touch_right = false
+	assert_true(not (p.is_alive and p.is_on_floor() and p.global_position.x >= 1300.0 and p.global_position.y <= 290.0),
+		"Stage 5 Pier_WestIron (+132px over 120px chasm) CANNOT be reached with single jump")
+
+	p.reset_for_spawn(Vector2(1140, 414))
+	await _settle_frames(2)
+	p.touch_right = true
+	p.touch_jump_just_pressed = true
+	await get_tree().physics_frame
+	for _j5_1 in range(17):
+		await get_tree().physics_frame
+	p.touch_jump_just_pressed = true
+	await get_tree().physics_frame
+	for _j5_2 in range(52):
+		await get_tree().physics_frame
+		if p.global_position.x >= 1360.0:
+			p.touch_right = false
+		if p.global_position.x >= 1315.0 and p.is_on_floor() and p.global_position.y <= 290.0:
+			break
+	p.touch_right = false
+	assert_true(p.is_alive and p.is_on_floor() and p.global_position.x >= 1300.0 and p.global_position.y <= 290.0,
+		"Stage 5 Double Jump lands cleanly on Pier_WestIron (%s)" % str(p.global_position))
+
+	p.reset_for_spawn(Vector2(4365, 414))
+	await _settle_frames(2)
+	p.touch_right = true
+	p.touch_jump_just_pressed = true
+	await get_tree().physics_frame
+	for _s5_2 in range(44):
+		await get_tree().physics_frame
+	p.touch_right = false
+	assert_true(not (p.is_alive and p.is_on_floor() and p.global_position.x >= 4450.0 and p.global_position.y <= 292.0),
+		"Stage 5 Sanctum_HighBridge (+128px) CANNOT be reached with single jump")
+
+	p.reset_for_spawn(Vector2(4365, 414))
+	await _settle_frames(2)
+	p.touch_right = true
+	p.touch_jump_just_pressed = true
+	await get_tree().physics_frame
+	for _k5_1 in range(17):
+		await get_tree().physics_frame
+	p.touch_jump_just_pressed = true
+	await get_tree().physics_frame
+	for _k5_2 in range(48):
+		await get_tree().physics_frame
+		if p.global_position.x >= 4505.0:
+			p.touch_right = false
+		if p.global_position.x >= 4465.0 and p.is_on_floor() and p.global_position.y <= 292.0:
+			break
+	p.touch_right = false
+	assert_true(p.is_alive and p.is_on_floor() and p.global_position.x >= 4450.0 and p.global_position.y <= 292.0,
+		"Stage 5 Double Jump clears Sanctum_HighBridge climb safely (%s)" % str(p.global_position))
+
+	# 10. Concealed Traps, Stuck Controls Check, Rewarded Continue, Retry & Final Exit Gate Victory!
+	lvl5.full_retry_level()
+	await _settle_frames(4)
+	assert_true(lvl5.trap_collapse_gatehouse.underneath_mask != null and lvl5.trap_collapse_gatehouse.underneath_mask.visible,
+		"Stage 5 collapsing bridge seamlessly masks chasm before stepping")
+	assert_true(not sp1.sprite.visible and not sp1.is_active(), "Stage 5 floor spikes start concealed")
+
+	# Defeat Assassin 1 & Blade 1 before holding movement into Trap_Spike_1 -> verify progress preserved + zero stuck buttons
+	p.reset_for_spawn(Vector2(210, 414))
+	await _settle_frames(6)
+	a1.take_blade_hit(1)
+	a1.take_blade_hit(1)
+	b1.take_blade_hit(1)
+	b1.take_blade_hit(1)
+	await _settle_frames(2)
+	assert_eq(lvl5.enemies_defeated, 2, "Stage 5 tracks 2/14 defeated enemies before fatality")
+
+	hud.right_btn.touch_index = 0
+	hud.right_btn._set_pressed(true)
+	p.position = Vector2(sp1.global_position.x, 414)
+	p.last_death_position = p.position
+	sp1.trigger_spikes()
+	await _settle_frames(28)
+	assert_true(
+		not p.is_alive and hud.death_overlay.visible
+		and not p.touch_right and hud.right_btn.touch_index == -1 and not hud.right_btn.is_active_pressed,
+		"Stage 5 DeathOverlay opens & clears held movement input cleanly on death"
+	)
+
+	AdManager.enable_mock_mode(true)
+	hud._update_death_ad_status()
+	hud.death_revive_btn.pressed.emit()
+	AdManager.simulate_mock_dismiss_without_reward()
+	await _settle_frames(2)
+	assert_true(hud.revives_used_in_run == 0 and GameManager.can_revive_this_run(),
+		"Stage 5 cancelled rewarded ad does NOT consume revive allowance")
+
+	AdManager.set_mock_ad_available(true)
+	hud._update_death_ad_status()
+	hud.death_revive_btn.pressed.emit()
+	AdManager.simulate_mock_reward()
+	await _settle_frames(4)
+	assert_true(
+		p.is_alive and hud.revives_used_in_run == 1 and lvl5.enemies_defeated == 2
+		and not a1.is_enemy_alive() and not b1.is_enemy_alive()
+		and p.is_position_safe_for_rescue(p.global_position)
+		and absf(p.global_position.x - sp1.global_position.x) > 44.0,
+		"Stage 5 rewarded continue restores Devil Warrior safely & preserves 2/14 defeated progress"
+	)
+
+	# Normal Retry resets all 14 enemies (Iron Warden HP=4, Sentinel HP=3), traps, revive allowance & held controls
+	hud.right_btn.touch_index = 1
+	hud.right_btn._set_pressed(true)
+	lvl5.full_retry_level()
+	await _settle_frames(4)
+	assert_true(
+		lvl5.enemies_defeated == 0 and w1.is_enemy_alive() and w1.current_health == 4
+		and s1.is_enemy_alive() and s1.current_health == 3 and not sp1.is_active()
+		and hud.revives_used_in_run == 0 and not p.touch_right and p.velocity == Vector2.ZERO
+		and not hud.right_btn.is_active_pressed,
+		"Stage 5 Retry resets all 14 enemies (Warden HP=4, Sentinel HP=3), traps, revive allowance & held buttons"
+	)
+
+	# Exit Gate locked while enemies remain -> Unlocks at 14/14 -> Regular Victory (NOT World 1 Complete!)
+	assert_true(not lvl5.is_exit_unlocked and lvl5.exit_lock_bars.visible, "Stage 5 Exit Gate starts locked")
+	p.reset_for_spawn(Vector2(5250, 414))
+	await _settle_frames(4)
+	assert_true(not lvl5.level_completed, "Stage 5 Exit Gate blocks completion while enemies remain alive")
+
+	p.reset_for_spawn(Vector2(5165, 414))
+	await _settle_frames(2)
+	for e in get_tree().get_nodes_in_group("col_enemies"):
+		if lvl5.is_ancestor_of(e):
+			e.visible = true
+			if e is ColEnemyGargoyle:
+				var ge := e as ColEnemyGargoyle
+				ge.current_state = ColEnemyGargoyle.State.AIR_GLIDE
+				ge.position.y = ge._spawn_pos.y - 72.0
+				ge.take_blade_hit(1)
+				ge.current_state = ColEnemyGargoyle.State.AIR_GLIDE
+				ge.position.y = ge._spawn_pos.y - 72.0
+				ge.take_blade_hit(1)
+			elif e is ColEnemyWarden:
+				var we := e as ColEnemyWarden
+				we.current_state = ColEnemyWarden.State.RECOVER
+				for _h in range(4):
+					we.take_blade_hit(1)
+			elif e is ColEnemySentinel:
+				var se := e as ColEnemySentinel
+				se.current_state = ColEnemySentinel.State.RECOVER
+				for _s in range(3):
+					se.take_blade_hit(1)
+			else:
+				e.set("current_state", 1)
+				e.call("take_blade_hit", 1)
+				e.call("take_blade_hit", 1)
+	await _settle_frames(2)
+	assert_true(lvl5.is_exit_unlocked and not lvl5.exit_lock_bars.visible,
+		"Stage 5 Exit Gate unlocks immediately once all %d foes are slain" % lvl5.total_enemies)
+	p.touch_right = true
+	for _walk_exit5 in range(34):
+		await get_tree().physics_frame
+		if lvl5.level_completed:
+			break
+	p.touch_right = false
+	await _settle_frames(4)
+	assert_true(
+		lvl5.level_completed and hud.victory_overlay.visible
+		and hud.victory_title.text == "STAGE 5 CLEARED!"
+		and not hud.victory_title.text.contains("WORLD")
+		and not _tree_has_attempt_or_death_counter(hud),
+		"Stage 5 completes cleanly as regular Stage 5 victory without WORLD 1 COMPLETE or boss banner"
+	)
+	hud._on_next_stage_pressed()
+	await _settle_frames(2)
+	assert_true(hud.victory_modal.visible and hud.victory_modal_title.text.contains("STAGE 6"),
+		"Next Stage on Stage 5 victory cleanly displays Stage 6 / World 2 sealed modal")
+	assert_true(SaveManager.is_col_level_completed(5) and SaveManager.col_highest_unlocked_level >= 6,
+		"SaveManager records Castle Stage 5 completion & preserves progression into World 2")
+
+	AdManager.disable_mock_mode()
+	SaveManager.col_highest_unlocked_level = orig_col_high
+	SaveManager.col_completed_levels.assign(orig_col_comp)
+	SaveManager.col_stage_stars = orig_col_stars
+	SaveManager.save_data()
+	get_tree().paused = false
+	lvl5.queue_free()
 	await _settle_frames(2)

@@ -810,6 +810,10 @@ func _on_hurtbox_area_entered(area: Area2D) -> void:
 				cause = "Touched Gargoyle Hunter"
 			elif parent is ColEnemyAssassin:
 				cause = "Touched Shadow Assassin"
+			elif parent is ColEnemySentinel:
+				cause = "Touched Cursed Sentinel"
+			elif parent is ColEnemyWarden:
+				cause = "Touched Iron Warden"
 			die(cause)
 
 

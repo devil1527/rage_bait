@@ -11,6 +11,7 @@ Procedural pixel-art & UI medallion generator for Castle of Lies (World 1: Castl
 
 import math
 import os
+import sys
 from PIL import Image, ImageDraw
 
 OUT_DIR = os.path.join(
@@ -1323,6 +1324,403 @@ def make_castle_cursed_obelisk() -> Image.Image:
     return img
 
 
+def draw_iron_warden_frame(pose: str = "idle", frame: int = 0) -> Image.Image:
+    """
+    Stage 5 Giant Enemy — THE IRON WARDEN (68x76 normal, 108x76 attack/windup poses).
+    Gigantic heavily-armored castle executioner completely distinct from Cursed Sentinel:
+    flat-topped riveted iron cage executioner helm (no horns), chained iron shoulder shackles
+    (no cape), massive barrel-forged chestplate, and an oversized notched iron Greatcleaver-Maul.
+    """
+    wide = pose in ("windup_exec", "attack_exec", "windup_crush", "attack_crush")
+    w = 108 if wide else 68
+    h = 76
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    cx = 34
+
+    iron_dark = (18, 20, 28, 255)
+    iron_mid = (46, 50, 64, 255)
+    iron_hi = (108, 116, 140, 255)
+    iron_rim = (176, 186, 212, 255)
+    chain_col = (84, 88, 106, 255)
+    chain_hi = (154, 164, 188, 255)
+    cleaver_dark = (28, 30, 42, 255)
+    cleaver_steel = (118, 126, 152, 255)
+    cleaver_edge = (218, 226, 242, 255)
+    ember_dark = (164, 26, 46, 255)
+    ember_bright = (255, 58, 92, 255)
+    ember_core = (255, 218, 208, 255)
+
+    if pose == "death":
+        # Massive shattered iron executioner armor collapsed with broken cage helm & greatcleaver
+        rect(d, 8, 55, 48, 15, iron_dark)
+        rect(d, 12, 52, 36, 11, iron_mid)
+        rect(d, 14, 52, 32, 3, iron_hi)
+        # Hanging chains strewn over fallen torso
+        for lx in range(12, 46, 6):
+            rect(d, lx, 57, 4, 4, chain_hi)
+            rect(d, lx + 2, 61, 4, 3, chain_col)
+        # Cracked squared executioner helm resting beside shoulders
+        rect(d, 40, 48, 18, 17, iron_dark)
+        rect(d, 42, 50, 14, 12, iron_mid)
+        rect(d, 44, 55, 10, 3, ember_dark)
+        # Shattered Greatcleaver slab flat on stone
+        rect(d, 10, 68, 44, 4, iron_dark)
+        rect(d, 42, 61, 18, 12, cleaver_steel)
+        rect(d, 56, 62, 4, 10, cleaver_edge)
+        # Rising dying embers
+        rect(d, 20, 40, 3, 5, ember_bright)
+        rect(d, 34, 34, 2, 4, ember_core)
+        rect(d, 49, 38, 3, 5, ember_bright)
+        return img
+
+    bob = 0
+    if pose == "walk" and frame == 1:
+        bob = -2
+    elif pose in ("recover", "windup_crush"):
+        bob = 4
+    elif pose == "windup_exec":
+        bob = -2
+
+    lean = 0
+    if pose == "hit":
+        lean = -4
+    elif pose == "attack_crush":
+        lean = 8
+    elif pose == "attack_exec":
+        lean = 5
+    elif pose == "recover":
+        lean = 4
+    elif pose == "windup_crush":
+        lean = -4
+
+    if pose == "hit":
+        iron_dark = (78, 36, 44, 255)
+        iron_mid = (164, 88, 96, 255)
+        iron_hi = (255, 198, 200, 255)
+
+    # Heavy trailing iron chains anchored from rear waist & pauldrons (distinct from Sentinel's cloak)
+    chain_sway = -5 if pose in ("attack_crush", "turn") else (-2 if pose == "walk" else 0)
+    prev_chain = None
+    for idx in range(5):
+        cy_l = 32 + bob + idx * 7
+        cx_l = cx - 15 + lean + chain_sway - idx
+        if prev_chain is not None:
+            d.line([prev_chain, (cx_l + 2, cy_l + 2)], fill=iron_dark, width=3)
+        rect(d, cx_l, cy_l, 5, 6, iron_dark)
+        rect(d, cx_l + 1, cy_l + 1, 3, 4, chain_col)
+        rect(d, cx_l + 1, cy_l + 1, 2, 2, chain_hi)
+        prev_chain = (cx_l + 2, cy_l + 3)
+
+    # Massive Riveted Iron Greaves & Square Executioner Boots
+    step = 6 if (pose == "walk" and frame == 0) else (-6 if pose == "walk" else 0)
+    if pose == "attack_crush":
+        l_off, r_off = -11 + lean, 6 + lean
+    elif pose in ("attack_exec", "recover", "windup_crush"):
+        l_off, r_off = -10 + lean, 5 + lean
+    elif pose == "turn":
+        l_off, r_off = -6 + lean, 3 + lean
+    else:
+        l_off, r_off = -9 + lean - step, 3 + lean + step
+
+    for leg_x in (l_off, r_off):
+        rect(d, cx + leg_x, 48 + bob, 10, 18, iron_dark)
+        rect(d, cx + leg_x + 2, 49 + bob, 6, 15, iron_mid)
+        rect(d, cx + leg_x + 2, 49 + bob, 3, 12, iron_hi)
+        # Knee bolt & massive heavy sabaton
+        rect(d, cx + leg_x + 3, 53 + bob, 4, 3, iron_rim)
+        rect(d, cx + leg_x - 2, 65 + bob, 13, 8, iron_dark)
+        rect(d, cx + leg_x - 1, 66 + bob, 10, 4, iron_mid)
+        rect(d, cx + leg_x, 66 + bob, 8, 2, iron_hi)
+
+    # Barrel-Chested Riveted Iron Cuirass + Heavy Chain Harness
+    torso_w = 24 if pose == "turn" else 30
+    tx = cx - torso_w // 2 + lean
+    ty = 24 + bob
+    rect(d, tx, ty, torso_w, 26, iron_dark)
+    rect(d, tx + 2, ty + 2, torso_w - 4, 22, iron_mid)
+    rect(d, tx + 3, ty + 3, torso_w - 6, 6, iron_hi)
+    # Iron waist girdle & heavy armored loin-tassets
+    rect(d, tx - 1, ty + 21, torso_w + 2, 6, iron_dark)
+    rect(d, tx + 1, ty + 22, torso_w - 2, 3, chain_col)
+    rect(d, cx - 5 + lean, ty + 26, 11, 12, iron_dark)
+    rect(d, cx - 3 + lean, ty + 27, 7, 9, ember_dark)
+    # Diagonal iron chains bolted across breastplate
+    for ci in range(5):
+        rect(d, tx + 4 + ci * 4, ty + 4 + ci * 3, 4, 4, chain_col)
+        rect(d, tx + 5 + ci * 4, ty + 5 + ci * 3, 2, 2, chain_hi)
+    # Glowing furnace-crimson executioner heart seal
+    glow_hi = pose in ("detect", "windup_exec", "attack_exec", "windup_crush", "attack_crush")
+    rect(d, cx - 3 + lean, ty + 9, 7, 8, ember_bright if glow_hi else ember_dark)
+    rect(d, cx - 1 + lean, ty + 11, 3, 4, ember_core if glow_hi else ember_bright)
+
+    # Hulking Boulder-Shackle Pauldrons (blunt riveted blocks — NO curved horns)
+    rect(d, tx - 6, ty - 2, 11, 13, iron_dark)
+    rect(d, tx - 5, ty, 9, 10, iron_mid)
+    rect(d, tx - 5, ty, 7, 3, iron_hi)
+    rect(d, tx - 3, ty + 10, 5, 5, chain_col)
+
+    rect(d, tx + torso_w - 5, ty - 2, 11, 13, iron_dark)
+    rect(d, tx + torso_w - 4, ty, 9, 10, iron_mid)
+    rect(d, tx + torso_w - 4, ty, 7, 3, iron_hi)
+    rect(d, tx + torso_w - 2, ty + 10, 5, 5, chain_col)
+
+    # Towering Flat-Topped Executioner Iron Cage-Helm (ZERO horns — distinct squared crest & mask grille)
+    helm_y = 6 + bob + (3 if pose == "recover" else 0)
+    helm_w = 18 if pose == "turn" else 20
+    hx = cx - helm_w // 2 + lean
+    rect(d, hx, helm_y, helm_w, 19, iron_dark)
+    rect(d, hx + 2, helm_y + 2, helm_w - 4, 15, iron_mid)
+    rect(d, hx + 2, helm_y + 1, helm_w - 4, 3, iron_rim)  # flat iron anvil crown
+    # Reinforced collar gorget
+    rect(d, hx - 2, helm_y + 16, helm_w + 4, 4, iron_dark)
+    rect(d, hx, helm_y + 17, helm_w, 2, chain_hi)
+    # Recessed executioner face cage & vertical bars
+    visor_x = hx + (2 if pose == "turn" else 5)
+    rect(d, visor_x, helm_y + 6, helm_w - 8, 9, (10, 6, 12, 255))
+    for gx in range(visor_x + 2, visor_x + helm_w - 9, 3):
+        rect(d, gx, helm_y + 6, 1, 9, iron_hi)
+    # Blazing crimson eyes inside cage mask
+    eye_col = ember_core if pose in ("detect", "windup_exec", "windup_crush") else ember_bright
+    rect(d, visor_x + 1, helm_y + 8, 4, 3, ember_bright)
+    rect(d, visor_x + helm_w - 13, helm_y + 8, 4, 3, ember_bright)
+    rect(d, visor_x + 2, helm_y + 9, 2, 1, eye_col)
+    rect(d, visor_x + helm_w - 12, helm_y + 9, 2, 1, eye_col)
+    if pose in ("detect", "turn"):
+        # Blazing crimson eye-glint flare
+        d.line([(visor_x + 8, helm_y + 5), (visor_x + 16, helm_y + 13)], fill=ember_core, width=1)
+        d.line([(visor_x + 16, helm_y + 5), (visor_x + 8, helm_y + 13)], fill=ember_core, width=1)
+
+    # Helper to draw massive notched Executioner Greatcleaver-Maul at custom shaft endpoints
+    def draw_cleaver_head(tip_x: int, tip_y: int, dir_x: int = 1, dir_y: int = 0) -> None:
+        # Bulky scarred iron slab head with blood-ember spine vein
+        if abs(dir_x) >= abs(dir_y):
+            bx = tip_x - (16 if dir_x > 0 else 4)
+            by = tip_y - 11
+            rect(d, bx, by, 22, 22, cleaver_dark)
+            rect(d, bx + 2, by + 2, 18, 18, cleaver_steel)
+            edge_x = bx + 17 if dir_x > 0 else bx + 1
+            rect(d, edge_x, by + 2, 4, 18, cleaver_edge)
+            # Jagged executioner notch & blood-ember rune core
+            rect(d, bx + 5, by + 9, 8, 4, ember_bright)
+            rect(d, bx + 10, by - 2, 6, 4, cleaver_dark)
+        else:
+            bx = tip_x - 11
+            by = tip_y - (16 if dir_y > 0 else 6)
+            rect(d, bx, by, 22, 24, cleaver_dark)
+            rect(d, bx + 2, by + 2, 18, 20, cleaver_steel)
+            edge_y = by + 18 if dir_y > 0 else by + 2
+            rect(d, bx + 2, edge_y, 18, 4, cleaver_edge)
+            rect(d, bx + 8, by + 6, 5, 8, ember_bright)
+
+    # Distinct Weapon & Arm Animations per State (keeping cage helm + glowing crimson eyes clearly legible)
+    if pose == "windup_exec":
+        # A. Heavy Execution Strike Preparation — colossal cleaver hoisted high over rear shoulder
+        rect(d, cx - 11 + lean, 16 + bob, 9, 8, iron_hi)
+        d.line([(cx + 6 + lean, 28 + bob), (cx - 18 + lean, 9)], fill=iron_dark, width=4)
+        rect(d, cx - 28 + lean, 1, 23, 23, cleaver_dark)
+        rect(d, cx - 26 + lean, 3, 19, 19, cleaver_steel)
+        rect(d, cx - 10 + lean, 3, 4, 19, cleaver_edge)
+        rect(d, cx - 21 + lean, 9, 7, 6, ember_core)
+        d.arc([cx - 28, 0, cx + 48, 38], start=-145, end=8, fill=(255, 58, 92, 235), width=3)
+    elif pose == "attack_exec":
+        # A. Heavy Execution Strike — shattering downward slam crushing into stone directly in front!
+        rect(d, cx + 10 + lean, 32, 10, 8, iron_hi)
+        d.line([(cx + 12 + lean, 36), (cx + 46 + lean, 54)], fill=iron_dark, width=4)
+        d.polygon(
+            [
+                (cx + 32 + lean, 36),
+                (cx + 62 + lean, 40),
+                (cx + 66 + lean, 72),
+                (cx + 30 + lean, 71),
+            ],
+            fill=cleaver_dark,
+        )
+        d.polygon(
+            [
+                (cx + 35 + lean, 39),
+                (cx + 59 + lean, 43),
+                (cx + 62 + lean, 69),
+                (cx + 33 + lean, 68),
+            ],
+            fill=cleaver_steel,
+        )
+        d.line([(cx + 60 + lean, 42), (cx + 63 + lean, 70)], fill=cleaver_edge, width=3)
+        rect(d, cx + 41 + lean, 50, 9, 8, ember_core)
+        # Towering vertical smash shockwave arc + ground impact sparks
+        d.arc([cx + 18 + lean, 6, cx + 70 + lean, 73], start=-85, end=75, fill=(255, 48, 86, 235), width=5)
+        d.arc([cx + 24 + lean, 12, cx + 66 + lean, 70], start=-70, end=65, fill=(255, 224, 198, 245), width=2)
+        rect(d, cx + 28 + lean, 70, 42, 4, (255, 194, 150, 220))
+    elif pose == "windup_crush":
+        # B. Forward Crush Preparation — crouched coiled ram holding greatcleaver back & low behind hip
+        rect(d, cx - 14 + lean, 40 + bob, 9, 8, iron_hi)
+        d.line([(cx + 8 + lean, 39 + bob), (cx - 26 + lean, 44 + bob)], fill=iron_dark, width=4)
+        draw_cleaver_head(cx - 22 + lean, 44 + bob, -1, 0)
+        # Coiled forward tension glare at front shoulder
+        d.line([(cx + 16 + lean, 28 + bob), (cx + 34 + lean, 28 + bob)], fill=ember_bright, width=2)
+        d.line([(cx + 14 + lean, 36 + bob), (cx + 38 + lean, 36 + bob)], fill=ember_core, width=2)
+    elif pose == "attack_crush":
+        # B. Forward Crush — horizontal heavy battering cleave punching far forward!
+        rect(d, cx + 14 + lean, 32, 10, 8, iron_hi)
+        rect(d, cx + 8 + lean, 34, 42, 5, iron_dark)
+        draw_cleaver_head(cx + 48 + lean, 36, 1, 0)
+        d.arc([cx + 20 + lean, 18, cx + 66 + lean, 56], start=-55, end=55, fill=(255, 58, 92, 235), width=5)
+        d.arc([cx + 26 + lean, 22, cx + 62 + lean, 52], start=-42, end=42, fill=(255, 222, 196, 245), width=2)
+    elif pose == "recover":
+        # C. Recovery Window — massive cleaver buried into floor ahead, slumped open for counterattack!
+        rect(d, cx + 10 + lean, 38 + bob, 9, 8, iron_mid)
+        d.line([(cx + 6 + lean, 38 + bob), (cx + 24 + lean, 66)], fill=iron_dark, width=4)
+        draw_cleaver_head(cx + 22 + lean, 62, 0, 1)
+    elif pose == "turn":
+        # Heavy rotational pivot swing showing wide momentum across lower chest/waist
+        rect(d, cx + 4 + lean, 33, 9, 8, iron_hi)
+        d.line([(cx - 10 + lean, 50), (cx + 22 + lean, 37)], fill=iron_dark, width=4)
+        draw_cleaver_head(cx + 22 + lean, 42, 1, 0)
+    elif pose == "detect":
+        # Weapon planted forward-outward beside broad shoulder so masked helm eyes stay 100% clear
+        rect(d, cx + 8 + lean, 30, 9, 8, iron_hi)
+        rect(d, cx + 18 + lean, 19, 4, 51, iron_dark)
+        draw_cleaver_head(cx + 22 + lean, 34, 1, 0)
+    elif pose == "hit":
+        d.line([(cx - 12, 18), (cx + 16, 46)], fill=(255, 104, 126, 245), width=3)
+        d.line([(cx + 16, 20), (cx - 10, 44)], fill=(255, 232, 214, 245), width=2)
+        rect(d, cx + 18 + lean, 24, 4, 44, iron_dark)
+        draw_cleaver_head(cx + 22 + lean, 38, 1, 0)
+    else:
+        # Heavy hulking sentry / walk stance bracing colossal cleaver forward-low at ready guard
+        ax = cx + 13 + lean
+        rect(d, ax - 3, 31 + bob, 9, 8, iron_mid)
+        d.line([(ax - 2, 29 + bob), (ax + 9, 64 + bob)], fill=iron_dark, width=4)
+        draw_cleaver_head(ax + 8, 52 + bob, 1, 0)
+
+    return img
+
+
+def make_castle_giant_iron_door() -> Image.Image:
+    """136x156 monumental riveted dark-iron castle double gate for Stage 5 The Iron Gauntlet."""
+    w, h = 136, 156
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    stone = (44, 46, 66, 255)
+    stone_hi = (82, 88, 122, 255)
+    iron_d = (18, 20, 28, 255)
+    iron_m = (38, 42, 56, 255)
+    iron_hi = (108, 118, 146, 255)
+    crimson = (184, 34, 58, 235)
+    # Towering stone gate piers & spiked arch crown
+    rect(d, 0, 18, 20, h - 18, stone)
+    rect(d, w - 20, 18, 20, h - 18, stone)
+    rect(d, 16, 18, 3, h - 18, stone_hi)
+    rect(d, w - 19, 18, 3, h - 18, stone_hi)
+    rect(d, 6, 0, w - 12, 28, stone)
+    rect(d, 10, 2, w - 20, 5, stone_hi)
+    # Massive wrought-iron double doors + vertical iron bands
+    rect(d, 20, 28, w - 40, h - 28, iron_d)
+    rect(d, 24, 32, w // 2 - 26, h - 34, iron_m)
+    rect(d, w // 2 + 2, 32, w // 2 - 26, h - 34, iron_m)
+    rect(d, w // 2 - 2, 28, 4, h - 28, iron_d)
+    # Horizontal iron cross-braces + heavy dome rivets + central skull-rune plates
+    for hy in (46, 86, 124):
+        rect(d, 20, hy, w - 40, 8, iron_d)
+        rect(d, 20, hy + 1, w - 40, 2, iron_hi)
+        for rx in range(28, w - 28, 14):
+            rect(d, rx, hy + 3, 3, 3, iron_hi)
+    # Heavy circular iron ring knockers & crimson forge seals
+    d.ellipse([40, 96, 56, 112], outline=iron_hi, width=3)
+    d.ellipse([w - 56, 96, w - 40, 112], outline=iron_hi, width=3)
+    rect(d, 46, 62, 6, 12, crimson)
+    rect(d, w - 52, 62, 6, 12, crimson)
+    return img
+
+
+def make_castle_execution_frame() -> Image.Image:
+    """128x152 ancient executioner iron gallows & anvil chopping block frame for Stage 5."""
+    w, h = 128, 152
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    iron_d = (20, 22, 32, 255)
+    iron_m = (48, 52, 70, 255)
+    iron_hi = (106, 114, 142, 255)
+    wood_d = (42, 26, 22, 255)
+    blood_rust = (118, 28, 42, 230)
+    # Massive iron frame uprights & crossbeam overhead
+    rect(d, 10, 12, 16, h - 12, iron_d)
+    rect(d, 13, 14, 8, h - 16, iron_m)
+    rect(d, w - 26, 12, 16, h - 12, iron_d)
+    rect(d, w - 21, 14, 8, h - 16, iron_m)
+    rect(d, 4, 6, w - 8, 18, iron_d)
+    rect(d, 8, 9, w - 16, 10, iron_m)
+    rect(d, 8, 8, w - 16, 3, iron_hi)
+    # Suspended heavy notched guillotine/execution blade hanging by chains inside frame
+    rect(d, 38, 24, 4, 24, iron_hi)
+    rect(d, w - 42, 24, 4, 24, iron_hi)
+    d.polygon([(30, 44), (w - 30, 44), (w - 30, 74), (30, 62)], fill=iron_m, outline=iron_d)
+    d.line([(31, 61), (w - 31, 73)], fill=(198, 206, 228, 255), width=2)
+    rect(d, 56, 51, 16, 6, blood_rust)
+    # Base execution timber-and-iron anvil block
+    rect(d, 40, h - 28, 48, 28, iron_d)
+    rect(d, 44, h - 26, 40, 10, wood_d)
+    rect(d, 46, h - 26, 36, 4, blood_rust)
+    return img
+
+
+def make_castle_hanging_chains() -> Image.Image:
+    """48x140 heavy ceiling chains + suspended iron shackle cage for Stage 5 vaults."""
+    w, h = 48, 140
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    chain_d = (26, 28, 40, 255)
+    chain_m = (64, 70, 92, 255)
+    chain_hi = (128, 138, 168, 255)
+    # Left continuous forged chain (alternating wide/narrow interlocking links)
+    rect(d, 12, 0, 2, 104, chain_d)
+    for idx, cy in enumerate(range(0, 102, 7)):
+        if idx % 2 == 0:
+            rect(d, 10, cy, 6, 8, chain_d)
+            rect(d, 11, cy + 1, 4, 6, chain_m)
+            rect(d, 11, cy + 1, 2, 3, chain_hi)
+        else:
+            rect(d, 11, cy, 4, 8, chain_d)
+            rect(d, 12, cy + 1, 2, 6, chain_hi)
+    # Right continuous chain holding suspended iron cage/shackle ring
+    rect(d, 32, 0, 2, 80, chain_d)
+    for idx, cy in enumerate(range(0, 78, 7)):
+        if idx % 2 == 0:
+            rect(d, 30, cy, 6, 8, chain_d)
+            rect(d, 31, cy + 1, 4, 6, chain_m)
+            rect(d, 31, cy + 1, 2, 3, chain_hi)
+        else:
+            rect(d, 31, cy, 4, 8, chain_d)
+            rect(d, 32, cy + 1, 2, 6, chain_hi)
+    # Suspended iron shackle ring + small hanging iron cage
+    rect(d, 22, 78, 22, 5, chain_d)
+    rect(d, 20, 83, 26, 44, chain_d)
+    for bx in (22, 28, 34, 40):
+        rect(d, bx, 85, 3, 38, chain_m)
+        rect(d, bx, 85, 1, 38, chain_hi)
+    rect(d, 20, 123, 26, 6, chain_d)
+    rect(d, 30, 96, 6, 8, (196, 42, 64, 195))  # faint cursed ember inside hanging cage
+    return img
+
+
+def make_castle_broken_pillar() -> Image.Image:
+    """48x112 sheared crumbling ancient stone column for Stage 5 ruined defensive corridors."""
+    w, h = 48, 112
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    stone_d = (28, 30, 44, 255)
+    stone_m = (52, 56, 82, 255)
+    stone_hi = (94, 102, 138, 255)
+    # Plinth & sheared shaft
+    rect(d, 4, h - 18, 40, 18, stone_d)
+    rect(d, 6, h - 16, 36, 6, stone_hi)
+    d.polygon([(9, 26), (18, 14), (26, 32), (37, 20), (39, h - 18), (9, h - 18)], fill=stone_d)
+    d.polygon([(12, 28), (18, 18), (26, 35), (35, 23), (36, h - 20), (12, h - 20)], fill=stone_m)
+    rect(d, 13, 32, 4, h - 54, stone_hi)
+    rect(d, 22, 44, 3, h - 66, stone_d)
+    return img
+
+
 # ==============================================================================
 # 4. ARCADE TOUCH BUTTON ICONS (128x128: Crisp Metallic Sword + Jump)
 # ==============================================================================
@@ -1488,6 +1886,8 @@ def main() -> None:
     save_img("col_enemy_sentinel_hit", draw_cursed_sentinel_frame("hit"))
     save_img("col_enemy_sentinel_death", draw_cursed_sentinel_frame("death"))
 
+    generate_stage5_assets()
+
     # Approved Medieval Castle Environment + Gate Lock Bars + Stage 2/3/4 Props
     save_img("col_castle_sky_bg", make_castle_sky_bg())
     save_img("col_castle_far", make_castle_far())
@@ -1519,5 +1919,30 @@ def main() -> None:
     print(f"Generated Devil Warrior, Sword Button & Castle assets in: {OUT_DIR}")
 
 
+def generate_stage5_assets() -> None:
+    """Generate only Stage 5 Iron Warden (12 poses) + Stage 5 architecture props."""
+    save_img("col_enemy_warden_idle", draw_iron_warden_frame("idle"))
+    save_img("col_enemy_warden_walk_1", draw_iron_warden_frame("walk", 0))
+    save_img("col_enemy_warden_walk_2", draw_iron_warden_frame("walk", 1))
+    save_img("col_enemy_warden_turn", draw_iron_warden_frame("turn"))
+    save_img("col_enemy_warden_detect", draw_iron_warden_frame("detect"))
+    save_img("col_enemy_warden_windup_exec", draw_iron_warden_frame("windup_exec"))
+    save_img("col_enemy_warden_attack_exec", draw_iron_warden_frame("attack_exec"))
+    save_img("col_enemy_warden_windup_crush", draw_iron_warden_frame("windup_crush"))
+    save_img("col_enemy_warden_attack_crush", draw_iron_warden_frame("attack_crush"))
+    save_img("col_enemy_warden_recover", draw_iron_warden_frame("recover"))
+    save_img("col_enemy_warden_hit", draw_iron_warden_frame("hit"))
+    save_img("col_enemy_warden_death", draw_iron_warden_frame("death"))
+
+    save_img("col_castle_giant_iron_door", make_castle_giant_iron_door())
+    save_img("col_castle_execution_frame", make_castle_execution_frame())
+    save_img("col_castle_hanging_chains", make_castle_hanging_chains())
+    save_img("col_castle_broken_pillar", make_castle_broken_pillar())
+    print(f"Generated Stage 5 Iron Warden & Iron Gauntlet props in: {OUT_DIR}")
+
+
 if __name__ == "__main__":
-    main()
+    if "--stage5-only" in sys.argv:
+        generate_stage5_assets()
+    else:
+        main()

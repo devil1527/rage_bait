@@ -4,15 +4,16 @@ extends Control
 ## Stage selection UI for Castle of Lies — the final section of Retro Rage Arcade.
 ## Registers all 4 worlds (Castle of Shadows, Castle of Inferno, Castle of Deception,
 ## Castle of Eternity) with 5 stages per world (20 planned stages), reading isolated
-## SaveManager col_* progression state. World 1 Stages 1–4 are active.
+## SaveManager col_* progression state. World 1 Stages 1–5 are active.
 
 const LEVEL_SCENES: Dictionary = {
 	1: "res://scenes/castle_of_lies/col_level_1.tscn",
 	2: "res://scenes/castle_of_lies/col_level_2.tscn",
 	3: "res://scenes/castle_of_lies/col_level_3.tscn",
 	4: "res://scenes/castle_of_lies/col_level_4.tscn",
+	5: "res://scenes/castle_of_lies/col_level_5.tscn",
 }
-const HIGHEST_IMPLEMENTED_STAGE: int = 4
+const HIGHEST_IMPLEMENTED_STAGE: int = 5
 const TOTAL_STAGES: int = 20
 const ARCADE_MAIN_MENU: String = "res://scenes/ui/main_menu.tscn"
 
@@ -28,6 +29,7 @@ const STAGE_NAMES: Dictionary = {
 	2: "Shadowed Vault",
 	3: "Gargoyle Battlement",
 	4: "The Cursed Sentinel",
+	5: "The Iron Gauntlet",
 }
 
 @onready var back_button: Button = $MarginContainer/VBox/HeaderBar/BackButton

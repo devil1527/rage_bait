@@ -1,0 +1,962 @@
+[gd_scene load_steps=51 format=3 uid="uid://col_level_5_2d_v1"]
+
+[ext_resource type="Script" path="res://scripts/castle_of_lies/col_level_5.gd" id="1_lvl5"]
+[ext_resource type="PackedScene" path="res://scenes/castle_of_lies/col_player.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://scenes/castle_of_lies/col_hud.tscn" id="3_hud"]
+[ext_resource type="PackedScene" path="res://scenes/castle_of_lies/col_collapsing_floor.tscn" id="4_collapse"]
+[ext_resource type="PackedScene" path="res://scenes/castle_of_lies/col_spike_trap.tscn" id="5_spikes"]
+[ext_resource type="PackedScene" path="res://scenes/castle_of_lies/col_enemy_blade.tscn" id="6_blade_enemy"]
+[ext_resource type="PackedScene" path="res://scenes/castle_of_lies/col_enemy_assassin.tscn" id="7_assassin"]
+[ext_resource type="PackedScene" path="res://scenes/castle_of_lies/col_enemy_gargoyle.tscn" id="8_gargoyle"]
+[ext_resource type="PackedScene" path="res://scenes/castle_of_lies/col_enemy_sentinel.tscn" id="9_sentinel"]
+[ext_resource type="PackedScene" path="res://scenes/castle_of_lies/col_enemy_warden.tscn" id="10_warden"]
+[ext_resource type="Texture2D" path="res://assets/sprites/col_castle_sky_bg.png" id="11_sky"]
+[ext_resource type="Texture2D" path="res://assets/sprites/col_castle_far.png" id="12_far"]
+[ext_resource type="Texture2D" path="res://assets/sprites/col_castle_mid.png" id="13_mid"]
+[ext_resource type="Texture2D" path="res://assets/sprites/col_castle_wall_masonry.png" id="14_masonry"]
+[ext_resource type="Texture2D" path="res://assets/sprites/col_castle_floor_tile.png" id="15_floor"]
+[ext_resource type="Texture2D" path="res://assets/sprites/col_castle_ceiling_vault.png" id="16_ceiling"]
+[ext_resource type="Texture2D" path="res://assets/sprites/col_castle_pillar.png" id="17_pillar"]
+[ext_resource type="Texture2D" path="res://assets/sprites/col_castle_broken_pillar.png" id="18_broken_pillar"]
+[ext_resource type="Texture2D" path="res://assets/sprites/col_castle_archway_bg.png" id="19_arch"]
+[ext_resource type="Texture2D" path="res://assets/sprites/col_castle_broken_arch.png" id="20_broken_arch"]
+[ext_resource type="Texture2D" path="res://assets/sprites/col_castle_giant_iron_door.png" id="21_iron_door"]
+[ext_resource type="Texture2D" path="res://assets/sprites/col_castle_execution_frame.png" id="22_exec_frame"]
+[ext_resource type="Texture2D" path="res://assets/sprites/col_castle_hanging_chains.png" id="23_chains"]
+[ext_resource type="Texture2D" path="res://assets/sprites/col_castle_sanctum_door.png" id="24_exitdoor"]
+[ext_resource type="Texture2D" path="res://assets/sprites/col_exit_gate_bars.png" id="25_bars"]
+[ext_resource type="Texture2D" path="res://assets/sprites/col_castle_torch_wall.png" id="26_torch"]
+[ext_resource type="Texture2D" path="res://assets/sprites/col_castle_obsidian_banner.png" id="27_obanner"]
+[ext_resource type="Texture2D" path="res://assets/sprites/col_castle_banner.png" id="28_banner"]
+[ext_resource type="Texture2D" path="res://assets/sprites/col_castle_brazier.png" id="29_brazier"]
+[ext_resource type="Texture2D" path="res://assets/sprites/col_castle_window_slit.png" id="30_win"]
+[ext_resource type="Texture2D" path="res://assets/sprites/col_castle_battlement_crenel.png" id="31_crenel"]
+[ext_resource type="Texture2D" path="res://assets/sprites/col_castle_cursed_obelisk.png" id="32_obelisk"]
+
+[sub_resource type="RectangleShape2D" id="Shape_LeftWall"]
+size = Vector2(48, 560)
+
+[sub_resource type="RectangleShape2D" id="Shape_RightWall"]
+size = Vector2(48, 560)
+
+[sub_resource type="RectangleShape2D" id="Shape_GatehouseEntry"]
+size = Vector2(442, 32)
+
+[sub_resource type="RectangleShape2D" id="Shape_BastionCrossfire"]
+size = Vector2(594, 32)
+
+[sub_resource type="RectangleShape2D" id="Shape_PierWest"]
+size = Vector2(150, 32)
+
+[sub_resource type="RectangleShape2D" id="Shape_PierCenter"]
+size = Vector2(250, 32)
+
+[sub_resource type="RectangleShape2D" id="Shape_PierEast"]
+size = Vector2(168, 32)
+
+[sub_resource type="RectangleShape2D" id="Shape_ExecHall"]
+size = Vector2(940, 32)
+
+[sub_resource type="RectangleShape2D" id="Shape_ForgeLower"]
+size = Vector2(710, 32)
+
+[sub_resource type="RectangleShape2D" id="Shape_ForgeStep"]
+size = Vector2(96, 32)
+
+[sub_resource type="RectangleShape2D" id="Shape_ForgeOverhead"]
+size = Vector2(380, 32)
+
+[sub_resource type="RectangleShape2D" id="Shape_SanctumFloor"]
+size = Vector2(1236, 32)
+
+[sub_resource type="RectangleShape2D" id="Shape_SanctumBridge"]
+size = Vector2(420, 32)
+
+[sub_resource type="RectangleShape2D" id="Shape_SanctumBalcony"]
+size = Vector2(224, 32)
+
+[sub_resource type="RectangleShape2D" id="Shape_ExitDoor"]
+size = Vector2(56, 94)
+
+[node name="CastleOfLiesLevel5" type="Node2D"]
+script = ExtResource("1_lvl5")
+stage_id = 5
+stage_title = "W1-5: THE IRON GAUNTLET"
+void_kill_y = 552.0
+camera_limit_top = 0.0
+camera_limit_right = 5360.0
+camera_limit_bottom = 540.0
+
+[node name="SkyLayer" type="CanvasLayer" parent="."]
+layer = -10
+
+[node name="CastleSky" type="TextureRect" parent="SkyLayer"]
+modulate = Color(0.80, 0.70, 0.90, 1)
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("11_sky")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="AtmosphericHaze" type="ColorRect" parent="SkyLayer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.11, 0.03, 0.10, 0.24)
+
+[node name="ParallaxBackground" type="ParallaxBackground" parent="."]
+layer = -5
+
+[node name="FarCastleLayer" type="ParallaxLayer" parent="ParallaxBackground"]
+motion_scale = Vector2(0.14, 0.04)
+motion_mirroring = Vector2(960, 0)
+
+[node name="KeepHorizon" type="Sprite2D" parent="ParallaxBackground/FarCastleLayer"]
+modulate = Color(0.78, 0.68, 0.90, 1)
+position = Vector2(480, 286)
+texture = ExtResource("12_far")
+
+[node name="MidArcadeLayer" type="ParallaxLayer" parent="ParallaxBackground"]
+motion_scale = Vector2(0.28, 0.08)
+motion_mirroring = Vector2(960, 0)
+
+[node name="Arcade1" type="Sprite2D" parent="ParallaxBackground/MidArcadeLayer"]
+modulate = Color(0.76, 0.68, 0.88, 1)
+position = Vector2(240, 336)
+texture = ExtResource("13_mid")
+
+[node name="Arcade2" type="Sprite2D" parent="ParallaxBackground/MidArcadeLayer"]
+modulate = Color(0.76, 0.68, 0.88, 1)
+position = Vector2(720, 336)
+texture = ExtResource("13_mid")
+
+[node name="CastleInteriorBackdrop" type="Node2D" parent="."]
+z_index = -2
+
+[node name="Gatehouse_WallBg" type="TextureRect" parent="CastleInteriorBackdrop"]
+modulate = Color(0.46, 0.44, 0.68, 1)
+offset_left = 48.0
+offset_top = 74.0
+offset_right = 1180.0
+offset_bottom = 440.0
+mouse_filter = 2
+texture = ExtResource("14_masonry")
+stretch_mode = 1
+
+[node name="Gatehouse_Arch1" type="Sprite2D" parent="CastleInteriorBackdrop"]
+modulate = Color(0.72, 0.66, 0.88, 0.94)
+position = Vector2(280, 342)
+texture = ExtResource("19_arch")
+
+[node name="Gatehouse_Arch2" type="Sprite2D" parent="CastleInteriorBackdrop"]
+modulate = Color(0.72, 0.66, 0.88, 0.94)
+position = Vector2(745, 342)
+texture = ExtResource("19_arch")
+
+[node name="Gatehouse_Arch3" type="Sprite2D" parent="CastleInteriorBackdrop"]
+modulate = Color(0.72, 0.66, 0.88, 0.94)
+position = Vector2(1055, 342)
+texture = ExtResource("19_arch")
+
+[node name="Gatehouse_Win1" type="Sprite2D" parent="CastleInteriorBackdrop"]
+modulate = Color(0.84, 0.78, 1, 0.9)
+position = Vector2(465, 192)
+texture = ExtResource("30_win")
+
+[node name="Gatehouse_Win2" type="Sprite2D" parent="CastleInteriorBackdrop"]
+modulate = Color(0.84, 0.78, 1, 0.9)
+position = Vector2(905, 192)
+texture = ExtResource("30_win")
+
+[node name="Gatehouse_Ceiling" type="TextureRect" parent="CastleInteriorBackdrop"]
+offset_left = 48.0
+offset_top = 42.0
+offset_right = 1180.0
+offset_bottom = 98.0
+mouse_filter = 2
+texture = ExtResource("16_ceiling")
+stretch_mode = 1
+
+[node name="Gallows_BrokenArch" type="Sprite2D" parent="CastleInteriorBackdrop"]
+modulate = Color(0.80, 0.76, 0.94, 0.95)
+position = Vector2(1690, 206)
+texture = ExtResource("20_broken_arch")
+
+[node name="Gallows_Parapet1" type="TextureRect" parent="CastleInteriorBackdrop"]
+modulate = Color(0.70, 0.66, 0.86, 0.95)
+offset_left = 1300.0
+offset_top = 276.0
+offset_right = 1450.0
+offset_bottom = 304.0
+mouse_filter = 2
+texture = ExtResource("31_crenel")
+stretch_mode = 1
+
+[node name="Gallows_Parapet2" type="TextureRect" parent="CastleInteriorBackdrop"]
+modulate = Color(0.70, 0.66, 0.86, 0.95)
+offset_left = 1576.0
+offset_top = 260.0
+offset_right = 2090.0
+offset_bottom = 288.0
+mouse_filter = 2
+texture = ExtResource("31_crenel")
+stretch_mode = 1
+
+[node name="ExecHall_WallBg" type="TextureRect" parent="CastleInteriorBackdrop"]
+modulate = Color(0.42, 0.40, 0.64, 1)
+offset_left = 2210.0
+offset_top = 74.0
+offset_right = 3150.0
+offset_bottom = 440.0
+mouse_filter = 2
+texture = ExtResource("14_masonry")
+stretch_mode = 1
+
+[node name="ExecHall_Arch1" type="Sprite2D" parent="CastleInteriorBackdrop"]
+modulate = Color(0.72, 0.66, 0.88, 0.94)
+position = Vector2(2460, 342)
+texture = ExtResource("19_arch")
+
+[node name="ExecHall_Arch2" type="Sprite2D" parent="CastleInteriorBackdrop"]
+modulate = Color(0.72, 0.66, 0.88, 0.94)
+position = Vector2(2925, 342)
+texture = ExtResource("19_arch")
+
+[node name="ExecHall_Ceiling" type="TextureRect" parent="CastleInteriorBackdrop"]
+offset_left = 2210.0
+offset_top = 42.0
+offset_right = 3150.0
+offset_bottom = 98.0
+mouse_filter = 2
+texture = ExtResource("16_ceiling")
+stretch_mode = 1
+
+[node name="Forge_BrokenArch" type="Sprite2D" parent="CastleInteriorBackdrop"]
+modulate = Color(0.78, 0.72, 0.92, 0.95)
+position = Vector2(3650, 226)
+texture = ExtResource("20_broken_arch")
+
+[node name="Forge_Parapet" type="TextureRect" parent="CastleInteriorBackdrop"]
+modulate = Color(0.70, 0.66, 0.86, 0.94)
+offset_left = 3460.0
+offset_top = 280.0
+offset_right = 3840.0
+offset_bottom = 308.0
+mouse_filter = 2
+texture = ExtResource("31_crenel")
+stretch_mode = 1
+
+[node name="Sanctum_WallBg" type="TextureRect" parent="CastleInteriorBackdrop"]
+modulate = Color(0.44, 0.40, 0.64, 1)
+offset_left = 4076.0
+offset_top = 70.0
+offset_right = 5312.0
+offset_bottom = 440.0
+mouse_filter = 2
+texture = ExtResource("14_masonry")
+stretch_mode = 1
+
+[node name="Sanctum_Arch1" type="Sprite2D" parent="CastleInteriorBackdrop"]
+modulate = Color(0.72, 0.66, 0.88, 0.94)
+position = Vector2(4295, 342)
+texture = ExtResource("19_arch")
+
+[node name="Sanctum_Arch2" type="Sprite2D" parent="CastleInteriorBackdrop"]
+modulate = Color(0.72, 0.66, 0.88, 0.94)
+position = Vector2(4865, 342)
+texture = ExtResource("19_arch")
+
+[node name="Sanctum_Win1" type="Sprite2D" parent="CastleInteriorBackdrop"]
+modulate = Color(0.84, 0.78, 1, 0.9)
+position = Vector2(4520, 178)
+texture = ExtResource("30_win")
+
+[node name="Sanctum_Win2" type="Sprite2D" parent="CastleInteriorBackdrop"]
+modulate = Color(0.84, 0.78, 1, 0.9)
+position = Vector2(5065, 178)
+texture = ExtResource("30_win")
+
+[node name="Sanctum_Ceiling" type="TextureRect" parent="CastleInteriorBackdrop"]
+offset_left = 4076.0
+offset_top = 42.0
+offset_right = 5312.0
+offset_bottom = 98.0
+mouse_filter = 2
+texture = ExtResource("16_ceiling")
+stretch_mode = 1
+
+[node name="Props" type="Node2D" parent="."]
+z_index = -1
+
+[node name="GiantIronDoor_Entry" type="Sprite2D" parent="Props"]
+position = Vector2(124, 354)
+texture = ExtResource("21_iron_door")
+
+[node name="GiantIronDoor_ExecGate" type="Sprite2D" parent="Props"]
+position = Vector2(2280, 354)
+texture = ExtResource("21_iron_door")
+
+[node name="GiantIronDoor_SanctumThreshold" type="Sprite2D" parent="Props"]
+position = Vector2(4160, 354)
+texture = ExtResource("21_iron_door")
+
+[node name="ExecFrame_Bastion" type="Sprite2D" parent="Props"]
+position = Vector2(885, 356)
+texture = ExtResource("22_exec_frame")
+
+[node name="ExecFrame_ChamberWest" type="Sprite2D" parent="Props"]
+position = Vector2(2560, 356)
+texture = ExtResource("22_exec_frame")
+
+[node name="ExecFrame_ChamberEast" type="Sprite2D" parent="Props"]
+position = Vector2(2985, 356)
+texture = ExtResource("22_exec_frame")
+
+[node name="ExecFrame_FinalGauntlet" type="Sprite2D" parent="Props"]
+position = Vector2(4385, 356)
+texture = ExtResource("22_exec_frame")
+
+[node name="Chains_Gatehouse" type="Sprite2D" parent="Props"]
+position = Vector2(655, 162)
+texture = ExtResource("23_chains")
+
+[node name="Chains_Bastion" type="Sprite2D" parent="Props"]
+position = Vector2(1110, 162)
+texture = ExtResource("23_chains")
+
+[node name="Chains_Exec1" type="Sprite2D" parent="Props"]
+position = Vector2(2415, 162)
+texture = ExtResource("23_chains")
+
+[node name="Chains_Exec2" type="Sprite2D" parent="Props"]
+position = Vector2(2775, 162)
+texture = ExtResource("23_chains")
+
+[node name="Chains_Sanctum1" type="Sprite2D" parent="Props"]
+position = Vector2(4370, 162)
+texture = ExtResource("23_chains")
+
+[node name="Chains_Sanctum2" type="Sprite2D" parent="Props"]
+position = Vector2(4945, 162)
+texture = ExtResource("23_chains")
+
+[node name="BrokenPillar_Entry" type="Sprite2D" parent="Props"]
+position = Vector2(430, 376)
+texture = ExtResource("18_broken_pillar")
+
+[node name="BrokenPillar_Gallows" type="Sprite2D" parent="Props"]
+position = Vector2(1375, 244)
+texture = ExtResource("18_broken_pillar")
+
+[node name="BrokenPillar_Forge" type="Sprite2D" parent="Props"]
+position = Vector2(3905, 376)
+texture = ExtResource("18_broken_pillar")
+
+[node name="BrokenPillar_Sanctum" type="Sprite2D" parent="Props"]
+position = Vector2(4550, 376)
+texture = ExtResource("18_broken_pillar")
+
+[node name="Pillar_1" type="Sprite2D" parent="Props"]
+position = Vector2(615, 352)
+texture = ExtResource("17_pillar")
+
+[node name="Pillar_2" type="Sprite2D" parent="Props"]
+position = Vector2(2225, 352)
+texture = ExtResource("17_pillar")
+
+[node name="Pillar_3" type="Sprite2D" parent="Props"]
+position = Vector2(3115, 352)
+texture = ExtResource("17_pillar")
+
+[node name="Pillar_4" type="Sprite2D" parent="Props"]
+position = Vector2(5165, 352)
+texture = ExtResource("17_pillar")
+
+[node name="Obelisk_Forge" type="Sprite2D" parent="Props"]
+position = Vector2(3438, 380)
+texture = ExtResource("32_obelisk")
+
+[node name="Obelisk_Sanctum" type="Sprite2D" parent="Props"]
+position = Vector2(4745, 380)
+texture = ExtResource("32_obelisk")
+
+[node name="Brazier_1" type="Sprite2D" parent="Props"]
+position = Vector2(225, 406)
+texture = ExtResource("29_brazier")
+
+[node name="Brazier_2" type="Sprite2D" parent="Props"]
+position = Vector2(1015, 406)
+texture = ExtResource("29_brazier")
+
+[node name="Brazier_3" type="Sprite2D" parent="Props"]
+position = Vector2(1635, 258)
+texture = ExtResource("29_brazier")
+
+[node name="Brazier_4" type="Sprite2D" parent="Props"]
+position = Vector2(2690, 406)
+texture = ExtResource("29_brazier")
+
+[node name="Brazier_5" type="Sprite2D" parent="Props"]
+position = Vector2(3550, 406)
+texture = ExtResource("29_brazier")
+
+[node name="Brazier_6" type="Sprite2D" parent="Props"]
+position = Vector2(4615, 406)
+texture = ExtResource("29_brazier")
+
+[node name="Banner_1" type="Sprite2D" parent="Props"]
+position = Vector2(375, 224)
+texture = ExtResource("27_obanner")
+
+[node name="Banner_2" type="Sprite2D" parent="Props"]
+position = Vector2(815, 224)
+texture = ExtResource("28_banner")
+
+[node name="Banner_3" type="Sprite2D" parent="Props"]
+position = Vector2(2645, 224)
+texture = ExtResource("27_obanner")
+
+[node name="Banner_4" type="Sprite2D" parent="Props"]
+position = Vector2(2895, 224)
+texture = ExtResource("28_banner")
+
+[node name="Banner_5" type="Sprite2D" parent="Props"]
+position = Vector2(4685, 224)
+texture = ExtResource("27_obanner")
+
+[node name="Torch_1" type="Sprite2D" parent="Props"]
+position = Vector2(560, 326)
+texture = ExtResource("26_torch")
+
+[node name="Torch_2" type="Sprite2D" parent="Props"]
+position = Vector2(5205, 344)
+texture = ExtResource("26_torch")
+
+[node name="Torch_3" type="Sprite2D" parent="Props"]
+position = Vector2(5295, 344)
+texture = ExtResource("26_torch")
+
+[node name="Terrain" type="Node2D" parent="."]
+
+[node name="Wall_WestBound" type="StaticBody2D" parent="Terrain"]
+position = Vector2(24, 270)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Wall_WestBound"]
+shape = SubResource("Shape_LeftWall")
+
+[node name="Masonry" type="TextureRect" parent="Terrain/Wall_WestBound"]
+offset_left = -24.0
+offset_top = -270.0
+offset_right = 24.0
+offset_bottom = 290.0
+mouse_filter = 2
+texture = ExtResource("14_masonry")
+stretch_mode = 1
+
+[node name="Wall_EastBound" type="StaticBody2D" parent="Terrain"]
+position = Vector2(5336, 270)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Wall_EastBound"]
+shape = SubResource("Shape_RightWall")
+
+[node name="Masonry" type="TextureRect" parent="Terrain/Wall_EastBound"]
+offset_left = -24.0
+offset_top = -270.0
+offset_right = 24.0
+offset_bottom = 290.0
+mouse_filter = 2
+texture = ExtResource("14_masonry")
+stretch_mode = 1
+
+[node name="Gatehouse_Entry" type="StaticBody2D" parent="Terrain"]
+position = Vector2(269, 448)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Gatehouse_Entry"]
+shape = SubResource("Shape_GatehouseEntry")
+
+[node name="FloorTile" type="TextureRect" parent="Terrain/Gatehouse_Entry"]
+offset_left = -221.0
+offset_top = -16.0
+offset_right = 221.0
+offset_bottom = 16.0
+mouse_filter = 2
+texture = ExtResource("15_floor")
+stretch_mode = 1
+
+[node name="Foundation" type="TextureRect" parent="Terrain/Gatehouse_Entry"]
+offset_left = -221.0
+offset_top = 16.0
+offset_right = 221.0
+offset_bottom = 132.0
+mouse_filter = 2
+texture = ExtResource("14_masonry")
+stretch_mode = 1
+
+[node name="Bastion_Crossfire" type="StaticBody2D" parent="Terrain"]
+position = Vector2(883, 448)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Bastion_Crossfire"]
+shape = SubResource("Shape_BastionCrossfire")
+
+[node name="FloorTile" type="TextureRect" parent="Terrain/Bastion_Crossfire"]
+offset_left = -297.0
+offset_top = -16.0
+offset_right = 297.0
+offset_bottom = 16.0
+mouse_filter = 2
+texture = ExtResource("15_floor")
+stretch_mode = 1
+
+[node name="Foundation" type="TextureRect" parent="Terrain/Bastion_Crossfire"]
+offset_left = -297.0
+offset_top = 16.0
+offset_right = 297.0
+offset_bottom = 132.0
+mouse_filter = 2
+texture = ExtResource("14_masonry")
+stretch_mode = 1
+
+[node name="Pier_WestIron" type="StaticBody2D" parent="Terrain"]
+position = Vector2(1375, 316)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Pier_WestIron"]
+shape = SubResource("Shape_PierWest")
+
+[node name="FloorTile" type="TextureRect" parent="Terrain/Pier_WestIron"]
+offset_left = -75.0
+offset_top = -16.0
+offset_right = 75.0
+offset_bottom = 16.0
+mouse_filter = 2
+texture = ExtResource("15_floor")
+stretch_mode = 1
+
+[node name="Foundation" type="TextureRect" parent="Terrain/Pier_WestIron"]
+offset_left = -75.0
+offset_top = 16.0
+offset_right = 75.0
+offset_bottom = 266.0
+mouse_filter = 2
+texture = ExtResource("14_masonry")
+stretch_mode = 1
+
+[node name="Pier_CenterGallows" type="StaticBody2D" parent="Terrain"]
+position = Vector2(1701, 300)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Pier_CenterGallows"]
+shape = SubResource("Shape_PierCenter")
+
+[node name="FloorTile" type="TextureRect" parent="Terrain/Pier_CenterGallows"]
+offset_left = -125.0
+offset_top = -16.0
+offset_right = 125.0
+offset_bottom = 16.0
+mouse_filter = 2
+texture = ExtResource("15_floor")
+stretch_mode = 1
+
+[node name="Foundation" type="TextureRect" parent="Terrain/Pier_CenterGallows"]
+offset_left = -125.0
+offset_top = 16.0
+offset_right = 125.0
+offset_bottom = 282.0
+mouse_filter = 2
+texture = ExtResource("14_masonry")
+stretch_mode = 1
+
+[node name="Pier_EastLanding" type="StaticBody2D" parent="Terrain"]
+position = Vector2(2006, 300)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Pier_EastLanding"]
+shape = SubResource("Shape_PierEast")
+
+[node name="FloorTile" type="TextureRect" parent="Terrain/Pier_EastLanding"]
+offset_left = -84.0
+offset_top = -16.0
+offset_right = 84.0
+offset_bottom = 16.0
+mouse_filter = 2
+texture = ExtResource("15_floor")
+stretch_mode = 1
+
+[node name="Foundation" type="TextureRect" parent="Terrain/Pier_EastLanding"]
+offset_left = -84.0
+offset_top = 16.0
+offset_right = 84.0
+offset_bottom = 282.0
+mouse_filter = 2
+texture = ExtResource("14_masonry")
+stretch_mode = 1
+
+[node name="ExecutionHall_Floor" type="StaticBody2D" parent="Terrain"]
+position = Vector2(2680, 448)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/ExecutionHall_Floor"]
+shape = SubResource("Shape_ExecHall")
+
+[node name="FloorTile" type="TextureRect" parent="Terrain/ExecutionHall_Floor"]
+offset_left = -470.0
+offset_top = -16.0
+offset_right = 470.0
+offset_bottom = 16.0
+mouse_filter = 2
+texture = ExtResource("15_floor")
+stretch_mode = 1
+
+[node name="Foundation" type="TextureRect" parent="Terrain/ExecutionHall_Floor"]
+offset_left = -470.0
+offset_top = 16.0
+offset_right = 470.0
+offset_bottom = 132.0
+mouse_filter = 2
+texture = ExtResource("14_masonry")
+stretch_mode = 1
+
+[node name="Forge_LowerDeck" type="StaticBody2D" parent="Terrain"]
+position = Vector2(3625, 448)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Forge_LowerDeck"]
+shape = SubResource("Shape_ForgeLower")
+
+[node name="FloorTile" type="TextureRect" parent="Terrain/Forge_LowerDeck"]
+offset_left = -355.0
+offset_top = -16.0
+offset_right = 355.0
+offset_bottom = 16.0
+mouse_filter = 2
+texture = ExtResource("15_floor")
+stretch_mode = 1
+
+[node name="Foundation" type="TextureRect" parent="Terrain/Forge_LowerDeck"]
+offset_left = -355.0
+offset_top = 16.0
+offset_right = 355.0
+offset_bottom = 132.0
+mouse_filter = 2
+texture = ExtResource("14_masonry")
+stretch_mode = 1
+
+[node name="Forge_StepPlinth" type="StaticBody2D" parent="Terrain"]
+position = Vector2(3368, 356)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Forge_StepPlinth"]
+shape = SubResource("Shape_ForgeStep")
+
+[node name="FloorTile" type="TextureRect" parent="Terrain/Forge_StepPlinth"]
+offset_left = -48.0
+offset_top = -16.0
+offset_right = 48.0
+offset_bottom = 16.0
+mouse_filter = 2
+texture = ExtResource("15_floor")
+stretch_mode = 1
+
+[node name="Foundation" type="TextureRect" parent="Terrain/Forge_StepPlinth"]
+clip_contents = true
+offset_left = -48.0
+offset_top = 16.0
+offset_right = 48.0
+offset_bottom = 26.0
+mouse_filter = 2
+texture = ExtResource("14_masonry")
+expand_mode = 1
+stretch_mode = 1
+
+[node name="Forge_OverheadDeck" type="StaticBody2D" parent="Terrain"]
+position = Vector2(3650, 320)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Forge_OverheadDeck"]
+shape = SubResource("Shape_ForgeOverhead")
+
+[node name="FloorTile" type="TextureRect" parent="Terrain/Forge_OverheadDeck"]
+offset_left = -190.0
+offset_top = -16.0
+offset_right = 190.0
+offset_bottom = 16.0
+mouse_filter = 2
+texture = ExtResource("15_floor")
+stretch_mode = 1
+
+[node name="Foundation" type="TextureRect" parent="Terrain/Forge_OverheadDeck"]
+clip_contents = true
+offset_left = -190.0
+offset_top = 16.0
+offset_right = 190.0
+offset_bottom = 28.0
+mouse_filter = 2
+texture = ExtResource("14_masonry")
+expand_mode = 1
+stretch_mode = 1
+
+[node name="Sanctum_Gauntlet" type="StaticBody2D" parent="Terrain"]
+position = Vector2(4694, 448)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Sanctum_Gauntlet"]
+shape = SubResource("Shape_SanctumFloor")
+
+[node name="FloorTile" type="TextureRect" parent="Terrain/Sanctum_Gauntlet"]
+offset_left = -618.0
+offset_top = -16.0
+offset_right = 618.0
+offset_bottom = 16.0
+mouse_filter = 2
+texture = ExtResource("15_floor")
+stretch_mode = 1
+
+[node name="Foundation" type="TextureRect" parent="Terrain/Sanctum_Gauntlet"]
+offset_left = -618.0
+offset_top = 16.0
+offset_right = 618.0
+offset_bottom = 132.0
+mouse_filter = 2
+texture = ExtResource("14_masonry")
+stretch_mode = 1
+
+[node name="Sanctum_HighBridge" type="StaticBody2D" parent="Terrain"]
+position = Vector2(4660, 320)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Sanctum_HighBridge"]
+shape = SubResource("Shape_SanctumBridge")
+
+[node name="FloorTile" type="TextureRect" parent="Terrain/Sanctum_HighBridge"]
+offset_left = -210.0
+offset_top = -16.0
+offset_right = 210.0
+offset_bottom = 16.0
+mouse_filter = 2
+texture = ExtResource("15_floor")
+stretch_mode = 1
+
+[node name="Foundation" type="TextureRect" parent="Terrain/Sanctum_HighBridge"]
+clip_contents = true
+offset_left = -210.0
+offset_top = 16.0
+offset_right = 210.0
+offset_bottom = 28.0
+mouse_filter = 2
+texture = ExtResource("14_masonry")
+expand_mode = 1
+stretch_mode = 1
+
+[node name="Sanctum_GateBalcony" type="StaticBody2D" parent="Terrain"]
+position = Vector2(5032, 316)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Sanctum_GateBalcony"]
+shape = SubResource("Shape_SanctumBalcony")
+
+[node name="FloorTile" type="TextureRect" parent="Terrain/Sanctum_GateBalcony"]
+offset_left = -112.0
+offset_top = -16.0
+offset_right = 112.0
+offset_bottom = 16.0
+mouse_filter = 2
+texture = ExtResource("15_floor")
+stretch_mode = 1
+
+[node name="Foundation" type="TextureRect" parent="Terrain/Sanctum_GateBalcony"]
+clip_contents = true
+offset_left = -112.0
+offset_top = 16.0
+offset_right = 112.0
+offset_bottom = 28.0
+mouse_filter = 2
+texture = ExtResource("14_masonry")
+expand_mode = 1
+stretch_mode = 1
+
+[node name="Traps" type="Node2D" parent="."]
+
+[node name="Trap_Collapse_1" parent="Traps" instance=ExtResource("4_collapse")]
+position = Vector2(538, 448)
+underneath_height = 116.0
+
+[node name="Trap_Collapse_2" parent="Traps" instance=ExtResource("4_collapse")]
+position = Vector2(1874, 300)
+underneath_height = 266.0
+
+[node name="Trap_Collapse_3" parent="Traps" instance=ExtResource("4_collapse")]
+position = Vector2(4028, 448)
+underneath_height = 116.0
+
+[node name="Trap_Spike_1" parent="Traps" instance=ExtResource("5_spikes")]
+position = Vector2(340, 432)
+
+[node name="Trap_Spike_2" parent="Traps" instance=ExtResource("5_spikes")]
+position = Vector2(710, 432)
+
+[node name="Trap_Spike_3" parent="Traps" instance=ExtResource("5_spikes")]
+position = Vector2(1700, 284)
+
+[node name="Trap_Spike_4" parent="Traps" instance=ExtResource("5_spikes")]
+position = Vector2(2580, 432)
+
+[node name="Trap_Spike_5" parent="Traps" instance=ExtResource("5_spikes")]
+position = Vector2(3660, 432)
+
+[node name="Trap_Spike_6" parent="Traps" instance=ExtResource("5_spikes")]
+position = Vector2(4660, 304)
+
+[node name="Trap_Spike_7" parent="Traps" instance=ExtResource("5_spikes")]
+position = Vector2(4340, 432)
+
+[node name="Trap_Spike_8" parent="Traps" instance=ExtResource("5_spikes")]
+position = Vector2(4895, 432)
+
+[node name="Enemies" type="Node2D" parent="."]
+
+[node name="ShadowAssassin_1_Gatehouse" parent="Enemies" instance=ExtResource("7_assassin")]
+position = Vector2(410, 414)
+patrol_min_x = 250.0
+patrol_max_x = 470.0
+initial_facing = -1
+
+[node name="BladeEnemy_1_Vanguard" parent="Enemies" instance=ExtResource("6_blade_enemy")]
+position = Vector2(795, 414)
+patrol_min_x = 615.0
+patrol_max_x = 1140.0
+initial_facing = -1
+
+[node name="CursedSentinel_1_Bastion" parent="Enemies" instance=ExtResource("9_sentinel")]
+position = Vector2(1040, 414)
+patrol_min_x = 615.0
+patrol_max_x = 1140.0
+initial_facing = -1
+
+[node name="ShadowAssassin_2_Gallows" parent="Enemies" instance=ExtResource("7_assassin")]
+position = Vector2(1760, 266)
+patrol_min_x = 1600.0
+patrol_max_x = 1805.0
+initial_facing = -1
+
+[node name="Gargoyle_1_ChasmSwoop" parent="Enemies" instance=ExtResource("8_gargoyle")]
+position = Vector2(2010, 266)
+patrol_min_x = 1940.0
+patrol_max_x = 2070.0
+initial_facing = -1
+
+[node name="IronWarden_1_Executioner" parent="Enemies" instance=ExtResource("10_warden")]
+position = Vector2(2840, 414)
+patrol_min_x = 2360.0
+patrol_max_x = 3110.0
+initial_facing = -1
+
+[node name="BladeEnemy_2_SpireGuard" parent="Enemies" instance=ExtResource("6_blade_enemy")]
+position = Vector2(3520, 414)
+patrol_min_x = 3300.0
+patrol_max_x = 3945.0
+initial_facing = 1
+
+[node name="CursedSentinel_2_ForgeKnight" parent="Enemies" instance=ExtResource("9_sentinel")]
+position = Vector2(3840, 414)
+patrol_min_x = 3340.0
+patrol_max_x = 3945.0
+initial_facing = -1
+
+[node name="Gargoyle_2_ForgeTerror" parent="Enemies" instance=ExtResource("8_gargoyle")]
+position = Vector2(3680, 286)
+patrol_min_x = 3485.0
+patrol_max_x = 3815.0
+initial_facing = -1
+
+[node name="BladeEnemy_3_GauntletFlank" parent="Enemies" instance=ExtResource("6_blade_enemy")]
+position = Vector2(4260, 414)
+patrol_min_x = 4115.0
+patrol_max_x = 4580.0
+initial_facing = 1
+
+[node name="ShadowAssassin_3_SanctumAmbush" parent="Enemies" instance=ExtResource("7_assassin")]
+position = Vector2(4760, 286)
+patrol_min_x = 4475.0
+patrol_max_x = 4845.0
+initial_facing = -1
+
+[node name="CursedSentinel_3_SanctumKnight" parent="Enemies" instance=ExtResource("9_sentinel")]
+position = Vector2(4770, 414)
+patrol_min_x = 4560.0
+patrol_max_x = 5160.0
+initial_facing = -1
+
+[node name="IronWarden_2_Champion" parent="Enemies" instance=ExtResource("10_warden")]
+position = Vector2(5060, 414)
+patrol_min_x = 4640.0
+patrol_max_x = 5165.0
+initial_facing = -1
+
+[node name="Gargoyle_3_GateGuardian" parent="Enemies" instance=ExtResource("8_gargoyle")]
+position = Vector2(5035, 282)
+patrol_min_x = 4935.0
+patrol_max_x = 5125.0
+initial_facing = -1
+
+[node name="SpawnPoint" type="Marker2D" parent="."]
+position = Vector2(124, 414)
+
+[node name="ExitGate" type="Area2D" parent="."]
+position = Vector2(5250, 385)
+collision_layer = 0
+collision_mask = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ExitGate"]
+position = Vector2(0, 0)
+shape = SubResource("Shape_ExitDoor")
+
+[node name="DoorSprite" type="Sprite2D" parent="ExitGate"]
+position = Vector2(0, -19)
+texture = ExtResource("24_exitdoor")
+
+[node name="GateLockBars" type="Sprite2D" parent="ExitGate"]
+position = Vector2(0, -4)
+texture = ExtResource("25_bars")
+
+[node name="StatusLabel" type="Label" parent="ExitGate"]
+offset_left = -56.0
+offset_top = -104.0
+offset_right = 56.0
+offset_bottom = -82.0
+theme_override_colors/font_color = Color(1, 0.42, 0.46, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 13
+text = "SEALED"
+horizontal_alignment = 1
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+position = Vector2(124, 414)
+
+[node name="HUD" parent="." instance=ExtResource("3_hud")]
+current_stage_id = 5

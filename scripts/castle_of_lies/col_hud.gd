@@ -12,14 +12,15 @@ signal full_retry_requested
 signal menu_requested
 signal arcade_requested
 
-const HIGHEST_IMPLEMENTED_STAGE: int = 4
+const HIGHEST_IMPLEMENTED_STAGE: int = 5
 const LEVEL_SCENES: Dictionary = {
 	1: "res://scenes/castle_of_lies/col_level_1.tscn",
 	2: "res://scenes/castle_of_lies/col_level_2.tscn",
 	3: "res://scenes/castle_of_lies/col_level_3.tscn",
 	4: "res://scenes/castle_of_lies/col_level_4.tscn",
+	5: "res://scenes/castle_of_lies/col_level_5.tscn",
 }
-const STAGE_SEALED_MESSAGE: String = "Stage %d is sealed for now. Stage 5 onward will unlock after playtest approval."
+const STAGE_SEALED_MESSAGE: String = "Stage %d is sealed for now. World 2 (Stage 6 onward) will unlock in upcoming development."
 
 @export var current_stage_id: int = 1
 
